@@ -7,6 +7,7 @@ import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
 import 'package:leadtend_app/features/profile/domain/usecases/profile_usecases.dart';
 import 'package:leadtend_app/features/profile/presentation/controllers/profile_controller.dart';
+import 'package:leadtend_app/features/profile/presentation/widgets/account_privacy_section.dart';
 import 'package:material_ui/material_ui.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
@@ -92,6 +93,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 onRefresh: () async {
                   _seeded = false;
                   ref.invalidate(profileProvider);
+                  ref.invalidate(identitiesProvider);
+                  ref.invalidate(consentProvider);
                 },
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -207,6 +210,8 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                 },
                               ),
                             ),
+                            const SizedBox(height: 16),
+                            const AccountPrivacySection(),
                             const SizedBox(height: 18),
                             FilledButton.icon(
                               key: const Key('profile-save'),

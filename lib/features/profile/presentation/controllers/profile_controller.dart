@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
+import 'package:leadtend_app/features/profile/domain/entities/account_security.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
 
 final profileProvider = FutureProvider.autoDispose<CustomerProfile>((
@@ -9,4 +10,20 @@ final profileProvider = FutureProvider.autoDispose<CustomerProfile>((
   final profile = result.valueOrNull;
   if (profile == null) throw result.failureOrNull!;
   return profile;
+});
+
+final identitiesProvider = FutureProvider.autoDispose<IdentityList>((
+  ref,
+) async {
+  final result = await ref.watch(profileRepositoryProvider).identities();
+  final value = result.valueOrNull;
+  if (value == null) throw result.failureOrNull!;
+  return value;
+});
+
+final consentProvider = FutureProvider.autoDispose<ConsentStatus>((ref) async {
+  final result = await ref.watch(profileRepositoryProvider).consent();
+  final value = result.valueOrNull;
+  if (value == null) throw result.failureOrNull!;
+  return value;
 });

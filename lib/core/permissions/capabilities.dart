@@ -109,4 +109,6 @@ abstract final class Perm {
   static const customerBillingView = 'customer.billing.view';
   static const customerBookingsView = 'customer.bookings.view';
   static const customerBookingsManage = 'customer.bookings.manage';
+  static const legalConsentView = 'legal.consent.view';
+  static const legalConsentRecord = 'legal.consent.record';
 }
