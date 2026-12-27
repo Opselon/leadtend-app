@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
+import 'package:leadtend_app/core/platform/platform_info.dart';
 import 'package:leadtend_app/core/storage/secure_cookie_store.dart';
 import 'package:leadtend_app/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:leadtend_app/features/auth/data/repositories/auth_repository_impl.dart';
@@ -24,6 +25,9 @@ import 'package:leadtend_app/features/crm_operations/data/repositories/operation
 import 'package:leadtend_app/features/crm_operations/domain/repositories/operations_repository.dart';
 import 'package:leadtend_app/features/dashboard/data/repositories/dashboard_repository_impl.dart';
 import 'package:leadtend_app/features/dashboard/domain/repositories/dashboard_repository.dart';
+import 'package:leadtend_app/features/explore/data/datasources/explore_remote_datasource.dart';
+import 'package:leadtend_app/features/explore/data/repositories/explore_repository_impl.dart';
+import 'package:leadtend_app/features/explore/domain/repositories/explore_repository.dart';
 import 'package:leadtend_app/features/orders/data/datasources/orders_remote_datasource.dart';
 import 'package:leadtend_app/features/orders/data/repositories/orders_repository_impl.dart';
 import 'package:leadtend_app/features/orders/domain/repositories/orders_repository.dart';
@@ -38,9 +42,14 @@ import 'package:leadtend_app/features/settings/domain/repositories/settings_repo
 import 'package:leadtend_app/features/support/data/datasources/support_remote_datasource.dart';
 import 'package:leadtend_app/features/support/data/repositories/support_repository_impl.dart';
 import 'package:leadtend_app/features/support/domain/repositories/support_repository.dart';
+import 'package:leadtend_app/platform/shared/local_auth_biometric_gate.dart';
 
 /// Composition root wiring (Riverpod providers). Tests override these
 /// repository providers with fakes; no real API is called in widget tests.
+final biometricGateProvider = Provider<BiometricGate>(
+  (ref) => LocalAuthBiometricGate(),
+);
+
 final cookieStoreProvider = Provider<SecureCookieStore>(
   (ref) => SecureCookieStore(),
 );
@@ -139,4 +148,10 @@ final operationsRepositoryProvider = Provider<OperationsRepository>(
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
   (ref) => SettingsRepositoryImpl(),
+);
+
+final exploreRepositoryProvider = Provider<ExploreRepository>(
+  (ref) => ExploreRepositoryImpl(
+    ExploreRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
 );

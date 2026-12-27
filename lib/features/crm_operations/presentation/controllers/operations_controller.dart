@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
-import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
+import 'package:leadtend_app/features/bookings/bookings.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 
 final approvalQueueProvider =

@@ -6,11 +6,9 @@ import 'package:leadtend_app/core/config/app_config.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
-import 'package:leadtend_app/features/auth/domain/entities/session.dart';
-import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/settings/domain/entities/app_settings.dart';
 import 'package:leadtend_app/features/settings/presentation/controllers/settings_controller.dart';
-import 'package:local_auth/local_auth.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 final _sessionsProvider =
@@ -160,6 +158,40 @@ class SettingsPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
                 SectionCard(
+                  title: 'Accessibility',
+                  subtitle: 'Text size applies across the whole app',
+                  child: SegmentedButton<double>(
+                    segments: const [
+                      ButtonSegment(value: 0.9, label: Text('Small')),
+                      ButtonSegment(value: 1.0, label: Text('Default')),
+                      ButtonSegment(value: 1.15, label: Text('Large')),
+                      ButtonSegment(value: 1.3, label: Text('XL')),
+                    ],
+                    selected: {settings.textScale},
+                    onSelectionChanged: (selection) => ref
+                        .read(settingsControllerProvider.notifier)
+                        .setTextScale(selection.first),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SectionCard(
+                  title: 'Notifications',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.notifications_outlined),
+                    title: const Text('Activity updates'),
+                    subtitle: const Text(
+                      'Order, invoice and booking updates appear in '
+                      'Activity after sign-in. Push notifications are '
+                      'not enabled yet — we will ask before turning '
+                      'them on.',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.go('/updates'),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SectionCard(
                   title: 'About LeadTend',
                   child: Column(
                     children: [
@@ -176,6 +208,16 @@ class SettingsPage extends ConsumerWidget {
                         ],
                       ),
                       const SizedBox(height: 8),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.waving_hand_outlined),
+                        title: const Text('Welcome tour'),
+                        subtitle: const Text(
+                          'See the first-run introduction again',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.push('/welcome'),
+                      ),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.code_outlined),
@@ -248,13 +290,8 @@ class SettingsPage extends ConsumerWidget {
     bool enabled,
   ) async {
     if (enabled) {
-      final auth = LocalAuthentication();
-      var supported = false;
-      try {
-        supported = await auth.isDeviceSupported();
-      } on Object {
-        supported = false;
-      }
+      final gate = ref.read(biometricGateProvider);
+      final supported = await gate.isSupported();
       if (!supported) {
         if (context.mounted) {
           showSnack(
@@ -264,9 +301,8 @@ class SettingsPage extends ConsumerWidget {
         }
         return;
       }
-      final ok = await auth.authenticate(
-        localizedReason: 'Confirm to enable biometric app lock',
-        options: const AuthenticationOptions(stickyAuth: true),
+      final ok = await gate.authenticate(
+        'Confirm to enable biometric app lock',
       );
       if (!ok) return;
     }

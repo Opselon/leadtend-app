@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:leadtend_app/core/design_system/widgets.dart';
+import 'package:leadtend_app/core/design_system/design_system.dart';
+import 'package:leadtend_app/features/auth/domain/usecases/auth_usecases.dart';
 import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:leadtend_app/features/auth/presentation/pages/login_page.dart';
+import 'package:leadtend_app/features/auth/presentation/widgets/auth_widgets.dart';
 
 class RegisterPage extends ConsumerStatefulWidget {
   const RegisterPage({super.key});
@@ -23,6 +26,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
   bool _acceptLicense = false;
   bool _acceptMarketing = false;
   bool _busy = false;
+  bool _submitted = false;
   String? _error;
   String? _success;
 
@@ -39,6 +43,7 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       _acceptTerms && _acceptPrivacy && _acceptLicense;
 
   Future<void> _submit() async {
+    setState(() => _submitted = true);
     if (!(_formKey.currentState?.validate() ?? false)) return;
     if (!_mandatoryAccepted) {
       setState(
@@ -64,144 +69,136 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _error = result.failure?.message;
+      _error =
+          result.failure == null ? null : humanizeAuthFailure(result.failure!);
       final outcome = result.outcome;
       if (outcome != null && outcome.verificationRequired) {
         _success = 'Account created. Verify your email to sign in'
             '${outcome.emailDelivery == 'sent' ? ' — we sent you a verification link.' : '.'}';
       }
     });
+    if (result.failure == null) {
+      TextInput.finishAutofillContext();
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Scaffold(
-      appBar: AppBar(title: const Text('Create account')),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 470),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Center(child: LtLogo(height: 44)),
-                    const SizedBox(height: 16),
-                    Text(
-                      'Start with LeadTend',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 20),
-                    if (_error != null) ...[
-                      Text(
-                        _error!,
-                        style: TextStyle(color: theme.colorScheme.error),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    if (_success != null) ...[
-                      Text(_success!),
-                      const SizedBox(height: 12),
-                      FilledButton(
-                        onPressed: () => context.go('/login'),
-                        child: const Text('Go to sign in'),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    TextFormField(
-                      key: const Key('register-name'),
-                      controller: _name,
-                      autofillHints: const [AutofillHints.name],
-                      decoration: const InputDecoration(
-                        labelText: 'Full name',
-                        prefixIcon: Icon(Icons.person_outline),
-                      ),
-                      validator: AuthFormRules.name,
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      key: const Key('register-email'),
-                      controller: _email,
-                      keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [AutofillHints.email],
-                      decoration: const InputDecoration(
-                        labelText: 'Email',
-                        prefixIcon: Icon(Icons.mail_outline),
-                      ),
-                      validator: AuthFormRules.email,
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      key: const Key('register-password'),
-                      controller: _password,
-                      obscureText: true,
-                      autofillHints: const [AutofillHints.newPassword],
-                      decoration: const InputDecoration(
-                        labelText: 'Password (at least 8 characters)',
-                        prefixIcon: Icon(Icons.lock_outline),
-                      ),
-                      validator: AuthFormRules.password,
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      controller: _workspace,
-                      decoration: const InputDecoration(
-                        labelText: 'Business / workspace name (optional)',
-                        prefixIcon: Icon(Icons.business_outlined),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    _ConsentTile(
-                      value: _acceptTerms,
-                      onChanged: (v) => setState(() => _acceptTerms = v),
-                      label: 'I accept the Terms of Service',
-                      legalKey: 'terms',
-                    ),
-                    _ConsentTile(
-                      value: _acceptPrivacy,
-                      onChanged: (v) => setState(() => _acceptPrivacy = v),
-                      label: 'I accept the Privacy Policy',
-                      legalKey: 'privacy',
-                    ),
-                    _ConsentTile(
-                      value: _acceptLicense,
-                      onChanged: (v) => setState(() => _acceptLicense = v),
-                      label: 'I accept the Service Agreement and License Terms',
-                      legalKey: 'license',
-                    ),
-                    _ConsentTile(
-                      value: _acceptMarketing,
-                      onChanged: (v) => setState(() => _acceptMarketing = v),
-                      label: 'Email me product updates (optional)',
-                    ),
-                    const SizedBox(height: 14),
-                    FilledButton(
-                      key: const Key('register-submit'),
-                      onPressed: _busy ? null : _submit,
-                      child: _busy
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Text('Create account'),
-                    ),
-                    TextButton(
-                      onPressed: () => context.go('/login'),
-                      child: const Text('Already have an account? Sign in'),
-                    ),
-                  ],
+    return AuthScaffold(
+      appBarTitle: 'Create account',
+      title: 'Start with LeadTend',
+      subtitle: 'One account for your business: services, purchases, '
+          'bookings and billing in one place.',
+      children: [
+        if (_error != null) ...[
+          NoticeBanner(message: _error!, isError: true),
+          const SizedBox(height: 14),
+        ],
+        if (_success != null) ...[
+          NoticeBanner(message: _success!, isSuccess: true),
+          const SizedBox(height: 12),
+          FilledButton(
+            onPressed: () => context.go('/login'),
+            child: const Text('Go to sign in'),
+          ),
+          const SizedBox(height: 14),
+        ],
+        Form(
+          key: _formKey,
+          autovalidateMode: _submitted
+              ? AutovalidateMode.onUserInteraction
+              : AutovalidateMode.disabled,
+          child: AutofillGroup(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  key: const Key('register-name'),
+                  controller: _name,
+                  autofillHints: const [AutofillHints.name],
+                  textInputAction: TextInputAction.next,
+                  textCapitalization: TextCapitalization.words,
+                  decoration: const InputDecoration(
+                    labelText: 'Full name',
+                    prefixIcon: Icon(Icons.person_outline),
+                  ),
+                  validator: AuthFormRules.name,
                 ),
-              ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  key: const Key('register-email'),
+                  controller: _email,
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [AutofillHints.email],
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'Email',
+                    prefixIcon: Icon(Icons.mail_outline),
+                  ),
+                  validator: AuthFormRules.email,
+                ),
+                const SizedBox(height: 14),
+                PasswordField(
+                  fieldKey: const Key('register-password'),
+                  controller: _password,
+                  label: 'Password',
+                  autofillHint: AutofillHints.newPassword,
+                  textInputAction: TextInputAction.next,
+                  showStrength: true,
+                  validator: AuthFormRules.password,
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  controller: _workspace,
+                  autofillHints: const [AutofillHints.organizationName],
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => _submit(),
+                  decoration: const InputDecoration(
+                    labelText: 'Business / workspace name (optional)',
+                    prefixIcon: Icon(Icons.business_outlined),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
-      ),
+        const SizedBox(height: 14),
+        _ConsentTile(
+          value: _acceptTerms,
+          onChanged: (v) => setState(() => _acceptTerms = v),
+          label: 'I accept the Terms of Service',
+          legalKey: 'terms',
+        ),
+        _ConsentTile(
+          value: _acceptPrivacy,
+          onChanged: (v) => setState(() => _acceptPrivacy = v),
+          label: 'I accept the Privacy Policy',
+          legalKey: 'privacy',
+        ),
+        _ConsentTile(
+          value: _acceptLicense,
+          onChanged: (v) => setState(() => _acceptLicense = v),
+          label: 'I accept the Service Agreement and License Terms',
+          legalKey: 'license',
+        ),
+        _ConsentTile(
+          value: _acceptMarketing,
+          onChanged: (v) => setState(() => _acceptMarketing = v),
+          label: 'Email me product updates (optional)',
+        ),
+        const SizedBox(height: 16),
+        AuthSubmitButton(
+          key: const Key('register-submit'),
+          label: 'Create account',
+          busy: _busy,
+          onPressed: _submit,
+        ),
+        const SizedBox(height: 6),
+        TextButton(
+          onPressed: () => context.go('/login'),
+          child: const Text('Already have an account? Sign in'),
+        ),
+      ],
     );
   }
 }
@@ -225,6 +222,7 @@ class _ConsentTile extends StatelessWidget {
       onChanged: (v) => onChanged(v ?? false),
       controlAffinity: ListTileControlAffinity.leading,
       contentPadding: EdgeInsets.zero,
+      dense: true,
       title: Text(label),
       secondary: legalKey == null
           ? null

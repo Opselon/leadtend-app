@@ -1,0 +1,556 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:leadtend_app/app/di.dart';
+import 'package:leadtend_app/core/config/app_config.dart';
+import 'package:leadtend_app/core/design_system/design_system.dart';
+import 'package:leadtend_app/core/errors/failure.dart';
+import 'package:leadtend_app/core/utils/format.dart';
+import 'package:leadtend_app/features/explore/domain/entities/explore.dart';
+import 'package:leadtend_app/features/explore/presentation/controllers/explore_controller.dart';
+import 'package:leadtend_app/features/explore/presentation/widgets/explore_widgets.dart';
+
+Failure _asFailure(Object error, String fallback) =>
+    error is Failure ? error : UnknownFailure(fallback);
+
+/// Blog list from the real leadtend.tech RSS feed. No account needed.
+class BlogPage extends ConsumerStatefulWidget {
+  const BlogPage({super.key});
+
+  @override
+  ConsumerState<BlogPage> createState() => _BlogPageState();
+}
+
+class _BlogPageState extends ConsumerState<BlogPage> {
+  String _query = '';
+  String? _category;
+
+  @override
+  Widget build(BuildContext context) {
+    final articles = ref.watch(articlesProvider);
+    return Column(
+      children: [
+        const PageHeader(
+          title: 'Blog',
+          subtitle: 'Practical guides on websites, local SEO, booking, '
+              'CRM and responsible AI automation',
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+          child: PageBody(
+            child: SearchField(
+              hint: 'Search articles…',
+              onChanged: (value) => setState(() => _query = value),
+            ),
+          ),
+        ),
+        Expanded(
+          child: RefreshIndicator(
+            onRefresh: () async => ref.invalidate(articlesProvider),
+            child: articles.when(
+              loading: () => const SkeletonList(),
+              error: (error, _) => ErrorState(
+                failure: _asFailure(error, 'Could not load articles.'),
+                onRetry: () => ref.invalidate(articlesProvider),
+              ),
+              data: (items) {
+                final categories = <String>{
+                  for (final a in items)
+                    if (a.category != null) a.category!,
+                }.toList()
+                  ..sort();
+                final query = _query.trim().toLowerCase();
+                final filtered = items.where((a) {
+                  if (_category != null && a.category != _category) {
+                    return false;
+                  }
+                  if (query.isEmpty) return true;
+                  return a.title.toLowerCase().contains(query) ||
+                      a.description.toLowerCase().contains(query) ||
+                      (a.category ?? '').toLowerCase().contains(query);
+                }).toList();
+                return ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                  children: [
+                    PageBody(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (categories.isNotEmpty)
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  ChoiceChip(
+                                    label: Text('All (${items.length})'),
+                                    selected: _category == null,
+                                    onSelected: (_) =>
+                                        setState(() => _category = null),
+                                  ),
+                                  for (final category in categories) ...[
+                                    const SizedBox(width: 8),
+                                    ChoiceChip(
+                                      label: Text(category),
+                                      selected: _category == category,
+                                      onSelected: (_) => setState(
+                                        () => _category = category,
+                                      ),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          const SizedBox(height: 14),
+                          if (filtered.isEmpty)
+                            EmptyState(
+                              icon: Icons.article_outlined,
+                              title: items.isEmpty
+                                  ? 'No articles yet'
+                                  : 'No matching articles',
+                              message: items.isEmpty
+                                  ? 'Published articles will appear here.'
+                                  : 'Try a different search or category.',
+                            )
+                          else
+                            LayoutBuilder(
+                              builder: (context, constraints) {
+                                final columns =
+                                    constraints.maxWidth >= 900 ? 2 : 1;
+                                if (columns == 1) {
+                                  return Column(
+                                    children: [
+                                      for (var i = 0;
+                                          i < filtered.length;
+                                          i++) ...[
+                                        FadeSlideIn(
+                                          index: i,
+                                          child: ArticleCard(
+                                            article: filtered[i],
+                                          ),
+                                        ),
+                                        const SizedBox(height: 12),
+                                      ],
+                                    ],
+                                  );
+                                }
+                                return GridView.builder(
+                                  shrinkWrap: true,
+                                  physics: const NeverScrollableScrollPhysics(),
+                                  gridDelegate:
+                                      const SliverGridDelegateWithFixedCrossAxisCount(
+                                    crossAxisCount: 2,
+                                    mainAxisSpacing: 12,
+                                    crossAxisSpacing: 12,
+                                    mainAxisExtent: 218,
+                                  ),
+                                  itemCount: filtered.length,
+                                  itemBuilder: (context, i) => ArticleCard(
+                                    article: filtered[i],
+                                  ),
+                                );
+                              },
+                            ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Article reader. The RSS feed carries the summary; the full text lives
+/// on leadtend.tech, so the reader shows the real summary with reading
+/// progress, related articles, bookmark/share, and opens the full
+/// article — it never invents body text the feed does not contain.
+class ArticlePage extends ConsumerStatefulWidget {
+  const ArticlePage({super.key, required this.slug});
+  final String slug;
+
+  @override
+  ConsumerState<ArticlePage> createState() => _ArticlePageState();
+}
+
+class _ArticlePageState extends ConsumerState<ArticlePage> {
+  final _scroll = ScrollController();
+  double _progress = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _scroll.addListener(() {
+      if (!_scroll.hasClients || _scroll.position.maxScrollExtent == 0) {
+        return;
+      }
+      setState(
+        () => _progress =
+            (_scroll.offset / _scroll.position.maxScrollExtent).clamp(0, 1),
+      );
+    });
+  }
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final articles = ref.watch(articlesProvider);
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Article'),
+        actions: [
+          articles.maybeWhen(
+            data: (items) {
+              final article =
+                  items.where((a) => a.slug == widget.slug).firstOrNull;
+              if (article == null) return const SizedBox.shrink();
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  BookmarkButton(
+                    bookmark: Bookmark(
+                      kind: 'article',
+                      id: article.slug,
+                      title: article.title,
+                      route: '/blog/${article.slug}',
+                      subtitle: article.category,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Share article',
+                    icon: const Icon(Icons.share_outlined),
+                    onPressed: () => shareText(
+                      '${article.title}\n${article.url}',
+                      subject: article.title,
+                    ),
+                  ),
+                ],
+              );
+            },
+            orElse: () => const SizedBox.shrink(),
+          ),
+        ],
+        bottom: PreferredSize(
+          preferredSize: const Size.fromHeight(3),
+          child: LinearProgressIndicator(value: _progress, minHeight: 3),
+        ),
+      ),
+      body: articles.when(
+        loading: () => const LoadingState(label: 'Loading article…'),
+        error: (error, _) => ErrorState(
+          failure: _asFailure(error, 'Could not load the article.'),
+          onRetry: () => ref.invalidate(articlesProvider),
+        ),
+        data: (items) {
+          final article = items.where((a) => a.slug == widget.slug).firstOrNull;
+          if (article == null) {
+            return EmptyState(
+              icon: Icons.article_outlined,
+              title: 'Article not found',
+              message: 'It may have been moved. Browse the latest '
+                  'articles instead.',
+              action: FilledButton(
+                onPressed: () => context.go('/blog'),
+                child: const Text('All articles'),
+              ),
+            );
+          }
+          final related = items
+              .where(
+                (a) =>
+                    a.slug != article.slug && (a.category == article.category),
+              )
+              .toList();
+          final moreRelated = related.isEmpty
+              ? items.where((a) => a.slug != article.slug).take(2).toList()
+              : related.take(2).toList();
+          return ListView(
+            controller: _scroll,
+            padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+            children: [
+              PageBody(
+                maxWidth: 760,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Wrap(
+                      spacing: 8,
+                      crossAxisAlignment: WrapCrossAlignment.center,
+                      children: [
+                        if (article.category != null)
+                          StatusChip(status: article.category),
+                        Text(
+                          '${Fmt.date(article.publishedAt)} · LeadTend Team',
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    Text(article.title, style: theme.textTheme.headlineMedium),
+                    const SizedBox(height: 16),
+                    Text(
+                      article.description,
+                      style: theme.textTheme.titleMedium?.copyWith(
+                        height: 1.55,
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 22),
+                    SectionCard(
+                      title: 'Read the full article',
+                      subtitle: 'The complete guide is published on '
+                          'leadtend.tech',
+                      child: Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          FilledButton.icon(
+                            onPressed: () => openExternal(article.url),
+                            icon: const Icon(Icons.open_in_new),
+                            label: const Text('Open full article'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => shareText(
+                              '${article.title}\n${article.url}',
+                              subject: article.title,
+                            ),
+                            icon: const Icon(Icons.share_outlined),
+                            label: const Text('Share'),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (moreRelated.isNotEmpty) ...[
+                      const SectionHeading(title: 'Related articles'),
+                      for (final item in moreRelated) ...[
+                        ArticleCard(article: item, compact: true),
+                        const SizedBox(height: 12),
+                      ],
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// News & updates: latest blog articles (product news), app releases
+/// from GitHub, What's New for this version, and the public roadmap.
+class UpdatesPage extends ConsumerWidget {
+  const UpdatesPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final articles = ref.watch(articlesProvider);
+    final releases = ref.watch(releasesProvider);
+    final roadmap = ref.watch(roadmapProvider);
+    final theme = Theme.of(context);
+    return RefreshIndicator(
+      onRefresh: () async {
+        ref
+          ..invalidate(articlesProvider)
+          ..invalidate(releasesProvider)
+          ..invalidate(roadmapProvider);
+      },
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          const PageHeader(
+            title: 'News & updates',
+            subtitle: 'Product news, app releases and what we are '
+                'building next',
+          ),
+          PageBody(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  SectionCard(
+                    title: "What's new in LeadTend ${AppConfig.appVersion}",
+                    subtitle: 'This version of the app',
+                    trailing: const StatusChip(status: 'installed'),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final line in _whatsNewLines)
+                          Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 3),
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Icon(
+                                  Icons.check_circle_outline,
+                                  size: 18,
+                                  color: theme.colorScheme.primary,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(child: Text(line)),
+                              ],
+                            ),
+                          ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 10,
+                          children: [
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                await ref
+                                    .read(exploreRepositoryProvider)
+                                    .markWhatsNewSeen(AppConfig.appVersion);
+                                if (context.mounted) {
+                                  showSnack(context, 'Marked as seen');
+                                }
+                              },
+                              icon: const Icon(Icons.done_all_outlined),
+                              label: const Text('Mark as seen'),
+                            ),
+                            OutlinedButton.icon(
+                              onPressed: () =>
+                                  openExternal(AppConfig.repositoryUrl),
+                              icon: const Icon(Icons.code_outlined),
+                              label: const Text('Open source on GitHub'),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SectionHeading(
+                    title: 'Latest news',
+                    subtitle: 'From the LeadTend blog',
+                  ),
+                  articles.when(
+                    loading: () =>
+                        const SkeletonList(rows: 2, shrinkWrap: true),
+                    error: (error, _) => ErrorState(
+                      failure: _asFailure(error, 'Could not load news.'),
+                      onRetry: () => ref.invalidate(articlesProvider),
+                    ),
+                    data: (items) => items.isEmpty
+                        ? const EmptyState(
+                            icon: Icons.campaign_outlined,
+                            title: 'No news yet',
+                            message: 'Published updates will appear here.',
+                          )
+                        : Column(
+                            children: [
+                              for (final article in items.take(3)) ...[
+                                ArticleCard(article: article, compact: true),
+                                const SizedBox(height: 12),
+                              ],
+                            ],
+                          ),
+                  ),
+                  const SectionHeading(
+                    title: 'App releases',
+                    subtitle: 'Published on GitHub for this open-source app',
+                  ),
+                  releases.when(
+                    loading: () =>
+                        const SkeletonList(rows: 2, shrinkWrap: true),
+                    error: (error, _) => ErrorState(
+                      failure: _asFailure(error, 'Could not load releases.'),
+                      onRetry: () => ref.invalidate(releasesProvider),
+                    ),
+                    data: (items) => items.isEmpty
+                        ? const EmptyState(
+                            icon: Icons.new_releases_outlined,
+                            title: 'No published releases yet',
+                            message: 'Release notes will appear here when '
+                                'a version is published on GitHub. You are '
+                                'running ${AppConfig.appVersion}.',
+                          )
+                        : Column(
+                            children: [
+                              for (final release in items.take(5))
+                                Card(
+                                  child: ListTile(
+                                    leading: const Icon(
+                                      Icons.new_releases_outlined,
+                                    ),
+                                    title: Text(
+                                      '${release.tag} — ${release.name}',
+                                    ),
+                                    subtitle: Text(
+                                      [
+                                        Fmt.date(release.publishedAt),
+                                        if (release.prerelease) 'pre-release',
+                                      ].join(' · '),
+                                    ),
+                                    trailing: const Icon(Icons.open_in_new),
+                                    onTap: () => openExternal(release.url),
+                                  ),
+                                ),
+                            ],
+                          ),
+                  ),
+                  const SectionHeading(
+                    title: 'Roadmap',
+                    subtitle: 'Open public issues — no invented dates',
+                  ),
+                  roadmap.when(
+                    loading: () =>
+                        const SkeletonList(rows: 3, shrinkWrap: true),
+                    error: (error, _) => ErrorState(
+                      failure: _asFailure(error, 'Could not load the roadmap.'),
+                      onRetry: () => ref.invalidate(roadmapProvider),
+                    ),
+                    data: (items) => items.isEmpty
+                        ? const EmptyState(
+                            icon: Icons.route_outlined,
+                            title: 'Roadmap is clear',
+                            message: 'No open public issues right now.',
+                          )
+                        : Column(
+                            children: [
+                              for (final item in items.take(12))
+                                Card(
+                                  child: ListTile(
+                                    leading: CircleAvatar(
+                                      child: Text('${item.number}'),
+                                    ),
+                                    title: Text(item.title),
+                                    subtitle: item.labels.isEmpty
+                                        ? null
+                                        : Text(item.labels.join(' · ')),
+                                    trailing: const Icon(Icons.open_in_new),
+                                    onTap: () => openExternal(item.url),
+                                  ),
+                                ),
+                            ],
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+const _whatsNewLines = <String>[
+  'Explore without an account: blog, news, updates, pricing and more',
+  'Global search across services, articles, help and legal documents',
+  'Bookmarks for services and articles, saved on this device',
+  'Live service status check and a public roadmap',
+  'My Services and an activity center after sign-in',
+];
