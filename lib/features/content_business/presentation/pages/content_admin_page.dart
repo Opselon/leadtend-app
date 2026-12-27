@@ -46,9 +46,14 @@ class _ContentAdminPageState extends ConsumerState<ContentAdminPage> {
       q: _query.isEmpty ? null : _query,
       status: _statusFilter,
     );
-    final feeds = await ds.rssFeeds();
+    // Permission-gated fetches: without the dedicated view
+    // permission the section is hidden, never a false empty state.
+    final caps = ref.read(capabilitiesProvider);
+    final feeds = caps.has(Perm.contentRssView) ? await ds.rssFeeds() : null;
     final stats = await ds.contentStats();
-    final queue = await ds.verificationQueue();
+    final queue = caps.has(Perm.businessVerificationView)
+        ? await ds.verificationQueue()
+        : null;
     if (!mounted) return;
     setState(() {
       _loading = false;
@@ -56,11 +61,14 @@ class _ContentAdminPageState extends ConsumerState<ContentAdminPage> {
         (body) => _articles = itemsOf(body),
         (failure) => _error = failure.message,
       );
-      feeds.fold((body) => _feeds = itemsOf(body), (_) => _feeds = const []);
+      feeds?.fold(
+        (body) => _feeds = itemsOf(body),
+        (failure) => _error = failure.message,
+      );
       stats.fold((body) => _stats = body, (_) => _stats = const {});
-      queue.fold(
+      queue?.fold(
         (body) => _verificationQueue = itemsOf(body),
-        (_) => _verificationQueue = const [],
+        (failure) => _error = failure.message,
       );
     });
   }
@@ -251,61 +259,63 @@ class _ContentAdminPageState extends ConsumerState<ContentAdminPage> {
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        SectionCard(
-          title: 'RSS feeds',
-          subtitle: 'Health, polling and ingestion history',
-          child: _feeds.isEmpty
-              ? const Text('No feeds registered.')
-              : Column(
-                  children: [
-                    for (final feed in _feeds)
-                      ListTile(
-                        contentPadding: EdgeInsets.zero,
-                        leading: Icon(
-                          feed.str('health_status') == 'healthy'
-                              ? Icons.rss_feed
-                              : Icons.error_outline,
-                        ),
-                        title: Text(feed.str('name') ?? 'Feed'),
-                        subtitle: Text(
-                          '${feed.str('health_status') ?? ''} · '
-                          '${feed.integer('article_count') ?? 0} articles · '
-                          'failures: ${feed.integer('consecutive_failures') ?? 0}'
-                          '${feed.str('last_error') == null ? '' : '\n${feed.str('last_error')}'}',
-                        ),
-                        trailing: Wrap(
-                          spacing: 4,
-                          children: [
-                            IconButton(
-                              tooltip: 'Ingestion history',
-                              icon: const Icon(Icons.history),
-                              onPressed: () => _runs(feed),
-                            ),
-                            if (canRss)
+        if (caps.has(Perm.contentRssView)) ...[
+          const SizedBox(height: 16),
+          SectionCard(
+            title: 'RSS feeds',
+            subtitle: 'Health, polling and ingestion history',
+            child: _feeds.isEmpty
+                ? const Text('No feeds registered.')
+                : Column(
+                    children: [
+                      for (final feed in _feeds)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: Icon(
+                            feed.str('health_status') == 'healthy'
+                                ? Icons.rss_feed
+                                : Icons.error_outline,
+                          ),
+                          title: Text(feed.str('name') ?? 'Feed'),
+                          subtitle: Text(
+                            '${feed.str('health_status') ?? ''} · '
+                            '${feed.integer('article_count') ?? 0} articles · '
+                            'failures: ${feed.integer('consecutive_failures') ?? 0}'
+                            '${feed.str('last_error') == null ? '' : '\n${feed.str('last_error')}'}',
+                          ),
+                          trailing: Wrap(
+                            spacing: 4,
+                            children: [
                               IconButton(
-                                tooltip: 'Edit feed',
-                                icon: const Icon(Icons.edit_outlined),
-                                onPressed: () => _editFeed(feed),
+                                tooltip: 'Ingestion history',
+                                icon: const Icon(Icons.history),
+                                onPressed: () => _runs(feed),
                               ),
-                            if (canRss)
-                              IconButton(
-                                tooltip: 'Poll now',
-                                icon: const Icon(Icons.refresh),
-                                onPressed: () => _poll(feed),
-                              ),
-                            if (canRss)
-                              IconButton(
-                                tooltip: 'Delete feed',
-                                icon: const Icon(Icons.delete_outline),
-                                onPressed: () => _deleteFeed(feed),
-                              ),
-                          ],
+                              if (canRss)
+                                IconButton(
+                                  tooltip: 'Edit feed',
+                                  icon: const Icon(Icons.edit_outlined),
+                                  onPressed: () => _editFeed(feed),
+                                ),
+                              if (canRss)
+                                IconButton(
+                                  tooltip: 'Poll now',
+                                  icon: const Icon(Icons.refresh),
+                                  onPressed: () => _poll(feed),
+                                ),
+                              if (canRss)
+                                IconButton(
+                                  tooltip: 'Delete feed',
+                                  icon: const Icon(Icons.delete_outline),
+                                  onPressed: () => _deleteFeed(feed),
+                                ),
+                            ],
+                          ),
                         ),
-                      ),
-                  ],
-                ),
-        ),
+                    ],
+                  ),
+          ),
+        ],
         if (caps.has(Perm.businessVerificationView)) ...[
           const SizedBox(height: 16),
           SectionCard(
@@ -462,9 +472,13 @@ class _ContentAdminPageState extends ConsumerState<ContentAdminPage> {
   }
 
   Future<void> _editArticle(JsonMap? article) async {
+    final canPublish = ref
+        .read(capabilitiesProvider)
+        .has(Perm.contentArticlesPublish);
     final saved = await showDialog<bool>(
       context: context,
-      builder: (_) => _ArticleFormDialog(article: article),
+      builder: (_) =>
+          _ArticleFormDialog(article: article, canPublish: canPublish),
     );
     if (saved == true && mounted) {
       _snack('Article saved.');
@@ -555,8 +569,12 @@ class _ContentAdminPageState extends ConsumerState<ContentAdminPage> {
 }
 
 class _ArticleFormDialog extends ConsumerStatefulWidget {
-  const _ArticleFormDialog({this.article});
+  const _ArticleFormDialog({this.article, required this.canPublish});
   final JsonMap? article;
+
+  /// Publishing transitions (published/scheduled/archived) need
+  /// content.articles.publish on top of manage.
+  final bool canPublish;
 
   @override
   ConsumerState<_ArticleFormDialog> createState() => _ArticleFormDialogState();
@@ -620,6 +638,15 @@ class _ArticleFormDialogState extends ConsumerState<_ArticleFormDialog> {
   Future<void> _save() async {
     if (_title.text.trim().isEmpty) {
       setState(() => _error = 'Title is required.');
+      return;
+    }
+    if (!widget.canPublish &&
+        const {'published', 'scheduled', 'archived'}.contains(_status)) {
+      setState(
+        () => _error =
+            'You do not have the publish permission; save as draft or '
+            'ask a publisher.',
+      );
       return;
     }
     if (_status == 'scheduled' &&
@@ -697,17 +724,26 @@ class _ArticleFormDialogState extends ConsumerState<_ArticleFormDialog> {
               DropdownButtonFormField<String>(
                 initialValue: _status,
                 decoration: const InputDecoration(labelText: 'Status'),
-                items: const [
-                  DropdownMenuItem(value: 'draft', child: Text('Draft')),
-                  DropdownMenuItem(
-                    value: 'scheduled',
-                    child: Text('Scheduled'),
-                  ),
-                  DropdownMenuItem(
-                    value: 'published',
-                    child: Text('Published'),
-                  ),
-                  DropdownMenuItem(value: 'archived', child: Text('Archived')),
+                items: [
+                  const DropdownMenuItem(value: 'draft', child: Text('Draft')),
+                  if (widget.canPublish) ...[
+                    const DropdownMenuItem(
+                      value: 'scheduled',
+                      child: Text('Scheduled'),
+                    ),
+                    const DropdownMenuItem(
+                      value: 'published',
+                      child: Text('Published'),
+                    ),
+                    const DropdownMenuItem(
+                      value: 'archived',
+                      child: Text('Archived'),
+                    ),
+                  ] else if (_status != 'draft')
+                    DropdownMenuItem(
+                      value: _status,
+                      child: Text('$_status (publish permission required)'),
+                    ),
                 ],
                 onChanged: (value) =>
                     setState(() => _status = value ?? 'draft'),

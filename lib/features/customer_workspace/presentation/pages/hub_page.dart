@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
+import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/pages/kpi_section.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -13,19 +14,23 @@ class MyBusinessPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    const sections = <(IconData, String, String, String)>[
+    final caps = ref.watch(capabilitiesProvider);
+    final sections = <(IconData, String, String, String)>[
       (
         Icons.business_outlined,
         'Business profile',
         'Register and complete your business',
         '/my-business/business',
       ),
-      (
-        Icons.storefront_outlined,
-        'My businesses',
-        'Registration, onboarding and verification',
-        '/my-business/businesses',
-      ),
+      // Same capability as the route guard: staff without it must
+      // not be offered a link that lands on the forbidden page.
+      if (caps.hasBusinesses)
+        (
+          Icons.storefront_outlined,
+          'My businesses',
+          'Registration, onboarding and verification',
+          '/my-business/businesses',
+        ),
       (
         Icons.account_balance_wallet_outlined,
         'Accounting',
