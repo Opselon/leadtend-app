@@ -245,21 +245,25 @@ void main() {
         ],
       )..fakePageSize = 2;
       container = ProviderContainer(
+        retry: noProviderRetry,
         overrides: [operationsRepositoryProvider.overrideWithValue(fake)],
       );
+      // Riverpod 3: an autoDispose provider with no listener is
+      // disposed immediately; keep a subscription for the test.
+      container.listen(approvalQueueProvider, (_, _) {});
       addTearDown(container.dispose);
     });
 
     test('paginates by offset and appends pages', () async {
       final controller = container.read(approvalQueueProvider.notifier);
       await controller.refresh();
-      var state = container.read(approvalQueueProvider).valueOrNull!;
+      var state = container.read(approvalQueueProvider).value!;
       expect(state.items.map((i) => i.id), ['m1', 'p1']);
       expect(state.total, 3);
       expect(state.hasMore, isTrue);
 
       await controller.loadMore();
-      state = container.read(approvalQueueProvider).valueOrNull!;
+      state = container.read(approvalQueueProvider).value!;
       expect(state.items.map((i) => i.id), ['m1', 'p1', 'm2']);
       expect(state.hasMore, isFalse);
     });
@@ -269,12 +273,12 @@ void main() {
       await controller.refresh();
       controller.toggleSelection(const ApprovalRef('message_draft', 'm1'));
       expect(
-        container.read(approvalQueueProvider).valueOrNull!.selection,
+        container.read(approvalQueueProvider).value!.selection,
         hasLength(1),
       );
 
       await controller.setKindFilter(ApprovalKind.messageDraft);
-      final state = container.read(approvalQueueProvider).valueOrNull!;
+      final state = container.read(approvalQueueProvider).value!;
       expect(state.items.map((i) => i.id), ['m1', 'm2']);
       expect(state.selection, isEmpty);
     });
@@ -286,7 +290,7 @@ void main() {
       controller.setQuery('example');
       controller.setStatusFilter('awaiting_approval');
       expect(fake.queueCalls, calls);
-      final state = container.read(approvalQueueProvider).valueOrNull!;
+      final state = container.read(approvalQueueProvider).value!;
       expect(state.visible, hasLength(2));
     });
 
@@ -302,10 +306,7 @@ void main() {
       final controller = container.read(approvalQueueProvider.notifier);
       await controller.refresh();
       controller.selectVisible();
-      final selection = container
-          .read(approvalQueueProvider)
-          .valueOrNull!
-          .selection;
+      final selection = container.read(approvalQueueProvider).value!.selection;
       expect(selection, hasLength(3));
       expect(
         selection.contains(const ApprovalRef('message_draft', 'm3')),
