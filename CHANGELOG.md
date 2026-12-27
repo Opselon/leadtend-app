@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.14.0 — account sign-in & privacy (wave 13)
+
+- Profile gains a "Sign-in methods" section listing your own linked
+  external accounts (provider, email, linked/last sign-in times) with
+  an unlink action behind a confirmation dialog. Unlinking is disabled
+  with an honest explanation when the linked account is your only
+  sign-in method (no password set); the backend's refusal is still
+  surfaced verbatim if it ever disagrees.
+- Profile gains a "Privacy & consent" section (shown only with the
+  real `legal.consent.view` permission): current document version,
+  mandatory documents, whether your acceptance is up to date, your
+  append-only acceptance history, an "Accept current documents" action
+  when acceptance is missing, and a marketing-email consent switch
+  that grants/withdraws through the backend and refreshes only after
+  the server confirms. Writes require `legal.consent.record`.
+- Endpoint audit (333 operations in the backend OpenAPI): the customer
+  surface was already covered except linked identities, legal consent
+  and marketing consent — added now — plus booking calendar (.ics)
+  download, public contact submission and invitation acceptance,
+  which remain for later waves. No mock data, no new permissions, no
+  cleartext, no secrets.
+
 ## 0.13.0 — share_plus 12 migration (Dependabot #34)
 
 - Native sharing upgraded from share_plus 10.1.4 to 12.0.2. The

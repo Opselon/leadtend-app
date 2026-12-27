@@ -10,4 +10,21 @@ final class ProfileRemoteDataSource {
 
   Future<Result<JsonMap>> update(JsonMap body) =>
       _api.putMap('/api/v1/customer/profile', body: body);
+
+  Future<Result<JsonMap>> identities() =>
+      _api.getMap('/api/v1/auth/identities');
+
+  Future<Result<void>> unlinkIdentity(String provider) => _api.deleteVoid(
+    '/api/v1/auth/identities/${Uri.encodeComponent(provider)}',
+  );
+
+  Future<Result<JsonMap>> consent() => _api.getMap('/api/v1/legal/consent');
+
+  Future<Result<JsonMap>> recordConsent(JsonMap body) =>
+      _api.postMap('/api/v1/legal/consent', body: body);
+
+  Future<Result<JsonMap>> recordMarketingConsent(bool granted) => _api.postMap(
+    '/api/v1/legal/marketing-consent',
+    body: {'granted': granted},
+  );
 }
