@@ -21,9 +21,13 @@
 - All 26 golden images regenerated: layout and text unchanged; the
   diff is border anti-aliasing from the new renderer, plus the
   now-visible sidebar selection highlight on desktop goldens.
-- Still blocked, each needs its own dedicated major wave (the SDK
-  is no longer the blocker): flutter_riverpod 3.x, Android Gradle
-  Plugin 9.x, Kotlin 2.5, Gradle wrapper 9.x. Payments remain
+- Android toolchain forced by Flutter 3.50 minimums (Gradle >=9.3.1,
+  AGP >=9.1.1, Kotlin >=2.4.10): moved to the Flutter template
+  versions Gradle 8.14 -> 9.5.0, AGP 8.11.1 -> 9.3.1, Kotlin
+  2.2.20 -> 2.4.20 (not the newest Dependabot majors).
+- Still blocked, each needs its own dedicated wave: flutter_riverpod
+  3.x, and the newest AGP 9.5.x / Kotlin 2.5 / Gradle 9.9.x beyond
+  the template versions. Payments remain
   LeadTend-only with the honest Paddle/MoonPay disabled state;
   no backend change was needed.
 
