@@ -35,15 +35,32 @@ final submissionFilterProvider =
       SubmissionFilterNotifier.new,
     );
 
+/// Page size grows by 50 per "Load more" (review PR #56: lists must
+/// expose entries beyond the first page).
+final class PageLimitNotifier extends Notifier<int> {
+  @override
+  int build() => 50;
+  void loadMore() => state += 50;
+}
+
+final submissionsLimitProvider = NotifierProvider<PageLimitNotifier, int>(
+  PageLimitNotifier.new,
+);
+final segmentsLimitProvider = NotifierProvider<PageLimitNotifier, int>(
+  PageLimitNotifier.new,
+);
+
 final submissionsProvider = FutureProvider<Page<ContactSubmission>>((
   ref,
 ) async {
   final filter = ref.watch(submissionFilterProvider);
+  final limit = ref.watch(submissionsLimitProvider);
   final result = await ref
       .watch(growthRepositoryProvider)
       .submissions(
         status: filter.status,
         search: filter.search.isEmpty ? null : filter.search,
+        limit: limit,
       );
   return result.fold((page) => page, (failure) => throw failure);
 });
@@ -55,7 +72,10 @@ final submissionDetailProvider =
     });
 
 final segmentsProvider = FutureProvider<Page<SavedSegment>>((ref) async {
-  final result = await ref.watch(growthRepositoryProvider).segments();
+  final limit = ref.watch(segmentsLimitProvider);
+  final result = await ref
+      .watch(growthRepositoryProvider)
+      .segments(limit: limit);
   return result.fold((page) => page, (failure) => throw failure);
 });
 

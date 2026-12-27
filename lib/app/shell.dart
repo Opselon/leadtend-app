@@ -180,6 +180,14 @@ List<ShellDestination> destinationsFor(
         selectedIcon: Icons.analytics,
         section: 'CRM',
       ),
+    if (capabilities.has(Perm.analyticsView))
+      const ShellDestination(
+        path: '/crm/intelligence',
+        label: 'BI & Market',
+        icon: Icons.insights_outlined,
+        selectedIcon: Icons.insights,
+        section: 'CRM',
+      ),
     if (capabilities.hasAny(const [
       Perm.approvalsView,
       Perm.tasksView,

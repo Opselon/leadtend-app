@@ -269,7 +269,8 @@ class _SegmentDetailPageState extends ConsumerState<SegmentDetailPage> {
       ),
       data: (segment) {
         final labels = segmentFilterLabels(segment.definition);
-        final canExecute = caps.has(Perm.segmentsExecute);
+        final canExecute =
+            caps.has(Perm.segmentsExecute) && caps.has(Perm.leadsView);
         final canManage = caps.has(Perm.segmentsManage);
         return CustomScrollView(
           slivers: [

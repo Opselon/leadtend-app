@@ -314,6 +314,19 @@ class _InboxTabState extends ConsumerState<_InboxTab> {
                     );
                   },
                 ),
+                if (page.items.length < page.total)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.all(20),
+                      child: FilledButton.icon(
+                        onPressed: () => ref
+                            .read(submissionsLimitProvider.notifier)
+                            .loadMore(),
+                        icon: const Icon(Icons.expand_more),
+                        label: const Text('Load more submissions'),
+                      ),
+                    ),
+                  ),
               ],
             );
           },
@@ -399,6 +412,18 @@ class _SegmentsTab extends ConsumerWidget {
                 );
               },
             ),
+            if (page.items.length < page.total)
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: FilledButton.icon(
+                    onPressed: () =>
+                        ref.read(segmentsLimitProvider.notifier).loadMore(),
+                    icon: const Icon(Icons.expand_more),
+                    label: const Text('Load more segments'),
+                  ),
+                ),
+              ),
           ],
         );
       },

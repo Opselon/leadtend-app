@@ -28,6 +28,7 @@ import 'package:leadtend_app/features/dashboard/presentation/pages/customer_dash
 import 'package:leadtend_app/features/dashboard/presentation/pages/my_services_page.dart';
 import 'package:leadtend_app/features/dashboard/presentation/pages/notifications_page.dart';
 import 'package:leadtend_app/features/explore/explore.dart';
+import 'package:leadtend_app/features/intelligence/presentation/pages/intelligence_page.dart';
 import 'package:leadtend_app/features/orders/presentation/pages/order_detail_page.dart';
 import 'package:leadtend_app/features/orders/presentation/pages/orders_page.dart';
 import 'package:leadtend_app/features/profile/presentation/pages/profile_page.dart';
@@ -163,6 +164,9 @@ final routerProvider = Provider<GoRouter>((ref) {
             : '/forbidden/${Perm.contactSubmissionsView}';
       }
       if (location == '/crm/analytics') {
+        return guard(Perm.analyticsView, location);
+      }
+      if (location == '/crm/intelligence') {
         return guard(Perm.analyticsView, location);
       }
       if (location.startsWith('/crm/operations/approvals/')) {
@@ -337,7 +341,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/crm/leads',
-            builder: (context, state) => const LeadsPage(),
+            builder: (context, state) => LeadsPage(
+              initialStatus: state.uri.queryParameters['status'],
+              initialSearch: state.uri.queryParameters['search'] ?? '',
+            ),
           ),
           GoRoute(
             path: '/crm/leads/:id',
@@ -386,6 +393,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/crm/analytics',
             builder: (context, state) => const AnalyticsPage(),
+          ),
+          GoRoute(
+            path: '/crm/intelligence',
+            builder: (context, state) => const IntelligencePage(),
           ),
           GoRoute(
             path: '/crm/operations',
