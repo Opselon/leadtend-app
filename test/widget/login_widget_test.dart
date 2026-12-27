@@ -108,6 +108,7 @@ Widget harness(FakeAuthRepository repository) {
     ],
   );
   return ProviderScope(
+    retry: noProviderRetry,
     overrides: [authRepositoryProvider.overrideWithValue(repository)],
     child: MaterialApp.router(theme: LtTheme.dark(), routerConfig: router),
   );

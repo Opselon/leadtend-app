@@ -199,6 +199,7 @@ FakeOperationsRepository _seeded() {
 
 Widget _harness(FakeOperationsRepository repo, Capabilities caps) {
   return ProviderScope(
+    retry: noProviderRetry,
     overrides: [
       operationsRepositoryProvider.overrideWithValue(repo),
       capabilitiesProvider.overrideWithValue(caps),

@@ -67,22 +67,25 @@ final class ApprovalQueueState {
 }
 
 final class ApprovalQueueController
-    extends StateNotifier<AsyncValue<ApprovalQueueState>> {
-  ApprovalQueueController(this._ref) : super(const AsyncValue.loading()) {
-    unawaited(refresh());
-  }
-
-  final Ref _ref;
+    extends Notifier<AsyncValue<ApprovalQueueState>> {
   int _generation = 0;
+
+  @override
+  AsyncValue<ApprovalQueueState> build() {
+    // Deferred: refresh() reads `state`, which Riverpod 3 only
+    // initializes once build() has returned.
+    unawaited(Future.microtask(refresh));
+    return const AsyncValue.loading();
+  }
 
   Future<void> refresh() async {
     final generation = ++_generation;
-    final previous = state.valueOrNull;
+    final previous = state.value;
     if (previous == null) state = const AsyncValue.loading();
-    final result = await _ref
+    final result = await ref
         .read(operationsRepositoryProvider)
         .approvalQueue(kind: previous?.kindFilter);
-    if (generation != _generation || !mounted) return;
+    if (generation != _generation || !ref.mounted) return;
     state = result.fold(
       (page) => AsyncValue.data(
         (previous ?? const ApprovalQueueState()).copyWith(
@@ -102,7 +105,7 @@ final class ApprovalQueueController
   }
 
   Future<void> setKindFilter(String? kind) async {
-    final previous = state.valueOrNull ?? const ApprovalQueueState();
+    final previous = state.value ?? const ApprovalQueueState();
     if (previous.kindFilter == kind) return;
     state = AsyncValue.data(
       previous.copyWith(
@@ -116,7 +119,7 @@ final class ApprovalQueueController
   }
 
   void setStatusFilter(String? status) {
-    final current = state.valueOrNull;
+    final current = state.value;
     if (current == null) return;
     state = AsyncValue.data(
       current.copyWith(statusFilter: status, clearStatusFilter: status == null),
@@ -124,23 +127,23 @@ final class ApprovalQueueController
   }
 
   void setQuery(String query) {
-    final current = state.valueOrNull;
+    final current = state.value;
     if (current == null) return;
     state = AsyncValue.data(current.copyWith(query: query));
   }
 
   Future<void> loadMore() async {
-    final current = state.valueOrNull;
+    final current = state.value;
     if (current == null || current.loadingMore || !current.hasMore) return;
     final generation = _generation;
     state = AsyncValue.data(
       current.copyWith(loadingMore: true, clearLoadMoreFailure: true),
     );
-    final result = await _ref
+    final result = await ref
         .read(operationsRepositoryProvider)
         .approvalQueue(kind: current.kindFilter, offset: current.items.length);
-    if (generation != _generation || !mounted) return;
-    final latest = state.valueOrNull ?? current;
+    if (generation != _generation || !ref.mounted) return;
+    final latest = state.value ?? current;
     state = result.fold(
       (page) => AsyncValue.data(
         latest.copyWith(
@@ -156,7 +159,7 @@ final class ApprovalQueueController
   }
 
   void toggleSelection(ApprovalRef ref) {
-    final current = state.valueOrNull;
+    final current = state.value;
     if (current == null) return;
     final next = {...current.selection};
     if (!next.remove(ref)) next.add(ref);
@@ -164,7 +167,7 @@ final class ApprovalQueueController
   }
 
   void selectVisible() {
-    final current = state.valueOrNull;
+    final current = state.value;
     if (current == null) return;
     state = AsyncValue.data(
       current.copyWith(
@@ -177,13 +180,13 @@ final class ApprovalQueueController
   }
 
   void clearSelection() {
-    final current = state.valueOrNull;
+    final current = state.value;
     if (current == null) return;
     state = AsyncValue.data(current.copyWith(selection: const {}));
   }
 
   void applyBulkResult(BulkApprovalResult result) {
-    final current = state.valueOrNull;
+    final current = state.value;
     if (current == null) return;
     state = AsyncValue.data(
       current.copyWith(
@@ -194,7 +197,7 @@ final class ApprovalQueueController
 }
 
 final approvalQueueProvider =
-    StateNotifierProvider.autoDispose<
+    NotifierProvider.autoDispose<
       ApprovalQueueController,
       AsyncValue<ApprovalQueueState>
     >(ApprovalQueueController.new);

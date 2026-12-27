@@ -209,6 +209,7 @@ Widget _harness(String initial, {bool light = false}) {
     ],
   );
   return ProviderScope(
+    retry: noProviderRetry,
     overrides: [
       authRepositoryProvider.overrideWithValue(_Auth()),
       servicesRepositoryProvider.overrideWithValue(_Services()),

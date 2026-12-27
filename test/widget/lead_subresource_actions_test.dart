@@ -289,6 +289,7 @@ Capabilities _caps(List<String> keys) => Capabilities(
 
 Widget _host(_FakeRepo repo, Capabilities caps, {bool dark = false}) {
   return ProviderScope(
+    retry: noProviderRetry,
     overrides: [leadsRepositoryProvider.overrideWithValue(repo)],
     child: MaterialApp(
       theme: dark ? LtTheme.dark() : LtTheme.light(),

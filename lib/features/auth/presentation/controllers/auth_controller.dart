@@ -25,8 +25,8 @@ final class AuthSignedIn extends AuthState {
   final Session session;
 }
 
-final authControllerProvider = StateNotifierProvider<AuthController, AuthState>(
-  (ref) => AuthController(ref),
+final authControllerProvider = NotifierProvider<AuthController, AuthState>(
+  AuthController.new,
 );
 
 final sessionProvider = Provider<Session?>((ref) {
@@ -45,9 +45,10 @@ final authProvidersProvider = FutureProvider<AuthProviders>((ref) async {
   return providers;
 });
 
-final class AuthController extends StateNotifier<AuthState> {
-  AuthController(this._ref) : super(const AuthUnknown()) {
-    _ref.read(unauthorizedBusProvider).handler = () {
+final class AuthController extends Notifier<AuthState> {
+  @override
+  AuthState build() {
+    ref.read(unauthorizedBusProvider).handler = () {
       if (state is AuthSignedIn) {
         state = const AuthSignedOut(
           message: 'Your session expired. Please sign in again.',
@@ -55,14 +56,14 @@ final class AuthController extends StateNotifier<AuthState> {
       }
     };
     unawaited(restore());
+    return const AuthUnknown();
   }
-
-  final Ref _ref;
 
   Future<void> restore() async {
     final result = await RestoreSessionUseCase(
-      _ref.read(authRepositoryProvider),
+      ref.read(authRepositoryProvider),
     )();
+    if (!ref.mounted) return;
     state = result.fold(
       AuthSignedIn.new,
       (failure) => AuthSignedOut(
@@ -73,7 +74,7 @@ final class AuthController extends StateNotifier<AuthState> {
 
   /// Returns null on success, or the failure to display.
   Future<Failure?> login(String identifier, String password) async {
-    final result = await LoginUseCase(_ref.read(authRepositoryProvider))(
+    final result = await LoginUseCase(ref.read(authRepositoryProvider))(
       identifier,
       password,
     );
@@ -93,7 +94,7 @@ final class AuthController extends StateNotifier<AuthState> {
     required bool acceptLicense,
     required bool acceptMarketing,
   }) async {
-    final result = await _ref
+    final result = await ref
         .read(authRepositoryProvider)
         .register(
           email: email,
@@ -113,12 +114,12 @@ final class AuthController extends StateNotifier<AuthState> {
   }
 
   Future<void> logout() async {
-    await LogoutUseCase(_ref.read(authRepositoryProvider))();
+    await LogoutUseCase(ref.read(authRepositoryProvider))();
     state = const AuthSignedOut();
   }
 
   Future<Failure?> switchWorkspace(String workspaceId) async {
-    final result = await _ref
+    final result = await ref
         .read(authRepositoryProvider)
         .switchWorkspace(workspaceId);
     return result.fold((session) {

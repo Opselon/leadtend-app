@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'package:leadtend_app/core/network/api_client.dart';
 import 'package:leadtend_app/core/platform/platform_info.dart';
 import 'package:leadtend_app/core/storage/secure_cookie_store.dart';
@@ -43,6 +44,12 @@ import 'package:leadtend_app/features/support/data/datasources/support_remote_da
 import 'package:leadtend_app/features/support/data/repositories/support_repository_impl.dart';
 import 'package:leadtend_app/features/support/domain/repositories/support_repository.dart';
 import 'package:leadtend_app/platform/shared/local_auth_biometric_gate.dart';
+
+/// Riverpod 3 retries failing providers automatically (up to 10 times).
+/// LeadTend keeps the pre-3.0 behavior: a failure surfaces immediately as
+/// an honest error state and the user retries explicitly, instead of the
+/// app silently hammering the backend behind a loading spinner.
+Duration? noProviderRetry(int retryCount, Object error) => null;
 
 /// Composition root wiring (Riverpod providers). Tests override these
 /// repository providers with fakes; no real API is called in widget tests.
