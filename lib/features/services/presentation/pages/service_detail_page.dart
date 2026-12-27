@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
-import 'package:leadtend_app/core/design_system/widgets.dart';
+import 'package:leadtend_app/core/design_system/design_system.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
-import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
-import 'package:leadtend_app/features/orders/presentation/controllers/orders_controller.dart';
+import 'package:leadtend_app/features/auth/auth.dart';
+import 'package:leadtend_app/features/orders/orders.dart';
 import 'package:leadtend_app/features/services/domain/entities/service.dart';
 import 'package:leadtend_app/features/services/presentation/controllers/services_controller.dart';
 
@@ -63,36 +63,45 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                       subtitle: 'Choose a plan. Final pricing is calculated '
                           'by LeadTend on the server — never in the app.',
                     ),
-                    LayoutBuilder(
-                      builder: (context, constraints) {
-                        final columns = constraints.maxWidth >= 900
-                            ? 3
-                            : constraints.maxWidth >= 600
-                                ? 2
-                                : 1;
-                        return GridView.builder(
-                          shrinkWrap: true,
-                          physics: const NeverScrollableScrollPhysics(),
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                            crossAxisCount: columns,
-                            mainAxisSpacing: 14,
-                            crossAxisSpacing: 14,
-                            mainAxisExtent: 300,
-                          ),
-                          itemCount: plans.tiers.length,
-                          itemBuilder: (context, index) {
-                            final tier = plans.tiers[index];
-                            return _TierCard(
-                              tier: tier,
-                              selected: _tierKey == tier.tierKey,
-                              onTap: () =>
-                                  setState(() => _tierKey = tier.tierKey),
-                            );
-                          },
-                        );
-                      },
-                    ),
+                    if (plans.tiers.isEmpty)
+                      const EmptyState(
+                        icon: Icons.inventory_2_outlined,
+                        title: 'No published plans yet',
+                        message: 'LeadTend has not published plans for '
+                            'this service yet. Contact support and we '
+                            'will scope it with you.',
+                      )
+                    else
+                      LayoutBuilder(
+                        builder: (context, constraints) {
+                          final columns = constraints.maxWidth >= 900
+                              ? 3
+                              : constraints.maxWidth >= 600
+                                  ? 2
+                                  : 1;
+                          return GridView.builder(
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                              crossAxisCount: columns,
+                              mainAxisSpacing: 14,
+                              crossAxisSpacing: 14,
+                              mainAxisExtent: 300,
+                            ),
+                            itemCount: plans.tiers.length,
+                            itemBuilder: (context, index) {
+                              final tier = plans.tiers[index];
+                              return _TierCard(
+                                tier: tier,
+                                selected: _tierKey == tier.tierKey,
+                                onTap: () =>
+                                    setState(() => _tierKey = tier.tierKey),
+                              );
+                            },
+                          );
+                        },
+                      ),
                     if (plans.addons.isNotEmpty) ...[
                       const SizedBox(height: 20),
                       SectionCard(
@@ -103,6 +112,7 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                             for (final addon in plans.addons)
                               _AddonTile(
                                 addon: addon,
+                                readOnly: !canOrder,
                                 quantity: _selectedAddons[addon.key] ?? 0,
                                 onChanged: (quantity) => setState(() {
                                   if (quantity <= 0) {
@@ -116,7 +126,7 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                         ),
                       ),
                     ],
-                    if (plans.customizationFields.isNotEmpty) ...[
+                    if (canOrder && plans.customizationFields.isNotEmpty) ...[
                       const SizedBox(height: 16),
                       SectionCard(
                         title: 'Customize',
@@ -157,24 +167,50 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                         ),
                       ),
                     ],
-                    const SizedBox(height: 16),
-                    SectionCard(
-                      title: 'Requirements',
-                      child: TextField(
-                        controller: _requirements,
-                        maxLines: 4,
-                        decoration: const InputDecoration(
-                          hintText:
-                              'Goals, timeline, links, anything we should know…',
+                    if (canOrder) ...[
+                      const SizedBox(height: 16),
+                      SectionCard(
+                        title: 'Requirements',
+                        child: TextField(
+                          controller: _requirements,
+                          maxLines: 4,
+                          decoration: const InputDecoration(
+                            hintText:
+                                'Goals, timeline, links, anything we should know…',
+                          ),
                         ),
                       ),
-                    ),
+                    ],
                     const SizedBox(height: 20),
                     if (session == null)
-                      FilledButton.icon(
-                        onPressed: () => context.go('/login'),
-                        icon: const Icon(Icons.login_outlined),
-                        label: const Text('Sign in to order'),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          FilledButton.icon(
+                            onPressed: () => context.go('/login'),
+                            icon: const Icon(Icons.login_outlined),
+                            label: const Text('Sign in to order'),
+                          ),
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            onPressed: () => context.go('/register'),
+                            icon: const Icon(Icons.person_add_alt_outlined),
+                            label: const Text('Create a free account'),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Browsing is free. Ordering needs an account '
+                            'so your plan, agreement and billing stay '
+                            'attached to your business.',
+                            textAlign: TextAlign.center,
+                            style:
+                                Theme.of(context).textTheme.bodySmall?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                          ),
+                        ],
                       )
                     else if (!canOrder)
                       const Card(
@@ -224,7 +260,10 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
             ],
           );
         },
-        loading: () => const LoadingState(label: 'Loading plans…'),
+        loading: () => const Padding(
+          padding: EdgeInsets.all(20),
+          child: PageBody(child: SkeletonCardGrid(cards: 3)),
+        ),
         error: (error, _) => ErrorState(
           failure: error is Failure ? error : UnknownFailure(error.toString()),
           onRetry: () =>
@@ -284,83 +323,91 @@ class _TierCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(
-          color: selected
-              ? theme.colorScheme.primary
-              : theme.colorScheme.outlineVariant,
-          width: selected ? 2 : 1,
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '${tier.name} plan, ${Fmt.moneyUsd(tier.priceUsd)} '
+          '${Fmt.humanize(tier.billingPeriod)}'
+          '${tier.recommended ? ', recommended' : ''}',
+      child: Card(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(
+            color: selected
+                ? theme.colorScheme.primary
+                : theme.colorScheme.outlineVariant,
+            width: selected ? 2 : 1,
+          ),
         ),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      tier.name,
-                      style: theme.textTheme.titleLarge,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        tier.name,
+                        style: theme.textTheme.titleLarge,
+                      ),
+                    ),
+                    if (tier.recommended)
+                      const StatusChip(status: 'Recommended'),
+                    Icon(
+                      selected
+                          ? Icons.radio_button_checked
+                          : Icons.radio_button_unchecked,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ],
+                ),
+                if (tier.tagline != null) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    tier.tagline!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  if (tier.recommended) const StatusChip(status: 'Recommended'),
-                  Icon(
-                    selected
-                        ? Icons.radio_button_checked
-                        : Icons.radio_button_unchecked,
+                ],
+                const SizedBox(height: 12),
+                Text(
+                  Fmt.moneyUsd(tier.priceUsd),
+                  style: theme.textTheme.headlineSmall?.copyWith(
                     color: theme.colorScheme.primary,
                   ),
-                ],
-              ),
-              if (tier.tagline != null) ...[
-                const SizedBox(height: 4),
-                Text(
-                  tier.tagline!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+                ),
+                Text(Fmt.humanize(tier.billingPeriod)),
+                const SizedBox(height: 12),
+                Expanded(
+                  child: ListView(
+                    physics: const NeverScrollableScrollPhysics(),
+                    children: [
+                      for (final feature in tier.features)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 6),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.check_circle_outline,
+                                size: 17,
+                                color: theme.colorScheme.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(child: Text(feature)),
+                            ],
+                          ),
+                        ),
+                    ],
                   ),
                 ),
               ],
-              const SizedBox(height: 12),
-              Text(
-                Fmt.moneyUsd(tier.priceUsd),
-                style: theme.textTheme.headlineSmall?.copyWith(
-                  color: theme.colorScheme.primary,
-                ),
-              ),
-              Text(Fmt.humanize(tier.billingPeriod)),
-              const SizedBox(height: 12),
-              Expanded(
-                child: ListView(
-                  physics: const NeverScrollableScrollPhysics(),
-                  children: [
-                    for (final feature in tier.features)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Icon(
-                              Icons.check_circle_outline,
-                              size: 17,
-                              color: theme.colorScheme.primary,
-                            ),
-                            const SizedBox(width: 8),
-                            Expanded(child: Text(feature)),
-                          ],
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
         ),
       ),
@@ -373,10 +420,12 @@ class _AddonTile extends StatelessWidget {
     required this.addon,
     required this.quantity,
     required this.onChanged,
+    this.readOnly = false,
   });
   final ServiceAddon addon;
   final int quantity;
   final ValueChanged<int> onChanged;
+  final bool readOnly;
 
   @override
   Widget build(BuildContext context) {
@@ -391,28 +440,30 @@ class _AddonTile extends StatelessWidget {
             'From ${Fmt.moneyUsd(addon.minPriceUsd)}',
         ].join(' · '),
       ),
-      trailing: isQuantity
-          ? Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton(
-                  tooltip: 'Decrease',
-                  onPressed:
-                      quantity > 0 ? () => onChanged(quantity - 1) : null,
-                  icon: const Icon(Icons.remove_circle_outline),
+      trailing: readOnly
+          ? null
+          : isQuantity
+              ? Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    IconButton(
+                      tooltip: 'Decrease',
+                      onPressed:
+                          quantity > 0 ? () => onChanged(quantity - 1) : null,
+                      icon: const Icon(Icons.remove_circle_outline),
+                    ),
+                    Text('$quantity'),
+                    IconButton(
+                      tooltip: 'Increase',
+                      onPressed: () => onChanged(quantity + 1),
+                      icon: const Icon(Icons.add_circle_outline),
+                    ),
+                  ],
+                )
+              : Switch(
+                  value: quantity > 0,
+                  onChanged: (value) => onChanged(value ? 1 : 0),
                 ),
-                Text('$quantity'),
-                IconButton(
-                  tooltip: 'Increase',
-                  onPressed: () => onChanged(quantity + 1),
-                  icon: const Icon(Icons.add_circle_outline),
-                ),
-              ],
-            )
-          : Switch(
-              value: quantity > 0,
-              onChanged: (value) => onChanged(value ? 1 : 0),
-            ),
     );
   }
 }

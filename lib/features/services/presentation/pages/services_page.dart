@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:leadtend_app/core/design_system/widgets.dart';
+import 'package:leadtend_app/core/design_system/design_system.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/services/domain/entities/service.dart';
 import 'package:leadtend_app/features/services/domain/usecases/services_usecases.dart';
 import 'package:leadtend_app/features/services/presentation/controllers/services_controller.dart';
 
+/// Public catalog: the real published services and starting prices,
+/// browsable without an account. Search, group filter and sort run over
+/// the fetched catalog; prices are exactly what the backend publishes.
 class ServicesPage extends ConsumerStatefulWidget {
   const ServicesPage({super.key});
 
@@ -18,6 +21,22 @@ class ServicesPage extends ConsumerStatefulWidget {
 class _ServicesPageState extends ConsumerState<ServicesPage> {
   String _query = '';
   String? _group;
+  ServiceSort _sort = ServiceSort.featured;
+  final _searchController = TextEditingController();
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _clearFilters() {
+    _searchController.clear();
+    setState(() {
+      _query = '';
+      _group = null;
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -26,14 +45,27 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
       children: [
         const PageHeader(
           title: 'Services',
-          subtitle: 'Published LeadTend services and starting prices',
+          subtitle: 'Published LeadTend services and starting prices — '
+              'no account needed to browse',
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
           child: PageBody(
-            child: SearchField(
-              hint: 'Search services…',
-              onChanged: (value) => setState(() => _query = value),
+            child: Row(
+              children: [
+                Expanded(
+                  child: SearchField(
+                    hint: 'Search services…',
+                    controller: _searchController,
+                    onChanged: (value) => setState(() => _query = value),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                _SortMenu(
+                  sort: _sort,
+                  onChanged: (sort) => setState(() => _sort = sort),
+                ),
+              ],
             ),
           ),
         ),
@@ -41,10 +73,10 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
           child: catalog.when(
             data: (page) {
               final groups = serviceGroups(page.items);
-              final filtered = filterServices(
-                page.items,
-                query: _query,
-                group: _group,
+              final counts = serviceGroupCounts(page.items);
+              final filtered = sortServices(
+                filterServices(page.items, query: _query, group: _group),
+                _sort,
               );
               return RefreshIndicator(
                 onRefresh: () async => ref.invalidate(catalogProvider),
@@ -69,7 +101,10 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
                                 for (final group in groups) ...[
                                   const SizedBox(width: 8),
                                   ChoiceChip(
-                                    label: Text(Fmt.humanize(group)),
+                                    label: Text(
+                                      '${Fmt.humanize(group)} '
+                                      '(${counts[group] ?? 0})',
+                                    ),
                                     selected: _group == group,
                                     onSelected: (_) =>
                                         setState(() => _group = group),
@@ -78,12 +113,35 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
                               ],
                             ),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: 14),
+                          Semantics(
+                            liveRegion: true,
+                            child: Text(
+                              filtered.length == page.total
+                                  ? '${page.total} services'
+                                  : '${filtered.length} of ${page.total} '
+                                      'services',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                            ),
+                          ),
+                          const SizedBox(height: 12),
                           if (filtered.isEmpty)
-                            const EmptyState(
+                            EmptyState(
                               icon: Icons.search_off_outlined,
                               title: 'No matching services',
                               message: 'Try a different search or group.',
+                              action: OutlinedButton.icon(
+                                onPressed: _clearFilters,
+                                icon: const Icon(Icons.filter_alt_off_outlined),
+                                label: const Text('Clear search & filters'),
+                              ),
                             )
                           else
                             LayoutBuilder(
@@ -104,8 +162,11 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
                                     mainAxisExtent: 196,
                                   ),
                                   itemCount: filtered.length,
-                                  itemBuilder: (context, index) =>
-                                      ServiceCard(service: filtered[index]),
+                                  itemBuilder: (context, index) => FadeSlideIn(
+                                    index: index,
+                                    child:
+                                        ServiceCard(service: filtered[index]),
+                                  ),
                                 );
                               },
                             ),
@@ -116,7 +177,10 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
                 ),
               );
             },
-            loading: () => const SkeletonList(),
+            loading: () => const Padding(
+              padding: EdgeInsets.fromLTRB(20, 8, 20, 28),
+              child: PageBody(child: SkeletonCardGrid()),
+            ),
             error: (error, _) => ErrorState(
               failure:
                   error is Failure ? error : UnknownFailure(error.toString()),
@@ -129,6 +193,65 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
   }
 }
 
+class _SortMenu extends StatelessWidget {
+  const _SortMenu({required this.sort, required this.onChanged});
+  final ServiceSort sort;
+  final ValueChanged<ServiceSort> onChanged;
+
+  static const _labels = {
+    ServiceSort.featured: 'Featured',
+    ServiceSort.nameAsc: 'Name A–Z',
+    ServiceSort.priceAsc: 'Price: low to high',
+    ServiceSort.priceDesc: 'Price: high to low',
+  };
+
+  @override
+  Widget build(BuildContext context) {
+    return PopupMenuButton<ServiceSort>(
+      tooltip: 'Sort services',
+      initialValue: sort,
+      onSelected: onChanged,
+      itemBuilder: (context) => [
+        for (final entry in _labels.entries)
+          PopupMenuItem(
+            value: entry.key,
+            child: Row(
+              children: [
+                Icon(
+                  entry.key == sort
+                      ? Icons.radio_button_checked
+                      : Icons.radio_button_unchecked,
+                  size: 19,
+                ),
+                const SizedBox(width: 10),
+                Text(entry.value),
+              ],
+            ),
+          ),
+      ],
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 48),
+        padding: const EdgeInsets.symmetric(horizontal: 14),
+        decoration: BoxDecoration(
+          border: Border.all(
+            color: Theme.of(context).colorScheme.outlineVariant,
+          ),
+          borderRadius: BorderRadius.circular(LtRadius.control),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.sort, size: 20),
+            const SizedBox(width: 8),
+            Text(_labels[sort]!),
+            const Icon(Icons.arrow_drop_down),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
 class ServiceCard extends StatelessWidget {
   const ServiceCard({super.key, required this.service});
   final ServiceOffering service;
@@ -136,72 +259,79 @@ class ServiceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => context.push('/services/${service.code}'),
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(
-                    Icons.design_services_outlined,
-                    color: theme.colorScheme.primary,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      Fmt.humanize(service.group),
-                      style: theme.textTheme.labelMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      overflow: TextOverflow.ellipsis,
+    final price = service.priceLabel ?? Fmt.moneyUsd(service.effectivePriceUsd);
+    return Semantics(
+      button: true,
+      label: '${service.name}. $price. View plans.',
+      child: Card(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(LtRadius.card),
+          hoverColor: theme.colorScheme.primary.withValues(alpha: 0.05),
+          onTap: () => context.push('/services/${service.code}'),
+          child: Padding(
+            padding: const EdgeInsets.all(18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Icon(
+                      Icons.design_services_outlined,
+                      color: theme.colorScheme.primary,
                     ),
-                  ),
-                  if ((service.discountPercent ?? 0) > 0)
-                    StatusChip(status: '-${service.discountPercent}%'),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                service.name,
-                style: theme.textTheme.titleMedium,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              const SizedBox(height: 6),
-              Expanded(
-                child: Text(
-                  service.tagline ?? '',
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  maxLines: 3,
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        Fmt.humanize(service.group),
+                        style: theme.textTheme.labelMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    if ((service.discountPercent ?? 0) > 0)
+                      StatusChip(status: '-${service.discountPercent}%'),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  service.name,
+                  style: theme.textTheme.titleMedium,
+                  maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-              ),
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      service.priceLabel ??
-                          Fmt.moneyUsd(service.effectivePriceUsd),
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: theme.colorScheme.primary,
+                const SizedBox(height: 6),
+                Expanded(
+                  child: Text(
+                    service.tagline ?? '',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    maxLines: 3,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        price,
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: theme.colorScheme.primary,
+                        ),
+                        overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                  ),
-                  Text(
-                    Fmt.humanize(service.billingPeriod),
-                    style: theme.textTheme.bodySmall,
-                  ),
-                  const Icon(Icons.chevron_right),
-                ],
-              ),
-            ],
+                    if (service.priceLabel == null)
+                      Text(
+                        Fmt.humanize(service.billingPeriod),
+                        style: theme.textTheme.bodySmall,
+                      ),
+                    const Icon(Icons.chevron_right),
+                  ],
+                ),
+              ],
+            ),
           ),
         ),
       ),

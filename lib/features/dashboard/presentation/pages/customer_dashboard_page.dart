@@ -2,11 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/design_system/charts.dart';
+import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
-import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/dashboard/presentation/controllers/dashboard_controller.dart';
+import 'package:leadtend_app/features/services/services.dart';
 
 class CustomerDashboardPage extends ConsumerWidget {
   const CustomerDashboardPage({super.key});
@@ -75,6 +77,60 @@ class CustomerDashboardPage extends ConsumerWidget {
                         ],
                       ),
                       const SizedBox(height: 16),
+                      if ((data.billing?.outstandingMinor ?? 0) > 0) ...[
+                        Card(
+                          child: ListTile(
+                            leading: const Icon(
+                              Icons.receipt_long_outlined,
+                            ),
+                            title: Text(
+                              'Outstanding balance '
+                              '${Fmt.moneyMinor(data.billing!.outstandingMinor)}',
+                            ),
+                            subtitle: const Text(
+                              'Review and settle your invoices.',
+                            ),
+                            trailing: const Icon(Icons.chevron_right),
+                            onTap: () => context.go('/billing'),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                      ],
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          FilledButton.icon(
+                            onPressed: () => context.go('/my-services'),
+                            icon: const Icon(
+                              Icons.workspace_premium_outlined,
+                            ),
+                            label: const Text('My Services'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => context.go('/orders'),
+                            icon: const Icon(Icons.shopping_bag_outlined),
+                            label: const Text('Purchases'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => context.go('/notifications'),
+                            icon: const Icon(Icons.notifications_outlined),
+                            label: const Text('Activity'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => context.go('/explore'),
+                            icon: const Icon(Icons.explore_outlined),
+                            label: const Text('Explore & blog'),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 16),
+                      _Recommendations(
+                        ownedCodes: {
+                          for (final order in data.orders) order.serviceCode,
+                        },
+                      ),
+                      const SizedBox(height: 16),
                       if (data.orders.isEmpty)
                         SectionCard(
                           title: 'Your plan starts here',
@@ -119,7 +175,7 @@ class CustomerDashboardPage extends ConsumerWidget {
                                     ChartSlice(
                                       label: Fmt.humanize(entry.key),
                                       value: entry.value.toDouble(),
-                                      color: statusColorFor(context, entry.key),
+                                      color: statusColor(context, entry.key),
                                     ),
                                 ],
                               ),
@@ -261,12 +317,43 @@ class CustomerDashboardPage extends ConsumerWidget {
       };
 }
 
-Color statusColorFor(BuildContext context, String status) {
-  // Reuse the design-system status palette via a chip-colored lookup.
-  return switch (status.toLowerCase()) {
-    'paid' || 'completed' || 'accepted' => const Color(0xFF10B981),
-    'cancelled' || 'canceled' || 'failed' => const Color(0xFFEF4444),
-    'draft' || 'new' => const Color(0xFF38BDF8),
-    _ => const Color(0xFFF59E0B),
-  };
+/// Recommendations derived only from the customer's own orders plus the
+/// real published catalog, with the reason labelled. Never invented.
+class _Recommendations extends ConsumerWidget {
+  const _Recommendations({required this.ownedCodes});
+  final Set<String> ownedCodes;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final catalog = ref.watch(catalogProvider);
+    return catalog.maybeWhen(
+      data: (page) {
+        final picks = page.items
+            .where((s) => !ownedCodes.contains(s.code))
+            .take(3)
+            .toList();
+        if (picks.isEmpty) return const SizedBox.shrink();
+        return SectionCard(
+          title: 'Recommended next',
+          subtitle: ownedCodes.isEmpty
+              ? 'Popular starting points from the published catalog'
+              : 'From the catalog — services you have not ordered yet',
+          child: Column(
+            children: [
+              for (final service in picks)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.storefront_outlined),
+                  title: Text(service.name),
+                  subtitle: Text(service.priceLabel ?? ''),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () => context.push('/services/${service.code}'),
+                ),
+            ],
+          ),
+        );
+      },
+      orElse: () => const SizedBox.shrink(),
+    );
+  }
 }

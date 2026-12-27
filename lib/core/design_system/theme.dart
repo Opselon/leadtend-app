@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:leadtend_app/core/design_system/motion.dart';
 
 /// LeadTend design tokens, matching leadtend.tech: dark graphite surfaces,
 /// mist text, emerald accent. Widgets consume Theme.of(context) only.
@@ -29,6 +30,7 @@ abstract final class LtTheme {
       secondary: LtColors.emerald,
       surface: LtColors.graphite800,
       onSurface: LtColors.mist100,
+      onSurfaceVariant: LtColors.mist300,
       surfaceContainerHighest: LtColors.graphite600,
       outline: LtColors.graphite400,
       outlineVariant: LtColors.graphite500,
@@ -42,6 +44,7 @@ abstract final class LtTheme {
       primary: LtColors.emeraldDark,
       secondary: LtColors.emeraldDark,
       onSurface: Color(0xFF14201B),
+      onSurfaceVariant: Color(0xFF3E554B),
       surfaceContainerHighest: Color(0xFFEAF1EE),
       outline: Color(0xFF9DB4AA),
       outlineVariant: Color(0xFFD5E2DC),
@@ -57,6 +60,46 @@ abstract final class LtTheme {
       colorScheme: scheme,
       scaffoldBackgroundColor: background,
       visualDensity: VisualDensity.adaptivePlatformDensity,
+      focusColor: scheme.primary.withValues(alpha: 0.14),
+      hoverColor: scheme.primary.withValues(alpha: 0.06),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: LtPageTransitionsBuilder(),
+          TargetPlatform.iOS: LtPageTransitionsBuilder(),
+          TargetPlatform.windows: LtPageTransitionsBuilder(),
+          TargetPlatform.macOS: LtPageTransitionsBuilder(),
+          TargetPlatform.linux: LtPageTransitionsBuilder(),
+        },
+      ),
+      appBarTheme: AppBarTheme(
+        backgroundColor: background,
+        foregroundColor: scheme.onSurface,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+      ),
+      listTileTheme: const ListTileThemeData(minTileHeight: 52),
+      iconButtonTheme: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          tapTargetSize: MaterialTapTargetSize.padded,
+        ),
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          minimumSize: const Size(48, 48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+      scrollbarTheme: ScrollbarThemeData(
+        thumbColor: WidgetStatePropertyAll(
+          scheme.onSurfaceVariant.withValues(alpha: 0.45),
+        ),
+        radius: const Radius.circular(999),
+        thickness: const WidgetStatePropertyAll(6),
+      ),
       cardTheme: CardThemeData(
         color: isDark ? LtColors.graphite700 : Colors.white,
         elevation: 0,
@@ -88,7 +131,6 @@ abstract final class LtTheme {
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(12),
           ),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -118,10 +160,33 @@ abstract final class LtTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
       textTheme: const TextTheme(
-        headlineSmall: TextStyle(fontWeight: FontWeight.w700, height: 1.15),
-        titleLarge: TextStyle(fontWeight: FontWeight.w700),
-        titleMedium: TextStyle(fontWeight: FontWeight.w700),
-        labelLarge: TextStyle(fontWeight: FontWeight.w700),
+        displaySmall: TextStyle(
+          fontSize: 34,
+          fontWeight: FontWeight.w800,
+          height: 1.12,
+          letterSpacing: -0.5,
+        ),
+        headlineMedium: TextStyle(
+          fontSize: 27,
+          fontWeight: FontWeight.w800,
+          height: 1.15,
+          letterSpacing: -0.4,
+        ),
+        headlineSmall: TextStyle(
+          fontSize: 23,
+          fontWeight: FontWeight.w700,
+          height: 1.18,
+          letterSpacing: -0.3,
+        ),
+        titleLarge: TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+        titleMedium: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+        titleSmall: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        bodyLarge: TextStyle(fontSize: 16, height: 1.45),
+        bodyMedium: TextStyle(fontSize: 14.5, height: 1.45),
+        bodySmall: TextStyle(fontSize: 12.5, height: 1.4),
+        labelLarge: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        labelMedium: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+        labelSmall: TextStyle(fontSize: 11.5, fontWeight: FontWeight.w600),
       ),
     );
   }
