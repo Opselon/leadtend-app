@@ -160,6 +160,9 @@ void main() {
     testWidgets('Market tab: TAM validation, then labelled estimate', (
       tester,
     ) async {
+      tester.view.physicalSize = const Size(1280, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
       await tester.pumpWidget(harness());
       await tester.pumpAndSettle();
       await tester.tap(find.text('Market'));
