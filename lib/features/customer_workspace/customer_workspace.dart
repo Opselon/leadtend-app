@@ -10,4 +10,6 @@ export 'presentation/pages/hub_page.dart';
 export 'presentation/pages/inventory_page.dart';
 export 'presentation/pages/kpi_section.dart';
 export 'presentation/pages/marketing_page.dart';
+export 'presentation/pages/ops_documents_page.dart';
+export 'presentation/pages/ops_pages.dart';
 export 'presentation/widgets/workspace_widgets.dart';

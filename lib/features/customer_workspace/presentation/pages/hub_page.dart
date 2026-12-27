@@ -39,6 +39,48 @@ class MyBusinessPage extends ConsumerWidget {
         '/my-business/marketing',
       ),
       (
+        Icons.receipt_long_outlined,
+        'Quotes & invoices',
+        'Documents, payments, receipts, refunds',
+        '/my-business/documents',
+      ),
+      (
+        Icons.local_shipping_outlined,
+        'Purchase & sales orders',
+        'Receive and fulfill stock',
+        '/my-business/orders',
+      ),
+      (
+        Icons.warehouse_outlined,
+        'Warehouses & variants',
+        'Multi-warehouse stock, SKU variants',
+        '/my-business/warehouses',
+      ),
+      (
+        Icons.people_outline,
+        'CRM',
+        'Parties, tasks, notes, custom fields',
+        '/my-business/crm',
+      ),
+      (
+        Icons.track_changes_outlined,
+        'Marketing depth',
+        'Segments, content calendar, attribution',
+        '/my-business/marketing-depth',
+      ),
+      (
+        Icons.assessment_outlined,
+        'Reports',
+        'P&L, cash flow, AR/AP, ROI, lead scores',
+        '/my-business/reports',
+      ),
+      (
+        Icons.percent_outlined,
+        'Tax rates',
+        'Rates applied per document line',
+        '/my-business/tax-rates',
+      ),
+      (
         Icons.insights_outlined,
         'KPIs & progress',
         'Health score and business numbers',
