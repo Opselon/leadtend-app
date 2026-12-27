@@ -116,7 +116,7 @@ class _ContentAdminPageState extends ConsumerState<ContentAdminPage> {
     bool canRss,
     Capabilities caps,
   ) {
-    if (_loading) return const SkeletonList(rows: 5);
+    if (_loading) return const SkeletonList();
     if (_error != null) {
       return SectionCard(
         title: 'Content unavailable',
