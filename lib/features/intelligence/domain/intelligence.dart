@@ -44,9 +44,7 @@ final class SavedView {
       dimension: dimension,
       chart: raw['chart'] is String ? raw['chart'] as String : 'bars',
       descending: raw['descending'] != false,
-      minCount: raw['minCount'] is num
-          ? (raw['minCount'] as num).toInt()
-          : 0,
+      minCount: raw['minCount'] is num ? (raw['minCount'] as num).toInt() : 0,
       showShare: raw['showShare'] == true,
     );
   }
@@ -80,9 +78,8 @@ List<({String label, int count})> shapeRows(
       if (row.count >= minCount) row,
   ];
   filtered.sort(
-    (a, b) => descending
-        ? b.count.compareTo(a.count)
-        : a.count.compareTo(b.count),
+    (a, b) =>
+        descending ? b.count.compareTo(a.count) : a.count.compareTo(b.count),
   );
   return filtered;
 }

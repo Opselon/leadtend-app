@@ -108,9 +108,7 @@ void main() {
         isNot(contains('/crm/intelligence')),
       );
       expect(
-        destinationsFor(
-          _caps(const [Perm.analyticsView]),
-        ).map((d) => d.path),
+        destinationsFor(_caps(const [Perm.analyticsView])).map((d) => d.path),
         contains('/crm/intelligence'),
       );
     });
@@ -143,10 +141,7 @@ void main() {
             _caps(const [Perm.analyticsView]),
           ),
         ],
-        child: MaterialApp.router(
-          theme: LtTheme.dark(),
-          routerConfig: router,
-        ),
+        child: MaterialApp.router(theme: LtTheme.dark(), routerConfig: router),
       );
     }
 

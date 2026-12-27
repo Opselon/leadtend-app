@@ -210,14 +210,12 @@ class _BiTabState extends ConsumerState<_BiTab> {
                   FilterChip(
                     label: const Text('Largest first'),
                     selected: _descending,
-                    onSelected: (value) =>
-                        setState(() => _descending = value),
+                    onSelected: (value) => setState(() => _descending = value),
                   ),
                   FilterChip(
                     label: const Text('Show share %'),
                     selected: _showShare,
-                    onSelected: (value) =>
-                        setState(() => _showShare = value),
+                    onSelected: (value) => setState(() => _showShare = value),
                   ),
                 ],
               ),
@@ -260,10 +258,7 @@ class _BiTabState extends ConsumerState<_BiTab> {
               descending: _descending,
               minCount: _minCount,
             );
-            final total = shaped.fold<int>(
-              0,
-              (sum, row) => sum + row.count,
-            );
+            final total = shaped.fold<int>(0, (sum, row) => sum + row.count);
             return SectionCard(
               title: 'Leads by $_dimension',
               subtitle: '${Fmt.compact(total)} leads in view',
@@ -331,10 +326,8 @@ class _BiTabState extends ConsumerState<_BiTab> {
                     ),
             );
           },
-          loading: () => const SectionCard(
-            title: 'Dashboard',
-            child: LoadingState(),
-          ),
+          loading: () =>
+              const SectionCard(title: 'Dashboard', child: LoadingState()),
           error: (error, _) => SectionCard(
             title: 'Dashboard',
             child: ErrorState(
@@ -518,8 +511,7 @@ class _MarketTabState extends ConsumerState<_MarketTab> {
                       tooltip: 'Delete saved search',
                       icon: const Icon(Icons.delete_outline),
                       onPressed: () async {
-                        final prefs =
-                            await SharedPreferences.getInstance();
+                        final prefs = await SharedPreferences.getInstance();
                         final next = _searches
                             .where((item) => item != search)
                             .toList();
