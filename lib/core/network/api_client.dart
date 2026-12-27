@@ -89,6 +89,58 @@ final class ApiClient {
   }) =>
       _request('GET', path, query: query);
 
+  /// Plain-text GET (e.g. the public RSS feed). Absolute URLs are allowed
+  /// for public sources; the session cookie is only sent to our own API
+  /// host, never to third parties.
+  Future<Result<String>> getText(String url) async {
+    try {
+      final isOwnHost = url.startsWith(baseUrl);
+      final cookie = isOwnHost ? await _cookies.cookieHeader() : null;
+      final response = await _dio.get<String>(
+        url,
+        options: Options(
+          headers: {
+            'Accept': 'application/rss+xml, text/xml, text/plain, */*',
+            if (cookie != null) 'Cookie': cookie,
+          },
+          responseType: ResponseType.plain,
+        ),
+      );
+      final status = response.statusCode ?? 0;
+      if (status >= 200 && status < 300 && response.data != null) {
+        return Ok(response.data!);
+      }
+      return Err(
+        ServerFailure('Request failed (HTTP $status).', code: 'http_$status'),
+      );
+    } on DioException catch (e) {
+      return Err(_mapDioError(e));
+    } on Object catch (e) {
+      return Err(UnknownFailure('Unexpected error: $e'));
+    }
+  }
+
+  /// Timed public GET used by the live service-health check.
+  Future<({bool ok, int latencyMs, int? status})> probe(String path) async {
+    final watch = Stopwatch()..start();
+    try {
+      final response = await _dio.get<Object?>(
+        path,
+        options: Options(responseType: ResponseType.json),
+      );
+      watch.stop();
+      final status = response.statusCode ?? 0;
+      return (
+        ok: status >= 200 && status < 300,
+        latencyMs: watch.elapsedMilliseconds,
+        status: status,
+      );
+    } on Object {
+      watch.stop();
+      return (ok: false, latencyMs: watch.elapsedMilliseconds, status: null);
+    }
+  }
+
   Future<Result<JsonMap>> postMap(
     String path, {
     Object? body,

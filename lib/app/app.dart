@@ -82,10 +82,16 @@ class _LeadTendAppState extends ConsumerState<LeadTendApp>
       themeMode: themeMode,
       routerConfig: router,
       builder: (context, child) {
-        if (!_locked) return child ?? const SizedBox.shrink();
+        final scaled = MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(settings.textScale),
+          ),
+          child: child ?? const SizedBox.shrink(),
+        );
+        if (!_locked) return scaled;
         return Stack(
           children: [
-            child ?? const SizedBox.shrink(),
+            scaled,
             Positioned.fill(
               child: Material(
                 color: Theme.of(context).scaffoldBackgroundColor,

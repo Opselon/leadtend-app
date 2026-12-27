@@ -17,6 +17,9 @@ import 'package:leadtend_app/features/crm_leads/presentation/pages/lead_detail_p
 import 'package:leadtend_app/features/crm_leads/presentation/pages/leads_page.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/operations_page.dart';
 import 'package:leadtend_app/features/dashboard/presentation/pages/customer_dashboard_page.dart';
+import 'package:leadtend_app/features/dashboard/presentation/pages/my_services_page.dart';
+import 'package:leadtend_app/features/dashboard/presentation/pages/notifications_page.dart';
+import 'package:leadtend_app/features/explore/explore.dart';
 import 'package:leadtend_app/features/orders/presentation/pages/order_detail_page.dart';
 import 'package:leadtend_app/features/orders/presentation/pages/orders_page.dart';
 import 'package:leadtend_app/features/profile/presentation/pages/profile_page.dart';
@@ -46,13 +49,28 @@ final routerProvider = Provider<GoRouter>((ref) {
     '/forgot-password',
     '/reset-password',
     '/verify-email',
+    '/explore',
+    '/blog',
+    '/updates',
+    '/more',
+    '/search',
+    '/bookmarks',
+    '/pricing',
+    '/compare',
+    '/faq',
+    '/how-it-works',
+    '/industries',
+    '/about',
+    '/status',
     '/services',
     '/support',
     '/book',
+    '/settings',
   };
   bool isPublic(String location) =>
       publicPaths.contains(location) ||
       location.startsWith('/services/') ||
+      location.startsWith('/blog/') ||
       location.startsWith('/legal/');
 
   String? guard(String permission, String location) {
@@ -82,6 +100,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           return location == '/welcome' ? null : '/welcome';
         }
         if (isPublic(location)) return null;
+        if (entry) return '/explore';
         return '/login';
       }
       if (location == '/splash' ||
@@ -171,12 +190,78 @@ final routerProvider = Provider<GoRouter>((ref) {
           documentKey: state.pathParameters['key'] ?? '',
         ),
       ),
+      GoRoute(
+        path: '/search',
+        builder: (context, state) => const PublicSearchPage(),
+      ),
+      GoRoute(
+        path: '/bookmarks',
+        builder: (context, state) => const BookmarksPage(),
+      ),
+      GoRoute(
+        path: '/pricing',
+        builder: (context, state) => const PricingPage(),
+      ),
+      GoRoute(
+        path: '/compare',
+        builder: (context, state) => const ComparePage(),
+      ),
+      GoRoute(
+        path: '/faq',
+        builder: (context, state) => const FaqPage(),
+      ),
+      GoRoute(
+        path: '/how-it-works',
+        builder: (context, state) => const HowItWorksPage(),
+      ),
+      GoRoute(
+        path: '/industries',
+        builder: (context, state) => const IndustriesPage(),
+      ),
+      GoRoute(
+        path: '/about',
+        builder: (context, state) => const AboutPage(),
+      ),
+      GoRoute(
+        path: '/status',
+        builder: (context, state) => const StatusPage(),
+      ),
       ShellRoute(
         builder: (context, state, child) => AppShell(child: child),
         routes: [
           GoRoute(
             path: '/home',
             builder: (context, state) => const CustomerDashboardPage(),
+          ),
+          GoRoute(
+            path: '/explore',
+            builder: (context, state) => const ExploreHomePage(),
+          ),
+          GoRoute(
+            path: '/blog',
+            builder: (context, state) => const BlogPage(),
+          ),
+          GoRoute(
+            path: '/blog/:slug',
+            builder: (context, state) => ArticlePage(
+              slug: state.pathParameters['slug'] ?? '',
+            ),
+          ),
+          GoRoute(
+            path: '/updates',
+            builder: (context, state) => const UpdatesPage(),
+          ),
+          GoRoute(
+            path: '/more',
+            builder: (context, state) => const MorePage(),
+          ),
+          GoRoute(
+            path: '/my-services',
+            builder: (context, state) => const MyServicesPage(),
+          ),
+          GoRoute(
+            path: '/notifications',
+            builder: (context, state) => const NotificationsPage(),
           ),
           GoRoute(
             path: '/orders',

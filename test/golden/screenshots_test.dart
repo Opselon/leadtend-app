@@ -28,6 +28,11 @@ import 'package:leadtend_app/features/auth/presentation/pages/register_page.dart
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
 import 'package:leadtend_app/features/bookings/domain/repositories/bookings_repository.dart';
 import 'package:leadtend_app/features/bookings/presentation/pages/public_booking_page.dart';
+import 'package:leadtend_app/features/explore/domain/entities/explore.dart';
+import 'package:leadtend_app/features/explore/domain/repositories/explore_repository.dart';
+import 'package:leadtend_app/features/explore/presentation/pages/content_pages.dart';
+import 'package:leadtend_app/features/explore/presentation/pages/discover_pages.dart';
+import 'package:leadtend_app/features/explore/presentation/pages/explore_home_page.dart';
 import 'package:leadtend_app/features/services/domain/entities/service.dart';
 import 'package:leadtend_app/features/services/domain/repositories/services_repository.dart';
 import 'package:leadtend_app/features/services/presentation/pages/service_detail_page.dart';
@@ -157,6 +162,29 @@ final class _Settings implements SettingsRepository {
   Future<void> save(AppSettings settings) async {}
 }
 
+final class _Explore implements ExploreRepository {
+  @override
+  Future<Result<List<Article>>> articles() async => Ok(realArticles);
+  @override
+  Future<Result<List<AppRelease>>> releases() async => const Ok([]);
+  @override
+  Future<Result<List<RoadmapItem>>> roadmap() async => const Ok([]);
+  @override
+  Future<Result<List<HealthProbe>>> health() async => const Ok([]);
+  @override
+  Future<List<Bookmark>> bookmarks() async => const [];
+  @override
+  Future<void> saveBookmarks(List<Bookmark> bookmarks) async {}
+  @override
+  Future<List<String>> recentSearches() async => const [];
+  @override
+  Future<void> saveRecentSearches(List<String> searches) async {}
+  @override
+  Future<String?> seenWhatsNewVersion() async => null;
+  @override
+  Future<void> markWhatsNewSeen(String version) async {}
+}
+
 Widget _harness(String initial, {bool light = false}) {
   final router = GoRouter(
     initialLocation: initial,
@@ -180,6 +208,13 @@ Widget _harness(String initial, {bool light = false}) {
             ),
           ),
           GoRoute(path: '/book', builder: (_, __) => const PublicBookingPage()),
+          GoRoute(
+            path: '/explore',
+            builder: (_, __) => const ExploreHomePage(),
+          ),
+          GoRoute(path: '/blog', builder: (_, __) => const BlogPage()),
+          GoRoute(path: '/updates', builder: (_, __) => const UpdatesPage()),
+          GoRoute(path: '/more', builder: (_, __) => const MorePage()),
           GoRoute(path: '/support', builder: (_, __) => const SupportPage()),
         ],
       ),
@@ -192,6 +227,7 @@ Widget _harness(String initial, {bool light = false}) {
       supportRepositoryProvider.overrideWithValue(_Support()),
       bookingsRepositoryProvider.overrideWithValue(_Bookings()),
       settingsRepositoryProvider.overrideWithValue(_Settings()),
+      exploreRepositoryProvider.overrideWithValue(_Explore()),
     ],
     child: MaterialApp.router(
       // Roboto is loaded in setUpAll; applying it as the family keeps
@@ -327,5 +363,36 @@ void main() {
   });
   testWidgets('booking dark mobile (honest not-configured)', (tester) async {
     await shot(tester, '/book', 'booking-mobile');
+  });
+  testWidgets('explore dark mobile (real catalog + blog)', (tester) async {
+    await shot(
+      tester,
+      '/explore',
+      'explore-mobile',
+      size: const Size(430, 1100),
+    );
+  });
+  testWidgets('explore light desktop', (tester) async {
+    await shot(
+      tester,
+      '/explore',
+      'explore-desktop-light',
+      size: const Size(1280, 900),
+      light: true,
+    );
+  });
+  testWidgets('blog dark mobile (real RSS articles)', (tester) async {
+    await shot(tester, '/blog', 'blog-mobile', size: const Size(430, 1100));
+  });
+  testWidgets('updates dark mobile', (tester) async {
+    await shot(
+      tester,
+      '/updates',
+      'updates-mobile',
+      size: const Size(430, 1100),
+    );
+  });
+  testWidgets('more dark mobile', (tester) async {
+    await shot(tester, '/more', 'more-mobile', size: const Size(430, 1100));
   });
 }

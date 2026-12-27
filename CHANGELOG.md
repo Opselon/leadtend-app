@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.3.0 — Public explore: blog, news, updates + logged-in story
+
+- Public home/Explore without login (hero, quick actions, featured real
+  services, latest blog articles, updates strip); signed-out navigation
+  is now Explore / Services / Blog / Updates / More and entry lands on
+  Explore instead of a login wall.
+- Blog from the real leadtend.tech RSS feed (search, category filter,
+  article reader with progress, related articles, bookmark/share, full
+  text opens on the website — the feed carries summaries only).
+- News & updates: What's New for this version, latest blog news, app
+  releases and public roadmap from the GitHub public API (honest empty
+  states when nothing is published yet).
+- Pricing explorer, plan compare side-by-side, How It Works, Industries
+  from real catalog groups, FAQ/help center, About, live service-status
+  check against public endpoints, global public search with recent
+  searches, local bookmarks (services + articles), native share.
+- Settings: accessibility text size, notifications primer (push not
+  enabled yet, honest), open-source licenses.
+- Logged in: My Services (own orders + subscriptions with status,
+  renewal dates, contract state), Activity center derived from own
+  records, dashboard outstanding-balance alert, quick actions and
+  recommendations labelled by reason.
+- Tests: 51 -> 59; golden screenshots expanded with explore/blog/
+  updates/more (real catalog + verbatim RSS capture).
+
 ## 0.2.0 — Public UI/UX flagship
 
 - First-run welcome/onboarding with real value proposition (no invented

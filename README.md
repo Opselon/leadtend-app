@@ -9,7 +9,8 @@ one role-based app for customers **and** the LeadTend team, built with Flutter
 and strict SOLID Clean Architecture.
 
 <p>
-  <img src="docs/screenshots/welcome-mobile.png" width="240" alt="LeadTend welcome screen">
+  <img src="docs/screenshots/explore-mobile.png" width="240" alt="LeadTend public explore home">
+  <img src="docs/screenshots/blog-mobile.png" width="240" alt="LeadTend blog with real articles">
   <img src="docs/screenshots/services-mobile.png" width="240" alt="LeadTend public services catalog with real published prices">
   <img src="docs/screenshots/login-mobile.png" width="240" alt="LeadTend sign-in screen">
   <img src="docs/screenshots/support-mobile.png" width="240" alt="LeadTend public support channels and legal documents">

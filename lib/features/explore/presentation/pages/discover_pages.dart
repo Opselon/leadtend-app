@@ -1,0 +1,1114 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:leadtend_app/core/config/app_config.dart';
+import 'package:leadtend_app/core/design_system/design_system.dart';
+import 'package:leadtend_app/core/errors/failure.dart';
+import 'package:leadtend_app/core/utils/format.dart';
+import 'package:leadtend_app/features/explore/presentation/controllers/explore_controller.dart';
+import 'package:leadtend_app/features/explore/presentation/widgets/explore_widgets.dart';
+import 'package:leadtend_app/features/services/services.dart';
+import 'package:leadtend_app/features/support/support.dart';
+
+Failure _asFailure(Object error, String fallback) =>
+    error is Failure ? error : UnknownFailure(fallback);
+
+/// Global public search over real data: services, articles, FAQ, legal.
+class PublicSearchPage extends ConsumerStatefulWidget {
+  const PublicSearchPage({super.key});
+
+  @override
+  ConsumerState<PublicSearchPage> createState() => _PublicSearchPageState();
+}
+
+class _PublicSearchPageState extends ConsumerState<PublicSearchPage> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final catalog = ref.watch(catalogProvider);
+    final articles = ref.watch(articlesProvider);
+    final legal = ref.watch(legalDocumentsProvider);
+    final recent = ref.watch(recentSearchesProvider);
+    final query = _query.trim().toLowerCase();
+    bool matches(String text) => text.toLowerCase().contains(query);
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Search LeadTend')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+        children: [
+          PageBody(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SearchField(
+                  hint: 'Services, articles, help, legal…',
+                  onChanged: (value) => setState(() => _query = value),
+                ),
+                if (query.isEmpty) ...[
+                  if (recent.isNotEmpty) ...[
+                    SectionHeading(
+                      title: 'Recent searches',
+                      actionLabel: 'Clear',
+                      onAction: () =>
+                          ref.read(recentSearchesProvider.notifier).clear(),
+                    ),
+                    Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final item in recent)
+                          ActionChip(
+                            avatar: const Icon(Icons.history, size: 16),
+                            label: Text(item),
+                            onPressed: () => setState(() => _query = item),
+                          ),
+                      ],
+                    ),
+                  ],
+                  const SectionHeading(title: 'Popular right now'),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final term in const [
+                        'Website',
+                        'Local SEO',
+                        'Booking',
+                        'CRM',
+                        'AI automation',
+                        'E-commerce',
+                      ])
+                        ActionChip(
+                          label: Text(term),
+                          onPressed: () => setState(() => _query = term),
+                        ),
+                    ],
+                  ),
+                ] else ...[
+                  catalog.maybeWhen(
+                    data: (page) {
+                      final hits = page.items
+                          .where(
+                            (s) =>
+                                matches(s.name) ||
+                                matches(s.tagline ?? '') ||
+                                matches(s.group ?? ''),
+                          )
+                          .take(8)
+                          .toList();
+                      if (hits.isEmpty) return const SizedBox.shrink();
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SectionHeading(title: 'Services'),
+                          for (final service in hits)
+                            Card(
+                              child: ListTile(
+                                leading: const Icon(Icons.storefront_outlined),
+                                title: Text(service.name),
+                                subtitle: Text(service.priceLabel ?? ''),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () {
+                                  ref
+                                      .read(recentSearchesProvider.notifier)
+                                      .record(_query);
+                                  context.push('/services/${service.code}');
+                                },
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                    orElse: () => const SizedBox.shrink(),
+                  ),
+                  articles.maybeWhen(
+                    data: (items) {
+                      final hits = items
+                          .where(
+                            (a) =>
+                                matches(a.title) ||
+                                matches(a.description) ||
+                                matches(a.category ?? ''),
+                          )
+                          .toList();
+                      if (hits.isEmpty) return const SizedBox.shrink();
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SectionHeading(title: 'Articles'),
+                          for (final article in hits) ...[
+                            ArticleCard(article: article, compact: true),
+                            const SizedBox(height: 10),
+                          ],
+                        ],
+                      );
+                    },
+                    orElse: () => const SizedBox.shrink(),
+                  ),
+                  Builder(
+                    builder: (context) {
+                      final hits = faqEntries
+                          .where(
+                            (e) => matches(e.$1) || matches(e.$2),
+                          )
+                          .toList();
+                      if (hits.isEmpty) return const SizedBox.shrink();
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SectionHeading(title: 'Help & FAQ'),
+                          for (final entry in hits)
+                            Card(
+                              child: ListTile(
+                                leading: const Icon(Icons.help_outline),
+                                title: Text(entry.$1),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () => context.push('/faq'),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
+                  legal.maybeWhen(
+                    data: (data) {
+                      final hits = data.documents
+                          .where((d) => matches(d.title) || matches(d.key))
+                          .toList();
+                      if (hits.isEmpty) return const SizedBox.shrink();
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SectionHeading(title: 'Legal'),
+                          for (final doc in hits)
+                            Card(
+                              child: ListTile(
+                                leading: const Icon(Icons.gavel_outlined),
+                                title: Text(doc.title),
+                                subtitle: Text('Version ${doc.version ?? '—'}'),
+                                trailing: const Icon(Icons.chevron_right),
+                                onTap: () => context.push('/legal/${doc.key}'),
+                              ),
+                            ),
+                        ],
+                      );
+                    },
+                    orElse: () => const SizedBox.shrink(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class BookmarksPage extends ConsumerWidget {
+  const BookmarksPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final bookmarks = ref.watch(bookmarksProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Bookmarks')),
+      body: bookmarks.isEmpty
+          ? EmptyState(
+              icon: Icons.bookmark_border,
+              title: 'Nothing saved yet',
+              message: 'Bookmark services and articles to find them here. '
+                  'Bookmarks stay on this device.',
+              action: FilledButton(
+                onPressed: () => context.go('/explore'),
+                child: const Text('Explore LeadTend'),
+              ),
+            )
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+              children: [
+                PageBody(
+                  child: Column(
+                    children: [
+                      for (final bookmark in bookmarks)
+                        Card(
+                          child: ListTile(
+                            leading: Icon(
+                              bookmark.kind == 'article'
+                                  ? Icons.article_outlined
+                                  : Icons.storefront_outlined,
+                            ),
+                            title: Text(bookmark.title),
+                            subtitle: bookmark.subtitle == null
+                                ? null
+                                : Text(bookmark.subtitle!),
+                            trailing: BookmarkButton(bookmark: bookmark),
+                            onTap: () => context.push(bookmark.route),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+}
+
+/// Pricing explorer over the real published catalog.
+class PricingPage extends ConsumerStatefulWidget {
+  const PricingPage({super.key});
+
+  @override
+  ConsumerState<PricingPage> createState() => _PricingPageState();
+}
+
+class _PricingPageState extends ConsumerState<PricingPage> {
+  String _period = 'all';
+
+  @override
+  Widget build(BuildContext context) {
+    final catalog = ref.watch(catalogProvider);
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Pricing')),
+      body: catalog.when(
+        loading: () => const SkeletonList(),
+        error: (error, _) => ErrorState(
+          failure: _asFailure(error, 'Could not load pricing.'),
+          onRetry: () => ref.invalidate(catalogProvider),
+        ),
+        data: (page) {
+          final periods = <String>{
+            for (final s in page.items)
+              if (s.billingPeriod != null) s.billingPeriod!,
+          }.toList()
+            ..sort();
+          final items = page.items
+              .where((s) => _period == 'all' || s.billingPeriod == _period)
+              .toList()
+            ..sort(
+              (a, b) => (a.effectivePriceUsd ?? 1 << 30)
+                  .compareTo(b.effectivePriceUsd ?? 1 << 30),
+            );
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+            children: [
+              PageBody(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Published starting prices in USD. Final scope and '
+                      'price are confirmed in your order and contract — '
+                      'nothing is charged from this page.',
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    SingleChildScrollView(
+                      scrollDirection: Axis.horizontal,
+                      child: Row(
+                        children: [
+                          ChoiceChip(
+                            label: Text('All (${page.items.length})'),
+                            selected: _period == 'all',
+                            onSelected: (_) => setState(() => _period = 'all'),
+                          ),
+                          for (final period in periods) ...[
+                            const SizedBox(width: 8),
+                            ChoiceChip(
+                              label: Text(Fmt.humanize(period)),
+                              selected: _period == period,
+                              onSelected: (_) =>
+                                  setState(() => _period = period),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    for (final service in items)
+                      Card(
+                        child: ListTile(
+                          title: Text(service.name),
+                          subtitle: Text(
+                            [
+                              if (service.group != null)
+                                Fmt.humanize(service.group),
+                              Fmt.humanize(service.billingPeriod),
+                            ].join(' · '),
+                          ),
+                          trailing: Text(
+                            service.priceLabel ?? '',
+                            style: theme.textTheme.titleSmall?.copyWith(
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                          onTap: () =>
+                              context.push('/services/${service.code}'),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Compare two services' real plans side by side.
+class ComparePage extends ConsumerStatefulWidget {
+  const ComparePage({super.key});
+
+  @override
+  ConsumerState<ComparePage> createState() => _ComparePageState();
+}
+
+class _ComparePageState extends ConsumerState<ComparePage> {
+  String? _left;
+  String? _right;
+
+  @override
+  Widget build(BuildContext context) {
+    final catalog = ref.watch(catalogProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Compare services')),
+      body: catalog.when(
+        loading: () => const SkeletonList(),
+        error: (error, _) => ErrorState(
+          failure: _asFailure(error, 'Could not load services.'),
+          onRetry: () => ref.invalidate(catalogProvider),
+        ),
+        data: (page) {
+          final services = page.items;
+          _left ??= services.firstOrNull?.code;
+          _right ??= services.length > 1 ? services[1].code : _left;
+          Widget picker(String? value, ValueChanged<String?> onChanged) {
+            return DropdownButtonFormField<String>(
+              initialValue: value,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: 'Service'),
+              items: [
+                for (final s in services)
+                  DropdownMenuItem(value: s.code, child: Text(s.name)),
+              ],
+              onChanged: onChanged,
+            );
+          }
+
+          Widget column(String? code) {
+            if (code == null) return const SizedBox.shrink();
+            final service = services.where((s) => s.code == code).firstOrNull;
+            final plans = ref.watch(servicePlansProvider(code));
+            return Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      service?.name ?? code,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
+                    if (service?.tagline != null) ...[
+                      const SizedBox(height: 6),
+                      Text(service!.tagline!),
+                    ],
+                    const SizedBox(height: 8),
+                    Text(
+                      service?.priceLabel ?? '',
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                    ),
+                    const Divider(height: 28),
+                    plans.when(
+                      loading: () => const SkeletonList(
+                        rows: 2,
+                        shrinkWrap: true,
+                      ),
+                      error: (error, _) => Text(
+                        _asFailure(error, 'Plans unavailable.').message,
+                      ),
+                      data: (data) => data.tiers.isEmpty
+                          ? const Text(
+                              'No published tiers — scoped in your order.',
+                            )
+                          : Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                for (final tier in data.tiers) ...[
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: Text(
+                                          tier.name,
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .titleSmall,
+                                        ),
+                                      ),
+                                      if (tier.recommended)
+                                        const StatusChip(status: 'recommended'),
+                                    ],
+                                  ),
+                                  Text(
+                                    '${Fmt.moneyUsd(tier.priceUsd)}'
+                                    '${tier.billingPeriod == null ? '' : ' / ${Fmt.humanize(tier.billingPeriod)}'}',
+                                  ),
+                                  for (final feature in tier.features)
+                                    Padding(
+                                      padding: const EdgeInsets.only(
+                                        left: 4,
+                                        top: 3,
+                                      ),
+                                      child: Row(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          const Icon(Icons.check, size: 16),
+                                          const SizedBox(width: 6),
+                                          Expanded(child: Text(feature)),
+                                        ],
+                                      ),
+                                    ),
+                                  const SizedBox(height: 14),
+                                ],
+                              ],
+                            ),
+                    ),
+                    FilledButton.tonal(
+                      onPressed: () => context.push('/services/$code'),
+                      child: const Text('View service'),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          }
+
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+            children: [
+              PageBody(
+                child: LayoutBuilder(
+                  builder: (context, constraints) {
+                    final wide = constraints.maxWidth >= 760;
+                    final pickers = [
+                      Expanded(
+                        child: picker(
+                          _left,
+                          (v) => setState(() => _left = v),
+                        ),
+                      ),
+                      const SizedBox(width: 12, height: 12),
+                      Expanded(
+                        child: picker(
+                          _right,
+                          (v) => setState(() => _right = v),
+                        ),
+                      ),
+                    ];
+                    final columns = [
+                      Expanded(child: column(_left)),
+                      const SizedBox(width: 12, height: 12),
+                      Expanded(child: column(_right)),
+                    ];
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (wide)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: pickers,
+                          )
+                        else
+                          Column(children: pickers),
+                        const SizedBox(height: 16),
+                        if (wide)
+                          Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: columns,
+                          )
+                        else
+                          Column(children: columns),
+                      ],
+                    );
+                  },
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// FAQ content authored from published LeadTend facts (site, legal,
+/// pricing). No invented numbers, guarantees or response times.
+const faqEntries = <(String, String)>[
+  (
+    'Do I need an account to browse services and prices?',
+    'No. The full published catalog, starting prices, blog, updates and '
+        'legal documents are available without an account. An account is '
+        'only needed to place an order and follow your work.',
+  ),
+  (
+    'How does ordering work?',
+    'Choose a service and plan, describe your requirements, review and '
+        'accept the contract shown in the app, then complete checkout when '
+        'a payment provider is available. Your order, contract, invoices '
+        'and progress stay visible in your account.',
+  ),
+  (
+    'Are the prices final?',
+    'Catalog prices are published starting prices in USD. The final scope '
+        'and price for your business are confirmed in your order and '
+        'contract before any payment.',
+  ),
+  (
+    'How do I follow the work done for me?',
+    'After sign-in, your home shows your services, purchases, invoices, '
+        'bookings and a timeline of plan and work milestones taken from '
+        'your real records.',
+  ),
+  (
+    'Can I book a call?',
+    'Yes — use Book in the app. If online booking slots are not '
+        'configured yet, the app says so honestly and routes you to '
+        'support channels instead of showing invented times.',
+  ),
+  (
+    'Is my business data private?',
+    'Customers only ever see their own data. Access is enforced by the '
+        'server with role-based permissions, and the public app contains '
+        'no secrets. See the legal center for the published documents.',
+  ),
+  (
+    'Is the app open source?',
+    'Yes. This app is open source under Apache-2.0. The LeadTend core '
+        'platform (lead discovery, analysis and pricing logic) runs '
+        'privately on the server; the app is a thin client.',
+  ),
+  (
+    'How do I get support?',
+    'Open Support in the app for the official published channels. '
+        'Channels that are not configured are shown as unavailable rather '
+        'than guessed.',
+  ),
+];
+
+class FaqPage extends StatefulWidget {
+  const FaqPage({super.key});
+
+  @override
+  State<FaqPage> createState() => _FaqPageState();
+}
+
+class _FaqPageState extends State<FaqPage> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final query = _query.trim().toLowerCase();
+    final entries = faqEntries
+        .where(
+          (e) =>
+              query.isEmpty ||
+              e.$1.toLowerCase().contains(query) ||
+              e.$2.toLowerCase().contains(query),
+        )
+        .toList();
+    return Scaffold(
+      appBar: AppBar(title: const Text('Help & FAQ')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+        children: [
+          PageBody(
+            maxWidth: 820,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SearchField(
+                  hint: 'Search help…',
+                  onChanged: (value) => setState(() => _query = value),
+                ),
+                const SizedBox(height: 14),
+                if (entries.isEmpty)
+                  const EmptyState(
+                    icon: Icons.help_outline,
+                    title: 'No matching answers',
+                    message: 'Try different words, or contact support.',
+                  )
+                else
+                  for (final entry in entries)
+                    Card(
+                      child: ExpansionTile(
+                        title: Text(entry.$1),
+                        childrenPadding:
+                            const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                        expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                        children: [Text(entry.$2)],
+                      ),
+                    ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () => context.go('/support'),
+                  icon: const Icon(Icons.support_agent_outlined),
+                  label: const Text('Contact support'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class HowItWorksPage extends StatelessWidget {
+  const HowItWorksPage({super.key});
+
+  static const _steps = <(IconData, String, String)>[
+    (
+      Icons.search_outlined,
+      'Discover',
+      'Browse the published catalog and prices, read the guides, and '
+          'compare plans — no account needed.',
+    ),
+    (
+      Icons.analytics_outlined,
+      'Analyze',
+      'Tell us about your business. We look at your current presence, '
+          'leads and follow-up before proposing anything.',
+    ),
+    (
+      Icons.route_outlined,
+      'Plan',
+      'You get a scoped plan with a contract you can read and accept in '
+          'the app. Prices are confirmed before payment.',
+    ),
+    (
+      Icons.build_outlined,
+      'Execute',
+      'Websites, booking, CRM, automation and campaigns are built and '
+          'connected to your real systems.',
+    ),
+    (
+      Icons.insights_outlined,
+      'Report',
+      'Your account shows services, purchases, invoices, bookings and '
+          'the work timeline — from your real records.',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('How LeadTend works')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+        children: [
+          PageBody(
+            maxWidth: 820,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < _steps.length; i++)
+                  FadeSlideIn(
+                    index: i,
+                    child: Card(
+                      child: ListTile(
+                        leading: CircleAvatar(
+                          child: Icon(_steps[i].$1, size: 20),
+                        ),
+                        title: Text('${i + 1}. ${_steps[i].$2}'),
+                        subtitle: Text(_steps[i].$3),
+                      ),
+                    ),
+                  ),
+                const SizedBox(height: 16),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: () => context.go('/services'),
+                      icon: const Icon(Icons.storefront_outlined),
+                      label: const Text('Explore services'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () => context.go('/book'),
+                      icon: const Icon(Icons.event_outlined),
+                      label: const Text('Book a call'),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Industries / use cases derived from the real catalog groups.
+class IndustriesPage extends ConsumerWidget {
+  const IndustriesPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final catalog = ref.watch(catalogProvider);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Industries & use cases')),
+      body: catalog.when(
+        loading: () => const SkeletonList(),
+        error: (error, _) => ErrorState(
+          failure: _asFailure(error, 'Could not load services.'),
+          onRetry: () => ref.invalidate(catalogProvider),
+        ),
+        data: (page) {
+          final groups = serviceGroups(page.items);
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+            children: [
+              PageBody(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'Built from the live catalog — every group below is '
+                      'a real set of published services, not a logo wall.',
+                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                    ),
+                    const SizedBox(height: 14),
+                    for (final group in groups)
+                      Builder(
+                        builder: (context) {
+                          final items = page.items
+                              .where((s) => s.group == group)
+                              .toList();
+                          return Card(
+                            child: ExpansionTile(
+                              leading: const Icon(Icons.business_outlined),
+                              title: Text(Fmt.humanize(group)),
+                              subtitle:
+                                  Text('${items.length} published services'),
+                              children: [
+                                for (final service in items.take(8))
+                                  ListTile(
+                                    title: Text(service.name),
+                                    subtitle: Text(service.priceLabel ?? ''),
+                                    trailing: const Icon(Icons.chevron_right),
+                                    onTap: () => context
+                                        .push('/services/${service.code}'),
+                                  ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class AboutPage extends StatelessWidget {
+  const AboutPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('About LeadTend')),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+        children: [
+          PageBody(
+            maxWidth: 820,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: LtLogo(height: 44),
+                ),
+                const SizedBox(height: 16),
+                Text(
+                  'Digital services & lead management for '
+                  'international SMBs',
+                  style: theme.textTheme.headlineSmall,
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'LeadTend helps small and medium businesses turn local '
+                  'demand into a managed pipeline: websites, local SEO, '
+                  'online booking, CRM and lead management, AI automation '
+                  'with human review, e-commerce and custom systems.',
+                  style: theme.textTheme.bodyLarge?.copyWith(height: 1.5),
+                ),
+                const SizedBox(height: 18),
+                SectionCard(
+                  title: 'This app',
+                  subtitle: 'Version ${AppConfig.appVersion} · open source',
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'A thin, role-based client for customers and the '
+                        'LeadTend team. The core platform stays private on '
+                        'the server; this app contains no secrets and no '
+                        'invented data.',
+                      ),
+                      const SizedBox(height: 12),
+                      Wrap(
+                        spacing: 10,
+                        runSpacing: 10,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () => openExternal(AppConfig.websiteUrl),
+                            icon: const Icon(Icons.language_outlined),
+                            label: const Text('leadtend.tech'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () =>
+                                openExternal(AppConfig.repositoryUrl),
+                            icon: const Icon(Icons.code_outlined),
+                            label: const Text('Source on GitHub'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => shareText(
+                              'LeadTend — digital services & lead '
+                              'management\n${AppConfig.websiteUrl}',
+                              subject: 'LeadTend',
+                            ),
+                            icon: const Icon(Icons.share_outlined),
+                            label: const Text('Share LeadTend'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Live service-health check against real public endpoints.
+class StatusPage extends ConsumerWidget {
+  const StatusPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final health = ref.watch(healthProvider);
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Service status'),
+        actions: [
+          IconButton(
+            tooltip: 'Check again',
+            icon: const Icon(Icons.refresh),
+            onPressed: () => ref.invalidate(healthProvider),
+          ),
+        ],
+      ),
+      body: RefreshIndicator(
+        onRefresh: () async => ref.invalidate(healthProvider),
+        child: health.when(
+          loading: () => const LoadingState(label: 'Checking services…'),
+          error: (error, _) => ErrorState(
+            failure: _asFailure(error, 'Health check failed.'),
+            onRetry: () => ref.invalidate(healthProvider),
+          ),
+          data: (probes) {
+            final allOk = probes.every((p) => p.ok);
+            return ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+              children: [
+                PageBody(
+                  maxWidth: 820,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Card(
+                        child: ListTile(
+                          leading: Icon(
+                            allOk
+                                ? Icons.check_circle_outline
+                                : Icons.warning_amber_outlined,
+                            color: allOk
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.error,
+                          ),
+                          title: Text(
+                            allOk
+                                ? 'All checked services are responding'
+                                : 'Some services are not responding',
+                          ),
+                          subtitle: Text(
+                            'Checked just now · '
+                            '${Fmt.dateTime(probes.firstOrNull?.checkedAt)}',
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      for (final probe in probes)
+                        Card(
+                          child: ListTile(
+                            leading: Icon(
+                              probe.ok
+                                  ? Icons.check_circle_outline
+                                  : Icons.error_outline,
+                              color: probe.ok
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.error,
+                            ),
+                            title: Text(probe.name),
+                            subtitle: Text(probe.detail ?? ''),
+                            trailing: Text('${probe.latencyMs} ms'),
+                          ),
+                        ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Live checks from this device against public '
+                        'LeadTend endpoints. No uptime history is claimed.',
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// More hub: every public section in one place.
+class MorePage extends StatelessWidget {
+  const MorePage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final entries = <(IconData, String, String, String)>[
+      (Icons.explore_outlined, 'Explore', 'Public home', '/explore'),
+      (Icons.article_outlined, 'Blog', 'Guides & insights', '/blog'),
+      (
+        Icons.campaign_outlined,
+        'News & updates',
+        'Releases & roadmap',
+        '/updates'
+      ),
+      (Icons.storefront_outlined, 'Services', 'Published catalog', '/services'),
+      (Icons.price_change_outlined, 'Pricing', 'Starting prices', '/pricing'),
+      (
+        Icons.compare_arrows_outlined,
+        'Compare',
+        'Plans side by side',
+        '/compare'
+      ),
+      (
+        Icons.route_outlined,
+        'How it works',
+        'Discover to report',
+        '/how-it-works'
+      ),
+      (
+        Icons.business_outlined,
+        'Industries',
+        'Use cases by group',
+        '/industries'
+      ),
+      (Icons.event_outlined, 'Book a call', 'Booking & availability', '/book'),
+      (Icons.help_outline, 'Help & FAQ', 'Answers & guidance', '/faq'),
+      (
+        Icons.support_agent_outlined,
+        'Support',
+        'Official channels',
+        '/support'
+      ),
+      (
+        Icons.bookmark_border,
+        'Bookmarks',
+        'Saved on this device',
+        '/bookmarks'
+      ),
+      (Icons.search, 'Search', 'Everything public', '/search'),
+      (Icons.monitor_heart_outlined, 'Service status', 'Live check', '/status'),
+      (Icons.info_outline, 'About LeadTend', 'Who we are', '/about'),
+      (
+        Icons.settings_outlined,
+        'Settings',
+        'Theme & accessibility',
+        '/settings'
+      ),
+    ];
+    return ListView(
+      children: [
+        const PageHeader(
+          title: 'More',
+          subtitle: 'Everything public — no account needed',
+        ),
+        PageBody(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final columns = constraints.maxWidth >= 900
+                    ? 4
+                    : constraints.maxWidth >= 600
+                        ? 3
+                        : 2;
+                return GridView.count(
+                  crossAxisCount: columns,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 10,
+                  crossAxisSpacing: 10,
+                  childAspectRatio: 0.92,
+                  children: [
+                    for (final entry in entries)
+                      QuickTile(
+                        icon: entry.$1,
+                        label: entry.$2,
+                        hint: entry.$3,
+                        onTap: () => context.push(entry.$4),
+                      ),
+                  ],
+                );
+              },
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

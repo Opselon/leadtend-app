@@ -5,6 +5,7 @@
 // instead of editing values by hand.
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
+import 'package:leadtend_app/features/explore/domain/entities/explore.dart';
 import 'package:leadtend_app/features/services/domain/entities/service.dart';
 import 'package:leadtend_app/features/support/domain/entities/support.dart';
 
@@ -1388,3 +1389,63 @@ const realBookingAvailability = BookingAvailability(
   slots: [],
   reason: 'Online booking is not configured yet.',
 );
+
+/// Verbatim capture of https://leadtend.tech/rss.xml on 2026-12-27
+/// (6 published articles, display fields only).
+final realArticles = <Article>[
+  Article(
+    title: 'A Practical Website Checklist for Local Businesses',
+    url: 'https://leadtend.tech/articles/local-business-website-checklist',
+    description: 'What a local business website needs before design '
+        'polish: clear services, contact routes, booking, trust signals, '
+        'local pages and measurable next steps.',
+    category: 'Websites',
+    publishedAt: DateTime.utc(2026, 12, 26),
+  ),
+  Article(
+    title: 'Google Business Profile Basics for Local Search',
+    url:
+        'https://leadtend.tech/articles/google-business-profile-local-seo-basics',
+    description: 'How to keep a Google Business Profile accurate, choose '
+        'categories carefully, publish useful services and photos, and '
+        'support it with local website pages.',
+    category: 'Local SEO',
+    publishedAt: DateTime.utc(2026, 12, 26),
+  ),
+  Article(
+    title: 'What to Define Before Building an Online Booking System',
+    url: 'https://leadtend.tech/articles/online-booking-system-requirements',
+    description: 'Availability, holds, deposits, reminders, '
+        'cancellation rules and staff workflows to define before choosing '
+        'or building booking software.',
+    category: 'Operations',
+    publishedAt: DateTime.utc(2026, 12, 26),
+  ),
+  Article(
+    title: 'A Simple CRM Follow-Up Process for Small Teams',
+    url: 'https://leadtend.tech/articles/crm-lead-follow-up-process',
+    description: 'A practical lead pipeline, ownership rules, follow-up '
+        'timing and data hygiene process that helps small teams avoid '
+        'losing enquiries.',
+    category: 'CRM',
+    publishedAt: DateTime.utc(2026, 12, 26),
+  ),
+  Article(
+    title: 'Technical SEO Audit Priorities That Actually Matter',
+    url: 'https://leadtend.tech/articles/technical-seo-audit-priorities',
+    description: 'Indexation, canonicals, rendering, internal links, '
+        'structured data, performance and accessibility checks to '
+        'prioritise in a technical SEO audit.',
+    category: 'SEO',
+    publishedAt: DateTime.utc(2026, 12, 26),
+  ),
+  Article(
+    title: 'Using AI Automation With Human Review',
+    url: 'https://leadtend.tech/articles/ai-automation-human-review',
+    description: 'Where AI helps with research, scoring and drafts, '
+        'where people should stay responsible, and how to protect '
+        'customer data and message quality.',
+    category: 'AI Automation',
+    publishedAt: DateTime.utc(2026, 12, 26),
+  ),
+];

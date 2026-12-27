@@ -13,6 +13,7 @@ final class SettingsRepositoryImpl implements SettingsRepository {
         await _local.themeMode(),
         await _local.biometricLock(),
         onboardingSeen: await _local.onboardingSeen(),
+        textScale: await _local.textScale(),
       );
 
   @override
@@ -20,5 +21,6 @@ final class SettingsRepositoryImpl implements SettingsRepository {
         themeMode: settings.themeMode.name,
         biometricLock: settings.biometricLockEnabled,
         onboardingSeen: settings.onboardingSeen,
+        textScale: settings.textScale,
       );
 }
