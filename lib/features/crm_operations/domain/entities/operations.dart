@@ -207,3 +207,137 @@ final class CrmTask {
   bool get isOverdue =>
       isOpen && dueAt != null && dueAt!.isBefore(DateTime.now());
 }
+
+/// One workspace member (`GET /api/v1/team` items, TeamMemberDto).
+/// `role_id`/`role_key`/`role_name` are the authoritative RBAC
+/// assignment; legacy `role` is the synced system value.
+final class TeamMember {
+  const TeamMember(this.record);
+  final JsonRecord record;
+  JsonMap get fields => record.fields;
+  String get userId => fields.str('user_id') ?? '';
+  String get displayName =>
+      fields.str('display_name') ?? fields.str('email') ?? 'Member';
+  String? get email => fields.str('email');
+  String? get roleId => fields.str('role_id');
+  String? get roleKey => fields.str('role_key') ?? fields.str('role');
+  String? get roleName => fields.str('role_name');
+  DateTime? get createdAt => record.createdAt;
+}
+
+/// One workspace invitation (InvitationDto). The token is mailed by the
+/// server and never returned; `emailDelivery` is present only on create
+/// (`sent` / `not_configured` / `failed`).
+final class TeamInvitation {
+  const TeamInvitation(this.record);
+  final JsonRecord record;
+  JsonMap get fields => record.fields;
+  String get id => record.id;
+  String get email => fields.str('email') ?? '';
+  String? get roleName => fields.str('role_name');
+  String? get roleKey => fields.str('role_key');
+  String? get status => record.status;
+  String? get emailDelivery => fields.str('email_delivery');
+  DateTime? get expiresAt => fields.date('expires_at');
+  bool get isPending => status == 'pending';
+}
+
+/// One granted permission inside a role (GrantedPermissionDto).
+final class RoleGrant {
+  const RoleGrant(this.fields);
+  final JsonMap fields;
+  String get key => fields.str('key') ?? '';
+  String get scope => fields.str('scope') ?? 'all';
+}
+
+/// One workspace role (WorkspaceRoleDto). System roles are immutable
+/// server-side; only custom roles can be edited or deleted.
+final class WorkspaceRole {
+  const WorkspaceRole(this.record);
+  final JsonRecord record;
+  JsonMap get fields => record.fields;
+  String get id => record.id;
+  String get roleKey => fields.str('role_key') ?? '';
+  String get displayName => fields.str('display_name') ?? roleKey;
+  String? get description => fields.str('description');
+  bool get isSystem => fields.boolean('is_system') ?? true;
+  int get memberCount => fields.integer('member_count') ?? 0;
+  List<RoleGrant> get permissions => fields
+      .nestedList('permissions')
+      .map(RoleGrant.new)
+      .toList(growable: false);
+}
+
+/// One entry of `GET /api/v1/permissions/catalog`
+/// (PermissionCatalogItemDto), as rendered by the role editor.
+final class PermissionCatalogItem {
+  const PermissionCatalogItem(this.fields);
+  final JsonMap fields;
+  String get key => fields.str('key') ?? '';
+  String get label => fields.str('label') ?? key;
+  String? get description => fields.str('description');
+  String get category => fields.str('category') ?? 'Other';
+  bool get sensitive => fields.boolean('sensitive') ?? false;
+  List<String> get supportedScopes => fields.stringList('supported_scopes');
+}
+
+/// One approved pricing range (PricingRangeResponse). Generation may
+/// only quote figures inside an active range; deactivating a range
+/// makes the service unquotable server-side.
+final class PricingRange {
+  const PricingRange(this.record);
+  final JsonRecord record;
+  JsonMap get fields => record.fields;
+  String get id => record.id;
+  String get serviceCode => fields.str('service_code') ?? '';
+  int? get minUsd => fields.integer('min_usd');
+  int? get maxUsd => fields.integer('max_usd');
+  bool get isActive => fields.boolean('is_active') ?? false;
+  String? get notes => fields.str('notes');
+}
+
+/// One `GET /api/v1/pricing-config` entry: every marketed service with
+/// its quotable state. Used as the real service picker for creating
+/// prices/ranges (no invented service list).
+final class PricingConfigEntry {
+  const PricingConfigEntry(this.fields);
+  final JsonMap fields;
+  String get serviceCode => fields.str('service_code') ?? '';
+  String get serviceTitle => fields.str('service_title') ?? serviceCode;
+  bool get quotable => fields.boolean('quotable') ?? false;
+}
+
+/// Write payload for a service price (PriceInput). Provider ids are
+/// carried verbatim from the existing record on edit so a price change
+/// never wipes Paddle/MoonPay linkage; null means not configured
+/// (payments stay disabled until the owner configures them).
+final class ServicePriceInput {
+  const ServicePriceInput({
+    this.serviceCode,
+    required this.basePriceUsd,
+    required this.discountPercent,
+    required this.billingPeriod,
+    required this.priceType,
+    required this.isActive,
+    required this.sortOrder,
+    this.paddlePriceId,
+    this.moonpayPaylinkId,
+    this.moonpayPaylinkUrl,
+    this.notes,
+  });
+  final String? serviceCode;
+  final int basePriceUsd;
+  final int discountPercent;
+
+  /// `one_time` / `monthly` / `yearly` / `hourly` (server-validated).
+  final String billingPeriod;
+
+  /// `starting` / `fixed` (server-validated).
+  final String priceType;
+  final bool isActive;
+  final int sortOrder;
+  final String? paddlePriceId;
+  final String? moonpayPaylinkId;
+  final String? moonpayPaylinkUrl;
+  final String? notes;
+}

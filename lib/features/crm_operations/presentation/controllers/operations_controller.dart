@@ -293,3 +293,51 @@ final pricingAdminProvider =
   if (page == null) throw result.failureOrNull!;
   return page;
 });
+
+/// Team invitations (`GET /api/v1/team/invitations`, team.manage).
+/// Watched only inside the permission-gated section, so read-only
+/// staff and customers trigger zero extra fetches.
+final invitationsProvider =
+    FutureProvider.autoDispose<List<TeamInvitation>>((ref) async {
+  final result = await ref.watch(operationsRepositoryProvider).invitations();
+  final value = result.valueOrNull;
+  if (value == null) throw result.failureOrNull!;
+  return value;
+});
+
+/// Workspace roles (`GET /api/v1/roles`, roles.view).
+final rolesProvider =
+    FutureProvider.autoDispose<List<WorkspaceRole>>((ref) async {
+  final result = await ref.watch(operationsRepositoryProvider).roles();
+  final value = result.valueOrNull;
+  if (value == null) throw result.failureOrNull!;
+  return value;
+});
+
+/// Plan tiers (`GET /api/v1/pricing-tiers`, pricing.view). One page of
+/// 500 covers every marketed service's tiers (server max limit 1000).
+final pricingTiersProvider =
+    FutureProvider.autoDispose<Page<JsonRecord>>((ref) async {
+  final result = await ref.watch(operationsRepositoryProvider).pricingTiers();
+  final value = result.valueOrNull;
+  if (value == null) throw result.failureOrNull!;
+  return value;
+});
+
+/// Add-on catalog (`GET /api/v1/pricing-addons`, pricing.view).
+final pricingAddonsProvider =
+    FutureProvider.autoDispose<Page<JsonRecord>>((ref) async {
+  final result = await ref.watch(operationsRepositoryProvider).pricingAddons();
+  final value = result.valueOrNull;
+  if (value == null) throw result.failureOrNull!;
+  return value;
+});
+
+/// Approved pricing ranges (`GET /api/v1/pricing-ranges`, pricing.view).
+final pricingRangesProvider =
+    FutureProvider.autoDispose<List<PricingRange>>((ref) async {
+  final result = await ref.watch(operationsRepositoryProvider).pricingRanges();
+  final value = result.valueOrNull;
+  if (value == null) throw result.failureOrNull!;
+  return value;
+});

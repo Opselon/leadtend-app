@@ -323,7 +323,10 @@ final class FakeOperationsRepository implements OperationsRepository {
   Future<Result<void>> completeTask(String id) async => const Ok(null);
 
   @override
-  Future<Result<List<JsonRecord>>> team() async => const Ok([]);
+  Future<Result<List<JsonRecord>>> team() async {
+    teamCalls++;
+    return Ok(teamMembers);
+  }
 
   @override
   Future<Result<Page<JsonRecord>>> auditLogs({
@@ -350,10 +353,322 @@ final class FakeOperationsRepository implements OperationsRepository {
   }) async =>
       const Ok(Page(items: [], total: 0, limit: 50, offset: 0));
 
+  List<JsonRecord> priceItems = [];
+  int priceCalls = 0;
+
   @override
   Future<Result<Page<JsonRecord>>> pricingAdmin({
     int limit = 100,
     int offset = 0,
-  }) async =>
-      const Ok(Page(items: [], total: 0, limit: 100, offset: 0));
+  }) async {
+    priceCalls++;
+    return Ok(
+      Page(
+        items: priceItems,
+        total: priceItems.length,
+        limit: limit,
+        offset: 0,
+      ),
+    );
+  }
+
+  // --- Team/roles/pricing admin (issue #12) test state ---------------
+  List<JsonRecord> teamMembers = [];
+  List<TeamInvitation> invitationItems = [];
+  List<WorkspaceRole> roleItems = [];
+  List<PermissionCatalogItem> catalogItems = [];
+  List<JsonRecord> tierItems = [];
+  List<JsonRecord> addonItems = [];
+  List<PricingRange> rangeItems = [];
+  List<PricingConfigEntry> configItems = [];
+  Failure? writeFailure;
+  String inviteDelivery = 'sent';
+  int teamCalls = 0;
+  int invitationCalls = 0;
+  int roleCalls = 0;
+  int catalogCalls = 0;
+  int tierCalls = 0;
+  int addonCalls = 0;
+  int rangeCalls = 0;
+  int configCalls = 0;
+  final List<(String, String?)> invites = [];
+  final List<String> revokedInvitations = [];
+  final List<(String, String)> roleChanges = [];
+  final List<String> removedMembers = [];
+  final List<(String, List<RoleGrant>)> createdRoles = [];
+  final List<(String, String, List<RoleGrant>)> updatedRoles = [];
+  final List<String> deletedRoles = [];
+  final List<(String, int, bool)> tierEdits = [];
+  final List<(String, int, int, bool)> addonEdits = [];
+  final List<ServicePriceInput> createdPrices = [];
+  final List<(String, ServicePriceInput)> updatedPrices = [];
+  final List<String> deletedPrices = [];
+  final List<(String, int, int)> createdRanges = [];
+  final List<(String, bool)> rangeToggles = [];
+  final List<String> deletedRanges = [];
+
+  @override
+  Future<Result<List<TeamInvitation>>> invitations() async {
+    invitationCalls++;
+    return Ok(invitationItems);
+  }
+
+  @override
+  Future<Result<TeamInvitation>> invite({
+    required String email,
+    String? roleId,
+  }) async {
+    invites.add((email, roleId));
+    if (writeFailure != null) return Err(writeFailure!);
+    final invitation = TeamInvitation(
+      JsonRecord({
+        'id': 'inv-${invites.length}',
+        'email': email,
+        'role_id': roleId ?? 'role-sales',
+        'role_key': 'sales',
+        'role_name': 'Sales',
+        'status': 'pending',
+        'email_delivery': inviteDelivery,
+        'expires_at': '2027-01-15T00:00:00Z',
+        'created_at': '2026-12-27T00:00:00Z',
+      }),
+    );
+    invitationItems = [invitation, ...invitationItems];
+    return Ok(invitation);
+  }
+
+  @override
+  Future<Result<void>> revokeInvitation(String id) async {
+    revokedInvitations.add(id);
+    if (writeFailure != null) return Err(writeFailure!);
+    invitationItems =
+        invitationItems.where((i) => i.id != id).toList(growable: false);
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<TeamMember>> changeMemberRole(
+    String userId, {
+    required String roleId,
+  }) async {
+    roleChanges.add((userId, roleId));
+    if (writeFailure != null) return Err(writeFailure!);
+    return Ok(
+      TeamMember(
+        JsonRecord({'user_id': userId, 'role_id': roleId}),
+      ),
+    );
+  }
+
+  @override
+  Future<Result<void>> removeMember(String userId) async {
+    removedMembers.add(userId);
+    if (writeFailure != null) return Err(writeFailure!);
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<List<WorkspaceRole>>> roles() async {
+    roleCalls++;
+    return Ok(roleItems);
+  }
+
+  @override
+  Future<Result<WorkspaceRole>> createRole({
+    required String displayName,
+    String? description,
+    required List<RoleGrant> permissions,
+  }) async {
+    createdRoles.add((displayName, permissions));
+    if (writeFailure != null) return Err(writeFailure!);
+    final role = WorkspaceRole(
+      JsonRecord({
+        'id': 'role-new-${createdRoles.length}',
+        'role_key': 'custom-${createdRoles.length}',
+        'display_name': displayName,
+        'description': description,
+        'is_system': false,
+        'member_count': 0,
+        'permissions': [
+          for (final g in permissions) {'key': g.key, 'scope': g.scope},
+        ],
+      }),
+    );
+    roleItems = [...roleItems, role];
+    return Ok(role);
+  }
+
+  @override
+  Future<Result<WorkspaceRole>> updateRole(
+    String id, {
+    required String displayName,
+    String? description,
+    required List<RoleGrant> permissions,
+  }) async {
+    updatedRoles.add((id, displayName, permissions));
+    if (writeFailure != null) return Err(writeFailure!);
+    return Ok(
+      WorkspaceRole(
+        JsonRecord({
+          'id': id,
+          'role_key': 'custom',
+          'display_name': displayName,
+          'is_system': false,
+          'member_count': 0,
+          'permissions': [
+            for (final g in permissions) {'key': g.key, 'scope': g.scope},
+          ],
+        }),
+      ),
+    );
+  }
+
+  @override
+  Future<Result<void>> deleteRole(String id) async {
+    deletedRoles.add(id);
+    if (writeFailure != null) return Err(writeFailure!);
+    roleItems = roleItems.where((r) => r.id != id).toList(growable: false);
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<List<PermissionCatalogItem>>> permissionCatalog() async {
+    catalogCalls++;
+    return Ok(catalogItems);
+  }
+
+  @override
+  Future<Result<Page<JsonRecord>>> pricingTiers({
+    int limit = 500,
+    int offset = 0,
+  }) async {
+    tierCalls++;
+    return Ok(
+      Page(items: tierItems, total: tierItems.length, limit: limit, offset: 0),
+    );
+  }
+
+  @override
+  Future<Result<JsonRecord>> updatePricingTier(
+    String id, {
+    required int priceUsd,
+    required bool isActive,
+    String? paddlePriceId,
+    String? moonpayPaylinkId,
+    String? moonpayPaylinkUrl,
+  }) async {
+    tierEdits.add((id, priceUsd, isActive));
+    if (writeFailure != null) return Err(writeFailure!);
+    return Ok(JsonRecord({'id': id, 'price_usd': priceUsd}));
+  }
+
+  @override
+  Future<Result<Page<JsonRecord>>> pricingAddons({
+    int limit = 100,
+    int offset = 0,
+  }) async {
+    addonCalls++;
+    return Ok(
+      Page(
+        items: addonItems,
+        total: addonItems.length,
+        limit: limit,
+        offset: 0,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<JsonRecord>> updatePricingAddon(
+    String key, {
+    required int pricePercent,
+    required int minPriceUsd,
+    required bool isActive,
+  }) async {
+    addonEdits.add((key, pricePercent, minPriceUsd, isActive));
+    if (writeFailure != null) return Err(writeFailure!);
+    return Ok(JsonRecord({'addon_key': key}));
+  }
+
+  @override
+  Future<Result<JsonRecord>> createServicePrice(
+    ServicePriceInput input,
+  ) async {
+    createdPrices.add(input);
+    if (writeFailure != null) return Err(writeFailure!);
+    return Ok(
+      JsonRecord({'id': 'price-new', 'service_code': input.serviceCode}),
+    );
+  }
+
+  @override
+  Future<Result<JsonRecord>> updateServicePrice(
+    String id,
+    ServicePriceInput input,
+  ) async {
+    updatedPrices.add((id, input));
+    if (writeFailure != null) return Err(writeFailure!);
+    return Ok(JsonRecord({'id': id}));
+  }
+
+  @override
+  Future<Result<void>> deleteServicePrice(String id) async {
+    deletedPrices.add(id);
+    if (writeFailure != null) return Err(writeFailure!);
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<List<PricingConfigEntry>>> pricingConfig() async {
+    configCalls++;
+    return Ok(configItems);
+  }
+
+  @override
+  Future<Result<List<PricingRange>>> pricingRanges() async {
+    rangeCalls++;
+    return Ok(rangeItems);
+  }
+
+  @override
+  Future<Result<PricingRange>> createPricingRange({
+    required String serviceCode,
+    required int minUsd,
+    required int maxUsd,
+    String? notes,
+  }) async {
+    createdRanges.add((serviceCode, minUsd, maxUsd));
+    if (writeFailure != null) return Err(writeFailure!);
+    final range = PricingRange(
+      JsonRecord({
+        'id': 'range-new-${createdRanges.length}',
+        'service_code': serviceCode,
+        'min_usd': minUsd,
+        'max_usd': maxUsd,
+        'is_active': true,
+        'notes': notes,
+      }),
+    );
+    rangeItems = [...rangeItems, range];
+    return Ok(range);
+  }
+
+  @override
+  Future<Result<PricingRange>> setPricingRangeActive(
+    String id, {
+    required bool isActive,
+  }) async {
+    rangeToggles.add((id, isActive));
+    if (writeFailure != null) return Err(writeFailure!);
+    return Ok(
+      PricingRange(JsonRecord({'id': id, 'is_active': isActive})),
+    );
+  }
+
+  @override
+  Future<Result<void>> deletePricingRange(String id) async {
+    deletedRanges.add(id);
+    if (writeFailure != null) return Err(writeFailure!);
+    return const Ok(null);
+  }
 }

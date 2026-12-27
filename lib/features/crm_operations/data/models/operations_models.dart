@@ -67,4 +67,44 @@ abstract final class OperationsModels {
         limit: json.integer('limit') ?? 0,
         offset: json.integer('offset') ?? 0,
       );
+
+  static List<TeamMember> teamMembers(JsonMap json) => json
+      .nestedList('members')
+      .map((m) => TeamMember(JsonRecord(m)))
+      .toList(growable: false);
+
+  static TeamMember teamMember(JsonMap json) => TeamMember(JsonRecord(json));
+
+  static List<TeamInvitation> invitations(JsonMap json) => json
+      .nestedList('invitations')
+      .map((i) => TeamInvitation(JsonRecord(i)))
+      .toList(growable: false);
+
+  static TeamInvitation invitation(JsonMap json) =>
+      TeamInvitation(JsonRecord(json));
+
+  static List<WorkspaceRole> roles(JsonMap json) => json
+      .nestedList('roles')
+      .map((r) => WorkspaceRole(JsonRecord(r)))
+      .toList(growable: false);
+
+  static WorkspaceRole role(JsonMap json) => WorkspaceRole(JsonRecord(json));
+
+  static List<PermissionCatalogItem> permissionCatalog(JsonMap json) => json
+      .nestedList('items')
+      .map(PermissionCatalogItem.new)
+      .toList(growable: false);
+
+  static List<PricingRange> pricingRanges(JsonMap json) => json
+      .nestedList('items')
+      .map((r) => PricingRange(JsonRecord(r)))
+      .toList(growable: false);
+
+  static PricingRange pricingRange(JsonMap json) =>
+      PricingRange(JsonRecord(json));
+
+  static List<PricingConfigEntry> pricingConfig(JsonMap json) => json
+      .nestedList('items')
+      .map(PricingConfigEntry.new)
+      .toList(growable: false);
 }

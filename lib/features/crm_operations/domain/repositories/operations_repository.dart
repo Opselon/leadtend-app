@@ -98,4 +98,134 @@ abstract interface class OperationsRepository {
     int limit = 100,
     int offset = 0,
   });
+
+  // --- Team & roles (issue #12) -------------------------------------
+  // Reads: team.view (members), team.manage (invitations),
+  // roles.view (roles). Writes: team.manage / roles.manage. The
+  // server enforces delegation limits (grants subset of the actor,
+  // owner-role and last-owner guards); errors surface verbatim.
+
+  /// `GET /api/v1/team/invitations` (team.manage).
+  Future<Result<List<TeamInvitation>>> invitations();
+
+  /// `POST /api/v1/team/invitations` (team.manage). The token is
+  /// mailed by the server, never returned; the response reports the
+  /// mail outcome in `email_delivery`.
+  Future<Result<TeamInvitation>> invite({
+    required String email,
+    String? roleId,
+  });
+
+  /// `DELETE /api/v1/team/invitations/{id}` (team.manage).
+  Future<Result<void>> revokeInvitation(String id);
+
+  /// `PATCH /api/v1/team/{user_id}` with `{role_id}` (team.manage).
+  Future<Result<TeamMember>> changeMemberRole(
+    String userId, {
+    required String roleId,
+  });
+
+  /// `DELETE /api/v1/team/{user_id}` (team.manage). Removes the
+  /// workspace membership; the server refuses removing the last owner.
+  Future<Result<void>> removeMember(String userId);
+
+  /// `GET /api/v1/roles` (roles.view).
+  Future<Result<List<WorkspaceRole>>> roles();
+
+  /// `POST /api/v1/roles` (roles.manage). Grants must be a subset of
+  /// the caller's own permissions (server-enforced).
+  Future<Result<WorkspaceRole>> createRole({
+    required String displayName,
+    String? description,
+    required List<RoleGrant> permissions,
+  });
+
+  /// `PATCH /api/v1/roles/{id}` (roles.manage). Custom roles only;
+  /// `permissions` replaces the whole grant set when provided.
+  Future<Result<WorkspaceRole>> updateRole(
+    String id, {
+    required String displayName,
+    String? description,
+    required List<RoleGrant> permissions,
+  });
+
+  /// `DELETE /api/v1/roles/{id}` (roles.manage). Custom roles only.
+  Future<Result<void>> deleteRole(String id);
+
+  /// `GET /api/v1/permissions/catalog` (authenticated). Fetched only
+  /// when the role editor opens.
+  Future<Result<List<PermissionCatalogItem>>> permissionCatalog();
+
+  // --- Pricing admin (issue #12) ------------------------------------
+  // Reads pricing.view, writes pricing.manage; the server also
+  // requires the platform workspace/admin. Every write is audited
+  // server-side; submitted orders keep their price snapshot.
+
+  /// `GET /api/v1/pricing-tiers` (pricing.view).
+  Future<Result<Page<JsonRecord>>> pricingTiers({
+    int limit = 500,
+    int offset = 0,
+  });
+
+  /// `PATCH /api/v1/pricing-tiers/{id}` (pricing.manage). The Basic
+  /// tier price follows the published service price (server rule).
+  Future<Result<JsonRecord>> updatePricingTier(
+    String id, {
+    required int priceUsd,
+    required bool isActive,
+    String? paddlePriceId,
+    String? moonpayPaylinkId,
+    String? moonpayPaylinkUrl,
+  });
+
+  /// `GET /api/v1/pricing-addons` (pricing.view).
+  Future<Result<Page<JsonRecord>>> pricingAddons({
+    int limit = 100,
+    int offset = 0,
+  });
+
+  /// `PATCH /api/v1/pricing-addons/{key}` (pricing.manage).
+  Future<Result<JsonRecord>> updatePricingAddon(
+    String key, {
+    required int pricePercent,
+    required int minPriceUsd,
+    required bool isActive,
+  });
+
+  /// `POST /api/v1/service-prices` (pricing.manage).
+  Future<Result<JsonRecord>> createServicePrice(ServicePriceInput input);
+
+  /// `PATCH /api/v1/service-prices/{id}` (pricing.manage).
+  Future<Result<JsonRecord>> updateServicePrice(
+    String id,
+    ServicePriceInput input,
+  );
+
+  /// `DELETE /api/v1/service-prices/{id}` (pricing.manage).
+  Future<Result<void>> deleteServicePrice(String id);
+
+  /// `GET /api/v1/pricing-config` (pricing.view): real service list
+  /// with quotable state, used as the create picker.
+  Future<Result<List<PricingConfigEntry>>> pricingConfig();
+
+  /// `GET /api/v1/pricing-ranges` (pricing.view).
+  Future<Result<List<PricingRange>>> pricingRanges();
+
+  /// `POST /api/v1/pricing-ranges` (pricing.manage).
+  Future<Result<PricingRange>> createPricingRange({
+    required String serviceCode,
+    required int minUsd,
+    required int maxUsd,
+    String? notes,
+  });
+
+  /// `PATCH /api/v1/pricing-ranges/{id}` with `{is_active}`
+  /// (pricing.manage) — the only patch the API accepts.
+  Future<Result<PricingRange>> setPricingRangeActive(
+    String id, {
+    required bool isActive,
+  });
+
+  /// `DELETE /api/v1/pricing-ranges/{id}` (pricing.manage).
+  Future<Result<void>> deletePricingRange(String id);
 }

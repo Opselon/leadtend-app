@@ -100,4 +100,79 @@ final class OperationsRemoteDataSource {
         '/api/v1/service-prices',
         query: {'limit': limit, 'offset': offset},
       );
+
+  // Team & roles (issue #12). Guard keys verified against the backend
+  // rbac_guard route table: team.view/team.manage, roles.view/manage.
+  Future<Result<JsonMap>> invitations() =>
+      _api.getMap('/api/v1/team/invitations');
+
+  Future<Result<JsonMap>> invite(JsonMap body) =>
+      _api.postMap('/api/v1/team/invitations', body: body);
+
+  Future<Result<void>> revokeInvitation(String id) =>
+      _api.deleteVoid('/api/v1/team/invitations/$id');
+
+  Future<Result<JsonMap>> patchTeamMember(String userId, JsonMap body) =>
+      _api.patchMap('/api/v1/team/$userId', body: body);
+
+  Future<Result<void>> removeTeamMember(String userId) =>
+      _api.deleteVoid('/api/v1/team/$userId');
+
+  Future<Result<JsonMap>> roles() => _api.getMap('/api/v1/roles');
+
+  Future<Result<JsonMap>> createRole(JsonMap body) =>
+      _api.postMap('/api/v1/roles', body: body);
+
+  Future<Result<JsonMap>> patchRole(String id, JsonMap body) =>
+      _api.patchMap('/api/v1/roles/$id', body: body);
+
+  Future<Result<void>> deleteRole(String id) =>
+      _api.deleteVoid('/api/v1/roles/$id');
+
+  /// Authenticated-only catalog; fetched only when the role editor opens.
+  Future<Result<JsonMap>> permissionCatalog() =>
+      _api.getMap('/api/v1/permissions/catalog');
+
+  // Pricing admin (issue #12): pricing.view reads, pricing.manage
+  // writes; the server additionally requires the platform workspace /
+  // platform admin, and its error envelope is shown verbatim.
+  Future<Result<JsonMap>> pricingTiers(int limit, int offset) => _api.getMap(
+        '/api/v1/pricing-tiers',
+        query: {'limit': limit, 'offset': offset},
+      );
+
+  Future<Result<JsonMap>> patchPricingTier(String id, JsonMap body) =>
+      _api.patchMap('/api/v1/pricing-tiers/$id', body: body);
+
+  Future<Result<JsonMap>> pricingAddons(int limit, int offset) => _api.getMap(
+        '/api/v1/pricing-addons',
+        query: {'limit': limit, 'offset': offset},
+      );
+
+  Future<Result<JsonMap>> patchPricingAddon(String key, JsonMap body) =>
+      _api.patchMap('/api/v1/pricing-addons/$key', body: body);
+
+  Future<Result<JsonMap>> createServicePrice(JsonMap body) =>
+      _api.postMap('/api/v1/service-prices', body: body);
+
+  Future<Result<JsonMap>> patchServicePrice(String id, JsonMap body) =>
+      _api.patchMap('/api/v1/service-prices/$id', body: body);
+
+  Future<Result<void>> deleteServicePrice(String id) =>
+      _api.deleteVoid('/api/v1/service-prices/$id');
+
+  Future<Result<JsonMap>> pricingConfig() =>
+      _api.getMap('/api/v1/pricing-config');
+
+  Future<Result<JsonMap>> pricingRanges() =>
+      _api.getMap('/api/v1/pricing-ranges');
+
+  Future<Result<JsonMap>> createPricingRange(JsonMap body) =>
+      _api.postMap('/api/v1/pricing-ranges', body: body);
+
+  Future<Result<JsonMap>> patchPricingRange(String id, JsonMap body) =>
+      _api.patchMap('/api/v1/pricing-ranges/$id', body: body);
+
+  Future<Result<void>> deletePricingRange(String id) =>
+      _api.deleteVoid('/api/v1/pricing-ranges/$id');
 }
