@@ -1,15 +1,244 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
+import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/bookings/bookings.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
+import 'package:leadtend_app/features/crm_operations/domain/usecases/operations_usecases.dart';
 
-final approvalQueueProvider =
-    FutureProvider.autoDispose<Page<ApprovalItem>>((ref) async {
-  final result = await ref.watch(operationsRepositoryProvider).approvalQueue();
-  final page = result.valueOrNull;
-  if (page == null) throw result.failureOrNull!;
-  return page;
+/// Approval-center queue state: loaded pages, server kind filter,
+/// client-side status/search over loaded items, and bulk selection.
+final class ApprovalQueueState {
+  const ApprovalQueueState({
+    this.items = const [],
+    this.total = 0,
+    this.kindFilter,
+    this.statusFilter,
+    this.query = '',
+    this.selection = const {},
+    this.loadingMore = false,
+    this.loadMoreFailure,
+  });
+
+  final List<ApprovalItem> items;
+  final int total;
+
+  /// Server-side `kind` query parameter (null = all kinds).
+  final String? kindFilter;
+
+  /// Client-side only: the API has no status/search parameters.
+  final String? statusFilter;
+  final String query;
+  final Set<ApprovalRef> selection;
+  final bool loadingMore;
+  final Failure? loadMoreFailure;
+
+  bool get hasMore => items.length < total;
+
+  List<ApprovalItem> get visible => filterApprovals(
+        items,
+        status: statusFilter,
+        query: query,
+      );
+
+  ApprovalQueueState copyWith({
+    List<ApprovalItem>? items,
+    int? total,
+    String? kindFilter,
+    bool clearKindFilter = false,
+    String? statusFilter,
+    bool clearStatusFilter = false,
+    String? query,
+    Set<ApprovalRef>? selection,
+    bool? loadingMore,
+    Failure? loadMoreFailure,
+    bool clearLoadMoreFailure = false,
+  }) =>
+      ApprovalQueueState(
+        items: items ?? this.items,
+        total: total ?? this.total,
+        kindFilter: clearKindFilter ? null : kindFilter ?? this.kindFilter,
+        statusFilter:
+            clearStatusFilter ? null : statusFilter ?? this.statusFilter,
+        query: query ?? this.query,
+        selection: selection ?? this.selection,
+        loadingMore: loadingMore ?? this.loadingMore,
+        loadMoreFailure: clearLoadMoreFailure
+            ? null
+            : loadMoreFailure ?? this.loadMoreFailure,
+      );
+}
+
+final class ApprovalQueueController
+    extends StateNotifier<AsyncValue<ApprovalQueueState>> {
+  ApprovalQueueController(this._ref) : super(const AsyncValue.loading()) {
+    unawaited(refresh());
+  }
+
+  final Ref _ref;
+  int _generation = 0;
+
+  Future<void> refresh() async {
+    final generation = ++_generation;
+    final previous = state.valueOrNull;
+    if (previous == null) state = const AsyncValue.loading();
+    final result = await _ref.read(operationsRepositoryProvider).approvalQueue(
+          kind: previous?.kindFilter,
+        );
+    if (generation != _generation || !mounted) return;
+    state = result.fold(
+      (page) => AsyncValue.data(
+        (previous ?? const ApprovalQueueState()).copyWith(
+          items: page.items,
+          total: page.total,
+          // Drop selections that are no longer in the queue (decided
+          // elsewhere); keep the rest across pull-to-refresh.
+          selection: (previous?.selection ?? const <ApprovalRef>{})
+              .where(
+                (ref) => page.items.any((item) => item.ref == ref),
+              )
+              .toSet(),
+          loadingMore: false,
+          clearLoadMoreFailure: true,
+        ),
+      ),
+      (failure) => AsyncValue.error(failure, StackTrace.current),
+    );
+  }
+
+  Future<void> setKindFilter(String? kind) async {
+    final previous = state.valueOrNull ?? const ApprovalQueueState();
+    if (previous.kindFilter == kind) return;
+    state = AsyncValue.data(
+      previous.copyWith(
+        kindFilter: kind,
+        clearKindFilter: kind == null,
+        clearStatusFilter: true,
+        selection: const {},
+      ),
+    );
+    await refresh();
+  }
+
+  void setStatusFilter(String? status) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncValue.data(
+      current.copyWith(
+        statusFilter: status,
+        clearStatusFilter: status == null,
+      ),
+    );
+  }
+
+  void setQuery(String query) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncValue.data(current.copyWith(query: query));
+  }
+
+  Future<void> loadMore() async {
+    final current = state.valueOrNull;
+    if (current == null || current.loadingMore || !current.hasMore) return;
+    final generation = _generation;
+    state = AsyncValue.data(
+      current.copyWith(loadingMore: true, clearLoadMoreFailure: true),
+    );
+    final result = await _ref.read(operationsRepositoryProvider).approvalQueue(
+          kind: current.kindFilter,
+          offset: current.items.length,
+        );
+    if (generation != _generation || !mounted) return;
+    final latest = state.valueOrNull ?? current;
+    state = result.fold(
+      (page) => AsyncValue.data(
+        latest.copyWith(
+          items: [...latest.items, ...page.items],
+          total: page.total,
+          loadingMore: false,
+        ),
+      ),
+      (failure) => AsyncValue.data(
+        latest.copyWith(loadingMore: false, loadMoreFailure: failure),
+      ),
+    );
+  }
+
+  void toggleSelection(ApprovalRef ref) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    final next = {...current.selection};
+    if (!next.remove(ref)) next.add(ref);
+    state = AsyncValue.data(current.copyWith(selection: next));
+  }
+
+  void selectVisible() {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncValue.data(
+      current.copyWith(
+        selection: {
+          for (final item in current.visible)
+            if (item.isDecidable) item.ref,
+        },
+      ),
+    );
+  }
+
+  void clearSelection() {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncValue.data(current.copyWith(selection: const {}));
+  }
+
+  void applyBulkResult(BulkApprovalResult result) {
+    final current = state.valueOrNull;
+    if (current == null) return;
+    state = AsyncValue.data(
+      current.copyWith(
+        selection: selectionAfterBulk(current.selection, result),
+      ),
+    );
+  }
+}
+
+final approvalQueueProvider = StateNotifierProvider.autoDispose<
+    ApprovalQueueController, AsyncValue<ApprovalQueueState>>(
+  ApprovalQueueController.new,
+);
+
+/// Full review payload for one item, keyed by (kind, id).
+final approvalReviewProvider = FutureProvider.autoDispose
+    .family<ApprovalReview, ApprovalRef>((ref, item) async {
+  final result = await ref
+      .watch(operationsRepositoryProvider)
+      .approvalReview(item.kind, item.id);
+  final review = result.valueOrNull;
+  if (review == null) throw result.failureOrNull!;
+  return review;
+});
+
+/// Append-only decision history for one item, keyed by (kind, id).
+final approvalHistoryProvider = FutureProvider.autoDispose
+    .family<List<ApprovalEvent>, ApprovalRef>((ref, item) async {
+  final result = await ref
+      .watch(operationsRepositoryProvider)
+      .approvalHistory(item.kind, item.id);
+  final history = result.valueOrNull;
+  if (history == null) throw result.failureOrNull!;
+  return history;
+});
+
+/// Queue aging summary. Only watched when the session holds
+/// `analytics.view`; the endpoint is analytics-scoped.
+final approvalAgingProvider =
+    FutureProvider.autoDispose<ApprovalAging>((ref) async {
+  final result = await ref.watch(operationsRepositoryProvider).approvalAging();
+  final aging = result.valueOrNull;
+  if (aging == null) throw result.failureOrNull!;
+  return aging;
 });
 
 final tasksProvider = FutureProvider.autoDispose<Page<CrmTask>>((ref) async {

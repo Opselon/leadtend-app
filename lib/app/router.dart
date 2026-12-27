@@ -15,6 +15,7 @@ import 'package:leadtend_app/features/crm_analytics/presentation/pages/analytics
 import 'package:leadtend_app/features/crm_dashboard/presentation/pages/crm_dashboard_page.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/pages/lead_detail_page.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/pages/leads_page.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/pages/approval_detail_page.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/operations_page.dart';
 import 'package:leadtend_app/features/dashboard/presentation/pages/customer_dashboard_page.dart';
 import 'package:leadtend_app/features/dashboard/presentation/pages/my_services_page.dart';
@@ -115,6 +116,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       if (location == '/crm/analytics') {
         return guard(Perm.analyticsView, location);
+      }
+      if (location.startsWith('/crm/operations/approvals/')) {
+        return guard(Perm.approvalsView, location);
       }
       if (location == '/crm/operations') {
         final caps = capabilities();
@@ -316,6 +320,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/crm/operations',
             builder: (context, state) => const OperationsPage(),
+          ),
+          GoRoute(
+            path: '/crm/operations/approvals/:kind/:id',
+            builder: (context, state) => ApprovalDetailPage(
+              kind: state.pathParameters['kind'] ?? '',
+              id: state.pathParameters['id'] ?? '',
+            ),
           ),
           GoRoute(
             path: '/profile',

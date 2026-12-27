@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.4.0 — Approval center depth + authenticated E2E proof
+
+- Approval center (staff, permission-gated): queue grouped/filterable by
+  kind with aging and search over loaded drafts, item detail with lead
+  context and append-only history timeline, approve/reject with
+  confirmation (approving never sends anything), guardrail-checked draft
+  editing (server errors surfaced honestly), bulk approve/reject with
+  per-item results. View-only roles see no decision actions.
+- Authenticated E2E proven against a local backend with an isolated
+  throwaway database (never production): customer session is own-data
+  only with no CRM permissions and 403 on staff endpoints, staff/owner
+  session unlocks CRM by permission, logout ends the session (401).
+  Rerunnable via `tool/e2e_local_backend.sh`; app-level counterpart in
+  `integration_test/auth_e2e_test.dart`; evidence in `docs/E2E.md`.
+- CI actions updated: checkout v7, setup-java v6, upload-artifact v7.
+
 ## 0.3.0 — Public explore: blog, news, updates + logged-in story
 
 - Public home/Explore without login (hero, quick actions, featured real
