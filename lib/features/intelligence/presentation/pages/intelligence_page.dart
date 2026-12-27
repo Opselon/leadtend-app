@@ -47,26 +47,10 @@ class _IntelligencePageState extends ConsumerState<IntelligencePage> {
               children: [
                 SegmentedButton<int>(
                   segments: const [
-                    ButtonSegment(
-                      value: 0,
-                      icon: Icon(Icons.dashboard_customize_outlined),
-                      label: Text('BI'),
-                    ),
-                    ButtonSegment(
-                      value: 1,
-                      icon: Icon(Icons.travel_explore_outlined),
-                      label: Text('Market'),
-                    ),
-                    ButtonSegment(
-                      value: 2,
-                      icon: Icon(Icons.handshake_outlined),
-                      label: Text('B2B'),
-                    ),
-                    ButtonSegment(
-                      value: 3,
-                      icon: Icon(Icons.forum_outlined),
-                      label: Text('Comms'),
-                    ),
+                    ButtonSegment(value: 0, label: Text('BI')),
+                    ButtonSegment(value: 1, label: Text('Market')),
+                    ButtonSegment(value: 2, label: Text('B2B')),
+                    ButtonSegment(value: 3, label: Text('Comms')),
                   ],
                   selected: {_tab},
                   onSelectionChanged: (value) =>
