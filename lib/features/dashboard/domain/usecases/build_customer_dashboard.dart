@@ -92,6 +92,8 @@ abstract final class BuildCustomerDashboard {
       }
     }
     timeline.sort((a, b) => b.at.compareTo(a.at));
+    final upcoming = bookings.where((b) => b.isUpcoming).toList()
+      ..sort((a, b) => a.slotStart!.compareTo(b.slotStart!));
     return CustomerDashboard(
       orders: orders,
       analytics: DeriveOrderAnalytics.call(orders, now: now),
@@ -99,6 +101,7 @@ abstract final class BuildCustomerDashboard {
       bookings: bookings,
       profile: profile,
       timeline: timeline,
+      upcoming: upcoming,
     );
   }
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
@@ -23,6 +25,17 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
   String? _group;
   ServiceSort _sort = ServiceSort.featured;
   final _searchController = TextEditingController();
+  Timer? _debounce;
+
+  // Debounced like directory/leads search: typing must not rebuild the
+  // page and re-filter the catalog per keystroke (benchmark: ~5,400
+  // dirty rebuilds for 14 keystrokes before this).
+  void _onSearch(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 250), () {
+      if (mounted) setState(() => _query = value);
+    });
+  }
 
   // Memoized derivation: filtering/sorting/grouping 79 services must
   // not re-run on every rebuild (e.g. each search keystroke rebuild
@@ -55,11 +68,13 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
 
   @override
   void dispose() {
+    _debounce?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
   void _clearFilters() {
+    _debounce?.cancel();
     _searchController.clear();
     setState(() {
       _query = '';
@@ -87,7 +102,7 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
                   child: SearchField(
                     hint: 'Search services…',
                     controller: _searchController,
-                    onChanged: (value) => setState(() => _query = value),
+                    onChanged: _onSearch,
                   ),
                 ),
                 const SizedBox(width: 12),

@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.20.0 — performance benchmark wave
+
+- Repeatable benchmark harness (`tool/benchmark.sh`, docs/PERFORMANCE.md):
+  14 key surfaces (Explore, Services, Pricing, Blog, Search, Updates,
+  Bookmarks, Login, Dashboard, Activity, My Services, Leads, Directory,
+  Pipeline) opened cached + network-simulated, scrolled and typed into.
+  Host runs report element census, built-item counts, rebuild counts and
+  per-frame pump proxies; the same scripts on a real phone
+  (`tool/benchmark.sh device <id>`, profile mode) report true
+  FrameTiming build/raster avg/p50/p90/p95/worst and % frames over
+  16.7/33.3 ms. CI gates on counts/ratios only (built-item and
+  typing-rebuild ceilings), publishes PERF_RESULT JSON as an artifact,
+  and never gates on shared-runner milliseconds. Baseline before/after:
+  docs/perf/baseline-2026-12-27.md.
+- Fixes tied to measured offenders: Pricing built all 79 price cards
+  (4,560 elements) -> 7 visible (1,044); Activity built its whole
+  ~130-milestone timeline (10,308 elements) -> 7 (917); Bookmarks
+  60/60 cards (7,162) -> 11 (2,015); My Services 46/46 (3,528) -> 8
+  (1,099); Updates 21/21 (1,998) -> 2 (834); Explore/Dashboard sections
+  are lazy slivers with per-section providers (cards 13 -> 7, 10 -> 6).
+  Services/Blog/Search typing rebuilt the page and re-filtered per
+  keystroke (4,152-6,743 dirty builds per script) -> debounced like
+  directory/leads (559-1,319). Compare dropdown items memoized and each
+  plans column watches only its own provider; dashboard upcoming
+  bookings sorted once in the use case; billing totals cached.
+- UI spacing re-audit: section headings inside padded containers no
+  longer double-indent past their cards (Updates/Search/article);
+  Explore header actions and article app-bar actions get real 12dp
+  gaps; pipeline filter chips and login/welcome link wraps 10/8dp ->
+  12dp; bookmark/pricing cards that touched now have 12dp gaps;
+  QuickTile 1.5px and LeadCard trailing 3px overflows at phone width
+  with real Roboto fixed.
+- No backend change, no permission change, no mock data in the app
+  (benchmark fixtures are test-code only and labelled), no new runtime
+  dependencies, no secrets.
+
 ## 0.19.0 — customer CRM, KPIs, support chat, articles API
 
 - New "My Business" workspace for signed-in customers (own data

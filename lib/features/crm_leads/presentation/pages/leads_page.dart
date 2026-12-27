@@ -160,14 +160,15 @@ class LeadCard extends StatelessWidget {
         ),
         trailing: Column(
           mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             if (lead.proposedPriceUsd != null)
               Text(
                 Fmt.moneyUsd(lead.proposedPriceUsd),
-                style: theme.textTheme.titleMedium,
+                style: theme.textTheme.titleSmall,
               ),
-            const SizedBox(height: 4),
+            const SizedBox(height: 2),
             StatusChip(status: lead.status),
           ],
         ),

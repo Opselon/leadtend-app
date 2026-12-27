@@ -222,6 +222,11 @@ flutter analyze
 flutter test
 ```
 
+Performance is benchmarked, not claimed — host guards in CI and a
+real-phone profile-mode benchmark in one command
+(`tool/benchmark.sh device <device-id>`). What the numbers mean and
+their limits: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+
 Contributions are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
 Security reports: [SECURITY.md](SECURITY.md).
 Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md).

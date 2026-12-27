@@ -134,7 +134,19 @@ void main() {
     await tester.pumpWidget(_app(const ExploreHomePage()));
     await tester.pumpAndSettle();
     expect(find.textContaining('Digital services'), findsWidgets);
+    // Below-fold sections are lazy slivers now (benchmark wave): scroll
+    // to build them instead of expecting an eager build.
+    await tester.scrollUntilVisible(
+      find.text('Featured services'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Featured services'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Latest from the blog'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Latest from the blog'), findsOneWidget);
   });
 
@@ -155,6 +167,7 @@ void main() {
     expect(find.textContaining("What's new"), findsOneWidget);
     expect(find.text('Latest news'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Roadmap'), 300);
+    await tester.scrollUntilVisible(find.text('Native Google sign-in'), 300);
     expect(find.text('Native Google sign-in'), findsOneWidget);
   });
 

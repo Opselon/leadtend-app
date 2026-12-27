@@ -1,14 +1,17 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/config/app_config.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
+import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/explore/presentation/controllers/explore_controller.dart';
 import 'package:leadtend_app/features/explore/presentation/widgets/explore_widgets.dart';
 import 'package:leadtend_app/features/services/services.dart';
 import 'package:leadtend_app/features/support/support.dart';
-import 'package:material_ui/material_ui.dart';
+import 'package:material_ui/material_ui.dart' hide Page;
 
 Failure _asFailure(Object error, String fallback) =>
     error is Failure ? error : UnknownFailure(fallback);
@@ -23,6 +26,28 @@ class PublicSearchPage extends ConsumerStatefulWidget {
 
 class _PublicSearchPageState extends ConsumerState<PublicSearchPage> {
   String _query = '';
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  // Debounced like directory/leads search: typing must not rebuild the
+  // whole page and re-filter every dataset per keystroke (benchmark:
+  // ~4,200 dirty rebuilds for 7 keystrokes before this).
+  void _onSearch(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 250), () {
+      if (mounted) setState(() => _query = value);
+    });
+  }
+
+  void _setQueryNow(String value) {
+    _debounce?.cancel();
+    setState(() => _query = value);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -44,11 +69,12 @@ class _PublicSearchPageState extends ConsumerState<PublicSearchPage> {
               children: [
                 SearchField(
                   hint: 'Services, articles, help, legal…',
-                  onChanged: (value) => setState(() => _query = value),
+                  onChanged: _onSearch,
                 ),
                 if (query.isEmpty) ...[
                   if (recent.isNotEmpty) ...[
                     SectionHeading(
+                      horizontalPadding: 0,
                       title: 'Recent searches',
                       actionLabel: 'Clear',
                       onAction: () =>
@@ -61,12 +87,15 @@ class _PublicSearchPageState extends ConsumerState<PublicSearchPage> {
                           ActionChip(
                             avatar: const Icon(Icons.history, size: 16),
                             label: Text(item),
-                            onPressed: () => setState(() => _query = item),
+                            onPressed: () => _setQueryNow(item),
                           ),
                       ],
                     ),
                   ],
-                  const SectionHeading(title: 'Popular right now'),
+                  const SectionHeading(
+                    title: 'Popular right now',
+                    horizontalPadding: 0,
+                  ),
                   Wrap(
                     spacing: 12,
                     runSpacing: 12,
@@ -81,7 +110,7 @@ class _PublicSearchPageState extends ConsumerState<PublicSearchPage> {
                       ])
                         ActionChip(
                           label: Text(term),
-                          onPressed: () => setState(() => _query = term),
+                          onPressed: () => _setQueryNow(term),
                         ),
                     ],
                   ),
@@ -108,7 +137,10 @@ class _PublicSearchPageState extends ConsumerState<PublicSearchPage> {
                             ),
                             const SizedBox(height: 12),
                           ],
-                          const SectionHeading(title: 'Services'),
+                          const SectionHeading(
+                            title: 'Services',
+                            horizontalPadding: 0,
+                          ),
                           for (final service in hits)
                             Card(
                               child: ListTile(
@@ -143,7 +175,10 @@ class _PublicSearchPageState extends ConsumerState<PublicSearchPage> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const SectionHeading(title: 'Articles'),
+                          const SectionHeading(
+                            title: 'Articles',
+                            horizontalPadding: 0,
+                          ),
                           for (final article in hits) ...[
                             ArticleCard(article: article, compact: true),
                             const SizedBox(height: 10),
@@ -162,7 +197,10 @@ class _PublicSearchPageState extends ConsumerState<PublicSearchPage> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const SectionHeading(title: 'Help & FAQ'),
+                          const SectionHeading(
+                            title: 'Help & FAQ',
+                            horizontalPadding: 0,
+                          ),
                           for (final entry in hits)
                             Card(
                               child: ListTile(
@@ -185,7 +223,10 @@ class _PublicSearchPageState extends ConsumerState<PublicSearchPage> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          const SectionHeading(title: 'Legal'),
+                          const SectionHeading(
+                            title: 'Legal',
+                            horizontalPadding: 0,
+                          ),
                           for (final doc in hits)
                             Card(
                               child: ListTile(
@@ -231,32 +272,34 @@ class BookmarksPage extends ConsumerWidget {
                 child: const Text('Explore LeadTend'),
               ),
             )
-          : ListView(
+          // Virtualized: only visible bookmarks build (benchmark:
+          // 60/60 cards + 7,162 elements before this).
+          : ListView.builder(
               padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-              children: [
-                PageBody(
-                  child: Column(
-                    children: [
-                      for (final bookmark in bookmarks)
-                        Card(
-                          child: ListTile(
-                            leading: Icon(
-                              bookmark.kind == 'article'
-                                  ? Icons.article_outlined
-                                  : Icons.storefront_outlined,
-                            ),
-                            title: Text(bookmark.title),
-                            subtitle: bookmark.subtitle == null
-                                ? null
-                                : Text(bookmark.subtitle!),
-                            trailing: BookmarkButton(bookmark: bookmark),
-                            onTap: () => context.push(bookmark.route),
-                          ),
+              itemCount: bookmarks.length,
+              itemBuilder: (context, index) {
+                final bookmark = bookmarks[index];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: PageBody(
+                    child: Card(
+                      child: ListTile(
+                        leading: Icon(
+                          bookmark.kind == 'article'
+                              ? Icons.article_outlined
+                              : Icons.storefront_outlined,
                         ),
-                    ],
+                        title: Text(bookmark.title),
+                        subtitle: bookmark.subtitle == null
+                            ? null
+                            : Text(bookmark.subtitle!),
+                        trailing: BookmarkButton(bookmark: bookmark),
+                        onTap: () => context.push(bookmark.route),
+                      ),
+                    ),
                   ),
-                ),
-              ],
+                );
+              },
             ),
     );
   }
@@ -273,6 +316,36 @@ class PricingPage extends ConsumerStatefulWidget {
 class _PricingPageState extends ConsumerState<PricingPage> {
   String _period = 'all';
 
+  // Memoized derivation (see ServicesPage): period extraction +
+  // filter/sort of the 79-service catalog must not re-run per rebuild.
+  Object? _memoPage;
+  String? _memoPeriod;
+  List<String> _memoPeriods = const [];
+  List<ServiceOffering> _memoItems = const [];
+
+  ({List<String> periods, List<ServiceOffering> items}) _derive(
+    Page<ServiceOffering> page,
+  ) {
+    if (!identical(_memoPage, page) || _memoPeriod != _period) {
+      _memoPage = page;
+      _memoPeriod = _period;
+      _memoPeriods = <String>{
+        for (final s in page.items)
+          if (s.billingPeriod != null) s.billingPeriod!,
+      }.toList()..sort();
+      _memoItems =
+          page.items
+              .where((s) => _period == 'all' || s.billingPeriod == _period)
+              .toList()
+            ..sort(
+              (a, b) => (a.effectivePriceUsd ?? 1 << 30).compareTo(
+                b.effectivePriceUsd ?? 1 << 30,
+              ),
+            );
+    }
+    return (periods: _memoPeriods, items: _memoItems);
+  }
+
   @override
   Widget build(BuildContext context) {
     final catalog = ref.watch(catalogProvider);
@@ -287,66 +360,71 @@ class _PricingPageState extends ConsumerState<PricingPage> {
         ),
         data: (cached) {
           final page = cached.value;
-          final periods = <String>{
-            for (final s in page.items)
-              if (s.billingPeriod != null) s.billingPeriod!,
-          }.toList()..sort();
-          final items =
-              page.items
-                  .where((s) => _period == 'all' || s.billingPeriod == _period)
-                  .toList()
-                ..sort(
-                  (a, b) => (a.effectivePriceUsd ?? 1 << 30).compareTo(
-                    b.effectivePriceUsd ?? 1 << 30,
-                  ),
-                );
-          return ListView(
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
-            children: [
-              PageBody(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (cached.isStale) ...[
-                      StaleDataBanner(
-                        fetchedAt: cached.fetchedAt,
-                        onRetry: () => ref.invalidate(catalogProvider),
+          final (:periods, :items) = _derive(page);
+          final width = MediaQuery.sizeOf(context).width;
+          final inset = width > 1220 ? (width - 1180) / 2 : 20.0;
+          // Virtualized slivers: only visible price rows build
+          // (benchmark: 79/79 cards + 4,560 elements before this).
+          return CustomScrollView(
+            slivers: [
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(inset, 12, inset, 0),
+                sliver: SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (cached.isStale) ...[
+                        StaleDataBanner(
+                          fetchedAt: cached.fetchedAt,
+                          onRetry: () => ref.invalidate(catalogProvider),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+                      Text(
+                        'Published starting prices in USD. Final scope and '
+                        'price are confirmed in your order and contract — '
+                        'nothing is charged from this page.',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                      SingleChildScrollView(
+                        scrollDirection: Axis.horizontal,
+                        child: Row(
+                          children: [
+                            ChoiceChip(
+                              label: Text('All (${page.items.length})'),
+                              selected: _period == 'all',
+                              onSelected: (_) =>
+                                  setState(() => _period = 'all'),
+                            ),
+                            for (final period in periods) ...[
+                              const SizedBox(width: 10),
+                              ChoiceChip(
+                                label: Text(Fmt.humanize(period)),
+                                selected: _period == period,
+                                onSelected: (_) =>
+                                    setState(() => _period = period),
+                              ),
+                            ],
+                          ],
+                        ),
                       ),
                       const SizedBox(height: 14),
                     ],
-                    Text(
-                      'Published starting prices in USD. Final scope and '
-                      'price are confirmed in your order and contract — '
-                      'nothing is charged from this page.',
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          ChoiceChip(
-                            label: Text('All (${page.items.length})'),
-                            selected: _period == 'all',
-                            onSelected: (_) => setState(() => _period = 'all'),
-                          ),
-                          for (final period in periods) ...[
-                            const SizedBox(width: 10),
-                            ChoiceChip(
-                              label: Text(Fmt.humanize(period)),
-                              selected: _period == period,
-                              onSelected: (_) =>
-                                  setState(() => _period = period),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 14),
-                    for (final service in items)
-                      Card(
+                  ),
+                ),
+              ),
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(inset, 0, inset, 28),
+                sliver: SliverList.builder(
+                  itemCount: items.length,
+                  itemBuilder: (context, index) {
+                    final service = items[index];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: Card(
                         child: ListTile(
                           title: Text(service.name),
                           subtitle: Text(
@@ -366,7 +444,8 @@ class _PricingPageState extends ConsumerState<PricingPage> {
                               context.push('/services/${service.code}'),
                         ),
                       ),
-                  ],
+                    );
+                  },
                 ),
               ),
             ],
@@ -389,6 +468,22 @@ class _ComparePageState extends ConsumerState<ComparePage> {
   String? _left;
   String? _right;
 
+  // Memoized dropdown items: 79 entries x2 pickers were recreated on
+  // every page rebuild.
+  List<ServiceOffering>? _memoServices;
+  List<DropdownMenuItem<String>> _memoItems = const [];
+
+  List<DropdownMenuItem<String>> _items(List<ServiceOffering> services) {
+    if (!identical(_memoServices, services)) {
+      _memoServices = services;
+      _memoItems = [
+        for (final s in services)
+          DropdownMenuItem(value: s.code, child: Text(s.name)),
+      ];
+    }
+    return _memoItems;
+  }
+
   @override
   Widget build(BuildContext context) {
     final catalog = ref.watch(catalogProvider);
@@ -409,99 +504,8 @@ class _ComparePageState extends ConsumerState<ComparePage> {
               initialValue: value,
               isExpanded: true,
               decoration: const InputDecoration(labelText: 'Service'),
-              items: [
-                for (final s in services)
-                  DropdownMenuItem(value: s.code, child: Text(s.name)),
-              ],
+              items: _items(services),
               onChanged: onChanged,
-            );
-          }
-
-          Widget column(String? code) {
-            if (code == null) return const SizedBox.shrink();
-            final service = services.where((s) => s.code == code).firstOrNull;
-            final plans = ref.watch(servicePlansProvider(code));
-            return Card(
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      service?.name ?? code,
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
-                    if (service?.tagline != null) ...[
-                      const SizedBox(height: 6),
-                      Text(service!.tagline!),
-                    ],
-                    const SizedBox(height: 8),
-                    Text(
-                      service?.priceLabel ?? '',
-                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    ),
-                    const Divider(height: 28),
-                    plans.when(
-                      loading: () =>
-                          const SkeletonList(rows: 2, shrinkWrap: true),
-                      error: (error, _) =>
-                          Text(_asFailure(error, 'Plans unavailable.').message),
-                      data: (cachedPlans) => cachedPlans.value.tiers.isEmpty
-                          ? const Text(
-                              'No published tiers — scoped in your order.',
-                            )
-                          : Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                for (final tier in cachedPlans.value.tiers) ...[
-                                  Row(
-                                    children: [
-                                      Expanded(
-                                        child: Text(
-                                          tier.name,
-                                          style: Theme.of(context)
-                                              .textTheme
-                                              .titleSmall,
-                                        ),
-                                      ),
-                                      if (tier.recommended)
-                                        const StatusChip(status: 'recommended'),
-                                    ],
-                                  ),
-                                  Text(
-                                    '${Fmt.moneyUsd(tier.priceUsd)}'
-                                    '${tier.billingPeriod == null ? '' : ' / ${Fmt.humanize(tier.billingPeriod)}'}',
-                                  ),
-                                  for (final feature in tier.features)
-                                    Padding(
-                                      padding: const EdgeInsets.only(
-                                        left: 4,
-                                        top: 3,
-                                      ),
-                                      child: Row(
-                                        crossAxisAlignment:
-                                            CrossAxisAlignment.start,
-                                        children: [
-                                          const Icon(Icons.check, size: 16),
-                                          const SizedBox(width: 6),
-                                          Expanded(child: Text(feature)),
-                                        ],
-                                      ),
-                                    ),
-                                  const SizedBox(height: 14),
-                                ],
-                              ],
-                            ),
-                    ),
-                    FilledButton.tonal(
-                      onPressed: () => context.push('/services/$code'),
-                      child: const Text('View service'),
-                    ),
-                  ],
-                ),
-              ),
             );
           }
 
@@ -525,9 +529,13 @@ class _ComparePageState extends ConsumerState<ComparePage> {
                       ),
                     ];
                     final columns = [
-                      Expanded(child: column(_left)),
+                      Expanded(
+                        child: _CompareColumn(code: _left, services: services),
+                      ),
                       const SizedBox(width: 12, height: 12),
-                      Expanded(child: column(_right)),
+                      Expanded(
+                        child: _CompareColumn(code: _right, services: services),
+                      ),
                     ];
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -562,6 +570,94 @@ class _ComparePageState extends ConsumerState<ComparePage> {
             ],
           );
         },
+      ),
+    );
+  }
+}
+
+/// One compare column. Watches only its own service's plans, so a
+/// plans fetch landing rebuilds this column, not the whole page.
+class _CompareColumn extends ConsumerWidget {
+  const _CompareColumn({required this.code, required this.services});
+  final String? code;
+  final List<ServiceOffering> services;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final code = this.code;
+    if (code == null) return const SizedBox.shrink();
+    final service = services.where((s) => s.code == code).firstOrNull;
+    final plans = ref.watch(servicePlansProvider(code));
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              service?.name ?? code,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+            if (service?.tagline != null) ...[
+              const SizedBox(height: 6),
+              Text(service!.tagline!),
+            ],
+            const SizedBox(height: 8),
+            Text(
+              service?.priceLabel ?? '',
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(color: Theme.of(context).colorScheme.primary),
+            ),
+            const Divider(height: 28),
+            plans.when(
+              loading: () => const SkeletonList(rows: 2, shrinkWrap: true),
+              error: (error, _) =>
+                  Text(_asFailure(error, 'Plans unavailable.').message),
+              data: (cachedPlans) => cachedPlans.value.tiers.isEmpty
+                  ? const Text('No published tiers — scoped in your order.')
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        for (final tier in cachedPlans.value.tiers) ...[
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  tier.name,
+                                  style: Theme.of(context).textTheme.titleSmall,
+                                ),
+                              ),
+                              if (tier.recommended)
+                                const StatusChip(status: 'recommended'),
+                            ],
+                          ),
+                          Text(
+                            '${Fmt.moneyUsd(tier.priceUsd)}'
+                            '${tier.billingPeriod == null ? '' : ' / ${Fmt.humanize(tier.billingPeriod)}'}',
+                          ),
+                          for (final feature in tier.features)
+                            Padding(
+                              padding: const EdgeInsets.only(left: 4, top: 3),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const Icon(Icons.check, size: 16),
+                                  const SizedBox(width: 6),
+                                  Expanded(child: Text(feature)),
+                                ],
+                              ),
+                            ),
+                          const SizedBox(height: 14),
+                        ],
+                      ],
+                    ),
+            ),
+            FilledButton.tonal(
+              onPressed: () => context.push('/services/$code'),
+              child: const Text('View service'),
+            ),
+          ],
+        ),
       ),
     );
   }

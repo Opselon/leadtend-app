@@ -33,6 +33,7 @@ final class CustomerDashboard {
     required this.bookings,
     required this.profile,
     required this.timeline,
+    this.upcoming = const [],
   });
   final List<Order> orders;
   final OrderAnalytics analytics;
@@ -41,7 +42,8 @@ final class CustomerDashboard {
   final CustomerProfile? profile;
   final List<WorkMilestone> timeline;
 
-  List<Booking> get upcoming =>
-      bookings.where((b) => b.isUpcoming).toList()
-        ..sort((a, b) => a.slotStart!.compareTo(b.slotStart!));
+  /// Upcoming bookings, soonest first. Computed once by
+  /// BuildCustomerDashboard — previously a getter that filtered and
+  /// sorted on every widget build that touched it.
+  final List<Booking> upcoming;
 }
