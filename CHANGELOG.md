@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.21.0 — growth hub: contact triage, saved segments, sender profiles
+
+- New staff Growth hub (`/crm/growth`, permission-gated tabs + route
+  guards + nav): contact-submission triage inbox with status/search
+  filters, detail with mark-read/archive/convert-to-lead (5/5 backend
+  ops); saved segments with full definition editor, matching-lead
+  preview and pagination (7/7); sender profiles with channel filter,
+  create/edit/delete (4/4). Backend API coverage 152/356 -> 168/356
+  operations (denominator: backend OpenAPI at bf2885e).
+- Sender profiles are labelled display-identity only everywhere:
+  they do not connect a WhatsApp/Instagram/email account, store no
+  credential and send nothing. Social connection, support-ticket
+  depth and advanced customer profile have no backend contract yet —
+  precise gap issues #52-#55, no placeholder UI.
+- Integrity audit of every feature path in docs/FEATURE-SOURCES.md:
+  source of truth per feature, dead-button/fake-success/hardcoded-
+  metric checks, app-ahead-of-contract endpoints and exact blockers.
+- Lists virtualized (SliverList.builder), search debounced, tiles
+  >=56dp; loading/empty/error/permission/validation/success states on
+  every new surface; triage PII never cached offline.
+- Tests: payload-contract capture for all 16 operations, validation,
+  permission/navigation gating, widget states, golden empty states
+  (dark/light x mobile/desktop).
+
 ## 0.20.0 — performance benchmark wave
 
 - Repeatable benchmark harness (`tool/benchmark.sh`, docs/PERFORMANCE.md):

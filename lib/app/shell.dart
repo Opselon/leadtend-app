@@ -164,6 +164,14 @@ List<ShellDestination> destinationsFor(
         selectedIcon: Icons.handshake,
         section: 'CRM',
       ),
+    if (capabilities.hasGrowthAccess)
+      const ShellDestination(
+        path: '/crm/growth',
+        label: 'Growth',
+        icon: Icons.trending_up_outlined,
+        selectedIcon: Icons.trending_up,
+        section: 'CRM',
+      ),
     if (capabilities.has(Perm.analyticsView))
       const ShellDestination(
         path: '/crm/analytics',

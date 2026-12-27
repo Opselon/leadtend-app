@@ -73,6 +73,17 @@ final class Capabilities {
     'ai_engine.view',
     'contacts.view',
     'accounts.view',
+    'contact_submissions.view',
+    'segments.view',
+    'sender_profiles.view',
+  ]);
+
+  /// Growth hub (contact triage / saved segments / sender profiles):
+  /// visible with any of its three view permissions.
+  bool get hasGrowthAccess => hasAny(const [
+    'contact_submissions.view',
+    'segments.view',
+    'sender_profiles.view',
   ]);
 }
 
@@ -174,4 +185,13 @@ abstract final class Perm {
   // Staff support-chat inbox (wave 19): permission-gated only.
   static const supportChatView = 'support.chat.view';
   static const supportChatManage = 'support.chat.manage';
+  // Growth hub (exact backend rbac_guard keys, master wave).
+  // Triage additionally requires the platform workspace server-side.
+  static const contactSubmissionsView = 'contact_submissions.view';
+  static const contactSubmissionsManage = 'contact_submissions.manage';
+  static const segmentsView = 'segments.view';
+  static const segmentsManage = 'segments.manage';
+  static const segmentsExecute = 'segments.execute';
+  static const senderProfilesView = 'sender_profiles.view';
+  static const senderProfilesManage = 'sender_profiles.manage';
 }
