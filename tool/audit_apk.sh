@@ -40,9 +40,13 @@ else
 fi
 
 echo "== Cleartext scan =="
-if grep -r -a -E 'http://[a-z0-9.-]+\.[a-z]{2,}' "$WORK/apk/lib" 2>/dev/null \
-    | grep -v -E 'http://(schemas\.android\.com|www\.w3\.org|ns\.adobe\.com)' ; then
-  echo "FAIL: cleartext http URL found in native code" >&2
+# Extract printable http:// URLs, drop XML namespace identifiers that are
+# never fetched (Android/W3C/Adobe schema URIs baked into libraries).
+URLS="$(grep -r -a -h -o -E 'http://[A-Za-z0-9.-]+\.[A-Za-z]{2,}[A-Za-z0-9/_.-]*' "$WORK/apk/lib" 2>/dev/null | sort -u || true)"
+OFFENDERS="$(printf '%s\n' "$URLS" | grep -v -E '^http://(schemas\.android\.com|www\.w3\.org|ns\.adobe\.com|schemas\.microsoft\.com)(/|$)' | grep -v '^$' || true)"
+if [ -n "$OFFENDERS" ]; then
+  echo "FAIL: cleartext http URLs found in native code:" >&2
+  printf '%s\n' "$OFFENDERS" >&2
   fail=1
 else
   echo "OK: no cleartext URLs (schema namespaces excluded)"

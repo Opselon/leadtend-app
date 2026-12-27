@@ -150,6 +150,7 @@ flutter test --tags golden             # golden screenshots (local)
 
 ## Contributing
 
+Architecture contract: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) · Platforms: [docs/PLATFORMS.md](docs/PLATFORMS.md).
 See [CONTRIBUTING.md](CONTRIBUTING.md). Security reports:
 [SECURITY.md](SECURITY.md). Roadmap: [docs/ROADMAP.md](docs/ROADMAP.md).
 

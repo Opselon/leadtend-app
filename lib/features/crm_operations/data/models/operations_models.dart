@@ -1,5 +1,5 @@
 import 'package:leadtend_app/core/domain/json_record.dart';
-import 'package:leadtend_app/features/bookings/data/models/booking_models.dart';
+import 'package:leadtend_app/features/bookings/bookings.dart';
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 
@@ -42,5 +42,13 @@ abstract final class OperationsModels {
         offset: json.integer('offset') ?? 0,
       );
 
-  static Page<Booking> bookings(JsonMap json) => BookingModels.page(json);
+  static Page<Booking> bookings(JsonMap json) => Page(
+        items: json
+            .nestedList('items')
+            .map((item) => Booking(JsonRecord(item)))
+            .toList(growable: false),
+        total: json.integer('total') ?? 0,
+        limit: json.integer('limit') ?? 0,
+        offset: json.integer('offset') ?? 0,
+      );
 }

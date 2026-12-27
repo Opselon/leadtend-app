@@ -7,8 +7,8 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
-import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
-import 'package:leadtend_app/features/orders/presentation/controllers/orders_controller.dart';
+import 'package:leadtend_app/features/auth/auth.dart';
+import 'package:leadtend_app/features/orders/orders.dart';
 import 'package:leadtend_app/features/services/domain/entities/service.dart';
 import 'package:leadtend_app/features/services/presentation/controllers/services_controller.dart';
 

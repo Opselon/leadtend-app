@@ -6,11 +6,9 @@ import 'package:leadtend_app/core/config/app_config.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
-import 'package:leadtend_app/features/auth/domain/entities/session.dart';
-import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/settings/domain/entities/app_settings.dart';
 import 'package:leadtend_app/features/settings/presentation/controllers/settings_controller.dart';
-import 'package:local_auth/local_auth.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 final _sessionsProvider =
@@ -248,13 +246,8 @@ class SettingsPage extends ConsumerWidget {
     bool enabled,
   ) async {
     if (enabled) {
-      final auth = LocalAuthentication();
-      var supported = false;
-      try {
-        supported = await auth.isDeviceSupported();
-      } on Object {
-        supported = false;
-      }
+      final gate = ref.read(biometricGateProvider);
+      final supported = await gate.isSupported();
       if (!supported) {
         if (context.mounted) {
           showSnack(
@@ -264,9 +257,8 @@ class SettingsPage extends ConsumerWidget {
         }
         return;
       }
-      final ok = await auth.authenticate(
-        localizedReason: 'Confirm to enable biometric app lock',
-        persistAcrossBackgrounding: true,
+      final ok = await gate.authenticate(
+        'Confirm to enable biometric app lock',
       );
       if (!ok) return;
     }

@@ -124,6 +124,26 @@ final class ApiClient {
     Object? body,
     Map<String, Object?>? query,
   }) async {
+    // Retry only idempotent GETs (network error / 5xx) with backoff.
+    // Mutations are never retried blindly.
+    final maxAttempts = method == 'GET' ? 3 : 1;
+    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+      final result = await _requestOnce(method, path, body: body, query: query);
+      final failure = result.failureOrNull;
+      final retryable = failure is NetworkFailure ||
+          (failure is ServerFailure && attempt < maxAttempts);
+      if (!retryable || attempt == maxAttempts) return result;
+      await Future<void>.delayed(Duration(milliseconds: 300 * attempt));
+    }
+    return const Err(NetworkFailure('Network error. Please try again.'));
+  }
+
+  Future<Result<Object?>> _requestOnce(
+    String method,
+    String path, {
+    Object? body,
+    Map<String, Object?>? query,
+  }) async {
     try {
       final cookie = await _cookies.cookieHeader();
       final response = await _dio.request<Object?>(

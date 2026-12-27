@@ -2,10 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/design_system/charts.dart';
+import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
-import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/dashboard/presentation/controllers/dashboard_controller.dart';
 
 class CustomerDashboardPage extends ConsumerWidget {
@@ -119,7 +120,7 @@ class CustomerDashboardPage extends ConsumerWidget {
                                     ChartSlice(
                                       label: Fmt.humanize(entry.key),
                                       value: entry.value.toDouble(),
-                                      color: statusColorFor(context, entry.key),
+                                      color: statusColor(context, entry.key),
                                     ),
                                 ],
                               ),
@@ -259,14 +260,4 @@ class CustomerDashboardPage extends ConsumerWidget {
         'profile' => Icons.person_outline,
         _ => Icons.shopping_bag_outlined,
       };
-}
-
-Color statusColorFor(BuildContext context, String status) {
-  // Reuse the design-system status palette via a chip-colored lookup.
-  return switch (status.toLowerCase()) {
-    'paid' || 'completed' || 'accepted' => const Color(0xFF10B981),
-    'cancelled' || 'canceled' || 'failed' => const Color(0xFFEF4444),
-    'draft' || 'new' => const Color(0xFF38BDF8),
-    _ => const Color(0xFFF59E0B),
-  };
 }

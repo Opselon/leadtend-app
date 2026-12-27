@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
+import 'package:leadtend_app/core/platform/platform_info.dart';
 import 'package:leadtend_app/core/storage/secure_cookie_store.dart';
 import 'package:leadtend_app/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:leadtend_app/features/auth/data/repositories/auth_repository_impl.dart';
@@ -38,9 +39,14 @@ import 'package:leadtend_app/features/settings/domain/repositories/settings_repo
 import 'package:leadtend_app/features/support/data/datasources/support_remote_datasource.dart';
 import 'package:leadtend_app/features/support/data/repositories/support_repository_impl.dart';
 import 'package:leadtend_app/features/support/domain/repositories/support_repository.dart';
+import 'package:leadtend_app/platform/shared/local_auth_biometric_gate.dart';
 
 /// Composition root wiring (Riverpod providers). Tests override these
 /// repository providers with fakes; no real API is called in widget tests.
+final biometricGateProvider = Provider<BiometricGate>(
+  (ref) => LocalAuthBiometricGate(),
+);
+
 final cookieStoreProvider = Provider<SecureCookieStore>(
   (ref) => SecureCookieStore(),
 );
