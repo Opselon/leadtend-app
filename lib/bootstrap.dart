@@ -1,0 +1,9 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:leadtend_app/app/app.dart';
+
+/// Composition root: installs the Riverpod scope and starts the app.
+Future<void> bootstrap() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  runApp(const ProviderScope(child: LeadTendApp()));
+}

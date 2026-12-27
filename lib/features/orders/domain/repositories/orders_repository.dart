@@ -1,0 +1,27 @@
+import 'package:leadtend_app/core/domain/json_record.dart';
+import 'package:leadtend_app/core/errors/failure.dart';
+import 'package:leadtend_app/features/orders/domain/entities/order.dart';
+
+abstract interface class OrdersRepository {
+  Future<Result<Page<Order>>> list({int limit = 100, int offset = 0});
+  Future<Result<Order>> get(String id);
+  Future<Result<Order>> create({
+    required String serviceCode,
+    required String tierKey,
+    List<({String addonKey, int quantity, String? option})> addons,
+    Map<String, Object?> customization,
+    String? requirements,
+    required bool submit,
+  });
+  Future<Result<JsonMap>> contract(String id);
+  Future<Result<Order>> acceptContract(
+    String id, {
+    required String contractHash,
+    required bool acceptAgreement,
+    required bool acceptPaymentRefund,
+  });
+  Future<Result<CheckoutInfo>> checkout(String id);
+  Future<Result<Order>> cancel(String id);
+  Future<Result<Order>> requestRefund(String id, String reason);
+  Future<Result<JsonRecord>> createInvoice(String id);
+}

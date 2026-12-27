@@ -1,0 +1,15 @@
+LeadTend App
+Copyright 2026 LeadTend contributors
+
+This product includes software developed for the LeadTend platform
+(https://leadtend.tech).
+
+Trademark notice: "LeadTend", the LeadTend logo and related marks are
+trademarks of their respective owner. The Apache License 2.0 does not
+grant permission to use those marks, except as required for reasonable
+and customary use in describing the origin of the work. Forks must use
+their own name and branding.
+
+The LeadTend backend/core is proprietary and is not part of this
+repository. This app is a thin client that talks to the public
+LeadTend API contract.

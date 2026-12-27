@@ -1,0 +1,142 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:leadtend_app/core/network/api_client.dart';
+import 'package:leadtend_app/core/storage/secure_cookie_store.dart';
+import 'package:leadtend_app/features/auth/data/datasources/auth_remote_datasource.dart';
+import 'package:leadtend_app/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:leadtend_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:leadtend_app/features/billing/data/datasources/billing_remote_datasource.dart';
+import 'package:leadtend_app/features/billing/data/repositories/billing_repository_impl.dart';
+import 'package:leadtend_app/features/billing/domain/repositories/billing_repository.dart';
+import 'package:leadtend_app/features/bookings/data/datasources/bookings_remote_datasource.dart';
+import 'package:leadtend_app/features/bookings/data/repositories/bookings_repository_impl.dart';
+import 'package:leadtend_app/features/bookings/domain/repositories/bookings_repository.dart';
+import 'package:leadtend_app/features/crm_analytics/data/datasources/analytics_remote_datasource.dart';
+import 'package:leadtend_app/features/crm_analytics/data/repositories/analytics_repository_impl.dart';
+import 'package:leadtend_app/features/crm_analytics/domain/repositories/analytics_repository.dart';
+import 'package:leadtend_app/features/crm_dashboard/data/datasources/crm_dashboard_remote_datasource.dart';
+import 'package:leadtend_app/features/crm_dashboard/data/repositories/crm_dashboard_repository_impl.dart';
+import 'package:leadtend_app/features/crm_dashboard/domain/repositories/crm_dashboard_repository.dart';
+import 'package:leadtend_app/features/crm_leads/data/datasources/leads_remote_datasource.dart';
+import 'package:leadtend_app/features/crm_leads/data/repositories/leads_repository_impl.dart';
+import 'package:leadtend_app/features/crm_leads/domain/repositories/leads_repository.dart';
+import 'package:leadtend_app/features/crm_operations/data/datasources/operations_remote_datasource.dart';
+import 'package:leadtend_app/features/crm_operations/data/repositories/operations_repository_impl.dart';
+import 'package:leadtend_app/features/crm_operations/domain/repositories/operations_repository.dart';
+import 'package:leadtend_app/features/dashboard/data/repositories/dashboard_repository_impl.dart';
+import 'package:leadtend_app/features/dashboard/domain/repositories/dashboard_repository.dart';
+import 'package:leadtend_app/features/orders/data/datasources/orders_remote_datasource.dart';
+import 'package:leadtend_app/features/orders/data/repositories/orders_repository_impl.dart';
+import 'package:leadtend_app/features/orders/domain/repositories/orders_repository.dart';
+import 'package:leadtend_app/features/profile/data/datasources/profile_remote_datasource.dart';
+import 'package:leadtend_app/features/profile/data/repositories/profile_repository_impl.dart';
+import 'package:leadtend_app/features/profile/domain/repositories/profile_repository.dart';
+import 'package:leadtend_app/features/services/data/datasources/services_remote_datasource.dart';
+import 'package:leadtend_app/features/services/data/repositories/services_repository_impl.dart';
+import 'package:leadtend_app/features/services/domain/repositories/services_repository.dart';
+import 'package:leadtend_app/features/settings/data/repositories/settings_repository_impl.dart';
+import 'package:leadtend_app/features/settings/domain/repositories/settings_repository.dart';
+import 'package:leadtend_app/features/support/data/datasources/support_remote_datasource.dart';
+import 'package:leadtend_app/features/support/data/repositories/support_repository_impl.dart';
+import 'package:leadtend_app/features/support/domain/repositories/support_repository.dart';
+
+/// Composition root wiring (Riverpod providers). Tests override these
+/// repository providers with fakes; no real API is called in widget tests.
+final cookieStoreProvider = Provider<SecureCookieStore>(
+  (ref) => SecureCookieStore(),
+);
+
+/// Set by the auth controller so a 401 anywhere signs the user out.
+/// A plain mutable holder avoids provider-mutation-during-build errors.
+final class UnauthorizedBus {
+  void Function()? handler;
+}
+
+final unauthorizedBusProvider = Provider<UnauthorizedBus>(
+  (ref) => UnauthorizedBus(),
+);
+
+final apiClientProvider = Provider<ApiClient>(
+  (ref) => ApiClient(
+    cookieStore: ref.watch(cookieStoreProvider),
+    onUnauthorized: () => ref.read(unauthorizedBusProvider).handler?.call(),
+  ),
+);
+
+final authRepositoryProvider = Provider<AuthRepository>(
+  (ref) => AuthRepositoryImpl(
+    AuthRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
+);
+
+final ordersRepositoryProvider = Provider<OrdersRepository>(
+  (ref) => OrdersRepositoryImpl(
+    OrdersRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
+);
+
+final billingRepositoryProvider = Provider<BillingRepository>(
+  (ref) => BillingRepositoryImpl(
+    BillingRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
+);
+
+final bookingsRepositoryProvider = Provider<BookingsRepository>(
+  (ref) => BookingsRepositoryImpl(
+    BookingsRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
+);
+
+final servicesRepositoryProvider = Provider<ServicesRepository>(
+  (ref) => ServicesRepositoryImpl(
+    ServicesRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
+);
+
+final profileRepositoryProvider = Provider<ProfileRepository>(
+  (ref) => ProfileRepositoryImpl(
+    ProfileRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
+);
+
+final supportRepositoryProvider = Provider<SupportRepository>(
+  (ref) => SupportRepositoryImpl(
+    SupportRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
+);
+
+final dashboardRepositoryProvider = Provider<DashboardRepository>(
+  (ref) => DashboardRepositoryImpl(
+    orders: ref.watch(ordersRepositoryProvider),
+    billing: ref.watch(billingRepositoryProvider),
+    bookings: ref.watch(bookingsRepositoryProvider),
+    profile: ref.watch(profileRepositoryProvider),
+  ),
+);
+
+final crmDashboardRepositoryProvider = Provider<CrmDashboardRepository>(
+  (ref) => CrmDashboardRepositoryImpl(
+    CrmDashboardRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
+);
+
+final leadsRepositoryProvider = Provider<LeadsRepository>(
+  (ref) => LeadsRepositoryImpl(
+    LeadsRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
+);
+
+final analyticsRepositoryProvider = Provider<AnalyticsRepository>(
+  (ref) => AnalyticsRepositoryImpl(
+    AnalyticsRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
+);
+
+final operationsRepositoryProvider = Provider<OperationsRepository>(
+  (ref) => OperationsRepositoryImpl(
+    OperationsRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
+);
+
+final settingsRepositoryProvider = Provider<SettingsRepository>(
+  (ref) => SettingsRepositoryImpl(),
+);

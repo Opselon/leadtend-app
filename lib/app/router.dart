@@ -1,0 +1,223 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:leadtend_app/app/shell.dart';
+import 'package:leadtend_app/core/permissions/capabilities.dart';
+import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:leadtend_app/features/auth/presentation/pages/login_page.dart';
+import 'package:leadtend_app/features/auth/presentation/pages/password_pages.dart';
+import 'package:leadtend_app/features/auth/presentation/pages/register_page.dart';
+import 'package:leadtend_app/features/billing/presentation/pages/billing_page.dart';
+import 'package:leadtend_app/features/bookings/presentation/pages/bookings_page.dart';
+import 'package:leadtend_app/features/crm_analytics/presentation/pages/analytics_page.dart';
+import 'package:leadtend_app/features/crm_dashboard/presentation/pages/crm_dashboard_page.dart';
+import 'package:leadtend_app/features/crm_leads/presentation/pages/lead_detail_page.dart';
+import 'package:leadtend_app/features/crm_leads/presentation/pages/leads_page.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/pages/operations_page.dart';
+import 'package:leadtend_app/features/dashboard/presentation/pages/customer_dashboard_page.dart';
+import 'package:leadtend_app/features/orders/presentation/pages/order_detail_page.dart';
+import 'package:leadtend_app/features/orders/presentation/pages/orders_page.dart';
+import 'package:leadtend_app/features/profile/presentation/pages/profile_page.dart';
+import 'package:leadtend_app/features/services/presentation/pages/service_detail_page.dart';
+import 'package:leadtend_app/features/services/presentation/pages/services_page.dart';
+import 'package:leadtend_app/features/settings/presentation/pages/settings_page.dart';
+import 'package:leadtend_app/features/support/presentation/pages/support_page.dart';
+
+/// Declarative routing with auth + permission guards. Deep links to admin
+/// routes without the permission land on an honest 403 screen; the backend
+/// independently enforces RBAC/RLS on every request.
+final routerProvider = Provider<GoRouter>((ref) {
+  final refresh = ValueNotifier<int>(0);
+  ref.listen(authControllerProvider, (_, __) => refresh.value++);
+  ref.onDispose(refresh.dispose);
+
+  bool signedIn() => ref.read(authControllerProvider) is AuthSignedIn;
+  bool unknown() => ref.read(authControllerProvider) is AuthUnknown;
+  Capabilities capabilities() => ref.read(capabilitiesProvider);
+
+  const publicPaths = {
+    '/login',
+    '/register',
+    '/forgot-password',
+    '/reset-password',
+    '/verify-email',
+    '/services',
+    '/support',
+  };
+  bool isPublic(String location) =>
+      publicPaths.contains(location) ||
+      location.startsWith('/services/') ||
+      location.startsWith('/legal/');
+
+  String? guard(String permission, String location) {
+    if (!capabilities().has(permission)) return '/forbidden/$permission';
+    return null;
+  }
+
+  return GoRouter(
+    initialLocation: '/home',
+    refreshListenable: refresh,
+    redirect: (context, state) {
+      final location = state.matchedLocation;
+      if (unknown()) return location == '/splash' ? null : '/splash';
+      if (!signedIn()) {
+        if (isPublic(location)) return null;
+        return '/login';
+      }
+      if (location == '/splash' ||
+          location == '/login' ||
+          location == '/register' ||
+          location == '/') {
+        return '/home';
+      }
+      // Permission guards for deep links.
+      if (location.startsWith('/crm/leads')) {
+        return guard(Perm.leadsView, location);
+      }
+      if (location == '/crm/analytics') {
+        return guard(Perm.analyticsView, location);
+      }
+      if (location == '/crm/operations') {
+        final caps = capabilities();
+        final allowed = caps.hasAny(const [
+          Perm.approvalsView,
+          Perm.tasksView,
+          Perm.teamView,
+          Perm.auditLogsView,
+          Perm.aiEngineView,
+        ]);
+        return allowed ? null : '/forbidden/${Perm.approvalsView}';
+      }
+      if (location == '/crm') return guard(Perm.dashboardView, location);
+      if (location.startsWith('/orders')) {
+        return guard(Perm.ordersView, location);
+      }
+      if (location == '/billing') {
+        return guard(Perm.customerBillingView, location);
+      }
+      if (location == '/profile') {
+        return guard(Perm.customerProfileView, location);
+      }
+      if (location == '/bookings') {
+        final caps = capabilities();
+        final allowed =
+            caps.has(Perm.customerBookingsView) || caps.has(Perm.bookingsView);
+        return allowed ? null : '/forbidden/${Perm.customerBookingsView}';
+      }
+      return null;
+    },
+    routes: [
+      GoRoute(
+        path: '/splash',
+        builder: (context, state) => const SplashPage(),
+      ),
+      GoRoute(
+        path: '/login',
+        builder: (context, state) => const LoginPage(),
+      ),
+      GoRoute(
+        path: '/register',
+        builder: (context, state) => const RegisterPage(),
+      ),
+      GoRoute(
+        path: '/forgot-password',
+        builder: (context, state) => const ForgotPasswordPage(),
+      ),
+      GoRoute(
+        path: '/reset-password',
+        builder: (context, state) => ResetPasswordPage(
+          initialToken: state.uri.queryParameters['token'],
+        ),
+      ),
+      GoRoute(
+        path: '/verify-email',
+        builder: (context, state) => VerifyEmailPage(
+          initialToken: state.uri.queryParameters['token'],
+        ),
+      ),
+      GoRoute(
+        path: '/forbidden/:permission',
+        builder: (context, state) => ForbiddenPage(
+          permission: state.pathParameters['permission'] ?? '',
+        ),
+      ),
+      GoRoute(
+        path: '/legal/:key',
+        builder: (context, state) => LegalDocumentPage(
+          documentKey: state.pathParameters['key'] ?? '',
+        ),
+      ),
+      ShellRoute(
+        builder: (context, state, child) => AppShell(child: child),
+        routes: [
+          GoRoute(
+            path: '/home',
+            builder: (context, state) => const CustomerDashboardPage(),
+          ),
+          GoRoute(
+            path: '/orders',
+            builder: (context, state) => const OrdersPage(),
+          ),
+          GoRoute(
+            path: '/orders/:id',
+            builder: (context, state) => OrderDetailPage(
+              orderId: state.pathParameters['id'] ?? '',
+            ),
+          ),
+          GoRoute(
+            path: '/services',
+            builder: (context, state) => const ServicesPage(),
+          ),
+          GoRoute(
+            path: '/services/:code',
+            builder: (context, state) => ServiceDetailPage(
+              serviceCode: state.pathParameters['code'] ?? '',
+            ),
+          ),
+          GoRoute(
+            path: '/bookings',
+            builder: (context, state) => const BookingsPage(),
+          ),
+          GoRoute(
+            path: '/billing',
+            builder: (context, state) => const BillingPage(),
+          ),
+          GoRoute(
+            path: '/crm',
+            builder: (context, state) => const CrmDashboardPage(),
+          ),
+          GoRoute(
+            path: '/crm/leads',
+            builder: (context, state) => const LeadsPage(),
+          ),
+          GoRoute(
+            path: '/crm/leads/:id',
+            builder: (context, state) => LeadDetailPage(
+              leadId: state.pathParameters['id'] ?? '',
+            ),
+          ),
+          GoRoute(
+            path: '/crm/analytics',
+            builder: (context, state) => const AnalyticsPage(),
+          ),
+          GoRoute(
+            path: '/crm/operations',
+            builder: (context, state) => const OperationsPage(),
+          ),
+          GoRoute(
+            path: '/profile',
+            builder: (context, state) => const ProfilePage(),
+          ),
+          GoRoute(
+            path: '/support',
+            builder: (context, state) => const SupportPage(),
+          ),
+          GoRoute(
+            path: '/settings',
+            builder: (context, state) => const SettingsPage(),
+          ),
+        ],
+      ),
+    ],
+  );
+});

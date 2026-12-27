@@ -1,0 +1,452 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:leadtend_app/app/di.dart';
+import 'package:leadtend_app/core/config/app_config.dart';
+import 'package:leadtend_app/core/design_system/widgets.dart';
+import 'package:leadtend_app/core/errors/failure.dart';
+import 'package:leadtend_app/core/utils/format.dart';
+import 'package:leadtend_app/features/auth/domain/entities/session.dart';
+import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:leadtend_app/features/settings/domain/entities/app_settings.dart';
+import 'package:leadtend_app/features/settings/presentation/controllers/settings_controller.dart';
+import 'package:local_auth/local_auth.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+final _sessionsProvider =
+    FutureProvider.autoDispose<List<UserSessionInfo>>((ref) async {
+  final result = await ref.watch(authRepositoryProvider).sessions();
+  final sessions = result.valueOrNull;
+  if (sessions == null) throw result.failureOrNull!;
+  return sessions;
+});
+
+final _workspacesProvider =
+    FutureProvider.autoDispose<List<Workspace>>((ref) async {
+  final result = await ref.watch(authRepositoryProvider).workspaces();
+  final workspaces = result.valueOrNull;
+  if (workspaces == null) throw result.failureOrNull!;
+  return workspaces;
+});
+
+class SettingsPage extends ConsumerWidget {
+  const SettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final settings = ref.watch(settingsControllerProvider);
+    final session = ref.watch(sessionProvider);
+    return ListView(
+      padding: const EdgeInsets.only(bottom: 28),
+      children: [
+        const PageHeader(
+          title: 'Settings',
+          subtitle: 'Appearance, security and about',
+        ),
+        PageBody(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (session != null) ...[
+                  SectionCard(
+                    title: session.user.displayName,
+                    subtitle: session.user.email,
+                    trailing: StatusChip(status: session.roleName),
+                    child: DetailRows(
+                      rows: [
+                        ('Workspace', session.workspace.name),
+                        ('Role', session.roleName),
+                        (
+                          'Permissions',
+                          '${session.capabilities.permissions.length} granted',
+                        ),
+                        (
+                          'Email verified',
+                          session.user.emailVerified ? 'Yes' : 'No',
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  _WorkspaceSwitcher(current: session.workspace),
+                  const SizedBox(height: 16),
+                ],
+                SectionCard(
+                  title: 'Appearance',
+                  child: SegmentedButton<AppThemeMode>(
+                    segments: const [
+                      ButtonSegment(
+                        value: AppThemeMode.dark,
+                        icon: Icon(Icons.dark_mode_outlined),
+                        label: Text('Dark'),
+                      ),
+                      ButtonSegment(
+                        value: AppThemeMode.light,
+                        icon: Icon(Icons.light_mode_outlined),
+                        label: Text('Light'),
+                      ),
+                      ButtonSegment(
+                        value: AppThemeMode.system,
+                        icon: Icon(Icons.brightness_auto_outlined),
+                        label: Text('System'),
+                      ),
+                    ],
+                    selected: {settings.themeMode},
+                    onSelectionChanged: (selection) => ref
+                        .read(settingsControllerProvider.notifier)
+                        .setThemeMode(selection.first),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SectionCard(
+                  title: 'Security',
+                  child: Column(
+                    children: [
+                      SwitchListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Biometric app lock'),
+                        subtitle: const Text(
+                          'Require fingerprint, face or device PIN when '
+                          'the app resumes.',
+                        ),
+                        value: settings.biometricLockEnabled,
+                        onChanged: (enabled) =>
+                            _setBiometric(context, ref, enabled),
+                      ),
+                      const Divider(),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.password_outlined),
+                        title: const Text('Change password'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _changePassword(context, ref),
+                      ),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.devices_outlined),
+                        title: const Text('Active sessions'),
+                        subtitle: const Text(
+                          'Review and revoke signed-in sessions',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => _showSessions(context, ref),
+                      ),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.logout_outlined),
+                        title: const Text('Sign out everywhere'),
+                        subtitle: const Text(
+                          'Revoke every session on all devices',
+                        ),
+                        onTap: () async {
+                          final confirmed = await confirmDialog(
+                            context,
+                            title: 'Sign out everywhere?',
+                            message: 'Every LeadTend session will be revoked.',
+                            confirmLabel: 'Sign out everywhere',
+                            destructive: true,
+                          );
+                          if (!confirmed || !context.mounted) return;
+                          await ref.read(authRepositoryProvider).logoutAll();
+                          ref
+                              .read(authControllerProvider.notifier)
+                              .signedOutLocally();
+                        },
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SectionCard(
+                  title: 'About LeadTend',
+                  child: Column(
+                    children: [
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: LtLogo(height: 38),
+                      ),
+                      const SizedBox(height: 12),
+                      const DetailRows(
+                        rows: [
+                          ('Version', AppConfig.appVersion),
+                          ('API', AppConfig.apiBaseUrl),
+                          ('License', 'Apache-2.0 (open source)'),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.code_outlined),
+                        title: const Text('Source code on GitHub'),
+                        subtitle: const Text(AppConfig.repositoryUrl),
+                        trailing: const Icon(Icons.open_in_new),
+                        onTap: () => launchUrl(
+                          Uri.parse(AppConfig.repositoryUrl),
+                          mode: LaunchMode.externalApplication,
+                        ),
+                      ),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.language_outlined),
+                        title: const Text('LeadTend website'),
+                        subtitle: const Text(AppConfig.websiteUrl),
+                        trailing: const Icon(Icons.open_in_new),
+                        onTap: () => launchUrl(
+                          Uri.parse(AppConfig.websiteUrl),
+                          mode: LaunchMode.externalApplication,
+                        ),
+                      ),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.description_outlined),
+                        title: const Text('Open-source licenses'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => showLicensePage(
+                          context: context,
+                          applicationName: AppConfig.appName,
+                          applicationVersion: AppConfig.appVersion,
+                        ),
+                      ),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.support_agent_outlined),
+                        title: const Text('Support & legal'),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.go('/support'),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 16),
+                FilledButton.icon(
+                  onPressed: () async {
+                    final confirmed = await confirmDialog(
+                      context,
+                      title: 'Sign out?',
+                      message: 'You can sign in again at any time.',
+                      confirmLabel: 'Sign out',
+                    );
+                    if (!confirmed) return;
+                    await ref.read(authControllerProvider.notifier).logout();
+                  },
+                  icon: const Icon(Icons.logout_outlined),
+                  label: const Text('Sign out'),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Future<void> _setBiometric(
+    BuildContext context,
+    WidgetRef ref,
+    bool enabled,
+  ) async {
+    if (enabled) {
+      final auth = LocalAuthentication();
+      var supported = false;
+      try {
+        supported = await auth.isDeviceSupported();
+      } on Object {
+        supported = false;
+      }
+      if (!supported) {
+        if (context.mounted) {
+          showSnack(
+            context,
+            'Biometric or device PIN lock is not available on this device.',
+          );
+        }
+        return;
+      }
+      final ok = await auth.authenticate(
+        localizedReason: 'Confirm to enable biometric app lock',
+        options: const AuthenticationOptions(stickyAuth: true),
+      );
+      if (!ok) return;
+    }
+    await ref
+        .read(settingsControllerProvider.notifier)
+        .setBiometricLock(enabled);
+  }
+
+  Future<void> _changePassword(BuildContext context, WidgetRef ref) async {
+    final current = TextEditingController();
+    final next = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Change password'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: current,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'Current password',
+                hintText: 'Leave empty for Google-only accounts',
+              ),
+            ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: next,
+              obscureText: true,
+              autofillHints: const [AutofillHints.newPassword],
+              decoration: const InputDecoration(
+                labelText: 'New password (at least 8 characters)',
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('Update'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) {
+      current.dispose();
+      next.dispose();
+      return;
+    }
+    final result = await ref.read(authRepositoryProvider).changePassword(
+          currentPassword: current.text,
+          newPassword: next.text,
+        );
+    current.dispose();
+    next.dispose();
+    if (!context.mounted) return;
+    result.fold(
+      (_) => showSnack(
+        context,
+        'Password updated. Other sessions were revoked.',
+      ),
+      (failure) => showSnack(context, failure.message),
+    );
+  }
+
+  Future<void> _showSessions(BuildContext context, WidgetRef ref) async {
+    await showDialog<void>(
+      context: context,
+      builder: (context) => Consumer(
+        builder: (context, ref, _) {
+          final sessions = ref.watch(_sessionsProvider);
+          return AlertDialog(
+            title: const Text('Active sessions'),
+            content: SizedBox(
+              width: 560,
+              child: sessions.when(
+                data: (items) => items.isEmpty
+                    ? const Text('No active sessions.')
+                    : SingleChildScrollView(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            for (final item in items)
+                              ListTile(
+                                leading: Icon(
+                                  item.current
+                                      ? Icons.smartphone_outlined
+                                      : Icons.devices_outlined,
+                                ),
+                                title: Text(
+                                  item.current
+                                      ? 'This device'
+                                      : item.workspaceName,
+                                ),
+                                subtitle: Text(
+                                  'Started ${Fmt.dateTime(item.createdAt)} · '
+                                  'Expires ${Fmt.dateTime(item.expiresAt)}'
+                                  '${item.userAgent == null ? '' : '\n${item.userAgent}'}',
+                                ),
+                                trailing: item.current
+                                    ? const StatusChip(status: 'Current')
+                                    : IconButton(
+                                        tooltip: 'Revoke session',
+                                        icon: const Icon(
+                                          Icons.delete_outline,
+                                        ),
+                                        onPressed: () async {
+                                          await ref
+                                              .read(authRepositoryProvider)
+                                              .revokeSession(item.id);
+                                          ref.invalidate(_sessionsProvider);
+                                        },
+                                      ),
+                              ),
+                          ],
+                        ),
+                      ),
+                loading: () => const LoadingState(),
+                error: (error, _) => ErrorState(
+                  failure: error is Failure
+                      ? error
+                      : UnknownFailure(error.toString()),
+                  onRetry: () => ref.invalidate(_sessionsProvider),
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('Close'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _WorkspaceSwitcher extends ConsumerWidget {
+  const _WorkspaceSwitcher({required this.current});
+  final Workspace current;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final workspaces = ref.watch(_workspacesProvider);
+    return workspaces.when(
+      data: (items) {
+        if (items.length <= 1) return const SizedBox.shrink();
+        return SectionCard(
+          title: 'Workspace',
+          subtitle: 'Switch the active workspace',
+          child: DropdownButtonFormField<String>(
+            initialValue: current.id,
+            decoration: const InputDecoration(labelText: 'Active workspace'),
+            items: [
+              for (final workspace in items)
+                DropdownMenuItem(
+                  value: workspace.id,
+                  child: Text(workspace.name),
+                ),
+            ],
+            onChanged: (id) async {
+              if (id == null || id == current.id) return;
+              final failure = await ref
+                  .read(authControllerProvider.notifier)
+                  .switchWorkspace(id);
+              if (!context.mounted) return;
+              if (failure != null) showSnack(context, failure.message);
+            },
+          ),
+        );
+      },
+      loading: () => const SizedBox.shrink(),
+      error: (_, __) => const SizedBox.shrink(),
+    );
+  }
+}

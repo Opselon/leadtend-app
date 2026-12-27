@@ -1,0 +1,190 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:leadtend_app/core/design_system/widgets.dart';
+import 'package:leadtend_app/core/errors/failure.dart';
+import 'package:leadtend_app/core/utils/format.dart';
+import 'package:leadtend_app/features/orders/domain/entities/order.dart';
+import 'package:leadtend_app/features/orders/presentation/controllers/orders_controller.dart';
+
+class OrdersPage extends ConsumerStatefulWidget {
+  const OrdersPage({super.key});
+
+  @override
+  ConsumerState<OrdersPage> createState() => _OrdersPageState();
+}
+
+class _OrdersPageState extends ConsumerState<OrdersPage> {
+  String _query = '';
+  String? _status;
+
+  @override
+  Widget build(BuildContext context) {
+    final orders = ref.watch(ordersProvider);
+    return Column(
+      children: [
+        const PageHeader(
+          title: 'Purchases',
+          subtitle: 'Your orders, agreements and payment status',
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
+          child: PageBody(
+            child: Row(
+              children: [
+                Expanded(
+                  child: SearchField(
+                    hint: 'Search orders…',
+                    onChanged: (value) => setState(() => _query = value),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                FilledButton.icon(
+                  onPressed: () => context.go('/services'),
+                  icon: const Icon(Icons.add),
+                  label: const Text('New order'),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Expanded(
+          child: orders.when(
+            data: (page) {
+              final statuses = <String>{
+                for (final order in page.items)
+                  if (order.status != null) order.status!,
+              }.toList()
+                ..sort();
+              final filtered = page.items.where((order) {
+                if (_status != null && order.status != _status) return false;
+                if (_query.isEmpty) return true;
+                final needle = _query.toLowerCase();
+                return order.serviceName.toLowerCase().contains(needle) ||
+                    order.serviceCode.toLowerCase().contains(needle) ||
+                    order.id.toLowerCase().contains(needle);
+              }).toList();
+              return RefreshIndicator(
+                onRefresh: () async => ref.invalidate(ordersProvider),
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                  children: [
+                    PageBody(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          if (statuses.isNotEmpty)
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  ChoiceChip(
+                                    label: const Text('All'),
+                                    selected: _status == null,
+                                    onSelected: (_) =>
+                                        setState(() => _status = null),
+                                  ),
+                                  for (final status in statuses) ...[
+                                    const SizedBox(width: 8),
+                                    ChoiceChip(
+                                      label: Text(Fmt.humanize(status)),
+                                      selected: _status == status,
+                                      onSelected: (_) =>
+                                          setState(() => _status = status),
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                          const SizedBox(height: 14),
+                          if (filtered.isEmpty)
+                            EmptyState(
+                              icon: Icons.shopping_bag_outlined,
+                              title: page.items.isEmpty
+                                  ? 'No orders yet'
+                                  : 'No matching orders',
+                              message: page.items.isEmpty
+                                  ? 'When you order a LeadTend service it '
+                                      'will appear here with its agreement '
+                                      'and payment status.'
+                                  : 'Try a different search or filter.',
+                              action: page.items.isEmpty
+                                  ? FilledButton.icon(
+                                      onPressed: () => context.go('/services'),
+                                      icon: const Icon(
+                                        Icons.storefront_outlined,
+                                      ),
+                                      label: const Text('Browse services'),
+                                    )
+                                  : null,
+                            )
+                          else
+                            for (final order in filtered) ...[
+                              OrderCard(order: order),
+                              const SizedBox(height: 12),
+                            ],
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              );
+            },
+            loading: () => const SkeletonList(),
+            error: (error, _) => ErrorState(
+              failure:
+                  error is Failure ? error : UnknownFailure(error.toString()),
+              onRetry: () => ref.invalidate(ordersProvider),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class OrderCard extends StatelessWidget {
+  const OrderCard({super.key, required this.order});
+  final Order order;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      child: ListTile(
+        key: Key('order-${order.id}'),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 18,
+          vertical: 10,
+        ),
+        leading: CircleAvatar(
+          backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.15),
+          child: Icon(
+            Icons.shopping_bag_outlined,
+            color: theme.colorScheme.primary,
+          ),
+        ),
+        title: Text(order.serviceName),
+        subtitle: Text(
+          '${Fmt.humanize(order.tierKey)} plan · '
+          '${Fmt.date(order.createdAt)}'
+          '${order.paymentStatus == null ? '' : ' · Payment ${Fmt.humanize(order.paymentStatus)}'}',
+        ),
+        trailing: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              Fmt.moneyMinor(order.totalMinor, currency: order.currency),
+              style: theme.textTheme.titleMedium,
+            ),
+            const SizedBox(height: 4),
+            StatusChip(status: order.status),
+          ],
+        ),
+        onTap: () => context.push('/orders/${order.id}'),
+      ),
+    );
+  }
+}

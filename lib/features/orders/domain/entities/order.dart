@@ -1,0 +1,58 @@
+import 'package:leadtend_app/core/domain/json_record.dart';
+
+/// A customer's own order (backend scopes list/detail to the client).
+final class Order {
+  const Order(this.record);
+  final JsonRecord record;
+  JsonMap get fields => record.fields;
+
+  String get id => record.id;
+  String get serviceCode => fields.str('service_code') ?? '';
+  String get serviceName =>
+      fields.str('service_name') ?? fields.str('service_code') ?? 'Service';
+  String get tierKey => fields.str('tier_key') ?? '';
+  String? get status => fields.str('status');
+  String? get paymentStatus => fields.str('payment_status');
+  String? get paymentProvider => fields.str('payment_provider');
+  String? get billingPeriod => fields.str('billing_period');
+  String get currency => fields.str('currency') ?? 'USD';
+  int? get subtotalMinor => fields.integer('subtotal_minor');
+  int? get totalMinor => fields.integer('total_minor');
+  String? get invoiceId => fields.str('invoice_id');
+  String? get contractVersion => fields.str('contract_version');
+  String? get contractHash => fields.str('contract_hash');
+  DateTime? get contractAcceptedAt => fields.date('contract_accepted_at');
+  String? get requirements => fields.str('requirements');
+  String? get refundReason => fields.str('refund_reason');
+  DateTime? get createdAt => record.createdAt;
+  DateTime? get updatedAt => record.updatedAt;
+
+  bool get isPaid =>
+      paymentStatus == 'paid' || status == 'paid' || status == 'completed';
+  bool get canCancel =>
+      !isPaid &&
+      status != 'cancelled' &&
+      status != 'canceled' &&
+      status != 'completed';
+}
+
+/// Checkout payload returned by the backend. Provider availability is
+/// server-decided; when disabled the UI shows that honest state.
+final class CheckoutInfo {
+  const CheckoutInfo(this.fields);
+  final JsonMap fields;
+  String get orderId => fields.str('order_id') ?? '';
+  int? get amountMinor => fields.integer('amount_minor');
+  String get currency => fields.str('currency') ?? 'USD';
+  String? get confirmation => fields.str('confirmation');
+  JsonMap get paddle => fields.nested('paddle');
+  JsonMap get moonpay => fields.nested('moonpay');
+
+  bool get paddleEnabled => paddle.boolean('enabled') ?? false;
+  bool get moonpayEnabled => moonpay.boolean('enabled') ?? false;
+  String? get paddleCheckoutUrl =>
+      paddle.str('checkout_url') ?? paddle.str('url');
+  String? get moonpayPaylinkUrl =>
+      moonpay.str('paylink_url') ?? moonpay.str('url');
+  bool get anyProviderEnabled => paddleEnabled || moonpayEnabled;
+}

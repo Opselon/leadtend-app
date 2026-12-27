@@ -1,0 +1,89 @@
+/// Permission-driven capability gate. Pure Dart.
+///
+/// The backend is the security boundary (RBAC + RLS + rate limits + audit).
+/// This gate only decides what the UI renders: navigation, routes and
+/// actions appear only when the session actually holds the permission.
+/// There are no hardcoded identity checks anywhere in the app.
+final class GrantedPermission {
+  const GrantedPermission({required this.key, required this.scope});
+  final String key;
+
+  /// `all`, `assigned` or `own`.
+  final String scope;
+}
+
+final class Capabilities {
+  const Capabilities({
+    required this.roleKey,
+    required this.roleName,
+    required this.permissions,
+  });
+
+  const Capabilities.none()
+      : roleKey = '',
+        roleName = '',
+        permissions = const [];
+
+  final String roleKey;
+  final String roleName;
+  final List<GrantedPermission> permissions;
+
+  bool has(String key) => permissions.any((p) => p.key == key);
+  bool hasAny(Iterable<String> keys) => keys.any(has);
+  String? scopeOf(String key) {
+    for (final p in permissions) {
+      if (p.key == key) return p.scope;
+    }
+    return null;
+  }
+
+  bool get isCustomer => roleKey == 'customer';
+
+  /// True when the session can see any internal CRM module. Derived from
+  /// permissions only, never from the role name alone.
+  bool get hasCrmAccess => hasAny(const [
+        'dashboard.view',
+        'leads.view',
+        'analytics.view',
+        'approvals.view',
+        'tasks.view',
+        'team.view',
+        'audit_logs.view',
+        'ai_engine.view',
+      ]);
+}
+
+/// Well-known permission keys used for UI gating. The catalog itself is
+/// server-owned; unknown keys simply never match.
+abstract final class Perm {
+  static const dashboardView = 'dashboard.view';
+  static const leadsView = 'leads.view';
+  static const leadsUpdate = 'leads.update';
+  static const leadsStatus = 'leads.status';
+  static const analyticsView = 'analytics.view';
+  static const revenueView = 'revenue.view';
+  static const ordersView = 'orders.view';
+  static const ordersCreate = 'orders.create';
+  static const ordersUpdate = 'orders.update';
+  static const ordersManage = 'orders.manage';
+  static const paymentsView = 'payments.view';
+  static const paymentsManage = 'payments.manage';
+  static const pricingView = 'pricing.view';
+  static const pricingManage = 'pricing.manage';
+  static const bookingsView = 'bookings.view';
+  static const bookingsManage = 'bookings.manage';
+  static const approvalsView = 'approvals.view';
+  static const approvalsDecide = 'approvals.decide';
+  static const tasksView = 'tasks.view';
+  static const tasksCreate = 'tasks.create';
+  static const tasksComplete = 'tasks.complete';
+  static const teamView = 'team.view';
+  static const teamManage = 'team.manage';
+  static const auditLogsView = 'audit_logs.view';
+  static const aiEngineView = 'ai_engine.view';
+  static const customerProfileView = 'customer.profile.view';
+  static const customerProfileUpdate = 'customer.profile.update';
+  static const customerBillingView = 'customer.billing.view';
+  static const customerBookingsView = 'customer.bookings.view';
+  static const customerBookingsManage = 'customer.bookings.manage';
+}

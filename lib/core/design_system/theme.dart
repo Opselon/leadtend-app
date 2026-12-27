@@ -1,0 +1,167 @@
+import 'package:flutter/material.dart';
+
+/// LeadTend design tokens, matching leadtend.tech: dark graphite surfaces,
+/// mist text, emerald accent. Widgets consume Theme.of(context) only.
+abstract final class LtColors {
+  static const graphite900 = Color(0xFF0A0C0E);
+  static const graphite800 = Color(0xFF101315);
+  static const graphite700 = Color(0xFF15191D);
+  static const graphite600 = Color(0xFF1B2026);
+  static const graphite500 = Color(0xFF262D35);
+  static const graphite400 = Color(0xFF39434E);
+  static const mist100 = Color(0xFFE8EDF1);
+  static const mist300 = Color(0xFFB9C4CE);
+  static const mist500 = Color(0xFF93A3B1);
+  static const mist600 = Color(0xFF8496A5);
+  static const emerald = Color(0xFF10B981);
+  static const emeraldDark = Color(0xFF047857);
+  static const amber = Color(0xFFF59E0B);
+  static const red = Color(0xFFEF4444);
+  static const blue = Color(0xFF38BDF8);
+  static const violet = Color(0xFFA78BFA);
+}
+
+abstract final class LtTheme {
+  static ThemeData dark() {
+    const scheme = ColorScheme.dark(
+      primary: LtColors.emerald,
+      onPrimary: Color(0xFF04150E),
+      secondary: LtColors.emerald,
+      surface: LtColors.graphite800,
+      onSurface: LtColors.mist100,
+      surfaceContainerHighest: LtColors.graphite600,
+      outline: LtColors.graphite400,
+      outlineVariant: LtColors.graphite500,
+      error: LtColors.red,
+    );
+    return _base(scheme, LtColors.graphite900);
+  }
+
+  static ThemeData light() {
+    const scheme = ColorScheme.light(
+      primary: LtColors.emeraldDark,
+      secondary: LtColors.emeraldDark,
+      onSurface: Color(0xFF14201B),
+      surfaceContainerHighest: Color(0xFFEAF1EE),
+      outline: Color(0xFF9DB4AA),
+      outlineVariant: Color(0xFFD5E2DC),
+      error: Color(0xFFB91C1C),
+    );
+    return _base(scheme, const Color(0xFFF4F7F5));
+  }
+
+  static ThemeData _base(ColorScheme scheme, Color background) {
+    final isDark = scheme.brightness == Brightness.dark;
+    return ThemeData(
+      useMaterial3: true,
+      colorScheme: scheme,
+      scaffoldBackgroundColor: background,
+      visualDensity: VisualDensity.adaptivePlatformDensity,
+      cardTheme: CardThemeData(
+        color: isDark ? LtColors.graphite700 : Colors.white,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(16),
+          side: BorderSide(color: scheme.outlineVariant),
+        ),
+        margin: EdgeInsets.zero,
+      ),
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: isDark ? LtColors.graphite600 : const Color(0xFFEEF3F0),
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: scheme.outlineVariant),
+        ),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: scheme.outlineVariant),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: scheme.primary, width: 1.6),
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(0, 48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+        ),
+      ),
+      outlinedButtonTheme: OutlinedButtonThemeData(
+        style: OutlinedButton.styleFrom(
+          minimumSize: const Size(0, 48),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+      ),
+      chipTheme: ChipThemeData(
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(999),
+        ),
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: isDark ? LtColors.graphite800 : Colors.white,
+        indicatorColor: scheme.primary.withValues(alpha: 0.18),
+      ),
+      navigationRailTheme: NavigationRailThemeData(
+        backgroundColor: isDark ? LtColors.graphite800 : Colors.white,
+        indicatorColor: scheme.primary.withValues(alpha: 0.18),
+      ),
+      dividerTheme: DividerThemeData(color: scheme.outlineVariant),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      ),
+      textTheme: const TextTheme(
+        headlineSmall: TextStyle(fontWeight: FontWeight.w700, height: 1.15),
+        titleLarge: TextStyle(fontWeight: FontWeight.w700),
+        titleMedium: TextStyle(fontWeight: FontWeight.w700),
+        labelLarge: TextStyle(fontWeight: FontWeight.w700),
+      ),
+    );
+  }
+}
+
+/// Status -> color mapping shared by chips and charts.
+Color statusColor(BuildContext context, String? status) {
+  final scheme = Theme.of(context).colorScheme;
+  return switch ((status ?? '').toLowerCase()) {
+    'paid' ||
+    'completed' ||
+    'complete' ||
+    'won' ||
+    'approved' ||
+    'active' ||
+    'confirmed' ||
+    'delivered' ||
+    'accepted' =>
+      LtColors.emerald,
+    'pending' ||
+    'awaiting' ||
+    'in_progress' ||
+    'processing' ||
+    'qualified' ||
+    'contacted' ||
+    'follow_up' ||
+    'meeting' ||
+    'proposal' ||
+    'submitted' =>
+      LtColors.amber,
+    'failed' ||
+    'rejected' ||
+    'cancelled' ||
+    'canceled' ||
+    'lost' ||
+    'overdue' ||
+    'void' ||
+    'refunded' =>
+      LtColors.red,
+    'new' || 'draft' || 'open' => LtColors.blue,
+    _ => scheme.onSurfaceVariant,
+  };
+}

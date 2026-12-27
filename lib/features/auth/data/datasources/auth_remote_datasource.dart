@@ -1,0 +1,65 @@
+import 'package:leadtend_app/core/domain/json_record.dart';
+import 'package:leadtend_app/core/errors/failure.dart';
+import 'package:leadtend_app/core/network/api_client.dart';
+
+/// Remote datasource: the only place auth endpoint paths live.
+final class AuthRemoteDataSource {
+  const AuthRemoteDataSource(this._api);
+  final ApiClient _api;
+
+  Future<Result<JsonMap>> providers() => _api.getMap('/api/v1/auth/providers');
+
+  Future<Result<JsonMap>> login(String identifier, String password) =>
+      _api.postMap(
+        '/api/v1/auth/login',
+        body: {'identifier': identifier, 'password': password},
+      );
+
+  Future<Result<JsonMap>> register(JsonMap body) =>
+      _api.postMap('/api/v1/auth/register', body: body);
+
+  Future<Result<JsonMap>> me() => _api.getMap('/api/v1/auth/me');
+
+  Future<Result<JsonMap>> myPermissions() =>
+      _api.getMap('/api/v1/permissions/me');
+
+  Future<Result<void>> logout() => _api.postVoid('/api/v1/auth/logout');
+
+  Future<Result<void>> logoutAll() => _api.postVoid('/api/v1/auth/logout-all');
+
+  Future<Result<JsonMap>> sessions() => _api.getMap('/api/v1/auth/sessions');
+
+  Future<Result<void>> revokeSession(String id) =>
+      _api.deleteVoid('/api/v1/auth/sessions/$id');
+
+  Future<Result<void>> changePassword(JsonMap body) =>
+      _api.postVoid('/api/v1/auth/password/change', body: body);
+
+  Future<Result<void>> requestPasswordReset(String email) => _api.postVoid(
+        '/api/v1/auth/password/reset-request',
+        body: {'email': email},
+      );
+
+  Future<Result<void>> resetPassword(String token, String newPassword) =>
+      _api.postVoid(
+        '/api/v1/auth/password/reset',
+        body: {'token': token, 'new_password': newPassword},
+      );
+
+  Future<Result<void>> verifyEmail(String token) =>
+      _api.postVoid('/api/v1/auth/email/verify', body: {'token': token});
+
+  Future<Result<void>> resendVerification(String email) => _api.postVoid(
+        '/api/v1/auth/email/resend',
+        body: {'email': email},
+      );
+
+  Future<Result<JsonMap>> workspaces() => _api.getMap('/api/v1/workspaces');
+
+  Future<Result<JsonMap>> switchWorkspace(String workspaceId) => _api.postMap(
+        '/api/v1/auth/workspace',
+        body: {'workspace_id': workspaceId},
+      );
+
+  Future<void> clearLocalSession() => _api.clearSession();
+}
