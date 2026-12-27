@@ -7,8 +7,9 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/crm_leads/domain/entities/lead_subresources.dart';
 import 'package:leadtend_app/features/crm_leads/domain/usecases/leads_usecases.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_controller.dart';
+import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_subresource_actions.dart';
 
-/// Permission-gated lead subresource read sections for the lead detail
+/// Permission-gated lead subresource sections (reads + safe writes) for the lead detail
 /// page. A section is built (and its provider watched, so its request
 /// fired) only when the session holds the exact backend permission for
 /// that endpoint. Customers hold none of these and see nothing here;
@@ -28,16 +29,21 @@ class LeadSubresourceSections extends StatelessWidget {
     final sections = <Widget>[
       if (capabilities.has(Perm.intelligenceView)) _BriefSection(leadId),
       if (capabilities.has(Perm.intelligenceView)) _IntelligenceSection(leadId),
-      if (capabilities.has(Perm.negotiationView)) _NegotiationSection(leadId),
-      if (capabilities.has(Perm.aiDraftsView)) _DraftsSection(leadId),
-      if (capabilities.has(Perm.proposalsView)) _ProposalsSection(leadId),
+      if (capabilities.has(Perm.negotiationView))
+        _NegotiationSection(leadId, capabilities),
+      if (capabilities.has(Perm.aiDraftsView))
+        _DraftsSection(leadId, capabilities),
+      if (capabilities.has(Perm.proposalsView))
+        _ProposalsSection(leadId, capabilities),
       if (capabilities.has(Perm.serviceMatchesView))
         _ServiceMatchesSection(leadId),
       if (capabilities.has(Perm.leadAiFieldsView))
         _AnalysisPointsSection(leadId),
-      if (capabilities.has(Perm.aiAnalysisView)) _AnalysisJobsSection(leadId),
-      if (capabilities.has(Perm.competitorsView)) _CompetitorsSection(leadId),
-      if (capabilities.has(Perm.tagsView)) _TagsSection(leadId),
+      if (capabilities.has(Perm.aiAnalysisView))
+        _AnalysisJobsSection(leadId, capabilities),
+      if (capabilities.has(Perm.competitorsView))
+        _CompetitorsSection(leadId, capabilities),
+      if (capabilities.has(Perm.tagsView)) _TagsSection(leadId, capabilities),
     ];
     if (sections.isEmpty) return const SizedBox.shrink();
     return Column(
@@ -297,8 +303,9 @@ class _IntelligenceSection extends ConsumerWidget {
 }
 
 class _NegotiationSection extends ConsumerWidget {
-  const _NegotiationSection(this.leadId);
+  const _NegotiationSection(this.leadId, this.capabilities);
   final String leadId;
+  final Capabilities capabilities;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -345,6 +352,12 @@ class _NegotiationSection extends ConsumerWidget {
                 ],
               ),
             ],
+            const SizedBox(height: 12),
+            EditNegotiationButton(
+              leadId: leadId,
+              current: negotiation,
+              capabilities: capabilities,
+            ),
             const SizedBox(height: 12),
             Text(
               'Stage history',
@@ -418,8 +431,9 @@ class _NegotiationSection extends ConsumerWidget {
 }
 
 class _DraftsSection extends ConsumerWidget {
-  const _DraftsSection(this.leadId);
+  const _DraftsSection(this.leadId, this.capabilities);
   final String leadId;
+  final Capabilities capabilities;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -461,6 +475,15 @@ class _DraftsSection extends ConsumerWidget {
                     alignment: Alignment.centerLeft,
                     child: SelectableText(draft.body),
                   ),
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: DraftActions(
+                      leadId: leadId,
+                      draft: draft,
+                      capabilities: capabilities,
+                    ),
+                  ),
                   const SizedBox(height: 8),
                 ],
               ),
@@ -472,8 +495,9 @@ class _DraftsSection extends ConsumerWidget {
 }
 
 class _ProposalsSection extends ConsumerWidget {
-  const _ProposalsSection(this.leadId);
+  const _ProposalsSection(this.leadId, this.capabilities);
   final String leadId;
+  final Capabilities capabilities;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -537,6 +561,15 @@ class _ProposalsSection extends ConsumerWidget {
                             : Fmt.dateTime(proposal.reviewedAt),
                       ),
                     ],
+                  ),
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: ProposalActions(
+                      leadId: leadId,
+                      proposal: proposal,
+                      capabilities: capabilities,
+                    ),
                   ),
                   const SizedBox(height: 8),
                 ],
@@ -640,8 +673,9 @@ class _AnalysisPointsSection extends ConsumerWidget {
 }
 
 class _AnalysisJobsSection extends ConsumerWidget {
-  const _AnalysisJobsSection(this.leadId);
+  const _AnalysisJobsSection(this.leadId, this.capabilities);
   final String leadId;
+  final Capabilities capabilities;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -650,11 +684,11 @@ class _AnalysisJobsSection extends ConsumerWidget {
       value: ref.watch(leadAnalysisJobsProvider(leadId)),
       onRetry: () => ref.invalidate(leadAnalysisJobsProvider(leadId)),
       builder: (jobs) {
-        if (jobs.isEmpty) {
-          return const _EmptyLine('No analysis jobs have run for this lead.');
-        }
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (jobs.isEmpty)
+              const _EmptyLine('No analysis jobs have run for this lead.'),
             for (final job in jobs)
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -676,6 +710,13 @@ class _AnalysisJobsSection extends ConsumerWidget {
                 ),
                 trailing: StatusChip(status: job.status),
               ),
+            const SizedBox(height: 10),
+            RunAnalysisButton(
+              leadId: leadId,
+              hasJobs: jobs.isNotEmpty,
+              hasRunningJob: jobs.any((job) => job.isRunning),
+              capabilities: capabilities,
+            ),
           ],
         );
       },
@@ -684,8 +725,9 @@ class _AnalysisJobsSection extends ConsumerWidget {
 }
 
 class _CompetitorsSection extends ConsumerWidget {
-  const _CompetitorsSection(this.leadId);
+  const _CompetitorsSection(this.leadId, this.capabilities);
   final String leadId;
+  final Capabilities capabilities;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -694,13 +736,13 @@ class _CompetitorsSection extends ConsumerWidget {
       value: ref.watch(leadCompetitorsProvider(leadId)),
       onRetry: () => ref.invalidate(leadCompetitorsProvider(leadId)),
       builder: (links) {
-        if (links.isEmpty) {
-          return const _EmptyLine(
-            'No competitor or similar-business links recorded.',
-          );
-        }
         return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (links.isEmpty)
+              const _EmptyLine(
+                'No competitor or similar-business links recorded.',
+              ),
             for (final link in links)
               ListTile(
                 contentPadding: EdgeInsets.zero,
@@ -718,7 +760,24 @@ class _CompetitorsSection extends ConsumerWidget {
                       link.evidenceNote!,
                   ].join(' · '),
                 ),
+                trailing: capabilities.has(Perm.competitorsManage)
+                    ? IconButton(
+                        tooltip: 'Unlink ${link.otherBusinessName}',
+                        icon: const Icon(Icons.link_off_outlined),
+                        onPressed: () => unlinkCompetitor(
+                          context,
+                          ref,
+                          leadId: leadId,
+                          link: link,
+                        ),
+                      )
+                    : null,
               ),
+            const SizedBox(height: 10),
+            LinkCompetitorButton(
+              leadId: leadId,
+              capabilities: capabilities,
+            ),
           ],
         );
       },
@@ -727,8 +786,9 @@ class _CompetitorsSection extends ConsumerWidget {
 }
 
 class _TagsSection extends ConsumerWidget {
-  const _TagsSection(this.leadId);
+  const _TagsSection(this.leadId, this.capabilities);
   final String leadId;
+  final Capabilities capabilities;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -737,13 +797,43 @@ class _TagsSection extends ConsumerWidget {
       value: ref.watch(leadTagsProvider(leadId)),
       onRetry: () => ref.invalidate(leadTagsProvider(leadId)),
       builder: (tags) {
-        if (tags.isEmpty) {
-          return const _EmptyLine('No tags assigned to this lead.');
-        }
-        return _ChipWrap([
-          for (final tag in tags)
-            tag.leadCount == null ? tag.name : '${tag.name} (${tag.leadCount})',
-        ]);
+        final canAssign = capabilities.has(Perm.tagsAssign);
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (tags.isEmpty)
+              const _EmptyLine('No tags assigned to this lead.')
+            else
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final tag in tags)
+                    Chip(
+                      label: Text(
+                        tag.leadCount == null
+                            ? tag.name
+                            : '${tag.name} (${tag.leadCount})',
+                      ),
+                      onDeleted: canAssign
+                          ? () => removeLeadTag(
+                                context,
+                                ref,
+                                leadId: leadId,
+                                tag: tag,
+                              )
+                          : null,
+                    ),
+                ],
+              ),
+            const SizedBox(height: 10),
+            AssignTagButton(
+              leadId: leadId,
+              assigned: tags,
+              capabilities: capabilities,
+            ),
+          ],
+        );
       },
     );
   }

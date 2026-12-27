@@ -163,4 +163,133 @@ final class LeadsRepositoryImpl implements LeadsRepository {
     final result = await _remote.analysisJobs(id);
     return result.fold((json) => Ok(LeadModels.analysisJobs(json)), Err.new);
   }
+
+  @override
+  Future<Result<void>> decideDraft(String draftId, String status) async {
+    final result = await _remote.decideDraft(draftId, {'status': status});
+    return result.fold((_) => const Ok(null), Err.new);
+  }
+
+  @override
+  Future<Result<void>> editDraft(
+    String draftId, {
+    String? subject,
+    required String body,
+  }) async {
+    final result = await _remote.editDraft(draftId, {
+      'subject': subject,
+      'body': body,
+    });
+    return result.fold((_) => const Ok(null), Err.new);
+  }
+
+  @override
+  Future<Result<void>> decideProposal(
+    String proposalId, {
+    required bool approve,
+    String? reviewNote,
+  }) async {
+    final result = await _remote.decideProposal(proposalId, approve, {
+      'review_note': reviewNote,
+    });
+    return result.fold((_) => const Ok(null), Err.new);
+  }
+
+  @override
+  Future<Result<void>> editProposal(
+    String proposalId, {
+    required String title,
+    required String pricingNote,
+    required JsonMap content,
+  }) async {
+    final result = await _remote.editProposal(proposalId, {
+      'title': title,
+      'pricing_note': pricingNote,
+      'content': content,
+    });
+    return result.fold((_) => const Ok(null), Err.new);
+  }
+
+  @override
+  Future<Result<List<LeadTag>>> allTags() async {
+    final result = await _remote.allTags();
+    return result.fold((json) => Ok(LeadModels.tags(json)), Err.new);
+  }
+
+  @override
+  Future<Result<LeadTag>> createTag(String name) async {
+    final result = await _remote.createTag({'name': name});
+    return result.fold(
+      (json) => Ok(LeadTag(JsonRecord(json))),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<void>> assignTag(String leadId, String tagId) =>
+      _remote.assignTag(leadId, {'tag_id': tagId});
+
+  @override
+  Future<Result<void>> unassignTag(String leadId, String tagId) =>
+      _remote.unassignTag(leadId, tagId);
+
+  @override
+  Future<Result<List<CompetitorSuggestion>>> competitorSuggestions(
+    String leadId,
+  ) async {
+    final result = await _remote.competitorSuggestions(leadId);
+    return result.fold(
+      (json) => Ok(LeadModels.competitorSuggestions(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<void>> linkCompetitor(
+    String leadId, {
+    required String competitorLeadId,
+    required String relation,
+    required String evidenceNote,
+  }) async {
+    final result = await _remote.linkCompetitor(leadId, {
+      'competitor_lead_id': competitorLeadId,
+      'relation': relation,
+      'evidence_note': evidenceNote,
+      'source': 'manual',
+    });
+    return result.fold((_) => const Ok(null), Err.new);
+  }
+
+  @override
+  Future<Result<void>> unlinkCompetitor(String leadId, String linkId) =>
+      _remote.unlinkCompetitor(leadId, linkId);
+
+  @override
+  Future<Result<void>> updateNegotiation(
+    String leadId, {
+    String? stage,
+    String? nextAction,
+    String? notes,
+    String? reason,
+  }) async {
+    final result = await _remote.updateNegotiation(leadId, {
+      if (stage != null) 'stage': stage,
+      if (nextAction != null) 'next_action': nextAction,
+      if (notes != null) 'notes': notes,
+      if (reason != null && reason.isNotEmpty) 'reason': reason,
+    });
+    return result.fold((_) => const Ok(null), Err.new);
+  }
+
+  @override
+  Future<Result<AnalysisJob>> runAnalysis(
+    String leadId, {
+    required bool rerun,
+  }) async {
+    final result = await _remote.runAnalysis(leadId, rerun: rerun);
+    return result.fold(
+      (json) => Ok(AnalysisJob(JsonRecord(json))),
+      Err.new,
+    );
+  }
 }

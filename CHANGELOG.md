@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.6.0 — Lead subresource write actions (staff CRM, issue #10)
+
+- Safe write actions on lead detail, each gated by the exact backend
+  permission and verified against the real OpenAPI: approve/reject
+  message drafts (`ai.drafts.update`) and proposal drafts with review
+  note (`proposals.approve`) — approving never sends anything, there
+  is no send action; guardrail-checked draft/proposal editing via the
+  approval-center endpoints (`approvals.decide`, proposal edit creates
+  a new version, content round-trips verbatim); assign/remove tags
+  (`tags.assign`, catalog fetched only when the picker opens, create
+  with `tags.manage`); link competitors from real same-city/similar
+  suggestions with required evidence and unlink (`competitors.manage`);
+  update negotiation stage/next action/notes with history refresh
+  (`negotiation.update`); run/rerun analysis with honest queued state
+  (`ai.analysis.run`).
+- Every mutation confirms first (decision/destructive), shows progress,
+  surfaces the server error envelope (403/404/409/422) verbatim, and
+  refreshes the section only after server confirmation — no optimistic
+  fake success. Customers and read-only staff see no write actions and
+  fetch nothing extra.
+
 ## 0.5.0 — Lead subresources read views (staff CRM)
 
 - Lead detail now shows permission-gated read views for every lead

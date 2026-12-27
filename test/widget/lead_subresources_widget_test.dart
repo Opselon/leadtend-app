@@ -142,6 +142,75 @@ final class _FakeLeadsRepository implements LeadsRepository {
     subresourceCalls++;
     return const Ok([]);
   }
+
+  // Write actions (issue #10) — not exercised by the read-view tests.
+  @override
+  Future<Result<void>> decideDraft(String draftId, String status) async =>
+      const Ok(null);
+  @override
+  Future<Result<void>> editDraft(
+    String draftId, {
+    String? subject,
+    required String body,
+  }) async =>
+      const Ok(null);
+  @override
+  Future<Result<void>> decideProposal(
+    String proposalId, {
+    required bool approve,
+    String? reviewNote,
+  }) async =>
+      const Ok(null);
+  @override
+  Future<Result<void>> editProposal(
+    String proposalId, {
+    required String title,
+    required String pricingNote,
+    required JsonMap content,
+  }) async =>
+      const Ok(null);
+  @override
+  Future<Result<List<LeadTag>>> allTags() async => const Ok([]);
+  @override
+  Future<Result<LeadTag>> createTag(String name) async =>
+      const Err(NotFoundFailure('not used'));
+  @override
+  Future<Result<void>> assignTag(String leadId, String tagId) async =>
+      const Ok(null);
+  @override
+  Future<Result<void>> unassignTag(String leadId, String tagId) async =>
+      const Ok(null);
+  @override
+  Future<Result<List<CompetitorSuggestion>>> competitorSuggestions(
+    String leadId,
+  ) async =>
+      const Ok([]);
+  @override
+  Future<Result<void>> linkCompetitor(
+    String leadId, {
+    required String competitorLeadId,
+    required String relation,
+    required String evidenceNote,
+  }) async =>
+      const Ok(null);
+  @override
+  Future<Result<void>> unlinkCompetitor(String leadId, String linkId) async =>
+      const Ok(null);
+  @override
+  Future<Result<void>> updateNegotiation(
+    String leadId, {
+    String? stage,
+    String? nextAction,
+    String? notes,
+    String? reason,
+  }) async =>
+      const Ok(null);
+  @override
+  Future<Result<AnalysisJob>> runAnalysis(
+    String leadId, {
+    required bool rerun,
+  }) async =>
+      const Err(NotFoundFailure('not used'));
 }
 
 Capabilities _caps(List<String> keys) => Capabilities(
