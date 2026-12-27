@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.17.0 — sales pipeline: opportunities & pipeline stages (wave 16)
+
+- New permission-gated CRM Pipeline (`/crm/pipeline`) implementing the
+  previously unused opportunities + pipeline-stages surface from the
+  real OpenAPI audit (333 operations / 253 paths; opportunities 7/8
+  and pipeline-stages 5/5 operations now used): searchable,
+  status-filtered opportunity list, detail with stage history,
+  create/edit/delete, stage move with reason, and stage
+  list/detail/create/edit/delete/reorder.
+- Exact backend RBAC keys (`opportunities.*`, `pipeline_stages.*`
+  from rbac_guard): segments and actions render and fetch only with
+  their permission; customers fetch nothing. Account/lead/stage
+  pickers fetch lazily on dialog open, only with their view
+  permission. Opportunity creation requires a stage plus an account
+  or lead link, exactly as the server enforces.
+- Deliberately not wired: `PATCH /opportunities/{id}/forecast` —
+  probability/service_code are not exposed on OpportunityResponse,
+  so the app cannot show current values honestly.
+- Honest empty/error states with the backend envelope verbatim;
+  refresh only after server confirmation. Staff pipeline data is
+  never written to the offline cache. No mock data, no new Android
+  permissions, no cleartext, no secrets, no backend change.
+
 ## 0.16.0 — staff directory: contacts & accounts (wave 15)
 
 - New permission-gated CRM Directory (`/crm/directory`) implementing

@@ -19,6 +19,8 @@ import 'package:leadtend_app/features/crm_leads/presentation/pages/lead_detail_p
 import 'package:leadtend_app/features/crm_leads/presentation/pages/leads_page.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/approval_detail_page.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/operations_page.dart';
+import 'package:leadtend_app/features/crm_pipeline/presentation/pages/opportunity_detail_page.dart';
+import 'package:leadtend_app/features/crm_pipeline/presentation/pages/pipeline_page.dart';
 import 'package:leadtend_app/features/dashboard/presentation/pages/customer_dashboard_page.dart';
 import 'package:leadtend_app/features/dashboard/presentation/pages/my_services_page.dart';
 import 'package:leadtend_app/features/dashboard/presentation/pages/notifications_page.dart';
@@ -132,6 +134,17 @@ final routerProvider = Provider<GoRouter>((ref) {
           Perm.accountsView,
         ]);
         return allowed ? null : '/forbidden/${Perm.contactsView}';
+      }
+      if (location.startsWith('/crm/pipeline/opportunities/')) {
+        return guard(Perm.opportunitiesView, location);
+      }
+      if (location == '/crm/pipeline') {
+        final caps = capabilities();
+        final allowed = caps.hasAny(const [
+          Perm.opportunitiesView,
+          Perm.pipelineStagesView,
+        ]);
+        return allowed ? null : '/forbidden/${Perm.opportunitiesView}';
       }
       if (location == '/crm/analytics') {
         return guard(Perm.analyticsView, location);
@@ -325,6 +338,16 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/crm/directory/accounts/:id',
             builder: (context, state) =>
                 AccountDetailPage(accountId: state.pathParameters['id'] ?? ''),
+          ),
+          GoRoute(
+            path: '/crm/pipeline',
+            builder: (context, state) => const PipelinePage(),
+          ),
+          GoRoute(
+            path: '/crm/pipeline/opportunities/:id',
+            builder: (context, state) => OpportunityDetailPage(
+              opportunityId: state.pathParameters['id'] ?? '',
+            ),
           ),
           GoRoute(
             path: '/crm/analytics',
