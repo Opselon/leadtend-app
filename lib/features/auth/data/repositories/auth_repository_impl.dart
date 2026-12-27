@@ -70,6 +70,28 @@ final class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<Result<Session>> acceptInvitation({
+    required String token,
+    String? displayName,
+    String? password,
+    required bool acceptTerms,
+    required bool acceptPrivacy,
+    required bool acceptLicense,
+    required bool acceptMarketing,
+  }) async => _sessionFrom(
+    await _remote.acceptInvitation({
+      'token': token.trim(),
+      if (displayName != null && displayName.trim().isNotEmpty)
+        'display_name': displayName.trim(),
+      if (password != null && password.isNotEmpty) 'password': password,
+      'accept_terms': acceptTerms,
+      'accept_privacy': acceptPrivacy,
+      'accept_license': acceptLicense,
+      'accept_marketing': acceptMarketing,
+    }),
+  );
+
+  @override
   Future<Result<Session>> currentSession() async =>
       _sessionFrom(await _remote.me());
 

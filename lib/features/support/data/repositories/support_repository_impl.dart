@@ -15,6 +15,28 @@ final class SupportRepositoryImpl implements SupportRepository {
   }
 
   @override
+  Future<Result<ContactSubmissionReceipt>> submitContact(
+    ContactMessage message,
+  ) async {
+    final result = await _remote.submitContact({
+      'name': message.name.trim(),
+      'email': message.email.trim(),
+      'message': message.message.trim(),
+      'consent': message.consent,
+      if (message.company != null && message.company!.trim().isNotEmpty)
+        'company': message.company!.trim(),
+      if (message.serviceInterest != null &&
+          message.serviceInterest!.trim().isNotEmpty)
+        'service_interest': message.serviceInterest!.trim(),
+      'source_page': '/support',
+    });
+    return result.fold(
+      (json) => Ok(SupportModels.contactReceipt(json)),
+      Err.new,
+    );
+  }
+
+  @override
   Future<Result<({String version, List<LegalDocumentSummary> documents})>>
   legalDocuments() async {
     final result = await _remote.legalDocuments();

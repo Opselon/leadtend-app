@@ -169,25 +169,25 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
           ),
         ),
         const SizedBox(height: 14),
-        _ConsentTile(
+        ConsentTile(
           value: _acceptTerms,
           onChanged: (v) => setState(() => _acceptTerms = v),
           label: 'I accept the Terms of Service',
           legalKey: 'terms',
         ),
-        _ConsentTile(
+        ConsentTile(
           value: _acceptPrivacy,
           onChanged: (v) => setState(() => _acceptPrivacy = v),
           label: 'I accept the Privacy Policy',
           legalKey: 'privacy',
         ),
-        _ConsentTile(
+        ConsentTile(
           value: _acceptLicense,
           onChanged: (v) => setState(() => _acceptLicense = v),
           label: 'I accept the Service Agreement and License Terms',
           legalKey: 'license',
         ),
-        _ConsentTile(
+        ConsentTile(
           value: _acceptMarketing,
           onChanged: (v) => setState(() => _acceptMarketing = v),
           label: 'Email me product updates (optional)',
@@ -205,38 +205,6 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
           child: const Text('Already have an account? Sign in'),
         ),
       ],
-    );
-  }
-}
-
-class _ConsentTile extends StatelessWidget {
-  const _ConsentTile({
-    required this.value,
-    required this.onChanged,
-    required this.label,
-    this.legalKey,
-  });
-  final bool value;
-  final ValueChanged<bool> onChanged;
-  final String label;
-  final String? legalKey;
-
-  @override
-  Widget build(BuildContext context) {
-    return CheckboxListTile(
-      value: value,
-      onChanged: (v) => onChanged(v ?? false),
-      controlAffinity: ListTileControlAffinity.leading,
-      contentPadding: EdgeInsets.zero,
-      dense: true,
-      title: Text(label),
-      secondary: legalKey == null
-          ? null
-          : IconButton(
-              tooltip: 'Read document',
-              icon: const Icon(Icons.open_in_new, size: 18),
-              onPressed: () => context.push('/legal/$legalKey'),
-            ),
     );
   }
 }

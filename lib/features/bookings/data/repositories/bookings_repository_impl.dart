@@ -57,6 +57,21 @@ final class BookingsRepositoryImpl implements BookingsRepository {
   }
 
   @override
+  Future<Result<BookingCalendarFile>> calendarFile(String id) async {
+    final result = await _remote.calendarFile(id);
+    return result.fold(
+      (bytes) => Ok(
+        BookingCalendarFile(
+          bytes: bytes,
+          fileName:
+              'leadtend-booking-${id.length > 8 ? id.substring(0, 8) : id}.ics',
+        ),
+      ),
+      Err.new,
+    );
+  }
+
+  @override
   Future<Result<BookingAvailability>> availability() async {
     final result = await _remote.availability();
     return result.fold((json) => Ok(BookingModels.availability(json)), Err.new);

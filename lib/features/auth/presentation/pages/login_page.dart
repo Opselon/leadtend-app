@@ -165,6 +165,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   onPressed: () => context.push('/register'),
                   child: const Text('New to LeadTend? Create an account'),
                 ),
+              TextButton(
+                onPressed: () => context.push('/accept-invitation'),
+                child: const Text('Have a workspace invitation?'),
+              ),
             ],
           ),
           loading: () => const Padding(

@@ -12,6 +12,16 @@ import 'package:leadtend_app/features/auth/presentation/pages/login_page.dart';
 import 'package:material_ui/material_ui.dart';
 
 final class FakeAuthRepository implements AuthRepository {
+  @override
+  Future<Result<Session>> acceptInvitation({
+    required String token,
+    String? displayName,
+    String? password,
+    required bool acceptTerms,
+    required bool acceptPrivacy,
+    required bool acceptLicense,
+    required bool acceptMarketing,
+  }) => throw UnimplementedError();
   FakeAuthRepository({this.loginFailure});
   final Failure? loginFailure;
   int loginCalls = 0;

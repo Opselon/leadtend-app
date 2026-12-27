@@ -1,3 +1,4 @@
+import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
 import 'package:leadtend_app/features/auth/domain/usecases/auth_usecases.dart';
 import 'package:material_ui/material_ui.dart';
@@ -229,6 +230,41 @@ class OrDivider extends StatelessWidget {
         ),
         const Expanded(child: Divider()),
       ],
+    );
+  }
+}
+
+/// Granular legal/marketing consent checkbox. Mandatory documents link
+/// to the verbatim published text; nothing is pre-checked.
+class ConsentTile extends StatelessWidget {
+  const ConsentTile({
+    super.key,
+    required this.value,
+    required this.onChanged,
+    required this.label,
+    this.legalKey,
+  });
+  final bool value;
+  final ValueChanged<bool> onChanged;
+  final String label;
+  final String? legalKey;
+
+  @override
+  Widget build(BuildContext context) {
+    return CheckboxListTile(
+      value: value,
+      onChanged: (v) => onChanged(v ?? false),
+      controlAffinity: ListTileControlAffinity.leading,
+      contentPadding: EdgeInsets.zero,
+      dense: true,
+      title: Text(label),
+      secondary: legalKey == null
+          ? null
+          : IconButton(
+              tooltip: 'Read document',
+              icon: const Icon(Icons.open_in_new, size: 18),
+              onPressed: () => context.push('/legal/$legalKey'),
+            ),
     );
   }
 }

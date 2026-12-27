@@ -30,6 +30,14 @@ final class Booking {
       status != 'cancelled' && status != 'canceled' && isUpcoming;
 }
 
+/// The server-generated iCalendar file for one own booking
+/// (`GET /api/v1/customer/bookings/{id}/ics`, text/calendar).
+final class BookingCalendarFile {
+  const BookingCalendarFile({required this.bytes, required this.fileName});
+  final List<int> bytes;
+  final String fileName;
+}
+
 final class BookingAvailability {
   const BookingAvailability({
     required this.configured,

@@ -9,6 +9,9 @@ final class SupportRemoteDataSource {
   Future<Result<JsonMap>> channels() =>
       _api.getMap('/api/v1/public/support/channels');
 
+  Future<Result<JsonMap>> submitContact(JsonMap body) =>
+      _api.postMap('/api/v1/public/contact', body: body);
+
   Future<Result<JsonMap>> legalDocuments() =>
       _api.getMap('/api/v1/public/legal/documents');
 

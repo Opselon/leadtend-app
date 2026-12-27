@@ -73,6 +73,10 @@ final class _FakeServices implements ServicesRepository {
 
 final class _FakeSupport implements SupportRepository {
   @override
+  Future<Result<ContactSubmissionReceipt>> submitContact(
+    ContactMessage message,
+  ) => throw UnimplementedError();
+  @override
   Future<Result<SupportChannels>> channels() async => const Ok(
     SupportChannels({
       'operator': 'Test Operator',
@@ -109,6 +113,9 @@ final class _FakeSupport implements SupportRepository {
 }
 
 final class _FakeBookings implements BookingsRepository {
+  @override
+  Future<Result<BookingCalendarFile>> calendarFile(String id) =>
+      throw UnimplementedError();
   _FakeBookings(this.availabilityResult);
   final BookingAvailability availabilityResult;
   @override
@@ -137,6 +144,16 @@ final class _FakeSettings implements SettingsRepository {
 }
 
 final class _FakeAuth implements AuthRepository {
+  @override
+  Future<Result<Session>> acceptInvitation({
+    required String token,
+    String? displayName,
+    String? password,
+    required bool acceptTerms,
+    required bool acceptPrivacy,
+    required bool acceptLicense,
+    required bool acceptMarketing,
+  }) => throw UnimplementedError();
   @override
   Future<Result<AuthProviders>> providers() async => const Ok(
     AuthProviders(
@@ -401,7 +418,14 @@ void main() {
     expect(find.text('support@example.com'), findsOneWidget);
     expect(find.textContaining('Not available yet:'), findsOneWidget);
     expect(find.textContaining('WhatsApp'), findsWidgets);
+    expect(find.text('Send us a message'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Terms of Service'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tester.ensureVisible(find.text('Terms of Service'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Terms of Service'));
     await tester.pumpAndSettle();
     expect(find.text('1. Agreement'), findsOneWidget);

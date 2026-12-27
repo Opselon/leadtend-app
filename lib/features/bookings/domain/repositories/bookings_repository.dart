@@ -13,4 +13,8 @@ abstract interface class BookingsRepository {
   Future<Result<Booking>> cancel(String id, {String? reason});
   Future<Result<Booking>> reschedule(String id, DateTime slotStart);
   Future<Result<BookingAvailability>> availability();
+
+  /// Server-generated .ics for an own booking (authenticated; the
+  /// own-bookings list carries no ics_url, so this is the only path).
+  Future<Result<BookingCalendarFile>> calendarFile(String id);
 }
