@@ -6,3 +6,4 @@ export 'domain/repositories/bookings_repository.dart';
 export 'domain/usecases/bookings_usecases.dart';
 export 'presentation/controllers/bookings_controller.dart';
 export 'presentation/pages/bookings_page.dart';
+export 'presentation/pages/public_booking_page.dart';

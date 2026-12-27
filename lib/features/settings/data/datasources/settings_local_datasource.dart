@@ -11,12 +11,17 @@ final class SettingsLocalDataSource {
   Future<bool> biometricLock() async =>
       (await _prefs).getBool('settings.biometric_lock') ?? false;
 
+  Future<bool> onboardingSeen() async =>
+      (await _prefs).getBool('settings.onboarding_seen') ?? false;
+
   Future<void> save({
     required String themeMode,
     required bool biometricLock,
+    required bool onboardingSeen,
   }) async {
     final prefs = await _prefs;
     await prefs.setString('settings.theme_mode', themeMode);
     await prefs.setBool('settings.biometric_lock', biometricLock);
+    await prefs.setBool('settings.onboarding_seen', onboardingSeen);
   }
 }

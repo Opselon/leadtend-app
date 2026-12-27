@@ -53,3 +53,46 @@ abstract final class CredentialRules {
   static String? nameError(String value) =>
       value.trim().isEmpty ? 'Name is required.' : null;
 }
+
+/// Password strength for the register/reset meter. Score 0..4; the backend
+/// minimum (8+ characters) is the floor, variety raises the score.
+abstract final class PasswordStrength {
+  static int score(String value) {
+    if (value.isEmpty) return 0;
+    var points = 0;
+    if (value.length >= 8) points++;
+    if (value.length >= 12) points++;
+    final classes = [
+      RegExp(r'[a-z]').hasMatch(value),
+      RegExp(r'[A-Z]').hasMatch(value),
+      RegExp(r'[0-9]').hasMatch(value),
+      RegExp(r'[^A-Za-z0-9]').hasMatch(value),
+    ].where((c) => c).length;
+    if (classes >= 2) points++;
+    if (classes >= 3) points++;
+    return points.clamp(0, 4);
+  }
+
+  static String label(String value) {
+    if (value.isEmpty) return 'Use at least 8 characters.';
+    return switch (score(value)) {
+      0 || 1 => 'Weak — use at least 8 characters.',
+      2 => 'Fair — add length or variety to strengthen it.',
+      3 => 'Good password.',
+      _ => 'Strong password.',
+    };
+  }
+}
+
+/// Human-readable message for an auth failure. Backend validation and
+/// credential messages are already written for people and pass through;
+/// transport/server failures get a plain explanation with a next step.
+String humanizeAuthFailure(Failure failure) => switch (failure) {
+      NetworkFailure() =>
+        'Could not reach LeadTend. Check your connection and try again.',
+      RateLimitFailure() => 'Too many attempts. Wait a moment, then try again.',
+      ServerFailure() =>
+        'LeadTend had a server problem. Please try again shortly.',
+      UnknownFailure() => 'Something went wrong. Please try again.',
+      _ => failure.message,
+    };

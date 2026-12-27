@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/config/app_config.dart';
-import 'package:leadtend_app/core/design_system/widgets.dart';
+import 'package:leadtend_app/core/design_system/design_system.dart';
 import 'package:leadtend_app/features/auth/domain/usecases/auth_usecases.dart';
 import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:leadtend_app/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
@@ -19,7 +21,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   final _identifier = TextEditingController();
   final _password = TextEditingController();
   bool _busy = false;
-  bool _obscure = true;
+  bool _submitted = false;
   String? _error;
 
   @override
@@ -30,6 +32,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   }
 
   Future<void> _submit() async {
+    setState(() => _submitted = true);
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() {
       _busy = true;
@@ -41,8 +44,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _error = failure?.message;
+      _error = failure == null ? null : humanizeAuthFailure(failure);
     });
+    if (failure == null) {
+      TextInput.finishAutofillContext();
+    }
     // Router redirect handles navigation on success.
   }
 
@@ -52,148 +58,149 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final providers = ref.watch(authProvidersProvider);
     final signedOut = ref.watch(authControllerProvider);
     final notice = signedOut is AuthSignedOut ? signedOut.message : null;
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 430),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Center(child: LtLogo(height: 52)),
-                    const SizedBox(height: 20),
-                    Text(
-                      'Welcome back',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.headlineSmall,
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      'Sign in to your LeadTend account. Customers see their '
-                      'own plan, purchases and bookings; team members see '
-                      'the CRM modules their role allows.',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 24),
-                    if (notice != null) ...[
-                      _NoticeBanner(message: notice),
-                      const SizedBox(height: 14),
-                    ],
-                    if (_error != null) ...[
-                      _NoticeBanner(message: _error!, isError: true),
-                      const SizedBox(height: 14),
-                    ],
-                    TextFormField(
-                      key: const Key('login-identifier'),
-                      controller: _identifier,
-                      keyboardType: TextInputType.emailAddress,
-                      autofillHints: const [
-                        AutofillHints.username,
-                        AutofillHints.email,
-                      ],
-                      textInputAction: TextInputAction.next,
-                      decoration: const InputDecoration(
-                        labelText: 'Email or username',
-                        prefixIcon: Icon(Icons.person_outline),
-                      ),
-                      validator: (value) =>
-                          (value == null || value.trim().isEmpty)
-                              ? 'Enter your email or username.'
-                              : null,
-                    ),
-                    const SizedBox(height: 14),
-                    TextFormField(
-                      key: const Key('login-password'),
-                      controller: _password,
-                      obscureText: _obscure,
-                      autofillHints: const [AutofillHints.password],
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted: (_) => _submit(),
-                      decoration: InputDecoration(
-                        labelText: 'Password',
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        suffixIcon: IconButton(
-                          tooltip: _obscure ? 'Show password' : 'Hide password',
-                          onPressed: () => setState(() => _obscure = !_obscure),
-                          icon: Icon(
-                            _obscure
-                                ? Icons.visibility_outlined
-                                : Icons.visibility_off_outlined,
-                          ),
-                        ),
-                      ),
-                      validator: (value) => (value == null || value.isEmpty)
-                          ? 'Enter your password.'
-                          : null,
-                    ),
-                    Align(
-                      alignment: Alignment.centerRight,
-                      child: TextButton(
-                        onPressed: () => context.push('/forgot-password'),
-                        child: const Text('Forgot password?'),
-                      ),
-                    ),
-                    FilledButton(
-                      key: const Key('login-submit'),
-                      onPressed: _busy ? null : _submit,
-                      child: _busy
-                          ? const SizedBox(
-                              width: 20,
-                              height: 20,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Text('Sign in'),
-                    ),
-                    const SizedBox(height: 14),
-                    providers.when(
-                      data: (data) => Column(
-                        children: [
-                          if (data.googleEnabled)
-                            OutlinedButton.icon(
-                              onPressed: () => _googleNotice(context),
-                              icon: const Icon(Icons.g_mobiledata, size: 26),
-                              label: const Text('Continue with Google'),
-                            ),
-                          if (data.registrationEnabled)
-                            TextButton(
-                              onPressed: () => context.push('/register'),
-                              child: const Text(
-                                'New to LeadTend? Create an account',
-                              ),
-                            ),
-                        ],
-                      ),
-                      loading: () => const Padding(
-                        padding: EdgeInsets.all(8),
-                        child: Center(child: CircularProgressIndicator()),
-                      ),
-                      error: (_, __) => Text(
-                        'Could not reach LeadTend to check sign-in options. '
-                        'Email sign-in above still works when you are online.',
-                        textAlign: TextAlign.center,
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    ),
-                    const SizedBox(height: 18),
-                    TextButton.icon(
-                      onPressed: () => context.push('/services'),
-                      icon: const Icon(Icons.storefront_outlined),
-                      label: const Text('Browse services & pricing'),
-                    ),
+    return AuthScaffold(
+      title: 'Welcome back',
+      subtitle: 'Sign in to your LeadTend account. Customers see their own '
+          'plan, purchases and bookings; team members see the CRM modules '
+          'their role allows.',
+      children: [
+        if (notice != null) ...[
+          NoticeBanner(message: notice),
+          const SizedBox(height: 14),
+        ],
+        if (_error != null) ...[
+          NoticeBanner(message: _error!, isError: true),
+          const SizedBox(height: 14),
+        ],
+        Form(
+          key: _formKey,
+          autovalidateMode: _submitted
+              ? AutovalidateMode.onUserInteraction
+              : AutovalidateMode.disabled,
+          child: AutofillGroup(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextFormField(
+                  key: const Key('login-identifier'),
+                  controller: _identifier,
+                  keyboardType: TextInputType.emailAddress,
+                  autofillHints: const [
+                    AutofillHints.username,
+                    AutofillHints.email,
                   ],
+                  textInputAction: TextInputAction.next,
+                  decoration: const InputDecoration(
+                    labelText: 'Email or username',
+                    prefixIcon: Icon(Icons.person_outline),
+                  ),
+                  validator: (value) => (value == null || value.trim().isEmpty)
+                      ? 'Enter your email or username.'
+                      : null,
                 ),
-              ),
+                const SizedBox(height: 14),
+                PasswordField(
+                  fieldKey: const Key('login-password'),
+                  controller: _password,
+                  label: 'Password',
+                  onFieldSubmitted: (_) => _submit(),
+                  validator: (value) => (value == null || value.isEmpty)
+                      ? 'Enter your password.'
+                      : null,
+                ),
+                Align(
+                  alignment: Alignment.centerRight,
+                  child: TextButton(
+                    onPressed: () => context.push('/forgot-password'),
+                    child: const Text('Forgot password?'),
+                  ),
+                ),
+                AuthSubmitButton(
+                  key: const Key('login-submit'),
+                  label: 'Sign in',
+                  busy: _busy,
+                  onPressed: _submit,
+                ),
+              ],
             ),
           ),
         ),
-      ),
+        const SizedBox(height: 18),
+        providers.when(
+          data: (data) => Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (data.googleEnabled) ...[
+                const OrDivider(),
+                const SizedBox(height: 14),
+                OutlinedButton(
+                  onPressed: () => _googleNotice(context),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'G',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                          color: theme.colorScheme.primary,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      const Flexible(child: Text('Continue with Google')),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Google sign-in opens on the LeadTend website for now.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+              if (data.registrationEnabled)
+                TextButton(
+                  onPressed: () => context.push('/register'),
+                  child: const Text('New to LeadTend? Create an account'),
+                ),
+            ],
+          ),
+          loading: () => const Padding(
+            padding: EdgeInsets.all(8),
+            child: Center(child: CircularProgressIndicator()),
+          ),
+          error: (_, __) => Text(
+            'Could not reach LeadTend to check sign-in options. '
+            'Email sign-in above still works when you are online.',
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall,
+          ),
+        ),
+        const SizedBox(height: 10),
+        const Divider(),
+        Wrap(
+          alignment: WrapAlignment.center,
+          spacing: 4,
+          children: [
+            TextButton.icon(
+              onPressed: () => context.push('/services'),
+              icon: const Icon(Icons.storefront_outlined, size: 19),
+              label: const Text('Browse services & pricing'),
+            ),
+            TextButton.icon(
+              onPressed: () => context.push('/book'),
+              icon: const Icon(Icons.event_outlined, size: 19),
+              label: const Text('Book a meeting'),
+            ),
+            TextButton.icon(
+              onPressed: () => context.push('/welcome'),
+              icon: const Icon(Icons.info_outline, size: 19),
+              label: const Text('About LeadTend'),
+            ),
+          ],
+        ),
+      ],
     );
   }
 
@@ -229,37 +236,6 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         mode: LaunchMode.externalApplication,
       );
     }
-  }
-}
-
-class _NoticeBanner extends StatelessWidget {
-  const _NoticeBanner({required this.message, this.isError = false});
-  final String message;
-  final bool isError;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    final color = isError ? scheme.error : scheme.primary;
-    return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.4)),
-      ),
-      child: Row(
-        children: [
-          Icon(
-            isError ? Icons.error_outline : Icons.info_outline,
-            color: color,
-            size: 20,
-          ),
-          const SizedBox(width: 10),
-          Expanded(child: Text(message)),
-        ],
-      ),
-    );
   }
 }
 

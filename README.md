@@ -9,11 +9,25 @@ one role-based app for customers **and** the LeadTend team, built with Flutter
 and strict SOLID Clean Architecture.
 
 <p>
-  <img src="docs/screenshots/login-mobile.png" width="260" alt="LeadTend sign-in screen">
-  <img src="docs/screenshots/register-mobile.png" width="260" alt="LeadTend create-account screen">
+  <img src="docs/screenshots/welcome-mobile.png" width="240" alt="LeadTend welcome screen">
+  <img src="docs/screenshots/services-mobile.png" width="240" alt="LeadTend public services catalog with real published prices">
+  <img src="docs/screenshots/login-mobile.png" width="240" alt="LeadTend sign-in screen">
+  <img src="docs/screenshots/support-mobile.png" width="240" alt="LeadTend public support channels and legal documents">
 </p>
 
+Screenshots show the real app with real public API data (catalog,
+channels, legal versions captured 2026-12-27) or honest empty states —
+never invented data. More shots (light theme, desktop, booking,
+register, service plans) live in `docs/screenshots/`.
+
 ## What it does
+
+**Before sign-in** the app is fully explorable: a first-run welcome
+(shown once, reachable again from sign-in/settings), the public
+services & pricing catalog with search/group/sort and real plan
+tiers, public booking availability (honest state while booking is
+not configured), and official support channels + legal documents
+exactly as published. The public shell shows only public sections.
 
 **Customers** sign in and see only their own business:
 
