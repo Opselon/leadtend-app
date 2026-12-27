@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
@@ -23,8 +24,35 @@ final class ShellDestination {
 
 /// Navigation is permission-driven: destinations render only when the
 /// session holds the required permission. Customers never see CRM modules;
-/// staff see exactly what their role allows.
-List<ShellDestination> destinationsFor(Capabilities capabilities) {
+/// staff see exactly what their role allows. Signed-out visitors get the
+/// public sections only (services, booking, support) — never account
+/// destinations that would bounce them to sign-in.
+List<ShellDestination> destinationsFor(
+  Capabilities capabilities, {
+  bool signedIn = true,
+}) {
+  if (!signedIn) {
+    return const [
+      ShellDestination(
+        path: '/services',
+        label: 'Services',
+        icon: Icons.storefront_outlined,
+        selectedIcon: Icons.storefront,
+      ),
+      ShellDestination(
+        path: '/book',
+        label: 'Book',
+        icon: Icons.event_outlined,
+        selectedIcon: Icons.event,
+      ),
+      ShellDestination(
+        path: '/support',
+        label: 'Support',
+        icon: Icons.support_agent_outlined,
+        selectedIcon: Icons.support_agent,
+      ),
+    ];
+  }
   return [
     const ShellDestination(
       path: '/home',
@@ -146,7 +174,8 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final capabilities = ref.watch(capabilitiesProvider);
     final session = ref.watch(sessionProvider);
-    final destinations = destinationsFor(capabilities);
+    final destinations =
+        destinationsFor(capabilities, signedIn: session != null);
     final location = GoRouterState.of(context).matchedLocation;
     final selected = _selectedIndex(destinations, location);
     final width = MediaQuery.sizeOf(context).width;
@@ -154,52 +183,88 @@ class AppShell extends ConsumerWidget {
     final rail = width >= 640 && !wide;
 
     if (wide) {
-      return Scaffold(
-        body: Row(
-          children: [
-            _Sidebar(
-              destinations: destinations,
-              selected: selected,
-              userName: session?.user.displayName ?? '',
-              roleName: session?.roleName ?? '',
-              onSelect: (i) => context.go(destinations[i].path),
-              onSignOut: () =>
-                  ref.read(authControllerProvider.notifier).logout(),
-            ),
-            const VerticalDivider(width: 1),
-            Expanded(child: child),
-          ],
+      return _DestinationShortcuts(
+        destinations: destinations,
+        child: Scaffold(
+          body: Row(
+            children: [
+              _Sidebar(
+                destinations: destinations,
+                selected: selected,
+                userName: session?.user.displayName ?? '',
+                roleName: session?.roleName ?? '',
+                onSelect: (i) => context.go(destinations[i].path),
+                onSignOut: () =>
+                    ref.read(authControllerProvider.notifier).logout(),
+                signedIn: session != null,
+              ),
+              const VerticalDivider(width: 1),
+              Expanded(child: child),
+            ],
+          ),
         ),
       );
     }
     if (rail) {
-      return Scaffold(
-        body: Row(
-          children: [
-            NavigationRail(
-              selectedIndex: selected,
-              onDestinationSelected: (i) => context.go(destinations[i].path),
-              labelType: NavigationRailLabelType.all,
-              leading: const Padding(
-                padding: EdgeInsets.symmetric(vertical: 16),
-                child: LtLogo(height: 30),
+      return _DestinationShortcuts(
+        destinations: destinations,
+        child: Scaffold(
+          body: Row(
+            children: [
+              NavigationRail(
+                selectedIndex: selected,
+                onDestinationSelected: (i) => context.go(destinations[i].path),
+                labelType: NavigationRailLabelType.all,
+                leading: const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 16),
+                  child: LtLogo(height: 30),
+                ),
+                trailing: session == null
+                    ? Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: IconButton.filled(
+                          tooltip: 'Sign in',
+                          onPressed: () => context.go('/login'),
+                          icon: const Icon(Icons.login_outlined),
+                        ),
+                      )
+                    : null,
+                destinations: [
+                  for (final destination in destinations)
+                    NavigationRailDestination(
+                      icon: Icon(destination.icon),
+                      selectedIcon: Icon(destination.selectedIcon),
+                      label: Text(destination.label),
+                    ),
+                ],
               ),
-              destinations: [
-                for (final destination in destinations)
-                  NavigationRailDestination(
-                    icon: Icon(destination.icon),
-                    selectedIcon: Icon(destination.selectedIcon),
-                    label: Text(destination.label),
-                  ),
-              ],
-            ),
-            const VerticalDivider(width: 1),
-            Expanded(child: child),
+              const VerticalDivider(width: 1),
+              Expanded(child: child),
+            ],
+          ),
+        ),
+      );
+    }
+    // Phone: primary destinations + More sheet for the rest. The public
+    // shell has only 3 destinations, so no More sheet is needed there.
+    if (destinations.length <= 4) {
+      return Scaffold(
+        body: child,
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: selected,
+          onDestinationSelected: (index) =>
+              context.go(destinations[index].path),
+          destinations: [
+            for (final destination in destinations)
+              NavigationDestination(
+                icon: Icon(destination.icon),
+                selectedIcon: Icon(destination.selectedIcon),
+                label: destination.label,
+              ),
           ],
         ),
       );
     }
-    // Phone: primary destinations + More sheet for the rest.
     final primary = destinations.take(4).toList();
     final primarySelected = selected < primary.length ? selected : 4;
     return Scaffold(
@@ -271,6 +336,7 @@ class _Sidebar extends StatelessWidget {
     required this.roleName,
     required this.onSelect,
     required this.onSignOut,
+    required this.signedIn,
   });
   final List<ShellDestination> destinations;
   final int selected;
@@ -278,11 +344,17 @@ class _Sidebar extends StatelessWidget {
   final String roleName;
   final ValueChanged<int> onSelect;
   final VoidCallback onSignOut;
+  final bool signedIn;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    String? lastSection;
+    // Precompute section headers: mutating state inside a Builder during
+    // the build loop would repeat the header for every destination.
+    final showHeader = <bool>[
+      for (var i = 0; i < destinations.length; i++)
+        i == 0 || destinations[i].section != destinations[i - 1].section,
+    ];
     return Container(
       width: 264,
       color: theme.colorScheme.surface,
@@ -302,7 +374,7 @@ class _Sidebar extends StatelessWidget {
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 children: [
                   for (var i = 0; i < destinations.length; i++) ...[
-                    if (destinations[i].section != lastSection) ...[
+                    if (showHeader[i]) ...[
                       Padding(
                         padding: const EdgeInsets.fromLTRB(12, 16, 12, 6),
                         child: Text(
@@ -312,12 +384,6 @@ class _Sidebar extends StatelessWidget {
                             letterSpacing: 1.2,
                           ),
                         ),
-                      ),
-                      Builder(
-                        builder: (_) {
-                          lastSection = destinations[i].section;
-                          return const SizedBox.shrink();
-                        },
                       ),
                     ],
                     ListTile(
@@ -340,16 +406,36 @@ class _Sidebar extends StatelessWidget {
               ),
             ),
             const Divider(height: 1),
-            ListTile(
-              leading: CircleAvatar(child: Text(Fmt.initials(userName))),
-              title: Text(userName, overflow: TextOverflow.ellipsis),
-              subtitle: Text(roleName, overflow: TextOverflow.ellipsis),
-              trailing: IconButton(
-                tooltip: 'Sign out',
-                icon: const Icon(Icons.logout_outlined),
-                onPressed: onSignOut,
+            if (!signedIn)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    FilledButton.icon(
+                      onPressed: () => context.go('/login'),
+                      icon: const Icon(Icons.login_outlined),
+                      label: const Text('Sign in'),
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton(
+                      onPressed: () => context.go('/register'),
+                      child: const Text('Create account'),
+                    ),
+                  ],
+                ),
+              )
+            else
+              ListTile(
+                leading: CircleAvatar(child: Text(Fmt.initials(userName))),
+                title: Text(userName, overflow: TextOverflow.ellipsis),
+                subtitle: Text(roleName, overflow: TextOverflow.ellipsis),
+                trailing: IconButton(
+                  tooltip: 'Sign out',
+                  icon: const Icon(Icons.logout_outlined),
+                  onPressed: onSignOut,
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -385,17 +471,64 @@ class SplashPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return const Scaffold(
+    return Scaffold(
       body: Center(
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            LtLogo(height: 56),
-            SizedBox(height: 24),
-            CircularProgressIndicator(),
+            const LtLogo(height: 56),
+            const SizedBox(height: 14),
+            Text(
+              'Business growth, tended.',
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+            ),
+            const SizedBox(height: 28),
+            const SizedBox(
+              width: 26,
+              height: 26,
+              child: CircularProgressIndicator(strokeWidth: 2.5),
+            ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Desktop keyboard shortcuts: Ctrl/Cmd+1..9 jump to a destination.
+class _DestinationShortcuts extends StatelessWidget {
+  const _DestinationShortcuts({
+    required this.destinations,
+    required this.child,
+  });
+  final List<ShellDestination> destinations;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    const keys = [
+      LogicalKeyboardKey.digit1,
+      LogicalKeyboardKey.digit2,
+      LogicalKeyboardKey.digit3,
+      LogicalKeyboardKey.digit4,
+      LogicalKeyboardKey.digit5,
+      LogicalKeyboardKey.digit6,
+      LogicalKeyboardKey.digit7,
+      LogicalKeyboardKey.digit8,
+      LogicalKeyboardKey.digit9,
+    ];
+    return CallbackShortcuts(
+      bindings: {
+        for (var i = 0; i < destinations.length && i < keys.length; i++) ...{
+          SingleActivator(keys[i], control: true): () =>
+              context.go(destinations[i].path),
+          SingleActivator(keys[i], meta: true): () =>
+              context.go(destinations[i].path),
+        },
+      },
+      child: Focus(autofocus: true, child: child),
     );
   }
 }

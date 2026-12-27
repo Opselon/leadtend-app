@@ -176,6 +176,16 @@ class SettingsPage extends ConsumerWidget {
                       const SizedBox(height: 8),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.waving_hand_outlined),
+                        title: const Text('Welcome tour'),
+                        subtitle: const Text(
+                          'See the first-run introduction again',
+                        ),
+                        trailing: const Icon(Icons.chevron_right),
+                        onTap: () => context.push('/welcome'),
+                      ),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
                         leading: const Icon(Icons.code_outlined),
                         title: const Text('Source code on GitHub'),
                         subtitle: const Text(AppConfig.repositoryUrl),

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:leadtend_app/core/design_system/motion.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
@@ -250,7 +251,11 @@ class StatusChip extends StatelessWidget {
         border: Border.all(color: color.withValues(alpha: 0.45)),
       ),
       child: Text(
-        Fmt.humanize(status),
+        // Labels containing digits (versions, discounts) are shown
+        // verbatim; only snake_case status words are humanized.
+        (status ?? '').contains(RegExp(r'[0-9]'))
+            ? status!
+            : Fmt.humanize(status),
         style: TextStyle(
           color: color,
           fontSize: 12,
@@ -268,34 +273,61 @@ class EmptyState extends StatelessWidget {
     required this.title,
     required this.message,
     this.action,
+    this.secondaryAction,
   });
   final IconData icon;
   final String title;
   final String message;
   final Widget? action;
+  final Widget? secondaryAction;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, size: 44, color: theme.colorScheme.onSurfaceVariant),
-            const SizedBox(height: 14),
-            Text(title, style: theme.textTheme.titleMedium),
-            const SizedBox(height: 6),
-            Text(
-              message,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 460),
+        child: Padding(
+          padding: const EdgeInsets.all(32),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 72,
+                height: 72,
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: theme.colorScheme.primary.withValues(alpha: 0.3),
+                  ),
+                ),
+                child: Icon(icon, size: 34, color: theme.colorScheme.primary),
               ),
-            ),
-            if (action != null) ...[const SizedBox(height: 16), action!],
-          ],
+              const SizedBox(height: 18),
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleLarge,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                message,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+              if (action != null) ...[
+                const SizedBox(height: 20),
+                action!,
+              ],
+              if (secondaryAction != null) ...[
+                const SizedBox(height: 8),
+                secondaryAction!,
+              ],
+            ],
+          ),
         ),
       ),
     );
@@ -344,24 +376,102 @@ class LoadingState extends StatelessWidget {
   }
 }
 
-/// Skeleton placeholder rows while a list loads.
-class SkeletonList extends StatelessWidget {
-  const SkeletonList({super.key, this.rows = 5});
-  final int rows;
+/// Animated shimmer sweep over a placeholder shape. Honest loading only:
+/// it never renders invented content. Static under reduced motion.
+class Shimmer extends StatefulWidget {
+  const Shimmer({super.key, required this.child});
+  final Widget child;
+
+  @override
+  State<Shimmer> createState() => _ShimmerState();
+}
+
+class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1400),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (LtMotion.reduced(context)) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    final color = Theme.of(context).colorScheme.surfaceContainerHighest;
-    return ListView.builder(
-      padding: const EdgeInsets.all(20),
-      itemCount: rows,
-      itemBuilder: (_, __) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Container(
-          height: 76,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.55),
-            borderRadius: BorderRadius.circular(16),
+    final scheme = Theme.of(context).colorScheme;
+    final base = scheme.surfaceContainerHighest.withValues(alpha: 0.55);
+    final highlight = scheme.onSurface.withValues(alpha: 0.10);
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final t = _controller.value;
+        return ShaderMask(
+          blendMode: BlendMode.srcATop,
+          shaderCallback: (bounds) => LinearGradient(
+            begin: Alignment(-1.5 + 3 * t, 0),
+            end: Alignment(-0.5 + 3 * t, 0),
+            colors: [base, highlight, base],
+          ).createShader(bounds),
+          child: child,
+        );
+      },
+      child: widget.child,
+    );
+  }
+}
+
+class SkeletonBox extends StatelessWidget {
+  const SkeletonBox({super.key, this.height = 16, this.width, this.radius = 8});
+  final double height;
+  final double? width;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      height: height,
+      width: width,
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(radius),
+      ),
+    );
+  }
+}
+
+/// Skeleton placeholder rows while a list loads.
+class SkeletonList extends StatelessWidget {
+  const SkeletonList({super.key, this.rows = 5, this.shrinkWrap = false});
+  final int rows;
+
+  /// True when embedded in a card/column instead of filling the page.
+  final bool shrinkWrap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Loading',
+      child: Shimmer(
+        child: ListView.builder(
+          shrinkWrap: shrinkWrap,
+          physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
+          padding: shrinkWrap ? EdgeInsets.zero : const EdgeInsets.all(20),
+          itemCount: rows,
+          itemBuilder: (_, __) => const Padding(
+            padding: EdgeInsets.only(bottom: 12),
+            child: SkeletonBox(height: 76, radius: LtRadius.card),
           ),
         ),
       ),
@@ -369,7 +479,159 @@ class SkeletonList extends StatelessWidget {
   }
 }
 
-class SearchField extends StatelessWidget {
+/// Skeleton card grid matching the services catalog layout.
+class SkeletonCardGrid extends StatelessWidget {
+  const SkeletonCardGrid({super.key, this.cards = 6});
+  final int cards;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Loading',
+      child: Shimmer(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth >= 1000
+                ? 3
+                : constraints.maxWidth >= 640
+                    ? 2
+                    : 1;
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                mainAxisSpacing: 14,
+                crossAxisSpacing: 14,
+                mainAxisExtent: 196,
+              ),
+              itemCount: cards,
+              itemBuilder: (_, __) => const Padding(
+                padding: EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    SkeletonBox(height: 14, width: 90),
+                    SizedBox(height: 14),
+                    SkeletonBox(height: 20),
+                    SizedBox(height: 8),
+                    SkeletonBox(height: 14),
+                    SizedBox(height: 8),
+                    SkeletonBox(height: 14, width: 160),
+                    Spacer(),
+                    SkeletonBox(height: 22, width: 110),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Inline notice (info / error / success) used by auth and public screens.
+class NoticeBanner extends StatelessWidget {
+  const NoticeBanner({
+    super.key,
+    required this.message,
+    this.isError = false,
+    this.isSuccess = false,
+  });
+  final String message;
+  final bool isError;
+  final bool isSuccess;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = isError ? scheme.error : scheme.primary;
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(LtRadius.control),
+          border: Border.all(color: color.withValues(alpha: 0.45)),
+        ),
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Icon(
+              isError
+                  ? Icons.error_outline
+                  : isSuccess
+                      ? Icons.check_circle_outline
+                      : Icons.info_outline,
+              color: color,
+              size: 20,
+            ),
+            const SizedBox(width: 10),
+            Expanded(child: Text(message)),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Password strength meter: 4 segments + label. [score] is 0..4 from the
+/// auth domain rules; color comes from status tokens, never raw values.
+class PasswordStrengthMeter extends StatelessWidget {
+  const PasswordStrengthMeter({
+    super.key,
+    required this.score,
+    required this.label,
+  });
+  final int score;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final color = switch (score) {
+      0 || 1 => LtColors.red,
+      2 => LtColors.amber,
+      _ => scheme.primary,
+    };
+    return Semantics(
+      label: 'Password strength: $label',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              for (var i = 0; i < 4; i++) ...[
+                Expanded(
+                  child: AnimatedContainer(
+                    duration: LtMotion.fast,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: i < score ? color : scheme.surfaceContainerHighest,
+                      borderRadius: BorderRadius.circular(LtRadius.pill),
+                    ),
+                  ),
+                ),
+                if (i < 3) const SizedBox(width: 6),
+              ],
+            ],
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: scheme.onSurfaceVariant,
+                ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class SearchField extends StatefulWidget {
   const SearchField({
     super.key,
     required this.hint,
@@ -381,15 +643,53 @@ class SearchField extends StatelessWidget {
   final TextEditingController? controller;
 
   @override
+  State<SearchField> createState() => _SearchFieldState();
+}
+
+class _SearchFieldState extends State<SearchField> {
+  late final TextEditingController _controller =
+      widget.controller ?? TextEditingController();
+  bool _hasText = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _hasText = _controller.text.isNotEmpty;
+    _controller.addListener(_sync);
+  }
+
+  void _sync() {
+    final has = _controller.text.isNotEmpty;
+    if (has != _hasText) setState(() => _hasText = has);
+  }
+
+  @override
+  void dispose() {
+    _controller.removeListener(_sync);
+    if (widget.controller == null) _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return TextField(
-      controller: controller,
-      onChanged: onChanged,
+      controller: _controller,
+      onChanged: widget.onChanged,
       textInputAction: TextInputAction.search,
       decoration: InputDecoration(
-        hintText: hint,
+        hintText: widget.hint,
         prefixIcon: const Icon(Icons.search),
         isDense: true,
+        suffixIcon: _hasText
+            ? IconButton(
+                tooltip: 'Clear search',
+                icon: const Icon(Icons.close, size: 20),
+                onPressed: () {
+                  _controller.clear();
+                  widget.onChanged('');
+                },
+              )
+            : null,
       ),
     );
   }

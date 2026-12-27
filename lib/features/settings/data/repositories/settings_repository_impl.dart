@@ -12,11 +12,13 @@ final class SettingsRepositoryImpl implements SettingsRepository {
   Future<AppSettings> load() async => SettingsModels.fromStored(
         await _local.themeMode(),
         await _local.biometricLock(),
+        onboardingSeen: await _local.onboardingSeen(),
       );
 
   @override
   Future<void> save(AppSettings settings) => _local.save(
         themeMode: settings.themeMode.name,
         biometricLock: settings.biometricLockEnabled,
+        onboardingSeen: settings.onboardingSeen,
       );
 }

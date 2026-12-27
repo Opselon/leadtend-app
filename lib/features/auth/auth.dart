@@ -8,3 +8,4 @@ export 'presentation/controllers/auth_controller.dart';
 export 'presentation/pages/login_page.dart';
 export 'presentation/pages/password_pages.dart';
 export 'presentation/pages/register_page.dart';
+export 'presentation/widgets/auth_widgets.dart';

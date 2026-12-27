@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/shell.dart';
+import 'package:leadtend_app/app/welcome_page.dart';
 import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:leadtend_app/features/auth/presentation/pages/login_page.dart';
@@ -9,6 +10,7 @@ import 'package:leadtend_app/features/auth/presentation/pages/password_pages.dar
 import 'package:leadtend_app/features/auth/presentation/pages/register_page.dart';
 import 'package:leadtend_app/features/billing/presentation/pages/billing_page.dart';
 import 'package:leadtend_app/features/bookings/presentation/pages/bookings_page.dart';
+import 'package:leadtend_app/features/bookings/presentation/pages/public_booking_page.dart';
 import 'package:leadtend_app/features/crm_analytics/presentation/pages/analytics_page.dart';
 import 'package:leadtend_app/features/crm_dashboard/presentation/pages/crm_dashboard_page.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/pages/lead_detail_page.dart';
@@ -20,6 +22,7 @@ import 'package:leadtend_app/features/orders/presentation/pages/orders_page.dart
 import 'package:leadtend_app/features/profile/presentation/pages/profile_page.dart';
 import 'package:leadtend_app/features/services/presentation/pages/service_detail_page.dart';
 import 'package:leadtend_app/features/services/presentation/pages/services_page.dart';
+import 'package:leadtend_app/features/settings/presentation/controllers/settings_controller.dart';
 import 'package:leadtend_app/features/settings/presentation/pages/settings_page.dart';
 import 'package:leadtend_app/features/support/presentation/pages/support_page.dart';
 
@@ -29,6 +32,7 @@ import 'package:leadtend_app/features/support/presentation/pages/support_page.da
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
   ref.listen(authControllerProvider, (_, __) => refresh.value++);
+  ref.listen(settingsControllerProvider, (_, __) => refresh.value++);
   ref.onDispose(refresh.dispose);
 
   bool signedIn() => ref.read(authControllerProvider) is AuthSignedIn;
@@ -36,6 +40,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   Capabilities capabilities() => ref.read(capabilitiesProvider);
 
   const publicPaths = {
+    '/welcome',
     '/login',
     '/register',
     '/forgot-password',
@@ -43,6 +48,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     '/verify-email',
     '/services',
     '/support',
+    '/book',
   };
   bool isPublic(String location) =>
       publicPaths.contains(location) ||
@@ -61,6 +67,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       final location = state.matchedLocation;
       if (unknown()) return location == '/splash' ? null : '/splash';
       if (!signedIn()) {
+        final settings = ref.read(settingsControllerProvider);
+        // First run: welcome before sign-in, but never hijack a deep
+        // link into a public section. Wait for preferences to load so
+        // returning users do not flash the welcome screen.
+        final entry = location == '/' ||
+            location == '/home' ||
+            location == '/splash' ||
+            location == '/login';
+        if (entry && !settings.loaded) {
+          return location == '/splash' ? null : '/splash';
+        }
+        if (entry && !settings.onboardingSeen) {
+          return location == '/welcome' ? null : '/welcome';
+        }
         if (isPublic(location)) return null;
         return '/login';
       }
@@ -110,6 +130,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/splash',
         builder: (context, state) => const SplashPage(),
+      ),
+      GoRoute(
+        path: '/welcome',
+        builder: (context, state) => const WelcomePage(),
       ),
       GoRoute(
         path: '/login',
@@ -173,6 +197,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => ServiceDetailPage(
               serviceCode: state.pathParameters['code'] ?? '',
             ),
+          ),
+          GoRoute(
+            path: '/book',
+            builder: (context, state) => const PublicBookingPage(),
           ),
           GoRoute(
             path: '/bookings',
