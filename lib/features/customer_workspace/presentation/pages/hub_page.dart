@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
-import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/pages/kpi_section.dart';
 import 'package:material_ui/material_ui.dart';
 
