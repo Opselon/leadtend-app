@@ -9,8 +9,21 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-Future<void> shareText(String text, {String? subject}) async {
-  await Share.share(text, subject: subject);
+/// Seam over the platform share sheet (share_plus 12 API), injectable in
+/// tests so share invocation is verified without a native dialog.
+typedef ShareInvoker = Future<ShareResult> Function(ShareParams params);
+
+/// Opens the native share sheet for [text] via share_plus 12
+/// (`SharePlus.instance.share`). Returns the platform [ShareResult] —
+/// including [ShareResultStatus.unavailable] on platforms with no share
+/// dialog — instead of pretending the share happened.
+Future<ShareResult> shareText(
+  String text, {
+  String? subject,
+  ShareInvoker? share,
+}) {
+  final invoke = share ?? SharePlus.instance.share;
+  return invoke(ShareParams(text: text, subject: subject));
 }
 
 Future<void> openExternal(String url) async {

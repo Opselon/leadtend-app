@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.13.0 — share_plus 12 migration (Dependabot #34)
+
+- Native sharing upgraded from share_plus 10.1.4 to 12.0.2. The
+  deprecated static `Share.share` API is replaced by the share_plus 12
+  `SharePlus.instance.share(ShareParams(...))` API at the single share
+  call site, so article and LeadTend share actions keep opening the
+  platform share sheet (Android `ACTION_SEND`, iOS
+  `UIActivityViewController`, Windows share UI) with the same text and
+  subject. The platform `ShareResult` is now returned to callers —
+  including an honest `unavailable` status where no share dialog
+  exists — instead of being discarded. share_plus 12 requires AGP
+  >= 8.12.1, Gradle >= 8.13 and Kotlin 2.2.0 on Android; this app
+  already builds with AGP 9.3.1, Gradle 9.9.4 and Kotlin 2.5.0, so no
+  toolchain change was needed. No new permissions, no cleartext
+  traffic, and nothing but the user-visible text being shared ever
+  leaves the app through the share sheet.
+
 ## 0.12.0 — flutter_secure_storage 10 migration (Dependabot #35)
 
 - Session storage upgraded from flutter_secure_storage 9.2.4 to
