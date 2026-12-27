@@ -110,6 +110,7 @@ Widget _app(Widget home) {
     ],
   );
   return ProviderScope(
+    retry: noProviderRetry,
     overrides: [
       exploreRepositoryProvider.overrideWithValue(_FakeExplore()),
       servicesRepositoryProvider.overrideWithValue(_FakeServices()),

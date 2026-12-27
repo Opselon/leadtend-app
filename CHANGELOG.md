@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.9.0 — Riverpod 3 migration
+
+- flutter_riverpod 2.6.1 -> 3.5.0 (closes Dependabot #17). The five
+  `StateNotifier` controllers (auth, settings, bookmarks, recent
+  searches, approval queue) migrated to the Riverpod 3 `Notifier` /
+  `NotifierProvider` API instead of the legacy import; async
+  completions now guard on `ref.mounted`.
+- `AsyncValue.valueOrNull` (removed in 3.0) -> `.value`;
+  `Override`, `ProviderOrFamily` and `FutureProviderFamily` now come
+  from `package:flutter_riverpod/misc.dart` (the old
+  `AutoDisposeFutureProviderFamily` type no longer exists).
+- Behavior preserved deliberately: Riverpod 3 retries failing
+  providers automatically (up to 10 times with backoff). The app
+  disables that (`noProviderRetry` in the composition root) so a
+  failure still surfaces immediately as an honest error state with
+  explicit user retry, exactly as before — no silent backend
+  hammering behind a loading spinner. Test scopes mirror the app.
+- No other behavior change: same providers, same autoDispose
+  lifetimes, same permission gating, no new permissions or secrets.
+
 ## 0.8.0 — Flutter 3.50.4 / Dart 3.14.4 SDK upgrade
 
 - Toolchain: Flutter 3.38.5 (Dart 3.10.4) -> 3.50.4 (Dart 3.14.4),

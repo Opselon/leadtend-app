@@ -149,6 +149,7 @@ FakeOperationsRepository _seeded() {
 Widget _harness({required bool light}) {
   final theme = light ? LtTheme.light() : LtTheme.dark();
   return ProviderScope(
+    retry: noProviderRetry,
     overrides: [
       operationsRepositoryProvider.overrideWithValue(_seeded()),
       capabilitiesProvider.overrideWithValue(

@@ -211,6 +211,7 @@ Capabilities _caps(List<String> keys) => Capabilities(
 
 Widget _host(_FakeLeadsRepository repo, Capabilities caps) {
   return ProviderScope(
+    retry: noProviderRetry,
     overrides: [leadsRepositoryProvider.overrideWithValue(repo)],
     child: MaterialApp(
       theme: LtTheme.light(),

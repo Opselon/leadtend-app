@@ -39,19 +39,21 @@ final healthProvider = FutureProvider.autoDispose<List<HealthProbe>>((
 });
 
 /// Local bookmarks (services + articles). Works signed-out; never synced.
-final bookmarksProvider =
-    StateNotifierProvider<BookmarksController, List<Bookmark>>(
-      BookmarksController.new,
-    );
+final bookmarksProvider = NotifierProvider<BookmarksController, List<Bookmark>>(
+  BookmarksController.new,
+);
 
-final class BookmarksController extends StateNotifier<List<Bookmark>> {
-  BookmarksController(this._ref) : super(const []) {
+final class BookmarksController extends Notifier<List<Bookmark>> {
+  @override
+  List<Bookmark> build() {
     unawaited(_load());
+    return const [];
   }
-  final Ref _ref;
 
   Future<void> _load() async {
-    state = await _ref.read(exploreRepositoryProvider).bookmarks();
+    final loaded = await ref.read(exploreRepositoryProvider).bookmarks();
+    if (!ref.mounted) return;
+    state = loaded;
   }
 
   bool contains(String key) => state.any((b) => b.key == key);
@@ -60,23 +62,26 @@ final class BookmarksController extends StateNotifier<List<Bookmark>> {
     state = contains(bookmark.key)
         ? state.where((b) => b.key != bookmark.key).toList()
         : [bookmark, ...state];
-    await _ref.read(exploreRepositoryProvider).saveBookmarks(state);
+    await ref.read(exploreRepositoryProvider).saveBookmarks(state);
   }
 }
 
 final recentSearchesProvider =
-    StateNotifierProvider<RecentSearchesController, List<String>>(
+    NotifierProvider<RecentSearchesController, List<String>>(
       RecentSearchesController.new,
     );
 
-final class RecentSearchesController extends StateNotifier<List<String>> {
-  RecentSearchesController(this._ref) : super(const []) {
+final class RecentSearchesController extends Notifier<List<String>> {
+  @override
+  List<String> build() {
     unawaited(_load());
+    return const [];
   }
-  final Ref _ref;
 
   Future<void> _load() async {
-    state = await _ref.read(exploreRepositoryProvider).recentSearches();
+    final loaded = await ref.read(exploreRepositoryProvider).recentSearches();
+    if (!ref.mounted) return;
+    state = loaded;
   }
 
   Future<void> record(String query) async {
@@ -86,11 +91,11 @@ final class RecentSearchesController extends StateNotifier<List<String>> {
       trimmed,
       ...state.where((s) => s.toLowerCase() != trimmed.toLowerCase()),
     ].take(8).toList();
-    await _ref.read(exploreRepositoryProvider).saveRecentSearches(state);
+    await ref.read(exploreRepositoryProvider).saveRecentSearches(state);
   }
 
   Future<void> clear() async {
     state = const [];
-    await _ref.read(exploreRepositoryProvider).saveRecentSearches(state);
+    await ref.read(exploreRepositoryProvider).saveRecentSearches(state);
   }
 }
