@@ -28,6 +28,9 @@ import 'package:leadtend_app/features/crm_leads/domain/repositories/leads_reposi
 import 'package:leadtend_app/features/crm_operations/data/datasources/operations_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_operations/data/repositories/operations_repository_impl.dart';
 import 'package:leadtend_app/features/crm_operations/domain/repositories/operations_repository.dart';
+import 'package:leadtend_app/features/crm_pipeline/data/datasources/pipeline_remote_datasource.dart';
+import 'package:leadtend_app/features/crm_pipeline/data/repositories/pipeline_repository_impl.dart';
+import 'package:leadtend_app/features/crm_pipeline/domain/repositories/pipeline_repository.dart';
 import 'package:leadtend_app/features/dashboard/data/repositories/dashboard_repository_impl.dart';
 import 'package:leadtend_app/features/dashboard/domain/repositories/dashboard_repository.dart';
 import 'package:leadtend_app/features/explore/data/datasources/explore_remote_datasource.dart';
@@ -169,6 +172,12 @@ final leadsRepositoryProvider = Provider<LeadsRepository>(
 final directoryRepositoryProvider = Provider<DirectoryRepository>(
   (ref) => DirectoryRepositoryImpl(
     DirectoryRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
+);
+
+final pipelineRepositoryProvider = Provider<PipelineRepository>(
+  (ref) => PipelineRepositoryImpl(
+    PipelineRemoteDataSource(ref.watch(apiClientProvider)),
   ),
 );
 

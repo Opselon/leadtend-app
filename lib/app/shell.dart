@@ -137,6 +137,17 @@ List<ShellDestination> destinationsFor(
         selectedIcon: Icons.contacts,
         section: 'CRM',
       ),
+    if (capabilities.hasAny(const [
+      Perm.opportunitiesView,
+      Perm.pipelineStagesView,
+    ]))
+      const ShellDestination(
+        path: '/crm/pipeline',
+        label: 'Pipeline',
+        icon: Icons.handshake_outlined,
+        selectedIcon: Icons.handshake,
+        section: 'CRM',
+      ),
     if (capabilities.has(Perm.analyticsView))
       const ShellDestination(
         path: '/crm/analytics',

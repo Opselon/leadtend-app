@@ -120,6 +120,13 @@ abstract final class Perm {
   static const accountsCreate = 'accounts.create';
   static const accountsUpdate = 'accounts.update';
   static const accountsDelete = 'accounts.delete';
+  // CRM pipeline (exact backend rbac_guard keys, wave 16).
+  static const opportunitiesView = 'opportunities.view';
+  static const opportunitiesCreate = 'opportunities.create';
+  static const opportunitiesUpdate = 'opportunities.update';
+  static const opportunitiesDelete = 'opportunities.delete';
+  static const pipelineStagesView = 'pipeline_stages.view';
+  static const pipelineStagesManage = 'pipeline_stages.manage';
 
   /// Contact-field values (emails/phones) are gated separately by the
   /// server; contacts.view alone never exposes them.
