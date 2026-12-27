@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.16.0 — staff directory: contacts & accounts (wave 15)
+
+- New permission-gated CRM Directory (`/crm/directory`) implementing
+  the previously unused contacts + accounts surface from the real
+  OpenAPI audit (333 operations / 253 paths; contacts 10/10 and
+  accounts 9/11 operations now used — `by-relationship` and
+  `relationship` remain for a later wave): searchable contact/account
+  lists, detail pages, create/edit/delete, account picker on contacts,
+  linked contacts on accounts, and contact points
+  (add/make-primary/do-not-contact/delete) on both aggregates.
+- Exact backend RBAC keys (`contacts.*`, `accounts.*` from
+  rbac_guard): segments and actions render and fetch only with their
+  permission; customers fetch nothing. Contact-point values require
+  `fields.lead.contact.view` on top, matching the server's masking.
+- Honest empty/error states with the backend envelope verbatim;
+  refresh only after server confirmation. Staff PII is never written
+  to the offline cache. No mock data, no new Android permissions, no
+  cleartext, no secrets, no backend change.
+
 ## 0.15.0 — calendar file, contact form & invitation acceptance (wave 14)
 
 - Bookings: "Add to calendar" now downloads the server-generated .ics

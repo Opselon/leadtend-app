@@ -129,6 +129,14 @@ List<ShellDestination> destinationsFor(
         selectedIcon: Icons.people,
         section: 'CRM',
       ),
+    if (capabilities.hasAny(const [Perm.contactsView, Perm.accountsView]))
+      const ShellDestination(
+        path: '/crm/directory',
+        label: 'Directory',
+        icon: Icons.contacts_outlined,
+        selectedIcon: Icons.contacts,
+        section: 'CRM',
+      ),
     if (capabilities.has(Perm.analyticsView))
       const ShellDestination(
         path: '/crm/analytics',

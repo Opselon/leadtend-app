@@ -19,6 +19,9 @@ import 'package:leadtend_app/features/crm_analytics/domain/repositories/analytic
 import 'package:leadtend_app/features/crm_dashboard/data/datasources/crm_dashboard_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_dashboard/data/repositories/crm_dashboard_repository_impl.dart';
 import 'package:leadtend_app/features/crm_dashboard/domain/repositories/crm_dashboard_repository.dart';
+import 'package:leadtend_app/features/crm_directory/data/datasources/directory_remote_datasource.dart';
+import 'package:leadtend_app/features/crm_directory/data/repositories/directory_repository_impl.dart';
+import 'package:leadtend_app/features/crm_directory/domain/repositories/directory_repository.dart';
 import 'package:leadtend_app/features/crm_leads/data/datasources/leads_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_leads/data/repositories/leads_repository_impl.dart';
 import 'package:leadtend_app/features/crm_leads/domain/repositories/leads_repository.dart';
@@ -161,6 +164,12 @@ final crmDashboardRepositoryProvider = Provider<CrmDashboardRepository>(
 final leadsRepositoryProvider = Provider<LeadsRepository>(
   (ref) =>
       LeadsRepositoryImpl(LeadsRemoteDataSource(ref.watch(apiClientProvider))),
+);
+
+final directoryRepositoryProvider = Provider<DirectoryRepository>(
+  (ref) => DirectoryRepositoryImpl(
+    DirectoryRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
 );
 
 final analyticsRepositoryProvider = Provider<AnalyticsRepository>(
