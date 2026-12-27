@@ -1,6 +1,7 @@
 // Public (pre-login) screens: welcome, catalog, support/legal, booking,
 // register polish. Fake repositories only — never the real API.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
@@ -200,6 +201,7 @@ Widget _harness(
     ],
   );
   return ProviderScope(
+    retry: noProviderRetry,
     overrides: overrides,
     child: MaterialApp.router(
       theme: brightness == Brightness.dark ? LtTheme.dark() : LtTheme.light(),
@@ -501,6 +503,7 @@ void main() {
   testWidgets('settings controller persists onboarding seen', (tester) async {
     final settings = _FakeSettings();
     final container = ProviderContainer(
+      retry: noProviderRetry,
       overrides: [settingsRepositoryProvider.overrideWithValue(settings)],
     );
     addTearDown(container.dispose);

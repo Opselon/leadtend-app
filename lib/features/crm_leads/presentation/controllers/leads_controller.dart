@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_riverpod/misc.dart' show FutureProviderFamily;
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
@@ -42,7 +43,7 @@ final leadActivitiesProvider = FutureProvider.autoDispose
 
 /// Subresource read providers. Each is only watched by a section the
 /// session is permitted to see, so no request fires without permission.
-AutoDisposeFutureProviderFamily<T, String> _subresource<T>(
+FutureProviderFamily<T, String> _subresource<T>(
   Future<Result<T>> Function(LeadsRepository repo, String id) load,
 ) => FutureProvider.autoDispose.family<T, String>((ref, id) async {
   final result = await load(ref.watch(leadsRepositoryProvider), id);

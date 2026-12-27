@@ -56,7 +56,7 @@ class _ApprovalCenterTabState extends ConsumerState<ApprovalCenterTab> {
     final capabilities = ref.watch(capabilitiesProvider);
     final canDecide = capabilities.has(Perm.approvalsDecide);
     final queue = ref.watch(approvalQueueProvider);
-    final state = queue.valueOrNull;
+    final state = queue.value;
 
     return CallbackShortcuts(
       bindings: {

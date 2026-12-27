@@ -55,6 +55,7 @@ Widget _harness(
     ],
   );
   return ProviderScope(
+    retry: noProviderRetry,
     overrides: [
       operationsRepositoryProvider.overrideWithValue(fake),
       capabilitiesProvider.overrideWithValue(_caps(permissions)),
