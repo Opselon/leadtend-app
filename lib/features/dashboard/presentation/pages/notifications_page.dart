@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/dashboard/presentation/controllers/dashboard_controller.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Activity / notifications center derived honestly from the customer's
 /// own real records (orders, invoices, payments, bookings). There is no
@@ -46,9 +46,7 @@ class NotificationsPage extends ConsumerWidget {
                           padding: const EdgeInsets.only(bottom: 12),
                           child: Card(
                             child: ListTile(
-                              leading: const Icon(
-                                Icons.receipt_long_outlined,
-                              ),
+                              leading: const Icon(Icons.receipt_long_outlined),
                               title: Text(
                                 'Outstanding balance '
                                 '${Fmt.moneyMinor(outstanding)}',
@@ -83,7 +81,8 @@ class NotificationsPage extends ConsumerWidget {
                         const EmptyState(
                           icon: Icons.notifications_outlined,
                           title: 'No activity yet',
-                          message: 'Order, invoice, payment and booking '
+                          message:
+                              'Order, invoice, payment and booking '
                               'updates will appear here.',
                         )
                       else
@@ -91,16 +90,13 @@ class NotificationsPage extends ConsumerWidget {
                           Card(
                             child: ListTile(
                               leading: CircleAvatar(
-                                child: Icon(
-                                  switch (milestone.kind) {
-                                    'booking' => Icons.event_outlined,
-                                    'invoice' => Icons.receipt_long_outlined,
-                                    'payment' => Icons.payments_outlined,
-                                    'profile' => Icons.person_outline,
-                                    _ => Icons.shopping_bag_outlined,
-                                  },
-                                  size: 18,
-                                ),
+                                child: Icon(switch (milestone.kind) {
+                                  'booking' => Icons.event_outlined,
+                                  'invoice' => Icons.receipt_long_outlined,
+                                  'payment' => Icons.payments_outlined,
+                                  'profile' => Icons.person_outline,
+                                  _ => Icons.shopping_bag_outlined,
+                                }, size: 18),
                               ),
                               title: Text(milestone.title),
                               subtitle: Text(

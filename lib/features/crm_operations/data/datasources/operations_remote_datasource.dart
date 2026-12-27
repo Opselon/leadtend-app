@@ -6,11 +6,7 @@ final class OperationsRemoteDataSource {
   const OperationsRemoteDataSource(this._api);
   final ApiClient _api;
 
-  Future<Result<JsonMap>> approvalQueue(
-    String? kind,
-    int limit,
-    int offset,
-  ) =>
+  Future<Result<JsonMap>> approvalQueue(String? kind, int limit, int offset) =>
       _api.getMap(
         '/api/v1/approval-queue',
         query: {
@@ -70,9 +66,9 @@ final class OperationsRemoteDataSource {
   Future<Result<JsonMap>> team() => _api.getMap('/api/v1/team');
 
   Future<Result<JsonMap>> auditLogs(int limit, int offset) => _api.getMap(
-        '/api/v1/audit-logs',
-        query: {'limit': limit, 'offset': offset},
-      );
+    '/api/v1/audit-logs',
+    query: {'limit': limit, 'offset': offset},
+  );
 
   Future<Result<JsonMap>> aiEngineStatus() =>
       _api.getMap('/api/v1/ai-engine/status');
@@ -81,25 +77,24 @@ final class OperationsRemoteDataSource {
     String? status,
     int limit,
     int offset,
-  ) =>
-      _api.getMap(
-        '/api/v1/bookings',
-        query: {
-          if (status != null && status.isNotEmpty) 'status': status,
-          'limit': limit,
-          'offset': offset,
-        },
-      );
+  ) => _api.getMap(
+    '/api/v1/bookings',
+    query: {
+      if (status != null && status.isNotEmpty) 'status': status,
+      'limit': limit,
+      'offset': offset,
+    },
+  );
 
   Future<Result<JsonMap>> adminInvoices(int limit, int offset) => _api.getMap(
-        '/api/v1/invoices',
-        query: {'limit': limit, 'offset': offset},
-      );
+    '/api/v1/invoices',
+    query: {'limit': limit, 'offset': offset},
+  );
 
   Future<Result<JsonMap>> pricingAdmin(int limit, int offset) => _api.getMap(
-        '/api/v1/service-prices',
-        query: {'limit': limit, 'offset': offset},
-      );
+    '/api/v1/service-prices',
+    query: {'limit': limit, 'offset': offset},
+  );
 
   // Team & roles (issue #12). Guard keys verified against the backend
   // rbac_guard route table: team.view/team.manage, roles.view/manage.
@@ -137,17 +132,17 @@ final class OperationsRemoteDataSource {
   // writes; the server additionally requires the platform workspace /
   // platform admin, and its error envelope is shown verbatim.
   Future<Result<JsonMap>> pricingTiers(int limit, int offset) => _api.getMap(
-        '/api/v1/pricing-tiers',
-        query: {'limit': limit, 'offset': offset},
-      );
+    '/api/v1/pricing-tiers',
+    query: {'limit': limit, 'offset': offset},
+  );
 
   Future<Result<JsonMap>> patchPricingTier(String id, JsonMap body) =>
       _api.patchMap('/api/v1/pricing-tiers/$id', body: body);
 
   Future<Result<JsonMap>> pricingAddons(int limit, int offset) => _api.getMap(
-        '/api/v1/pricing-addons',
-        query: {'limit': limit, 'offset': offset},
-      );
+    '/api/v1/pricing-addons',
+    query: {'limit': limit, 'offset': offset},
+  );
 
   Future<Result<JsonMap>> patchPricingAddon(String key, JsonMap body) =>
       _api.patchMap('/api/v1/pricing-addons/$key', body: body);

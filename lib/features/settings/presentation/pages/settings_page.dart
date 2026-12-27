@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
@@ -9,18 +8,21 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/settings/domain/entities/app_settings.dart';
 import 'package:leadtend_app/features/settings/presentation/controllers/settings_controller.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-final _sessionsProvider =
-    FutureProvider.autoDispose<List<UserSessionInfo>>((ref) async {
+final _sessionsProvider = FutureProvider.autoDispose<List<UserSessionInfo>>((
+  ref,
+) async {
   final result = await ref.watch(authRepositoryProvider).sessions();
   final sessions = result.valueOrNull;
   if (sessions == null) throw result.failureOrNull!;
   return sessions;
 });
 
-final _workspacesProvider =
-    FutureProvider.autoDispose<List<Workspace>>((ref) async {
+final _workspacesProvider = FutureProvider.autoDispose<List<Workspace>>((
+  ref,
+) async {
   final result = await ref.watch(authRepositoryProvider).workspaces();
   final workspaces = result.valueOrNull;
   if (workspaces == null) throw result.failureOrNull!;
@@ -357,18 +359,15 @@ class SettingsPage extends ConsumerWidget {
       next.dispose();
       return;
     }
-    final result = await ref.read(authRepositoryProvider).changePassword(
-          currentPassword: current.text,
-          newPassword: next.text,
-        );
+    final result = await ref
+        .read(authRepositoryProvider)
+        .changePassword(currentPassword: current.text, newPassword: next.text);
     current.dispose();
     next.dispose();
     if (!context.mounted) return;
     result.fold(
-      (_) => showSnack(
-        context,
-        'Password updated. Other sessions were revoked.',
-      ),
+      (_) =>
+          showSnack(context, 'Password updated. Other sessions were revoked.'),
       (failure) => showSnack(context, failure.message),
     );
   }
@@ -411,9 +410,7 @@ class SettingsPage extends ConsumerWidget {
                                     ? const StatusChip(status: 'Current')
                                     : IconButton(
                                         tooltip: 'Revoke session',
-                                        icon: const Icon(
-                                          Icons.delete_outline,
-                                        ),
+                                        icon: const Icon(Icons.delete_outline),
                                         onPressed: () async {
                                           await ref
                                               .read(authRepositoryProvider)
@@ -482,7 +479,7 @@ class _WorkspaceSwitcher extends ConsumerWidget {
         );
       },
       loading: () => const SizedBox.shrink(),
-      error: (_, __) => const SizedBox.shrink(),
+      error: (_, _) => const SizedBox.shrink(),
     );
   }
 }

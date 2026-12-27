@@ -10,8 +10,10 @@ final ordersProvider = FutureProvider.autoDispose<Page<Order>>((ref) async {
   return page;
 });
 
-final orderDetailProvider =
-    FutureProvider.autoDispose.family<Order, String>((ref, id) async {
+final orderDetailProvider = FutureProvider.autoDispose.family<Order, String>((
+  ref,
+  id,
+) async {
   final result = await ref.watch(ordersRepositoryProvider).get(id);
   final order = result.valueOrNull;
   if (order == null) throw result.failureOrNull!;

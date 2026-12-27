@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/config/app_config.dart';
@@ -8,6 +7,7 @@ import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/explore/presentation/controllers/explore_controller.dart';
 import 'package:leadtend_app/features/explore/presentation/widgets/explore_widgets.dart';
 import 'package:leadtend_app/features/services/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Public home / explore hub — no account needed. Hero, quick actions,
 /// featured real services, latest real blog articles and the updates
@@ -133,8 +133,8 @@ class ExploreHomePage extends ConsumerWidget {
                       final columns = constraints.maxWidth >= 900
                           ? 6
                           : constraints.maxWidth >= 600
-                              ? 4
-                              : 3;
+                          ? 4
+                          : 3;
                       final tiles = <QuickTile>[
                         QuickTile(
                           icon: Icons.article_outlined,
@@ -211,7 +211,7 @@ class ExploreHomePage extends ConsumerWidget {
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.symmetric(horizontal: 20),
                       itemCount: page.items.take(10).length,
-                      separatorBuilder: (_, __) => const SizedBox(width: 12),
+                      separatorBuilder: (_, _) => const SizedBox(width: 12),
                       itemBuilder: (context, index) {
                         final service = page.items[index];
                         return SizedBox(
@@ -238,10 +238,10 @@ class ExploreHomePage extends ConsumerWidget {
                                     const Spacer(),
                                     Text(
                                       service.priceLabel ?? '',
-                                      style:
-                                          theme.textTheme.titleMedium?.copyWith(
-                                        color: theme.colorScheme.primary,
-                                      ),
+                                      style: theme.textTheme.titleMedium
+                                          ?.copyWith(
+                                            color: theme.colorScheme.primary,
+                                          ),
                                     ),
                                   ],
                                 ),
@@ -306,14 +306,14 @@ class ExploreHomePage extends ConsumerWidget {
                       leading: const Icon(Icons.new_releases_outlined),
                       title: releases.when(
                         loading: () => const Text('Checking for updates…'),
-                        error: (_, __) => const Text(
+                        error: (_, _) => const Text(
                           'LeadTend ${AppConfig.appVersion} — '
                           "what's new",
                         ),
                         data: (items) => Text(
                           items.isEmpty
                               ? 'LeadTend ${AppConfig.appVersion} — '
-                                  "what's new"
+                                    "what's new"
                               : 'Latest release ${items.first.tag}',
                         ),
                       ),

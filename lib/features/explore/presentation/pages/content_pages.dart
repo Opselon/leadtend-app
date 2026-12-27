@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
@@ -9,6 +8,7 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/explore/domain/entities/explore.dart';
 import 'package:leadtend_app/features/explore/presentation/controllers/explore_controller.dart';
 import 'package:leadtend_app/features/explore/presentation/widgets/explore_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 Failure _asFailure(Object error, String fallback) =>
     error is Failure ? error : UnknownFailure(fallback);
@@ -32,7 +32,8 @@ class _BlogPageState extends ConsumerState<BlogPage> {
       children: [
         const PageHeader(
           title: 'Blog',
-          subtitle: 'Practical guides on websites, local SEO, booking, '
+          subtitle:
+              'Practical guides on websites, local SEO, booking, '
               'CRM and responsible AI automation',
         ),
         Padding(
@@ -57,8 +58,7 @@ class _BlogPageState extends ConsumerState<BlogPage> {
                 final categories = <String>{
                   for (final a in items)
                     if (a.category != null) a.category!,
-                }.toList()
-                  ..sort();
+                }.toList()..sort();
                 final query = _query.trim().toLowerCase();
                 final filtered = items.where((a) {
                   if (_category != null && a.category != _category) {
@@ -93,9 +93,8 @@ class _BlogPageState extends ConsumerState<BlogPage> {
                                     ChoiceChip(
                                       label: Text(category),
                                       selected: _category == category,
-                                      onSelected: (_) => setState(
-                                        () => _category = category,
-                                      ),
+                                      onSelected: (_) =>
+                                          setState(() => _category = category),
                                     ),
                                   ],
                                 ],
@@ -115,14 +114,17 @@ class _BlogPageState extends ConsumerState<BlogPage> {
                           else
                             LayoutBuilder(
                               builder: (context, constraints) {
-                                final columns =
-                                    constraints.maxWidth >= 900 ? 2 : 1;
+                                final columns = constraints.maxWidth >= 900
+                                    ? 2
+                                    : 1;
                                 if (columns == 1) {
                                   return Column(
                                     children: [
-                                      for (var i = 0;
-                                          i < filtered.length;
-                                          i++) ...[
+                                      for (
+                                        var i = 0;
+                                        i < filtered.length;
+                                        i++
+                                      ) ...[
                                         FadeSlideIn(
                                           index: i,
                                           child: ArticleCard(
@@ -139,15 +141,14 @@ class _BlogPageState extends ConsumerState<BlogPage> {
                                   physics: const NeverScrollableScrollPhysics(),
                                   gridDelegate:
                                       const SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: 2,
-                                    mainAxisSpacing: 12,
-                                    crossAxisSpacing: 12,
-                                    mainAxisExtent: 218,
-                                  ),
+                                        crossAxisCount: 2,
+                                        mainAxisSpacing: 12,
+                                        crossAxisSpacing: 12,
+                                        mainAxisExtent: 218,
+                                      ),
                                   itemCount: filtered.length,
-                                  itemBuilder: (context, i) => ArticleCard(
-                                    article: filtered[i],
-                                  ),
+                                  itemBuilder: (context, i) =>
+                                      ArticleCard(article: filtered[i]),
                                 );
                               },
                             ),
@@ -189,8 +190,8 @@ class _ArticlePageState extends ConsumerState<ArticlePage> {
         return;
       }
       setState(
-        () => _progress =
-            (_scroll.offset / _scroll.position.maxScrollExtent).clamp(0, 1),
+        () => _progress = (_scroll.offset / _scroll.position.maxScrollExtent)
+            .clamp(0, 1),
       );
     });
   }
@@ -211,8 +212,9 @@ class _ArticlePageState extends ConsumerState<ArticlePage> {
         actions: [
           articles.maybeWhen(
             data: (items) {
-              final article =
-                  items.where((a) => a.slug == widget.slug).firstOrNull;
+              final article = items
+                  .where((a) => a.slug == widget.slug)
+                  .firstOrNull;
               if (article == null) return const SizedBox.shrink();
               return Row(
                 mainAxisSize: MainAxisSize.min,
@@ -257,7 +259,8 @@ class _ArticlePageState extends ConsumerState<ArticlePage> {
             return EmptyState(
               icon: Icons.article_outlined,
               title: 'Article not found',
-              message: 'It may have been moved. Browse the latest '
+              message:
+                  'It may have been moved. Browse the latest '
                   'articles instead.',
               action: FilledButton(
                 onPressed: () => context.go('/blog'),
@@ -310,7 +313,8 @@ class _ArticlePageState extends ConsumerState<ArticlePage> {
                     const SizedBox(height: 22),
                     SectionCard(
                       title: 'Read the full article',
-                      subtitle: 'The complete guide is published on '
+                      subtitle:
+                          'The complete guide is published on '
                           'leadtend.tech',
                       child: Wrap(
                         spacing: 10,
@@ -373,7 +377,8 @@ class UpdatesPage extends ConsumerWidget {
         children: [
           const PageHeader(
             title: 'News & updates',
-            subtitle: 'Product news, app releases and what we are '
+            subtitle:
+                'Product news, app releases and what we are '
                 'building next',
           ),
           PageBody(
@@ -473,7 +478,8 @@ class UpdatesPage extends ConsumerWidget {
                         ? const EmptyState(
                             icon: Icons.new_releases_outlined,
                             title: 'No published releases yet',
-                            message: 'Release notes will appear here when '
+                            message:
+                                'Release notes will appear here when '
                                 'a version is published on GitHub. You are '
                                 'running ${AppConfig.appVersion}.',
                           )

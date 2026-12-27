@@ -1,10 +1,10 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
 import 'package:leadtend_app/features/settings/settings.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// First-run brand moment (public, pre-login). Real value proposition only:
 /// no invented stats, testimonials or logos. Shown once; returning users

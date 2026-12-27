@@ -22,8 +22,10 @@ final class Billing {
       )
       .fold(0, (sum, p) => sum + (p.fields.integer('amount_minor') ?? 0));
 
-  int get outstandingMinor => invoices.where((i) {
+  int get outstandingMinor => invoices
+      .where((i) {
         final status = i.fields.str('status') ?? '';
         return status != 'paid' && status != 'void' && status != 'cancelled';
-      }).fold(0, (sum, i) => sum + (i.fields.integer('total_minor') ?? 0));
+      })
+      .fold(0, (sum, i) => sum + (i.fields.integer('total_minor') ?? 0));
 }

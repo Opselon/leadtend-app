@@ -7,13 +7,14 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// The session cookie is never written to a plaintext file.
 final class SecureCookieStore {
   SecureCookieStore([FlutterSecureStorage? storage])
-      : _storage = storage ??
-            const FlutterSecureStorage(
-              aOptions: AndroidOptions(encryptedSharedPreferences: true),
-              iOptions: IOSOptions(
-                accessibility: KeychainAccessibility.first_unlock,
-              ),
-            );
+    : _storage =
+          storage ??
+          const FlutterSecureStorage(
+            aOptions: AndroidOptions(encryptedSharedPreferences: true),
+            iOptions: IOSOptions(
+              accessibility: KeychainAccessibility.first_unlock,
+            ),
+          );
 
   static const _key = 'leadtend.session_cookies.v1';
   final FlutterSecureStorage _storage;
@@ -64,7 +65,8 @@ final class SecureCookieStore {
       final name = first.substring(0, eq).trim();
       final value = first.substring(eq + 1).trim();
       final lower = header.toLowerCase();
-      final expired = value.isEmpty ||
+      final expired =
+          value.isEmpty ||
           lower.contains('max-age=0') ||
           lower.contains('expires=thu, 01 jan 1970');
       if (expired) {

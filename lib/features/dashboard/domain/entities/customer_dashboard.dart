@@ -41,6 +41,7 @@ final class CustomerDashboard {
   final CustomerProfile? profile;
   final List<WorkMilestone> timeline;
 
-  List<Booking> get upcoming => bookings.where((b) => b.isUpcoming).toList()
-    ..sort((a, b) => a.slotStart!.compareTo(b.slotStart!));
+  List<Booking> get upcoming =>
+      bookings.where((b) => b.isUpcoming).toList()
+        ..sort((a, b) => a.slotStart!.compareTo(b.slotStart!));
 }

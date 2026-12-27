@@ -14,9 +14,7 @@ final class LoginUseCase {
       );
     }
     if (password.isEmpty) {
-      return Future.value(
-        const Err(ValidationFailure('Enter your password.')),
-      );
+      return Future.value(const Err(ValidationFailure('Enter your password.')));
     }
     return _repository.login(identifier.trim(), password);
   }
@@ -88,11 +86,10 @@ abstract final class PasswordStrength {
 /// credential messages are already written for people and pass through;
 /// transport/server failures get a plain explanation with a next step.
 String humanizeAuthFailure(Failure failure) => switch (failure) {
-      NetworkFailure() =>
-        'Could not reach LeadTend. Check your connection and try again.',
-      RateLimitFailure() => 'Too many attempts. Wait a moment, then try again.',
-      ServerFailure() =>
-        'LeadTend had a server problem. Please try again shortly.',
-      UnknownFailure() => 'Something went wrong. Please try again.',
-      _ => failure.message,
-    };
+  NetworkFailure() =>
+    'Could not reach LeadTend. Check your connection and try again.',
+  RateLimitFailure() => 'Too many attempts. Wait a moment, then try again.',
+  ServerFailure() => 'LeadTend had a server problem. Please try again shortly.',
+  UnknownFailure() => 'Something went wrong. Please try again.',
+  _ => failure.message,
+};

@@ -79,8 +79,10 @@ void main() {
       'status': 'pending',
       'email_delivery': 'not_configured',
     };
-    final result =
-        await repo.invite(email: ' new@example.com ', roleId: 'role-1');
+    final result = await repo.invite(
+      email: ' new@example.com ',
+      roleId: 'role-1',
+    );
     expectCall(adapter.calls.single, 'POST', '/api/v1/team/invitations', {
       'email': 'new@example.com',
       'role_id': 'role-1',
@@ -109,25 +111,27 @@ void main() {
     );
   });
 
-  test('create role sends display_name, description, grants with scope',
-      () async {
-    await repo.createRole(
-      displayName: ' Support ',
-      description: ' Helps customers ',
-      permissions: const [
-        RoleGrant({'key': 'leads.view', 'scope': 'assigned'}),
-        RoleGrant({'key': 'tasks.view', 'scope': 'all'}),
-      ],
-    );
-    expectCall(adapter.calls.single, 'POST', '/api/v1/roles', {
-      'display_name': 'Support',
-      'description': 'Helps customers',
-      'permissions': [
-        {'key': 'leads.view', 'scope': 'assigned'},
-        {'key': 'tasks.view', 'scope': 'all'},
-      ],
-    });
-  });
+  test(
+    'create role sends display_name, description, grants with scope',
+    () async {
+      await repo.createRole(
+        displayName: ' Support ',
+        description: ' Helps customers ',
+        permissions: const [
+          RoleGrant({'key': 'leads.view', 'scope': 'assigned'}),
+          RoleGrant({'key': 'tasks.view', 'scope': 'all'}),
+        ],
+      );
+      expectCall(adapter.calls.single, 'POST', '/api/v1/roles', {
+        'display_name': 'Support',
+        'description': 'Helps customers',
+        'permissions': [
+          {'key': 'leads.view', 'scope': 'assigned'},
+          {'key': 'tasks.view', 'scope': 'all'},
+        ],
+      });
+    },
+  );
 
   test('update role sends explicit null description to clear it', () async {
     await repo.updateRole(
@@ -138,10 +142,7 @@ void main() {
     );
     expect(adapter.calls.single.$1, 'PATCH');
     expect(adapter.calls.single.$2, '/api/v1/roles/role-7');
-    expect(
-      (adapter.calls.single.$3 as Map)['description'],
-      isNull,
-    );
+    expect((adapter.calls.single.$3 as Map)['description'], isNull);
   });
 
   test('tier patch round-trips provider ids verbatim', () async {

@@ -20,9 +20,9 @@ final class Capabilities {
   });
 
   const Capabilities.none()
-      : roleKey = '',
-        roleName = '',
-        permissions = const [];
+    : roleKey = '',
+      roleName = '',
+      permissions = const [];
 
   final String roleKey;
   final String roleName;
@@ -42,15 +42,15 @@ final class Capabilities {
   /// True when the session can see any internal CRM module. Derived from
   /// permissions only, never from the role name alone.
   bool get hasCrmAccess => hasAny(const [
-        'dashboard.view',
-        'leads.view',
-        'analytics.view',
-        'approvals.view',
-        'tasks.view',
-        'team.view',
-        'audit_logs.view',
-        'ai_engine.view',
-      ]);
+    'dashboard.view',
+    'leads.view',
+    'analytics.view',
+    'approvals.view',
+    'tasks.view',
+    'team.view',
+    'audit_logs.view',
+    'ai_engine.view',
+  ]);
 }
 
 /// Well-known permission keys used for UI gating. The catalog itself is

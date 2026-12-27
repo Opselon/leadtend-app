@@ -77,13 +77,10 @@ final class AuthController extends StateNotifier<AuthState> {
       identifier,
       password,
     );
-    return result.fold(
-      (session) {
-        state = AuthSignedIn(session);
-        return null;
-      },
-      (failure) => failure,
-    );
+    return result.fold((session) {
+      state = AuthSignedIn(session);
+      return null;
+    }, (failure) => failure);
   }
 
   Future<({RegisterOutcome? outcome, Failure? failure})> register({
@@ -96,7 +93,9 @@ final class AuthController extends StateNotifier<AuthState> {
     required bool acceptLicense,
     required bool acceptMarketing,
   }) async {
-    final result = await _ref.read(authRepositoryProvider).register(
+    final result = await _ref
+        .read(authRepositoryProvider)
+        .register(
           email: email,
           password: password,
           displayName: displayName,
@@ -106,14 +105,11 @@ final class AuthController extends StateNotifier<AuthState> {
           acceptLicense: acceptLicense,
           acceptMarketing: acceptMarketing,
         );
-    return result.fold(
-      (outcome) {
-        final session = outcome.session;
-        if (session != null) state = AuthSignedIn(session);
-        return (outcome: outcome, failure: null);
-      },
-      (failure) => (outcome: null, failure: failure),
-    );
+    return result.fold((outcome) {
+      final session = outcome.session;
+      if (session != null) state = AuthSignedIn(session);
+      return (outcome: outcome, failure: null);
+    }, (failure) => (outcome: null, failure: failure));
   }
 
   Future<void> logout() async {
@@ -122,15 +118,13 @@ final class AuthController extends StateNotifier<AuthState> {
   }
 
   Future<Failure?> switchWorkspace(String workspaceId) async {
-    final result =
-        await _ref.read(authRepositoryProvider).switchWorkspace(workspaceId);
-    return result.fold(
-      (session) {
-        state = AuthSignedIn(session);
-        return null;
-      },
-      (failure) => failure,
-    );
+    final result = await _ref
+        .read(authRepositoryProvider)
+        .switchWorkspace(workspaceId);
+    return result.fold((session) {
+      state = AuthSignedIn(session);
+      return null;
+    }, (failure) => failure);
   }
 
   void signedOutLocally({String? message}) {

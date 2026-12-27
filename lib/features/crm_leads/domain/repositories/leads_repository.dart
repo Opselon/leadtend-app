@@ -108,8 +108,5 @@ abstract interface class LeadsRepository {
 
   /// `POST /leads/{id}/analysis[/rerun]` (`ai.analysis.run`) — queues
   /// a job (202); the returned job carries the honest queued state.
-  Future<Result<AnalysisJob>> runAnalysis(
-    String leadId, {
-    required bool rerun,
-  });
+  Future<Result<AnalysisJob>> runAnalysis(String leadId, {required bool rerun});
 }

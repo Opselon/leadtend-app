@@ -8,6 +8,12 @@ analyzer:
   errors:
     unawaited_futures: error
     avoid_dynamic_calls: warning
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - web/**
+    - windows/**
 
 linter:
   rules:

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/shell.dart';
@@ -29,14 +28,15 @@ import 'package:leadtend_app/features/services/presentation/pages/services_page.
 import 'package:leadtend_app/features/settings/presentation/controllers/settings_controller.dart';
 import 'package:leadtend_app/features/settings/presentation/pages/settings_page.dart';
 import 'package:leadtend_app/features/support/presentation/pages/support_page.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Declarative routing with auth + permission guards. Deep links to admin
 /// routes without the permission land on an honest 403 screen; the backend
 /// independently enforces RBAC/RLS on every request.
 final routerProvider = Provider<GoRouter>((ref) {
   final refresh = ValueNotifier<int>(0);
-  ref.listen(authControllerProvider, (_, __) => refresh.value++);
-  ref.listen(settingsControllerProvider, (_, __) => refresh.value++);
+  ref.listen(authControllerProvider, (_, _) => refresh.value++);
+  ref.listen(settingsControllerProvider, (_, _) => refresh.value++);
   ref.onDispose(refresh.dispose);
 
   bool signedIn() => ref.read(authControllerProvider) is AuthSignedIn;
@@ -90,7 +90,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         // First run: welcome before sign-in, but never hijack a deep
         // link into a public section. Wait for preferences to load so
         // returning users do not flash the welcome screen.
-        final entry = location == '/' ||
+        final entry =
+            location == '/' ||
             location == '/home' ||
             location == '/splash' ||
             location == '/login';
@@ -152,18 +153,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(
-        path: '/splash',
-        builder: (context, state) => const SplashPage(),
-      ),
+      GoRoute(path: '/splash', builder: (context, state) => const SplashPage()),
       GoRoute(
         path: '/welcome',
         builder: (context, state) => const WelcomePage(),
       ),
-      GoRoute(
-        path: '/login',
-        builder: (context, state) => const LoginPage(),
-      ),
+      GoRoute(path: '/login', builder: (context, state) => const LoginPage()),
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterPage(),
@@ -174,27 +169,23 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/reset-password',
-        builder: (context, state) => ResetPasswordPage(
-          initialToken: state.uri.queryParameters['token'],
-        ),
+        builder: (context, state) =>
+            ResetPasswordPage(initialToken: state.uri.queryParameters['token']),
       ),
       GoRoute(
         path: '/verify-email',
-        builder: (context, state) => VerifyEmailPage(
-          initialToken: state.uri.queryParameters['token'],
-        ),
+        builder: (context, state) =>
+            VerifyEmailPage(initialToken: state.uri.queryParameters['token']),
       ),
       GoRoute(
         path: '/forbidden/:permission',
-        builder: (context, state) => ForbiddenPage(
-          permission: state.pathParameters['permission'] ?? '',
-        ),
+        builder: (context, state) =>
+            ForbiddenPage(permission: state.pathParameters['permission'] ?? ''),
       ),
       GoRoute(
         path: '/legal/:key',
-        builder: (context, state) => LegalDocumentPage(
-          documentKey: state.pathParameters['key'] ?? '',
-        ),
+        builder: (context, state) =>
+            LegalDocumentPage(documentKey: state.pathParameters['key'] ?? ''),
       ),
       GoRoute(
         path: '/search',
@@ -212,10 +203,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/compare',
         builder: (context, state) => const ComparePage(),
       ),
-      GoRoute(
-        path: '/faq',
-        builder: (context, state) => const FaqPage(),
-      ),
+      GoRoute(path: '/faq', builder: (context, state) => const FaqPage()),
       GoRoute(
         path: '/how-it-works',
         builder: (context, state) => const HowItWorksPage(),
@@ -224,14 +212,8 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/industries',
         builder: (context, state) => const IndustriesPage(),
       ),
-      GoRoute(
-        path: '/about',
-        builder: (context, state) => const AboutPage(),
-      ),
-      GoRoute(
-        path: '/status',
-        builder: (context, state) => const StatusPage(),
-      ),
+      GoRoute(path: '/about', builder: (context, state) => const AboutPage()),
+      GoRoute(path: '/status', builder: (context, state) => const StatusPage()),
       ShellRoute(
         builder: (context, state, child) => AppShell(child: child),
         routes: [
@@ -243,24 +225,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/explore',
             builder: (context, state) => const ExploreHomePage(),
           ),
-          GoRoute(
-            path: '/blog',
-            builder: (context, state) => const BlogPage(),
-          ),
+          GoRoute(path: '/blog', builder: (context, state) => const BlogPage()),
           GoRoute(
             path: '/blog/:slug',
-            builder: (context, state) => ArticlePage(
-              slug: state.pathParameters['slug'] ?? '',
-            ),
+            builder: (context, state) =>
+                ArticlePage(slug: state.pathParameters['slug'] ?? ''),
           ),
           GoRoute(
             path: '/updates',
             builder: (context, state) => const UpdatesPage(),
           ),
-          GoRoute(
-            path: '/more',
-            builder: (context, state) => const MorePage(),
-          ),
+          GoRoute(path: '/more', builder: (context, state) => const MorePage()),
           GoRoute(
             path: '/my-services',
             builder: (context, state) => const MyServicesPage(),
@@ -275,9 +250,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/orders/:id',
-            builder: (context, state) => OrderDetailPage(
-              orderId: state.pathParameters['id'] ?? '',
-            ),
+            builder: (context, state) =>
+                OrderDetailPage(orderId: state.pathParameters['id'] ?? ''),
           ),
           GoRoute(
             path: '/services',
@@ -311,9 +285,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/crm/leads/:id',
-            builder: (context, state) => LeadDetailPage(
-              leadId: state.pathParameters['id'] ?? '',
-            ),
+            builder: (context, state) =>
+                LeadDetailPage(leadId: state.pathParameters['id'] ?? ''),
           ),
           GoRoute(
             path: '/crm/analytics',

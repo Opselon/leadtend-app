@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
@@ -6,6 +5,7 @@ import 'package:leadtend_app/core/design_system/design_system.dart';
 import 'package:leadtend_app/features/auth/domain/usecases/auth_usecases.dart';
 import 'package:leadtend_app/features/auth/presentation/pages/login_page.dart';
 import 'package:leadtend_app/features/auth/presentation/widgets/auth_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Forgot-password, reset-with-token and email-verify flows, wired to the
 /// real API (`/auth/password/reset-request`, `/auth/password/reset`,
@@ -45,7 +45,8 @@ class _ForgotPasswordPageState extends ConsumerState<ForgotPasswordPage> {
       _busy = false;
       _isError = false;
       // Generic acknowledgement by design (does not reveal account existence).
-      _message = 'If an account exists for that email, a password reset '
+      _message =
+          'If an account exists for that email, a password reset '
           'link is on its way.';
     });
   }
@@ -162,15 +163,12 @@ class _ResetPasswordPageState extends ConsumerState<ResetPasswordPage> {
     return AuthScaffold(
       appBarTitle: 'Set new password',
       title: 'Set a new password',
-      subtitle: 'Paste the token from your email and choose a new password. '
+      subtitle:
+          'Paste the token from your email and choose a new password. '
           'Resetting signs out every other session.',
       children: [
         if (_message != null) ...[
-          NoticeBanner(
-            message: _message!,
-            isError: !_done,
-            isSuccess: _done,
-          ),
+          NoticeBanner(message: _message!, isError: !_done, isSuccess: _done),
           const SizedBox(height: 14),
         ],
         TextField(
@@ -241,8 +239,9 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
       _busy = true;
       _message = null;
     });
-    final result =
-        await ref.read(authRepositoryProvider).verifyEmail(_token.text);
+    final result = await ref
+        .read(authRepositoryProvider)
+        .verifyEmail(_token.text);
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -271,7 +270,8 @@ class _VerifyEmailPageState extends ConsumerState<VerifyEmailPage> {
     setState(() {
       _busy = false;
       _isError = false;
-      _message = 'If an unverified account exists for that email, a new '
+      _message =
+          'If an unverified account exists for that email, a new '
           'verification link is on its way.';
     });
   }

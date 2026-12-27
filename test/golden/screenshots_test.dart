@@ -9,7 +9,6 @@ library;
 // The generated PNGs are copied to docs/screenshots for the README.
 import 'dart:io';
 
-import 'package:flutter/material.dart' hide Page;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -42,20 +41,21 @@ import 'package:leadtend_app/features/settings/domain/repositories/settings_repo
 import 'package:leadtend_app/features/support/domain/entities/support.dart';
 import 'package:leadtend_app/features/support/domain/repositories/support_repository.dart';
 import 'package:leadtend_app/features/support/presentation/pages/support_page.dart';
+import 'package:material_ui/material_ui.dart' hide Page;
 
 import 'real_public_data.dart';
 
 final class _Auth implements AuthRepository {
   @override
   Future<Result<AuthProviders>> providers() async => const Ok(
-        AuthProviders(
-          passwordEnabled: true,
-          googleEnabled: true,
-          registrationEnabled: true,
-          emailVerificationRequired: false,
-          mailConfigured: true,
-        ),
-      );
+    AuthProviders(
+      passwordEnabled: true,
+      googleEnabled: true,
+      registrationEnabled: true,
+      emailVerificationRequired: false,
+      mailConfigured: true,
+    ),
+  );
   @override
   Future<Result<Session>> currentSession() async =>
       const Err(UnauthorizedFailure('Signed out'));
@@ -72,8 +72,7 @@ final class _Auth implements AuthRepository {
     required bool acceptPrivacy,
     required bool acceptLicense,
     required bool acceptMarketing,
-  }) async =>
-      const Err(ValidationFailure('not used'));
+  }) async => const Err(ValidationFailure('not used'));
   @override
   Future<Result<void>> logout() async => const Ok(null);
   @override
@@ -86,8 +85,7 @@ final class _Auth implements AuthRepository {
   Future<Result<void>> changePassword({
     String? currentPassword,
     required String newPassword,
-  }) async =>
-      const Ok(null);
+  }) async => const Ok(null);
   @override
   Future<Result<void>> requestPasswordReset(String email) async =>
       const Ok(null);
@@ -110,15 +108,9 @@ final class _Services implements ServicesRepository {
   Future<Result<Page<ServiceOffering>>> catalog({
     int limit = 200,
     int offset = 0,
-  }) async =>
-      Ok(
-        Page(
-          items: realServices,
-          total: realCatalogTotal,
-          limit: limit,
-          offset: 0,
-        ),
-      );
+  }) async => Ok(
+    Page(items: realServices, total: realCatalogTotal, limit: limit, offset: 0),
+  );
   @override
   Future<Result<ServicePlans>> plans(String serviceCode) async => Ok(realPlans);
 }
@@ -129,8 +121,8 @@ final class _Support implements SupportRepository {
       const Ok(realSupportChannels);
   @override
   Future<Result<({String version, List<LegalDocumentSummary> documents})>>
-      legalDocuments() async =>
-          Ok((version: realLegalVersion, documents: realLegalDocuments));
+  legalDocuments() async =>
+      Ok((version: realLegalVersion, documents: realLegalDocuments));
   @override
   Future<Result<LegalDocument>> legalDocument(String key) async =>
       const Err(NotFoundFailure('not used'));
@@ -141,8 +133,7 @@ final class _Bookings implements BookingsRepository {
   Future<Result<Page<Booking>>> myBookings({
     int limit = 100,
     int offset = 0,
-  }) async =>
-      const Ok(Page(items: [], total: 0, limit: 100, offset: 0));
+  }) async => const Ok(Page(items: [], total: 0, limit: 100, offset: 0));
   @override
   Future<Result<Booking>> cancel(String id, {String? reason}) async =>
       const Err(NotFoundFailure('not used'));
@@ -189,33 +180,30 @@ Widget _harness(String initial, {bool light = false}) {
   final router = GoRouter(
     initialLocation: initial,
     routes: [
-      GoRoute(path: '/welcome', builder: (_, __) => const WelcomePage()),
-      GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
-      GoRoute(path: '/register', builder: (_, __) => const RegisterPage()),
+      GoRoute(path: '/welcome', builder: (_, _) => const WelcomePage()),
+      GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
+      GoRoute(path: '/register', builder: (_, _) => const RegisterPage()),
       GoRoute(
         path: '/forgot-password',
-        builder: (_, __) => const ForgotPasswordPage(),
+        builder: (_, _) => const ForgotPasswordPage(),
       ),
-      GoRoute(path: '/legal/:key', builder: (_, __) => const Scaffold()),
+      GoRoute(path: '/legal/:key', builder: (_, _) => const Scaffold()),
       ShellRoute(
         builder: (context, state, child) => AppShell(child: child),
         routes: [
-          GoRoute(path: '/services', builder: (_, __) => const ServicesPage()),
+          GoRoute(path: '/services', builder: (_, _) => const ServicesPage()),
           GoRoute(
             path: '/services/:code',
             builder: (_, state) => ServiceDetailPage(
               serviceCode: state.pathParameters['code'] ?? '',
             ),
           ),
-          GoRoute(path: '/book', builder: (_, __) => const PublicBookingPage()),
-          GoRoute(
-            path: '/explore',
-            builder: (_, __) => const ExploreHomePage(),
-          ),
-          GoRoute(path: '/blog', builder: (_, __) => const BlogPage()),
-          GoRoute(path: '/updates', builder: (_, __) => const UpdatesPage()),
-          GoRoute(path: '/more', builder: (_, __) => const MorePage()),
-          GoRoute(path: '/support', builder: (_, __) => const SupportPage()),
+          GoRoute(path: '/book', builder: (_, _) => const PublicBookingPage()),
+          GoRoute(path: '/explore', builder: (_, _) => const ExploreHomePage()),
+          GoRoute(path: '/blog', builder: (_, _) => const BlogPage()),
+          GoRoute(path: '/updates', builder: (_, _) => const UpdatesPage()),
+          GoRoute(path: '/more', builder: (_, _) => const MorePage()),
+          GoRoute(path: '/support', builder: (_, _) => const SupportPage()),
         ],
       ),
     ],
@@ -233,9 +221,9 @@ Widget _harness(String initial, {bool light = false}) {
       // Roboto is loaded in setUpAll; applying it as the family keeps
       // button label styles from falling back to the Ahem block font.
       theme: (light ? LtTheme.light() : LtTheme.dark()).copyWith(
-        textTheme: (light ? LtTheme.light() : LtTheme.dark())
-            .textTheme
-            .apply(fontFamily: 'Roboto'),
+        textTheme: (light ? LtTheme.light() : LtTheme.dark()).textTheme.apply(
+          fontFamily: 'Roboto',
+        ),
       ),
       routerConfig: router,
     ),
@@ -245,7 +233,8 @@ Widget _harness(String initial, {bool light = false}) {
 Future<void> _loadRealFonts() async {
   // Golden tests default to the Ahem block font; load Roboto + icons from
   // the Flutter SDK cache when available so screenshots are readable.
-  final flutterRoot = Platform.environment['FLUTTER_ROOT'] ??
+  final flutterRoot =
+      Platform.environment['FLUTTER_ROOT'] ??
       '${Platform.environment['HOME']}/workspace/.tools/flutter';
   final fonts = <String, List<String>>{
     'Roboto': [

@@ -1,8 +1,8 @@
-import 'package:flutter/material.dart';
 import 'package:leadtend_app/core/design_system/motion.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shared design-system widgets. Loading / empty / error states are
 /// explicit everywhere; there is no fake or placeholder data.
@@ -26,7 +26,7 @@ class LtLogo extends StatelessWidget {
               height: height,
               width: height,
               fit: BoxFit.cover,
-              errorBuilder: (_, __, ___) => Icon(
+              errorBuilder: (_, _, _) => Icon(
                 Icons.trending_up,
                 size: height,
                 color: Theme.of(context).colorScheme.primary,
@@ -130,7 +130,7 @@ class SectionCard extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (trailing != null) trailing!,
+                ?trailing,
               ],
             ),
             const SizedBox(height: 14),
@@ -220,8 +220,8 @@ class KpiGrid extends StatelessWidget {
         final columns = constraints.maxWidth >= 900
             ? 4
             : constraints.maxWidth >= 560
-                ? 3
-                : 2;
+            ? 3
+            : 2;
         return GridView.count(
           crossAxisCount: columns,
           shrinkWrap: true,
@@ -318,10 +318,7 @@ class EmptyState extends StatelessWidget {
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
-              if (action != null) ...[
-                const SizedBox(height: 20),
-                action!,
-              ],
+              if (action != null) ...[const SizedBox(height: 20), action!],
               if (secondaryAction != null) ...[
                 const SizedBox(height: 8),
                 secondaryAction!,
@@ -469,7 +466,7 @@ class SkeletonList extends StatelessWidget {
           physics: shrinkWrap ? const NeverScrollableScrollPhysics() : null,
           padding: shrinkWrap ? EdgeInsets.zero : const EdgeInsets.all(20),
           itemCount: rows,
-          itemBuilder: (_, __) => const Padding(
+          itemBuilder: (_, _) => const Padding(
             padding: EdgeInsets.only(bottom: 12),
             child: SkeletonBox(height: 76, radius: LtRadius.card),
           ),
@@ -494,8 +491,8 @@ class SkeletonCardGrid extends StatelessWidget {
             final columns = constraints.maxWidth >= 1000
                 ? 3
                 : constraints.maxWidth >= 640
-                    ? 2
-                    : 1;
+                ? 2
+                : 1;
             return GridView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
@@ -506,7 +503,7 @@ class SkeletonCardGrid extends StatelessWidget {
                 mainAxisExtent: 196,
               ),
               itemCount: cards,
-              itemBuilder: (_, __) => const Padding(
+              itemBuilder: (_, _) => const Padding(
                 padding: EdgeInsets.all(18),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -563,8 +560,8 @@ class NoticeBanner extends StatelessWidget {
               isError
                   ? Icons.error_outline
                   : isSuccess
-                      ? Icons.check_circle_outline
-                      : Icons.info_outline,
+                  ? Icons.check_circle_outline
+                  : Icons.info_outline,
               color: color,
               size: 20,
             ),
@@ -621,9 +618,8 @@ class PasswordStrengthMeter extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             label,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
+            style: Theme.of(context).textTheme.bodySmall
+                ?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -702,8 +698,9 @@ class DetailRows extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final visible =
-        rows.where((r) => r.$2 != null && r.$2!.isNotEmpty).toList();
+    final visible = rows
+        .where((r) => r.$2 != null && r.$2!.isNotEmpty)
+        .toList();
     if (visible.isEmpty) {
       return const Text('No details available.');
     }

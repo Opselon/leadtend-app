@@ -3,8 +3,9 @@ import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
 
-final myBookingsProvider =
-    FutureProvider.autoDispose<Page<Booking>>((ref) async {
+final myBookingsProvider = FutureProvider.autoDispose<Page<Booking>>((
+  ref,
+) async {
   final result = await ref.watch(bookingsRepositoryProvider).myBookings();
   final page = result.valueOrNull;
   if (page == null) throw result.failureOrNull!;
@@ -13,8 +14,8 @@ final myBookingsProvider =
 
 final bookingAvailabilityProvider =
     FutureProvider.autoDispose<BookingAvailability>((ref) async {
-  final result = await ref.watch(bookingsRepositoryProvider).availability();
-  final availability = result.valueOrNull;
-  if (availability == null) throw result.failureOrNull!;
-  return availability;
-});
+      final result = await ref.watch(bookingsRepositoryProvider).availability();
+      final availability = result.valueOrNull;
+      if (availability == null) throw result.failureOrNull!;
+      return availability;
+    });

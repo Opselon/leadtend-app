@@ -108,12 +108,11 @@ final class AuthRepositoryImpl implements AuthRepository {
   Future<Result<void>> changePassword({
     String? currentPassword,
     required String newPassword,
-  }) =>
-      _remote.changePassword({
-        if (currentPassword != null && currentPassword.isNotEmpty)
-          'current_password': currentPassword,
-        'new_password': newPassword,
-      });
+  }) => _remote.changePassword({
+    if (currentPassword != null && currentPassword.isNotEmpty)
+      'current_password': currentPassword,
+    'new_password': newPassword,
+  });
 
   @override
   Future<Result<void>> requestPasswordReset(String email) =>
@@ -141,9 +140,7 @@ final class AuthRepositoryImpl implements AuthRepository {
             .map((entry) {
               // Membership DTO wraps the workspace; tolerate both shapes.
               final nested = entry.nested('workspace');
-              return AuthModels.workspace(
-                nested.isEmpty ? entry : nested,
-              );
+              return AuthModels.workspace(nested.isEmpty ? entry : nested);
             })
             .where((w) => w.id.isNotEmpty)
             .toList(growable: false),

@@ -4,5 +4,5 @@ import 'package:leadtend_app/features/crm_dashboard/domain/entities/crm_dashboar
 abstract interface class CrmDashboardRepository {
   Future<Result<CrmSummary>> summary();
   Future<Result<({List<PipelineColumn> columns, int pipelineValueUsd})>>
-      pipeline();
+  pipeline();
 }

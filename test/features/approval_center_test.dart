@@ -197,14 +197,11 @@ void main() {
     });
 
     test('filter by status and query over loaded items', () {
-      expect(
-        filterApprovals(items, query: 'bakery').map((i) => i.id),
-        ['m1', 'm2'],
-      );
-      expect(
-        filterApprovals(items, status: 'draft').single.id,
-        'p1',
-      );
+      expect(filterApprovals(items, query: 'bakery').map((i) => i.id), [
+        'm1',
+        'm2',
+      ]);
+      expect(filterApprovals(items, status: 'draft').single.id, 'p1');
       expect(approvalStatuses(items), ['awaiting_approval', 'draft']);
     });
 
@@ -229,10 +226,9 @@ void main() {
         'failed': 1,
         'sent': false,
       });
-      expect(
-        selectionAfterBulk(selection, result),
-        {const ApprovalRef('proposal_draft', 'p1')},
-      );
+      expect(selectionAfterBulk(selection, result), {
+        const ApprovalRef('proposal_draft', 'p1'),
+      });
     });
   });
 
@@ -306,8 +302,10 @@ void main() {
       final controller = container.read(approvalQueueProvider.notifier);
       await controller.refresh();
       controller.selectVisible();
-      final selection =
-          container.read(approvalQueueProvider).valueOrNull!.selection;
+      final selection = container
+          .read(approvalQueueProvider)
+          .valueOrNull!
+          .selection;
       expect(selection, hasLength(3));
       expect(
         selection.contains(const ApprovalRef('message_draft', 'm3')),

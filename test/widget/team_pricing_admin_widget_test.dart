@@ -1,6 +1,5 @@
 // Widget tests for team/roles/pricing admin writes (issue #12).
 // Fake repository with OpenAPI-shaped fixtures — never the real API.
-import 'package:flutter/material.dart' hide Page;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leadtend_app/app/di.dart';
@@ -11,16 +10,17 @@ import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/operations_page.dart';
+import 'package:material_ui/material_ui.dart' hide Page;
 
 import '../support/fake_operations_repository.dart';
 
 Capabilities _caps(List<String> keys) => Capabilities(
-      roleKey: 'staff',
-      roleName: 'Staff',
-      permissions: [
-        for (final key in keys) GrantedPermission(key: key, scope: 'all'),
-      ],
-    );
+  roleKey: 'staff',
+  roleName: 'Staff',
+  permissions: [
+    for (final key in keys) GrantedPermission(key: key, scope: 'all'),
+  ],
+);
 
 FakeOperationsRepository _seeded() {
   final repo = FakeOperationsRepository();
@@ -232,8 +232,9 @@ const _managerKeys = [
 ];
 
 void main() {
-  testWidgets('customer sees no team/pricing tabs and fetches nothing',
-      (tester) async {
+  testWidgets('customer sees no team/pricing tabs and fetches nothing', (
+    tester,
+  ) async {
     final repo = _seeded();
     await _pump(tester, repo, _caps(const ['customer.profile.view']));
     expect(find.text('Team'), findsNothing);
@@ -245,8 +246,7 @@ void main() {
     expect(repo.tierCalls, 0);
   });
 
-  testWidgets(
-      'read-only staff sees members/roles/prices, no actions, '
+  testWidgets('read-only staff sees members/roles/prices, no actions, '
       'no invitations or catalog fetch', (tester) async {
     final repo = _seeded();
     await _pump(
@@ -275,8 +275,9 @@ void main() {
     expect(repo.configCalls, 0);
   });
 
-  testWidgets('manager invites with role and sees honest mail outcome',
-      (tester) async {
+  testWidgets('manager invites with role and sees honest mail outcome', (
+    tester,
+  ) async {
     final repo = _seeded()..inviteDelivery = 'not_configured';
     await _pump(tester, repo, _caps(_managerKeys));
     await tester.tap(find.text('Invite'));
@@ -288,14 +289,12 @@ void main() {
     await tester.tap(find.text('Send invitation'));
     await tester.pumpAndSettle();
     expect(repo.invites, [('new@example.com', null)]);
-    expect(
-      find.textContaining('email is not configured'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('email is not configured'), findsOneWidget);
   });
 
-  testWidgets('manager changes a member role through confirm dialog',
-      (tester) async {
+  testWidgets('manager changes a member role through confirm dialog', (
+    tester,
+  ) async {
     final repo = _seeded();
     await _pump(tester, repo, _caps(_managerKeys));
     await tester.tap(find.byTooltip('Member actions').last);
@@ -313,8 +312,9 @@ void main() {
     expect(find.text('Role updated.'), findsOneWidget);
   });
 
-  testWidgets('manager removes member and revokes invitation after confirm',
-      (tester) async {
+  testWidgets('manager removes member and revokes invitation after confirm', (
+    tester,
+  ) async {
     final repo = _seeded();
     await _pump(tester, repo, _caps(_managerKeys));
     await tester.tap(find.byTooltip('Member actions').last);
@@ -333,8 +333,9 @@ void main() {
     expect(repo.revokedInvitations, ['inv-1']);
   });
 
-  testWidgets('role editor fetches catalog once and creates custom role',
-      (tester) async {
+  testWidgets('role editor fetches catalog once and creates custom role', (
+    tester,
+  ) async {
     final repo = _seeded();
     await _pump(tester, repo, _caps(_managerKeys));
     expect(repo.catalogCalls, 0);
@@ -351,10 +352,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(repo.createdRoles.length, 1);
     expect(repo.createdRoles.single.$1, 'Onboarding');
-    expect(
-      repo.createdRoles.single.$2.map((g) => (g.key, g.scope)).toList(),
-      [('leads.view', 'all')],
-    );
+    expect(repo.createdRoles.single.$2.map((g) => (g.key, g.scope)).toList(), [
+      ('leads.view', 'all'),
+    ]);
     expect(find.text('Role created.'), findsOneWidget);
   });
 
@@ -365,8 +365,9 @@ void main() {
     expect(find.byTooltip('Role actions'), findsOneWidget);
   });
 
-  testWidgets('server error stays in dialog verbatim, no fake success',
-      (tester) async {
+  testWidgets('server error stays in dialog verbatim, no fake success', (
+    tester,
+  ) async {
     final repo = _seeded()
       ..writeFailure = const ValidationFailure(
         'Grants must be a subset of your own permissions',
@@ -387,8 +388,9 @@ void main() {
     expect(find.text('Role created.'), findsNothing);
   });
 
-  testWidgets('pricing manager edits price preserving provider linkage',
-      (tester) async {
+  testWidgets('pricing manager edits price preserving provider linkage', (
+    tester,
+  ) async {
     final repo = _seeded();
     await _pump(tester, repo, _caps(_managerKeys));
     await tester.tap(find.text('Pricing'));
@@ -412,8 +414,9 @@ void main() {
     expect(find.text('Service price updated.'), findsOneWidget);
   });
 
-  testWidgets('basic tier price is locked with server-rule explanation',
-      (tester) async {
+  testWidgets('basic tier price is locked with server-rule explanation', (
+    tester,
+  ) async {
     final repo = _seeded();
     await _pump(tester, repo, _caps(_managerKeys));
     await tester.tap(find.text('Pricing'));
@@ -433,8 +436,9 @@ void main() {
     expect(field.enabled, isFalse);
   });
 
-  testWidgets('add-on edit and quote-range create/toggle flows',
-      (tester) async {
+  testWidgets('add-on edit and quote-range create/toggle flows', (
+    tester,
+  ) async {
     final repo = _seeded();
     await _pump(tester, repo, _caps(_managerKeys));
     await tester.tap(find.text('Pricing'));

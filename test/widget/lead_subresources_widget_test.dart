@@ -1,6 +1,5 @@
 // Widget tests for permission-gated lead subresource sections.
 // Fake repository with OpenAPI-shaped fixtures — never the real API.
-import 'package:flutter/material.dart' hide Page;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leadtend_app/app/di.dart';
@@ -13,6 +12,7 @@ import 'package:leadtend_app/features/crm_leads/domain/entities/lead.dart';
 import 'package:leadtend_app/features/crm_leads/domain/entities/lead_subresources.dart';
 import 'package:leadtend_app/features/crm_leads/domain/repositories/leads_repository.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_subresource_sections.dart';
+import 'package:material_ui/material_ui.dart' hide Page;
 
 final class _FakeLeadsRepository implements LeadsRepository {
   int subresourceCalls = 0;
@@ -26,8 +26,7 @@ final class _FakeLeadsRepository implements LeadsRepository {
     String? country,
     int limit = 50,
     int offset = 0,
-  }) async =>
-      const Ok(Page(items: [], total: 0, limit: 50, offset: 0));
+  }) async => const Ok(Page(items: [], total: 0, limit: 50, offset: 0));
 
   @override
   Future<Result<Lead>> get(String id) async =>
@@ -49,21 +48,19 @@ final class _FakeLeadsRepository implements LeadsRepository {
     subresourceCalls++;
     if (failBrief) return const Err(ServerFailure('Brief unavailable'));
     return Ok(
-      LeadModels.brief(
-        {
-          'next_best_action': {
-            'stage': 'discovery',
-            'title': 'Call the owner',
-            'detail': 'No contact in 7 days',
-            'priority': 'high',
-          },
-          'awaiting_approval_drafts': 1,
-          'competitors': <Object?>[],
-          'analysis_points': <Object?>[],
-          'open_tasks': <Object?>[],
-          'recent_activities': <Object?>[],
+      LeadModels.brief({
+        'next_best_action': {
+          'stage': 'discovery',
+          'title': 'Call the owner',
+          'detail': 'No contact in 7 days',
+          'priority': 'high',
         },
-      ),
+        'awaiting_approval_drafts': 1,
+        'competitors': <Object?>[],
+        'analysis_points': <Object?>[],
+        'open_tasks': <Object?>[],
+        'recent_activities': <Object?>[],
+      }),
     );
   }
 
@@ -109,13 +106,11 @@ final class _FakeLeadsRepository implements LeadsRepository {
   Future<Result<List<LeadTag>>> tags(String id) async {
     subresourceCalls++;
     return Ok(
-      LeadModels.tags(
-        {
-          'items': [
-            {'id': 't1', 'name': 'hot'},
-          ],
-        },
-      ),
+      LeadModels.tags({
+        'items': [
+          {'id': 't1', 'name': 'hot'},
+        ],
+      }),
     );
   }
 
@@ -152,23 +147,20 @@ final class _FakeLeadsRepository implements LeadsRepository {
     String draftId, {
     String? subject,
     required String body,
-  }) async =>
-      const Ok(null);
+  }) async => const Ok(null);
   @override
   Future<Result<void>> decideProposal(
     String proposalId, {
     required bool approve,
     String? reviewNote,
-  }) async =>
-      const Ok(null);
+  }) async => const Ok(null);
   @override
   Future<Result<void>> editProposal(
     String proposalId, {
     required String title,
     required String pricingNote,
     required JsonMap content,
-  }) async =>
-      const Ok(null);
+  }) async => const Ok(null);
   @override
   Future<Result<List<LeadTag>>> allTags() async => const Ok([]);
   @override
@@ -183,16 +175,14 @@ final class _FakeLeadsRepository implements LeadsRepository {
   @override
   Future<Result<List<CompetitorSuggestion>>> competitorSuggestions(
     String leadId,
-  ) async =>
-      const Ok([]);
+  ) async => const Ok([]);
   @override
   Future<Result<void>> linkCompetitor(
     String leadId, {
     required String competitorLeadId,
     required String relation,
     required String evidenceNote,
-  }) async =>
-      const Ok(null);
+  }) async => const Ok(null);
   @override
   Future<Result<void>> unlinkCompetitor(String leadId, String linkId) async =>
       const Ok(null);
@@ -203,23 +193,21 @@ final class _FakeLeadsRepository implements LeadsRepository {
     String? nextAction,
     String? notes,
     String? reason,
-  }) async =>
-      const Ok(null);
+  }) async => const Ok(null);
   @override
   Future<Result<AnalysisJob>> runAnalysis(
     String leadId, {
     required bool rerun,
-  }) async =>
-      const Err(NotFoundFailure('not used'));
+  }) async => const Err(NotFoundFailure('not used'));
 }
 
 Capabilities _caps(List<String> keys) => Capabilities(
-      roleKey: 'staff',
-      roleName: 'Staff',
-      permissions: [
-        for (final key in keys) GrantedPermission(key: key, scope: 'all'),
-      ],
-    );
+  roleKey: 'staff',
+  roleName: 'Staff',
+  permissions: [
+    for (final key in keys) GrantedPermission(key: key, scope: 'all'),
+  ],
+);
 
 Widget _host(_FakeLeadsRepository repo, Capabilities caps) {
   return ProviderScope(
@@ -236,8 +224,9 @@ Widget _host(_FakeLeadsRepository repo, Capabilities caps) {
 }
 
 void main() {
-  testWidgets('customer with no CRM permissions sees and fetches nothing',
-      (tester) async {
+  testWidgets('customer with no CRM permissions sees and fetches nothing', (
+    tester,
+  ) async {
     final repo = _FakeLeadsRepository();
     await tester.pumpWidget(_host(repo, const Capabilities.none()));
     await tester.pumpAndSettle();
@@ -269,8 +258,9 @@ void main() {
     expect(repo.subresourceCalls, 3);
   });
 
-  testWidgets('honest empty states for permitted empty sections',
-      (tester) async {
+  testWidgets('honest empty states for permitted empty sections', (
+    tester,
+  ) async {
     final repo = _FakeLeadsRepository();
     await tester.pumpWidget(
       _host(
@@ -292,15 +282,9 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('No message drafts for this lead yet.'), findsOneWidget);
-    expect(
-      find.text('No proposal drafts for this lead yet.'),
-      findsOneWidget,
-    );
+    expect(find.text('No proposal drafts for this lead yet.'), findsOneWidget);
     expect(find.text('No service matches computed yet.'), findsOneWidget);
-    expect(
-      find.text('No analysis points for this lead yet.'),
-      findsOneWidget,
-    );
+    expect(find.text('No analysis points for this lead yet.'), findsOneWidget);
     expect(
       find.text('No analysis jobs have run for this lead.'),
       findsOneWidget,

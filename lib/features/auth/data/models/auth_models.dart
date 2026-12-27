@@ -5,20 +5,20 @@ import 'package:leadtend_app/features/auth/domain/entities/session.dart';
 /// JSON -> domain mapping for auth payloads.
 abstract final class AuthModels {
   static AppUser user(JsonMap json) => AppUser(
-        id: json.str('id') ?? '',
-        email: json.str('email') ?? '',
-        displayName: json.str('display_name') ?? '',
-        username: json.str('username'),
-        emailVerified: json.boolean('email_verified') ?? false,
-        hasPassword: json.boolean('has_password') ?? true,
-        createdAt: json.date('created_at'),
-      );
+    id: json.str('id') ?? '',
+    email: json.str('email') ?? '',
+    displayName: json.str('display_name') ?? '',
+    username: json.str('username'),
+    emailVerified: json.boolean('email_verified') ?? false,
+    hasPassword: json.boolean('has_password') ?? true,
+    createdAt: json.date('created_at'),
+  );
 
   static Workspace workspace(JsonMap json) => Workspace(
-        id: json.str('id') ?? '',
-        name: json.str('name') ?? '',
-        slug: json.str('slug') ?? '',
-      );
+    id: json.str('id') ?? '',
+    name: json.str('name') ?? '',
+    slug: json.str('slug') ?? '',
+  );
 
   static Capabilities capabilities(JsonMap json) {
     final permissions = json
@@ -76,11 +76,11 @@ abstract final class AuthModels {
   }
 
   static UserSessionInfo sessionInfo(JsonMap json) => UserSessionInfo(
-        id: json.str('id') ?? '',
-        workspaceName: json.str('workspace_name') ?? '',
-        createdAt: json.date('created_at'),
-        expiresAt: json.date('expires_at'),
-        current: json.boolean('current') ?? false,
-        userAgent: json.str('user_agent'),
-      );
+    id: json.str('id') ?? '',
+    workspaceName: json.str('workspace_name') ?? '',
+    createdAt: json.date('created_at'),
+    expiresAt: json.date('expires_at'),
+    current: json.boolean('current') ?? false,
+    userAgent: json.str('user_agent'),
+  );
 }

@@ -17,10 +17,7 @@ abstract interface class OperationsRepository {
 
   /// `GET /api/v1/approval-center/{kind}/{id}/history` — append-only
   /// edit/approve/reject audit events with diffs.
-  Future<Result<List<ApprovalEvent>>> approvalHistory(
-    String kind,
-    String id,
-  );
+  Future<Result<List<ApprovalEvent>>> approvalHistory(String kind, String id);
 
   /// `POST /api/v1/approval-center/{kind}/{id}/approve`. Internal only:
   /// approval never sends anything (`sent: false` in the response).
@@ -31,11 +28,7 @@ abstract interface class OperationsRepository {
   });
 
   /// `POST /api/v1/approval-center/{kind}/{id}/reject` with optional note.
-  Future<Result<ApprovalReview>> reject(
-    String kind,
-    String id, {
-    String? note,
-  });
+  Future<Result<ApprovalReview>> reject(String kind, String id, {String? note});
 
   /// `POST /api/v1/approval-center/bulk-approve` — per-item results;
   /// failures do not roll back successes. Never sends anything.

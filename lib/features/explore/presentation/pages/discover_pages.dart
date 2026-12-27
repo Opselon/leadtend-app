@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/config/app_config.dart';
@@ -9,6 +8,7 @@ import 'package:leadtend_app/features/explore/presentation/controllers/explore_c
 import 'package:leadtend_app/features/explore/presentation/widgets/explore_widgets.dart';
 import 'package:leadtend_app/features/services/services.dart';
 import 'package:leadtend_app/features/support/support.dart';
+import 'package:material_ui/material_ui.dart';
 
 Failure _asFailure(Object error, String fallback) =>
     error is Failure ? error : UnknownFailure(fallback);
@@ -149,9 +149,7 @@ class _PublicSearchPageState extends ConsumerState<PublicSearchPage> {
                   Builder(
                     builder: (context) {
                       final hits = faqEntries
-                          .where(
-                            (e) => matches(e.$1) || matches(e.$2),
-                          )
+                          .where((e) => matches(e.$1) || matches(e.$2))
                           .toList();
                       if (hits.isEmpty) return const SizedBox.shrink();
                       return Column(
@@ -218,7 +216,8 @@ class BookmarksPage extends ConsumerWidget {
           ? EmptyState(
               icon: Icons.bookmark_border,
               title: 'Nothing saved yet',
-              message: 'Bookmark services and articles to find them here. '
+              message:
+                  'Bookmark services and articles to find them here. '
                   'Bookmarks stay on this device.',
               action: FilledButton(
                 onPressed: () => context.go('/explore'),
@@ -283,15 +282,16 @@ class _PricingPageState extends ConsumerState<PricingPage> {
           final periods = <String>{
             for (final s in page.items)
               if (s.billingPeriod != null) s.billingPeriod!,
-          }.toList()
-            ..sort();
-          final items = page.items
-              .where((s) => _period == 'all' || s.billingPeriod == _period)
-              .toList()
-            ..sort(
-              (a, b) => (a.effectivePriceUsd ?? 1 << 30)
-                  .compareTo(b.effectivePriceUsd ?? 1 << 30),
-            );
+          }.toList()..sort();
+          final items =
+              page.items
+                  .where((s) => _period == 'all' || s.billingPeriod == _period)
+                  .toList()
+                ..sort(
+                  (a, b) => (a.effectivePriceUsd ?? 1 << 30).compareTo(
+                    b.effectivePriceUsd ?? 1 << 30,
+                  ),
+                );
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
             children: [
@@ -424,18 +424,15 @@ class _ComparePageState extends ConsumerState<ComparePage> {
                     Text(
                       service?.priceLabel ?? '',
                       style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                            color: Theme.of(context).colorScheme.primary,
-                          ),
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
                     ),
                     const Divider(height: 28),
                     plans.when(
-                      loading: () => const SkeletonList(
-                        rows: 2,
-                        shrinkWrap: true,
-                      ),
-                      error: (error, _) => Text(
-                        _asFailure(error, 'Plans unavailable.').message,
-                      ),
+                      loading: () =>
+                          const SkeletonList(rows: 2, shrinkWrap: true),
+                      error: (error, _) =>
+                          Text(_asFailure(error, 'Plans unavailable.').message),
                       data: (data) => data.tiers.isEmpty
                           ? const Text(
                               'No published tiers — scoped in your order.',
@@ -502,10 +499,7 @@ class _ComparePageState extends ConsumerState<ComparePage> {
                     final wide = constraints.maxWidth >= 760;
                     final pickers = [
                       Expanded(
-                        child: picker(
-                          _left,
-                          (v) => setState(() => _left = v),
-                        ),
+                        child: picker(_left, (v) => setState(() => _left = v)),
                       ),
                       const SizedBox(width: 12, height: 12),
                       Expanded(
@@ -652,8 +646,12 @@ class _FaqPageState extends State<FaqPage> {
                     Card(
                       child: ExpansionTile(
                         title: Text(entry.$1),
-                        childrenPadding:
-                            const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                        childrenPadding: const EdgeInsets.fromLTRB(
+                          16,
+                          0,
+                          16,
+                          16,
+                        ),
                         expandedCrossAxisAlignment: CrossAxisAlignment.start,
                         children: [Text(entry.$2)],
                       ),
@@ -788,9 +786,8 @@ class IndustriesPage extends ConsumerWidget {
                       'Built from the live catalog — every group below is '
                       'a real set of published services, not a logo wall.',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                     const SizedBox(height: 14),
                     for (final group in groups)
@@ -803,16 +800,18 @@ class IndustriesPage extends ConsumerWidget {
                             child: ExpansionTile(
                               leading: const Icon(Icons.business_outlined),
                               title: Text(Fmt.humanize(group)),
-                              subtitle:
-                                  Text('${items.length} published services'),
+                              subtitle: Text(
+                                '${items.length} published services',
+                              ),
                               children: [
                                 for (final service in items.take(8))
                                   ListTile(
                                     title: Text(service.name),
                                     subtitle: Text(service.priceLabel ?? ''),
                                     trailing: const Icon(Icons.chevron_right),
-                                    onTap: () => context
-                                        .push('/services/${service.code}'),
+                                    onTap: () => context.push(
+                                      '/services/${service.code}',
+                                    ),
                                   ),
                               ],
                             ),
@@ -1025,7 +1024,7 @@ class MorePage extends StatelessWidget {
         Icons.campaign_outlined,
         'News & updates',
         'Releases & roadmap',
-        '/updates'
+        '/updates',
       ),
       (Icons.storefront_outlined, 'Services', 'Published catalog', '/services'),
       (Icons.price_change_outlined, 'Pricing', 'Starting prices', '/pricing'),
@@ -1033,19 +1032,19 @@ class MorePage extends StatelessWidget {
         Icons.compare_arrows_outlined,
         'Compare',
         'Plans side by side',
-        '/compare'
+        '/compare',
       ),
       (
         Icons.route_outlined,
         'How it works',
         'Discover to report',
-        '/how-it-works'
+        '/how-it-works',
       ),
       (
         Icons.business_outlined,
         'Industries',
         'Use cases by group',
-        '/industries'
+        '/industries',
       ),
       (Icons.event_outlined, 'Book a call', 'Booking & availability', '/book'),
       (Icons.help_outline, 'Help & FAQ', 'Answers & guidance', '/faq'),
@@ -1053,13 +1052,13 @@ class MorePage extends StatelessWidget {
         Icons.support_agent_outlined,
         'Support',
         'Official channels',
-        '/support'
+        '/support',
       ),
       (
         Icons.bookmark_border,
         'Bookmarks',
         'Saved on this device',
-        '/bookmarks'
+        '/bookmarks',
       ),
       (Icons.search, 'Search', 'Everything public', '/search'),
       (Icons.monitor_heart_outlined, 'Service status', 'Live check', '/status'),
@@ -1068,7 +1067,7 @@ class MorePage extends StatelessWidget {
         Icons.settings_outlined,
         'Settings',
         'Theme & accessibility',
-        '/settings'
+        '/settings',
       ),
     ];
     return ListView(
@@ -1085,8 +1084,8 @@ class MorePage extends StatelessWidget {
                 final columns = constraints.maxWidth >= 900
                     ? 4
                     : constraints.maxWidth >= 600
-                        ? 3
-                        : 2;
+                    ? 3
+                    : 2;
                 return GridView.count(
                   crossAxisCount: columns,
                   shrinkWrap: true,

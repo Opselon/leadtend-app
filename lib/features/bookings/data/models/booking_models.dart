@@ -5,11 +5,11 @@ abstract final class BookingModels {
   static Booking booking(JsonMap json) => Booking(JsonRecord(json));
 
   static Page<Booking> page(JsonMap json) => Page(
-        items: json.nestedList('items').map(booking).toList(growable: false),
-        total: json.integer('total') ?? 0,
-        limit: json.integer('limit') ?? 0,
-        offset: json.integer('offset') ?? 0,
-      );
+    items: json.nestedList('items').map(booking).toList(growable: false),
+    total: json.integer('total') ?? 0,
+    limit: json.integer('limit') ?? 0,
+    offset: json.integer('offset') ?? 0,
+  );
 
   static BookingAvailability availability(JsonMap json) {
     final slots = <({DateTime startsAt, DateTime endsAt})>[];

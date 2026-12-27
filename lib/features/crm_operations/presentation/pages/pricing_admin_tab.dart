@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
@@ -10,6 +9,7 @@ import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/controllers/operations_controller.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Pricing administration (issue #12): service prices, plan tiers,
 /// add-ons and approved quote ranges.
@@ -401,18 +401,19 @@ class _PricesSectionState extends ConsumerState<_PricesSection> {
         if (discountValue == null || discountValue < 0 || discountValue > 90) {
           return const ValidationFailure('Discount must be 0–90.');
         }
-        final result =
-            await ref.read(operationsRepositoryProvider).createServicePrice(
-                  _inputFrom(
-                    null,
-                    serviceCode: serviceCode,
-                    basePriceUsd: price,
-                    discountPercent: discountValue,
-                    billingPeriod: billingPeriod,
-                    priceType: priceType,
-                    isActive: isActive,
-                  ),
-                );
+        final result = await ref
+            .read(operationsRepositoryProvider)
+            .createServicePrice(
+              _inputFrom(
+                null,
+                serviceCode: serviceCode,
+                basePriceUsd: price,
+                discountPercent: discountValue,
+                billingPeriod: billingPeriod,
+                priceType: priceType,
+                isActive: isActive,
+              ),
+            );
         return result.failureOrNull;
       },
     );
@@ -427,10 +428,12 @@ class _PricesSectionState extends ConsumerState<_PricesSection> {
     JsonRecord record,
   ) async {
     final f = record.fields;
-    final basePrice =
-        TextEditingController(text: '${f.integer('base_price_usd') ?? ''}');
-    final discount =
-        TextEditingController(text: '${f.integer('discount_percent') ?? 0}');
+    final basePrice = TextEditingController(
+      text: '${f.integer('base_price_usd') ?? ''}',
+    );
+    final discount = TextEditingController(
+      text: '${f.integer('discount_percent') ?? 0}',
+    );
     var billingPeriod = f.str('billing_period') ?? 'one_time';
     var priceType = f.str('price_type') ?? 'starting';
     var isActive = f.boolean('is_active') ?? true;
@@ -489,18 +492,19 @@ class _PricesSectionState extends ConsumerState<_PricesSection> {
         if (discountValue == null || discountValue < 0 || discountValue > 90) {
           return const ValidationFailure('Discount must be 0–90.');
         }
-        final result =
-            await ref.read(operationsRepositoryProvider).updateServicePrice(
-                  record.id,
-                  _inputFrom(
-                    record,
-                    basePriceUsd: price,
-                    discountPercent: discountValue,
-                    billingPeriod: billingPeriod,
-                    priceType: priceType,
-                    isActive: isActive,
-                  ),
-                );
+        final result = await ref
+            .read(operationsRepositoryProvider)
+            .updateServicePrice(
+              record.id,
+              _inputFrom(
+                record,
+                basePriceUsd: price,
+                discountPercent: discountValue,
+                billingPeriod: billingPeriod,
+                priceType: priceType,
+                isActive: isActive,
+              ),
+            );
         return result.failureOrNull;
       },
     );
@@ -522,32 +526,30 @@ class _PricesSectionState extends ConsumerState<_PricesSection> {
       title: active ? 'Deactivate price?' : 'Activate price?',
       message: active
           ? 'The published price for $name will stop being offered. '
-              'Existing orders keep their snapshot.'
+                'Existing orders keep their snapshot.'
           : 'The price for $name will be published again.',
       confirmLabel: active ? 'Deactivate' : 'Activate',
       destructive: active,
     );
     if (!confirmed || !context.mounted) return;
-    final result =
-        await ref.read(operationsRepositoryProvider).updateServicePrice(
-              record.id,
-              _inputFrom(
-                record,
-                basePriceUsd: f.integer('base_price_usd') ?? 0,
-                discountPercent: f.integer('discount_percent') ?? 0,
-                billingPeriod: f.str('billing_period') ?? 'one_time',
-                priceType: f.str('price_type') ?? 'starting',
-                isActive: !active,
-              ),
-            );
+    final result = await ref
+        .read(operationsRepositoryProvider)
+        .updateServicePrice(
+          record.id,
+          _inputFrom(
+            record,
+            basePriceUsd: f.integer('base_price_usd') ?? 0,
+            discountPercent: f.integer('discount_percent') ?? 0,
+            billingPeriod: f.str('billing_period') ?? 'one_time',
+            priceType: f.str('price_type') ?? 'starting',
+            isActive: !active,
+          ),
+        );
     if (!context.mounted) return;
-    result.fold(
-      (_) {
-        ref.invalidate(pricingAdminProvider);
-        showSnack(context, active ? 'Price deactivated.' : 'Price active.');
-      },
-      (failure) => showSnack(context, failure.message),
-    );
+    result.fold((_) {
+      ref.invalidate(pricingAdminProvider);
+      showSnack(context, active ? 'Price deactivated.' : 'Price active.');
+    }, (failure) => showSnack(context, failure.message));
   }
 
   Future<void> _delete(
@@ -555,13 +557,15 @@ class _PricesSectionState extends ConsumerState<_PricesSection> {
     WidgetRef ref,
     JsonRecord record,
   ) async {
-    final name = record.fields.str('service_name') ??
+    final name =
+        record.fields.str('service_name') ??
         record.fields.str('service_code') ??
         'Service';
     final confirmed = await confirmDialog(
       context,
       title: 'Delete service price?',
-      message: 'The price record for $name will be deleted. Prefer '
+      message:
+          'The price record for $name will be deleted. Prefer '
           'deactivating if you may publish it again. Existing orders '
           'keep their snapshot.',
       confirmLabel: 'Delete',
@@ -572,13 +576,10 @@ class _PricesSectionState extends ConsumerState<_PricesSection> {
         .read(operationsRepositoryProvider)
         .deleteServicePrice(record.id);
     if (!context.mounted) return;
-    result.fold(
-      (_) {
-        ref.invalidate(pricingAdminProvider);
-        showSnack(context, 'Service price deleted.');
-      },
-      (failure) => showSnack(context, failure.message),
-    );
+    result.fold((_) {
+      ref.invalidate(pricingAdminProvider);
+      showSnack(context, 'Service price deleted.');
+    }, (failure) => showSnack(context, failure.message));
   }
 }
 
@@ -669,9 +670,9 @@ class _TiersSectionState extends ConsumerState<_TiersSection> {
                         (r.fields.str('service_code') ?? '')
                             .toLowerCase()
                             .contains(query) ||
-                        (r.fields.str('name') ?? '')
-                            .toLowerCase()
-                            .contains(query),
+                        (r.fields.str('name') ?? '').toLowerCase().contains(
+                          query,
+                        ),
                   )
                   .toList(growable: false);
               if (items.isEmpty) {
@@ -743,8 +744,9 @@ class _TiersSectionState extends ConsumerState<_TiersSection> {
   ) async {
     final f = record.fields;
     final isBasic = f.str('tier_key') == 'basic';
-    final price =
-        TextEditingController(text: '${f.integer('price_usd') ?? ''}');
+    final price = TextEditingController(
+      text: '${f.integer('price_usd') ?? ''}',
+    );
     var isActive = f.boolean('is_active') ?? true;
     final saved = await showAdminFormDialog(
       context,
@@ -768,7 +770,7 @@ class _TiersSectionState extends ConsumerState<_TiersSection> {
               enabled: !isBasic,
               helperText: isBasic
                   ? 'Basic follows the published service price; edit '
-                      'the service price instead.'
+                        'the service price instead.'
                   : null,
             ),
             SwitchListTile(
@@ -785,15 +787,16 @@ class _TiersSectionState extends ConsumerState<_TiersSection> {
         if (value == null) {
           return const ValidationFailure('Tier price must be positive.');
         }
-        final result =
-            await ref.read(operationsRepositoryProvider).updatePricingTier(
-                  record.id,
-                  priceUsd: value,
-                  isActive: isActive,
-                  paddlePriceId: f.str('paddle_price_id'),
-                  moonpayPaylinkId: f.str('moonpay_paylink_id'),
-                  moonpayPaylinkUrl: f.str('moonpay_paylink_url'),
-                );
+        final result = await ref
+            .read(operationsRepositoryProvider)
+            .updatePricingTier(
+              record.id,
+              priceUsd: value,
+              isActive: isActive,
+              paddlePriceId: f.str('paddle_price_id'),
+              moonpayPaylinkId: f.str('moonpay_paylink_id'),
+              moonpayPaylinkUrl: f.str('moonpay_paylink_url'),
+            );
         return result.failureOrNull;
       },
     );
@@ -875,10 +878,12 @@ class _AddonsSection extends ConsumerWidget {
     JsonRecord record,
   ) async {
     final f = record.fields;
-    final percent =
-        TextEditingController(text: '${f.integer('price_percent') ?? ''}');
-    final minimum =
-        TextEditingController(text: '${f.integer('min_price_usd') ?? ''}');
+    final percent = TextEditingController(
+      text: '${f.integer('price_percent') ?? ''}',
+    );
+    final minimum = TextEditingController(
+      text: '${f.integer('min_price_usd') ?? ''}',
+    );
     var isActive = f.boolean('is_active') ?? true;
     final saved = await showAdminFormDialog(
       context,
@@ -926,13 +931,14 @@ class _AddonsSection extends ConsumerWidget {
         if (minimumValue == null) {
           return const ValidationFailure('Minimum price must be positive.');
         }
-        final result =
-            await ref.read(operationsRepositoryProvider).updatePricingAddon(
-                  f.str('addon_key') ?? '',
-                  pricePercent: percentValue,
-                  minPriceUsd: minimumValue,
-                  isActive: isActive,
-                );
+        final result = await ref
+            .read(operationsRepositoryProvider)
+            .updatePricingAddon(
+              f.str('addon_key') ?? '',
+              pricePercent: percentValue,
+              minPriceUsd: minimumValue,
+              isActive: isActive,
+            );
         return result.failureOrNull;
       },
     );
@@ -976,7 +982,8 @@ class _RangesSection extends ConsumerWidget {
                 return const EmptyState(
                   icon: Icons.price_change_outlined,
                   title: 'No quote ranges',
-                  message: 'Services without an active approved range are '
+                  message:
+                      'Services without an active approved range are '
                       'not quotable.',
                 );
               }
@@ -1003,8 +1010,9 @@ class _RangesSection extends ConsumerWidget {
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 StatusChip(
-                                  status:
-                                      range.isActive ? 'active' : 'inactive',
+                                  status: range.isActive
+                                      ? 'active'
+                                      : 'inactive',
                                 ),
                                 if (canManage)
                                   PopupMenuButton<String>(
@@ -1112,13 +1120,14 @@ class _RangesSection extends ConsumerWidget {
         if (max < min) {
           return const ValidationFailure('Max must be at least the min.');
         }
-        final result =
-            await ref.read(operationsRepositoryProvider).createPricingRange(
-                  serviceCode: serviceCode!,
-                  minUsd: min,
-                  maxUsd: max,
-                  notes: notes.text,
-                );
+        final result = await ref
+            .read(operationsRepositoryProvider)
+            .createPricingRange(
+              serviceCode: serviceCode!,
+              minUsd: min,
+              maxUsd: max,
+              notes: notes.text,
+            );
         return result.failureOrNull;
       },
     );
@@ -1137,9 +1146,9 @@ class _RangesSection extends ConsumerWidget {
       title: range.isActive ? 'Deactivate range?' : 'Activate range?',
       message: range.isActive
           ? '${Fmt.humanize(range.serviceCode)} will stop being quotable '
-              'until an active range exists again.'
+                'until an active range exists again.'
           : '${Fmt.humanize(range.serviceCode)} becomes quotable inside '
-              '${Fmt.moneyUsd(range.minUsd)} – ${Fmt.moneyUsd(range.maxUsd)}.',
+                '${Fmt.moneyUsd(range.minUsd)} – ${Fmt.moneyUsd(range.maxUsd)}.',
       confirmLabel: range.isActive ? 'Deactivate' : 'Activate',
       destructive: range.isActive,
     );
@@ -1148,16 +1157,13 @@ class _RangesSection extends ConsumerWidget {
         .read(operationsRepositoryProvider)
         .setPricingRangeActive(range.id, isActive: !range.isActive);
     if (!context.mounted) return;
-    result.fold(
-      (_) {
-        ref.invalidate(pricingRangesProvider);
-        showSnack(
-          context,
-          range.isActive ? 'Range deactivated.' : 'Range active.',
-        );
-      },
-      (failure) => showSnack(context, failure.message),
-    );
+    result.fold((_) {
+      ref.invalidate(pricingRangesProvider);
+      showSnack(
+        context,
+        range.isActive ? 'Range deactivated.' : 'Range active.',
+      );
+    }, (failure) => showSnack(context, failure.message));
   }
 
   Future<void> _delete(
@@ -1168,7 +1174,8 @@ class _RangesSection extends ConsumerWidget {
     final confirmed = await confirmDialog(
       context,
       title: 'Delete quote range?',
-      message: 'The approved range for ${Fmt.humanize(range.serviceCode)} '
+      message:
+          'The approved range for ${Fmt.humanize(range.serviceCode)} '
           '(${Fmt.moneyUsd(range.minUsd)} – ${Fmt.moneyUsd(range.maxUsd)}) '
           'will be deleted.',
       confirmLabel: 'Delete',
@@ -1179,12 +1186,9 @@ class _RangesSection extends ConsumerWidget {
         .read(operationsRepositoryProvider)
         .deletePricingRange(range.id);
     if (!context.mounted) return;
-    result.fold(
-      (_) {
-        ref.invalidate(pricingRangesProvider);
-        showSnack(context, 'Quote range deleted.');
-      },
-      (failure) => showSnack(context, failure.message),
-    );
+    result.fold((_) {
+      ref.invalidate(pricingRangesProvider);
+      showSnack(context, 'Quote range deleted.');
+    }, (failure) => showSnack(context, failure.message));
   }
 }

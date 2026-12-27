@@ -1,5 +1,4 @@
 // Public explore screens (blog, updates, more) with fake repositories.
-import 'package:flutter/material.dart' hide Page;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -14,39 +13,40 @@ import 'package:leadtend_app/features/explore/presentation/pages/discover_pages.
 import 'package:leadtend_app/features/explore/presentation/pages/explore_home_page.dart';
 import 'package:leadtend_app/features/services/domain/entities/service.dart';
 import 'package:leadtend_app/features/services/domain/repositories/services_repository.dart';
+import 'package:material_ui/material_ui.dart' hide Page;
 
 final class _FakeExplore implements ExploreRepository {
   @override
   Future<Result<List<Article>>> articles() async => Ok([
-        Article(
-          title: 'A Practical Website Checklist for Local Businesses',
-          url: 'https://leadtend.tech/articles/checklist',
-          description: 'What a local business website needs.',
-          category: 'Websites',
-          publishedAt: DateTime.utc(2026, 12, 26),
-        ),
-      ]);
+    Article(
+      title: 'A Practical Website Checklist for Local Businesses',
+      url: 'https://leadtend.tech/articles/checklist',
+      description: 'What a local business website needs.',
+      category: 'Websites',
+      publishedAt: DateTime.utc(2026, 12, 26),
+    ),
+  ]);
   @override
   Future<Result<List<AppRelease>>> releases() async => const Ok([]);
   @override
   Future<Result<List<RoadmapItem>>> roadmap() async => const Ok([
-        RoadmapItem(
-          number: 4,
-          title: 'Native Google sign-in',
-          url: 'https://github.com/Opselon/leadtend-app/issues/4',
-          labels: ['enhancement'],
-        ),
-      ]);
+    RoadmapItem(
+      number: 4,
+      title: 'Native Google sign-in',
+      url: 'https://github.com/Opselon/leadtend-app/issues/4',
+      labels: ['enhancement'],
+    ),
+  ]);
   @override
   Future<Result<List<HealthProbe>>> health() async => Ok([
-        HealthProbe(
-          name: 'Services & pricing API',
-          ok: true,
-          latencyMs: 42,
-          checkedAt: DateTime.utc(2026, 12, 27),
-          detail: 'HTTP 200',
-        ),
-      ]);
+    HealthProbe(
+      name: 'Services & pricing API',
+      ok: true,
+      latencyMs: 42,
+      checkedAt: DateTime.utc(2026, 12, 27),
+      detail: 'HTTP 200',
+    ),
+  ]);
   @override
   Future<List<Bookmark>> bookmarks() async => const [];
   @override
@@ -66,44 +66,46 @@ final class _FakeServices implements ServicesRepository {
   Future<Result<Page<ServiceOffering>>> catalog({
     int limit = 200,
     int offset = 0,
-  }) async =>
-      const Ok(
-        Page(
-          items: [
-            ServiceOffering(
-              JsonRecord({
-                'service_code': 'website-design-development',
-                'service_name': 'Website Design & Development',
-                'service_group': 'presence',
-                'price_label': 'From \$590',
-                'billing_period': 'one_time',
-                'effective_price_usd': 590,
-              }),
-            ),
-          ],
-          total: 1,
-          limit: 200,
-          offset: 0,
+  }) async => const Ok(
+    Page(
+      items: [
+        ServiceOffering(
+          JsonRecord({
+            'service_code': 'website-design-development',
+            'service_name': 'Website Design & Development',
+            'service_group': 'presence',
+            'price_label': 'From \$590',
+            'billing_period': 'one_time',
+            'effective_price_usd': 590,
+          }),
         ),
-      );
+      ],
+      total: 1,
+      limit: 200,
+      offset: 0,
+    ),
+  );
   @override
   Future<Result<ServicePlans>> plans(String serviceCode) async => Ok(
-        ServicePlans(
-          serviceCode: serviceCode,
-          tiers: const [],
-          addons: const [],
-          customizationFields: const [],
-        ),
-      );
+    ServicePlans(
+      serviceCode: serviceCode,
+      tiers: const [],
+      addons: const [],
+      customizationFields: const [],
+    ),
+  );
 }
 
 Widget _app(Widget home) {
   final router = GoRouter(
     routes: [
-      GoRoute(path: '/', builder: (_, __) => Scaffold(body: home)),
+      GoRoute(
+        path: '/',
+        builder: (_, _) => Scaffold(body: home),
+      ),
       GoRoute(
         path: '/blog/:slug',
-        builder: (_, __) => const Scaffold(body: Text('article')),
+        builder: (_, _) => const Scaffold(body: Text('article')),
       ),
     ],
   );
@@ -117,8 +119,9 @@ Widget _app(Widget home) {
 }
 
 void main() {
-  testWidgets('explore home shows hero, services and blog without login',
-      (tester) async {
+  testWidgets('explore home shows hero, services and blog without login', (
+    tester,
+  ) async {
     await tester.pumpWidget(_app(const ExploreHomePage()));
     await tester.pumpAndSettle();
     expect(find.textContaining('Digital services'), findsWidgets);
@@ -126,16 +129,18 @@ void main() {
     expect(find.text('Latest from the blog'), findsOneWidget);
   });
 
-  testWidgets('blog lists real-shaped articles with category filter',
-      (tester) async {
+  testWidgets('blog lists real-shaped articles with category filter', (
+    tester,
+  ) async {
     await tester.pumpWidget(_app(const BlogPage()));
     await tester.pumpAndSettle();
     expect(find.textContaining('Website Checklist'), findsOneWidget);
     expect(find.text('Websites'), findsWidgets);
   });
 
-  testWidgets('updates shows whats-new, honest releases and roadmap',
-      (tester) async {
+  testWidgets('updates shows whats-new, honest releases and roadmap', (
+    tester,
+  ) async {
     await tester.pumpWidget(_app(const UpdatesPage()));
     await tester.pumpAndSettle();
     expect(find.textContaining("What's new"), findsOneWidget);

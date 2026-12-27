@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -12,6 +11,7 @@ import 'package:leadtend_app/features/crm_operations/domain/entities/operations.
 import 'package:leadtend_app/features/crm_operations/domain/usecases/operations_usecases.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/controllers/operations_controller.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/approval_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Approval center: queue grouped by kind, server kind filter, client-side
 /// status/search over loaded items, bulk decisions behind
@@ -128,15 +128,14 @@ class _ApprovalCenterTabState extends ConsumerState<ApprovalCenterTab> {
                     Text(
                       state.hasMore
                           ? 'Showing ${state.visible.length} of '
-                              '${state.items.length} loaded '
-                              '(${state.total} in queue). Search and status '
-                              'filter apply to loaded items.'
+                                '${state.items.length} loaded '
+                                '(${state.total} in queue). Search and status '
+                                'filter apply to loaded items.'
                           : 'Showing ${state.visible.length} of '
-                              '${state.total} in queue.',
+                                '${state.total} in queue.',
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                   if (canDecide && state != null && state.items.isNotEmpty)
@@ -160,8 +159,9 @@ class _ApprovalCenterTabState extends ConsumerState<ApprovalCenterTab> {
               data: (data) => _buildList(data, canDecide, capabilities),
               loading: () => const SkeletonList(),
               error: (error, _) => ErrorState(
-                failure:
-                    error is Failure ? error : UnknownFailure(error.toString()),
+                failure: error is Failure
+                    ? error
+                    : UnknownFailure(error.toString()),
                 onRetry: () =>
                     ref.read(approvalQueueProvider.notifier).refresh(),
               ),
@@ -181,7 +181,8 @@ class _ApprovalCenterTabState extends ConsumerState<ApprovalCenterTab> {
       return EmptyState(
         icon: Icons.rate_review_outlined,
         title: 'Approval queue is empty',
-        message: 'Drafts awaiting review will appear here. '
+        message:
+            'Drafts awaiting review will appear here. '
             'Approving never sends anything by itself.',
         action: OutlinedButton.icon(
           onPressed: () => ref.read(approvalQueueProvider.notifier).refresh(),
@@ -195,7 +196,8 @@ class _ApprovalCenterTabState extends ConsumerState<ApprovalCenterTab> {
       return EmptyState(
         icon: Icons.search_off_outlined,
         title: 'No loaded drafts match',
-        message: 'Search and status filter apply to the '
+        message:
+            'Search and status filter apply to the '
             '${state.items.length} loaded items'
             '${state.hasMore ? ' of ${state.total} in the queue' : ''}.',
         action: OutlinedButton(
@@ -269,19 +271,14 @@ class _ApprovalCenterTabState extends ConsumerState<ApprovalCenterTab> {
         ? await repository.approve(item.kind, item.id, note: note)
         : await repository.reject(item.kind, item.id, note: note);
     if (!mounted) return;
-    result.fold(
-      (_) {
-        showSnack(
-          context,
-          approve
-              ? 'Approved. Nothing was sent.'
-              : 'Rejected. Nothing was sent.',
-        );
-        ref.read(approvalQueueProvider.notifier).refresh();
-        ref.invalidate(approvalAgingProvider);
-      },
-      (failure) => showSnack(context, failure.message),
-    );
+    result.fold((_) {
+      showSnack(
+        context,
+        approve ? 'Approved. Nothing was sent.' : 'Rejected. Nothing was sent.',
+      );
+      ref.read(approvalQueueProvider.notifier).refresh();
+      ref.invalidate(approvalAgingProvider);
+    }, (failure) => showSnack(context, failure.message));
   }
 
   Future<void> _bulkDecide(ApprovalQueueState state, bool approve) async {
@@ -301,25 +298,21 @@ class _ApprovalCenterTabState extends ConsumerState<ApprovalCenterTab> {
         : await repository.bulkReject(selected, note: note);
     if (!mounted) return;
     setState(() => _bulkBusy = false);
-    await result.fold(
-      (bulk) async {
-        ref.read(approvalQueueProvider.notifier).applyBulkResult(bulk);
-        await ref.read(approvalQueueProvider.notifier).refresh();
-        ref.invalidate(approvalAgingProvider);
-        if (!mounted) return;
-        await showBulkApprovalReport(
-          context,
-          approve: approve,
-          result: bulk,
-          labels: {
-            for (final item in state.items)
-              item.ref:
-                  '${approvalKindLabel(item.kind)} · ${item.businessName}',
-          },
-        );
-      },
-      (failure) async => showSnack(context, failure.message),
-    );
+    await result.fold((bulk) async {
+      ref.read(approvalQueueProvider.notifier).applyBulkResult(bulk);
+      await ref.read(approvalQueueProvider.notifier).refresh();
+      ref.invalidate(approvalAgingProvider);
+      if (!mounted) return;
+      await showBulkApprovalReport(
+        context,
+        approve: approve,
+        result: bulk,
+        labels: {
+          for (final item in state.items)
+            item.ref: '${approvalKindLabel(item.kind)} · ${item.businessName}',
+        },
+      );
+    }, (failure) async => showSnack(context, failure.message));
   }
 }
 
@@ -338,8 +331,8 @@ class _AgingSummary extends ConsumerWidget {
             child: Text(
               'Aging summary unavailable.',
               style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ),
           IconButton(
@@ -418,9 +411,8 @@ class _GroupHeader extends StatelessWidget {
       padding: const EdgeInsets.fromLTRB(2, 14, 2, 8),
       child: Text(
         '${approvalKindLabel(kind)}s · $count shown',
-        style: Theme.of(context).textTheme.titleSmall?.copyWith(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+        style: Theme.of(context).textTheme.titleSmall
+            ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
       ),
     );
   }

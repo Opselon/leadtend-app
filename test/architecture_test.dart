@@ -35,12 +35,14 @@ void main() {
     final violations = <String>[];
     for (final file in files) {
       final path = norm(file);
-      final isDomain = path.contains('/domain/') ||
+      final isDomain =
+          path.contains('/domain/') ||
           path.contains('lib/core/errors/') ||
           path.contains('lib/core/permissions/');
       if (!isDomain) continue;
       for (final imp in importsOf(file)) {
-        final allowed = imp.startsWith('dart:') ||
+        final allowed =
+            imp.startsWith('dart:') ||
             imp.startsWith('package:leadtend_app/core/domain/') ||
             imp.startsWith('package:leadtend_app/core/errors/') ||
             imp.startsWith('package:leadtend_app/core/permissions/') ||
@@ -127,8 +129,9 @@ void main() {
 
   test('every feature and core module has a barrel export', () {
     final missing = <String>[];
-    for (final dir
-        in Directory('lib/features').listSync().whereType<Directory>()) {
+    for (final dir in Directory(
+      'lib/features',
+    ).listSync().whereType<Directory>()) {
       final name = dir.path.split('/').last;
       if (!File('${dir.path}/$name.dart').existsSync()) missing.add(name);
     }
@@ -204,7 +207,9 @@ void main() {
   test('no embedded secrets or staging URLs in lib', () {
     final violations = <String>[];
     final secretPattern = RegExp(
-      r'(api[_-]?key|secret|password)\s*[:=]\s*[' "'" r'"][A-Za-z0-9_\-]{12,}',
+      r'(api[_-]?key|secret|password)\s*[:=]\s*['
+      "'"
+      r'"][A-Za-z0-9_\-]{12,}',
       caseSensitive: false,
     );
     for (final file in files) {

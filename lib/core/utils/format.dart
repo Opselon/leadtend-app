@@ -2,8 +2,10 @@ import 'package:intl/intl.dart';
 
 abstract final class Fmt {
   static final _money = NumberFormat.currency(symbol: r'$', decimalDigits: 0);
-  static final _moneyCents =
-      NumberFormat.currency(symbol: r'$', decimalDigits: 2);
+  static final _moneyCents = NumberFormat.currency(
+    symbol: r'$',
+    decimalDigits: 2,
+  );
   static final _date = DateFormat.yMMMd();
   static final _dateTime = DateFormat.yMMMd().add_jm();
   static final _compact = NumberFormat.compact();
@@ -12,8 +14,9 @@ abstract final class Fmt {
   static String moneyMinor(int? minor, {String? currency}) {
     if (minor == null) return '—';
     final value = minor / 100;
-    final formatted =
-        minor % 100 == 0 ? _money.format(value) : _moneyCents.format(value);
+    final formatted = minor % 100 == 0
+        ? _money.format(value)
+        : _moneyCents.format(value);
     if (currency != null && currency != 'USD') return '$formatted $currency';
     return formatted;
   }

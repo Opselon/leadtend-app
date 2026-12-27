@@ -19,15 +19,14 @@ final class CrmSummary {
   static List<({String label, int count})> _counts(
     List<JsonMap> rows,
     String key,
-  ) =>
-      rows
-          .map(
-            (row) => (
-              label: row.str(key) ?? row.str('key') ?? row.str('label') ?? '—',
-              count: row.integer('count') ?? 0,
-            ),
-          )
-          .toList(growable: false);
+  ) => rows
+      .map(
+        (row) => (
+          label: row.str(key) ?? row.str('key') ?? row.str('label') ?? '—',
+          count: row.integer('count') ?? 0,
+        ),
+      )
+      .toList(growable: false);
 }
 
 final class PipelineColumn {

@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/app/router.dart';
@@ -10,6 +9,7 @@ import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:leadtend_app/features/settings/domain/entities/app_settings.dart';
 import 'package:leadtend_app/features/settings/presentation/controllers/settings_controller.dart';
+import 'package:material_ui/material_ui.dart';
 
 class LeadTendApp extends ConsumerStatefulWidget {
   const LeadTendApp({super.key});
@@ -55,8 +55,9 @@ class _LeadTendAppState extends ConsumerState<LeadTendApp>
     if (_authenticating) return;
     _authenticating = true;
     try {
-      final ok =
-          await ref.read(biometricGateProvider).authenticate('Unlock LeadTend');
+      final ok = await ref
+          .read(biometricGateProvider)
+          .authenticate('Unlock LeadTend');
       if (ok && mounted) setState(() => _locked = false);
     } on Object {
       // Stay locked; the user can retry or sign out from the lock screen.
@@ -83,9 +84,8 @@ class _LeadTendAppState extends ConsumerState<LeadTendApp>
       routerConfig: router,
       builder: (context, child) {
         final scaled = MediaQuery(
-          data: MediaQuery.of(context).copyWith(
-            textScaler: TextScaler.linear(settings.textScale),
-          ),
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: TextScaler.linear(settings.textScale)),
           child: child ?? const SizedBox.shrink(),
         );
         if (!_locked) return scaled;

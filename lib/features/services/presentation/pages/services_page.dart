@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
@@ -7,6 +6,7 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/services/domain/entities/service.dart';
 import 'package:leadtend_app/features/services/domain/usecases/services_usecases.dart';
 import 'package:leadtend_app/features/services/presentation/controllers/services_controller.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Public catalog: the real published services and starting prices,
 /// browsable without an account. Search, group filter and sort run over
@@ -45,7 +45,8 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
       children: [
         const PageHeader(
           title: 'Services',
-          subtitle: 'Published LeadTend services and starting prices — '
+          subtitle:
+              'Published LeadTend services and starting prices — '
               'no account needed to browse',
         ),
         Padding(
@@ -120,10 +121,8 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
                               filtered.length == page.total
                                   ? '${page.total} services'
                                   : '${filtered.length} of ${page.total} '
-                                      'services',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
+                                        'services',
+                              style: Theme.of(context).textTheme.bodySmall
                                   ?.copyWith(
                                     color: Theme.of(context)
                                         .colorScheme
@@ -149,23 +148,24 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
                                 final columns = constraints.maxWidth >= 1000
                                     ? 3
                                     : constraints.maxWidth >= 640
-                                        ? 2
-                                        : 1;
+                                    ? 2
+                                    : 1;
                                 return GridView.builder(
                                   shrinkWrap: true,
                                   physics: const NeverScrollableScrollPhysics(),
                                   gridDelegate:
                                       SliverGridDelegateWithFixedCrossAxisCount(
-                                    crossAxisCount: columns,
-                                    mainAxisSpacing: 14,
-                                    crossAxisSpacing: 14,
-                                    mainAxisExtent: 196,
-                                  ),
+                                        crossAxisCount: columns,
+                                        mainAxisSpacing: 14,
+                                        crossAxisSpacing: 14,
+                                        mainAxisExtent: 196,
+                                      ),
                                   itemCount: filtered.length,
                                   itemBuilder: (context, index) => FadeSlideIn(
                                     index: index,
-                                    child:
-                                        ServiceCard(service: filtered[index]),
+                                    child: ServiceCard(
+                                      service: filtered[index],
+                                    ),
                                   ),
                                 );
                               },
@@ -182,8 +182,9 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
               child: PageBody(child: SkeletonCardGrid()),
             ),
             error: (error, _) => ErrorState(
-              failure:
-                  error is Failure ? error : UnknownFailure(error.toString()),
+              failure: error is Failure
+                  ? error
+                  : UnknownFailure(error.toString()),
               onRetry: () => ref.invalidate(catalogProvider),
             ),
           ),

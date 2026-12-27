@@ -26,10 +26,7 @@ Map<String, List<AnalysisPoint>> groupAnalysisPoints(
   for (final point in points) {
     final kind = point.kind;
     grouped
-        .putIfAbsent(
-          kind == null || kind.isEmpty ? 'other' : kind,
-          () => [],
-        )
+        .putIfAbsent(kind == null || kind.isEmpty ? 'other' : kind, () => [])
         .add(point);
   }
   return grouped;

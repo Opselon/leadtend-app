@@ -7,9 +7,9 @@ final class ServicesRemoteDataSource {
   final ApiClient _api;
 
   Future<Result<JsonMap>> catalog(int limit, int offset) => _api.getMap(
-        '/api/v1/public/pricing',
-        query: {'limit': limit, 'offset': offset},
-      );
+    '/api/v1/public/pricing',
+    query: {'limit': limit, 'offset': offset},
+  );
 
   Future<Result<JsonMap>> plans(String serviceCode) =>
       _api.getMap('/api/v1/public/services/$serviceCode/plans');

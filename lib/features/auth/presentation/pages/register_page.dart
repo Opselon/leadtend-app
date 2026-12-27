@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +6,7 @@ import 'package:leadtend_app/features/auth/domain/usecases/auth_usecases.dart';
 import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:leadtend_app/features/auth/presentation/pages/login_page.dart';
 import 'package:leadtend_app/features/auth/presentation/widgets/auth_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 
 class RegisterPage extends ConsumerStatefulWidget {
   const RegisterPage({super.key});
@@ -47,7 +47,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     if (!_mandatoryAccepted) {
       setState(
-        () => _error = 'Please accept the Terms, Privacy Policy and '
+        () => _error =
+            'Please accept the Terms, Privacy Policy and '
             'Service Agreement to create an account.',
       );
       return;
@@ -56,7 +57,9 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
       _busy = true;
       _error = null;
     });
-    final result = await ref.read(authControllerProvider.notifier).register(
+    final result = await ref
+        .read(authControllerProvider.notifier)
+        .register(
           email: _email.text,
           password: _password.text,
           displayName: _name.text,
@@ -69,11 +72,13 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     if (!mounted) return;
     setState(() {
       _busy = false;
-      _error =
-          result.failure == null ? null : humanizeAuthFailure(result.failure!);
+      _error = result.failure == null
+          ? null
+          : humanizeAuthFailure(result.failure!);
       final outcome = result.outcome;
       if (outcome != null && outcome.verificationRequired) {
-        _success = 'Account created. Verify your email to sign in'
+        _success =
+            'Account created. Verify your email to sign in'
             '${outcome.emailDelivery == 'sent' ? ' — we sent you a verification link.' : '.'}';
       }
     });
@@ -87,7 +92,8 @@ class _RegisterPageState extends ConsumerState<RegisterPage> {
     return AuthScaffold(
       appBarTitle: 'Create account',
       title: 'Start with LeadTend',
-      subtitle: 'One account for your business: services, purchases, '
+      subtitle:
+          'One account for your business: services, purchases, '
           'bookings and billing in one place.',
       children: [
         if (_error != null) ...[

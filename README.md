@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Opselon/leadtend-app/actions/workflows/ci.yml/badge.svg)](https://github.com/Opselon/leadtend-app/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-emerald.svg)](LICENSE)
-[![Flutter](https://img.shields.io/badge/Flutter-3.38-blue.svg)](https://flutter.dev)
+[![Flutter](https://img.shields.io/badge/Flutter-3.50-blue.svg)](https://flutter.dev)
 
 Open-source **Android, iOS and Windows** app for [LeadTend](https://leadtend.tech) —
 one role-based app for customers **and** the LeadTend team, built with Flutter
@@ -119,7 +119,7 @@ leadtend.tech, plus a light theme.
 
 ## Getting started
 
-Prerequisites: Flutter stable (3.38.x) with Android Studio / Xcode /
+Prerequisites: Flutter stable (3.50.x) with Android Studio / Xcode /
 Visual Studio workloads for your target platform.
 
 ```bash

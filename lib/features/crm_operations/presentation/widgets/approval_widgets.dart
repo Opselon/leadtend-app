@@ -1,15 +1,15 @@
-import 'package:flutter/material.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 import 'package:leadtend_app/features/crm_operations/domain/usecases/operations_usecases.dart';
+import 'package:material_ui/material_ui.dart';
 
 String approvalKindLabel(String kind) => switch (kind) {
-      ApprovalKind.messageDraft => 'Message draft',
-      ApprovalKind.proposalDraft => 'Proposal draft',
-      _ => Fmt.humanize(kind),
-    };
+  ApprovalKind.messageDraft => 'Message draft',
+  ApprovalKind.proposalDraft => 'Proposal draft',
+  _ => Fmt.humanize(kind),
+};
 
 /// The draft-only boundary, stated wherever a decision is taken.
 const approvalNeverSends =
@@ -30,12 +30,10 @@ class WaitingChip extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final color = switch (waitingBucket(createdAt, now: now)) {
       WaitingBucket.underOneDay ||
-      WaitingBucket.unknown =>
-        scheme.onSurfaceVariant,
+      WaitingBucket.unknown => scheme.onSurfaceVariant,
       // Amber/overdue come from the design-system status tokens.
       WaitingBucket.days1To3 ||
-      WaitingBucket.days3To7 =>
-        statusColor(context, 'pending'),
+      WaitingBucket.days3To7 => statusColor(context, 'pending'),
       WaitingBucket.over7Days => statusColor(context, 'overdue'),
     };
     return Container(
@@ -126,8 +124,8 @@ class _ApprovalDecisionDialogState extends State<_ApprovalDecisionDialog> {
               message: approve
                   ? approvalNeverSends
                   : 'Rejecting marks the draft rejected internally and '
-                      'records the decision in the audit history. '
-                      'Nothing is sent to the lead.',
+                        'records the decision in the audit history. '
+                        'Nothing is sent to the lead.',
             ),
             const SizedBox(height: 14),
             TextField(

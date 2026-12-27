@@ -16,7 +16,7 @@ final class SupportRepositoryImpl implements SupportRepository {
 
   @override
   Future<Result<({String version, List<LegalDocumentSummary> documents})>>
-      legalDocuments() async {
+  legalDocuments() async {
     final result = await _remote.legalDocuments();
     return result.fold(
       (json) => Ok(SupportModels.legalDocuments(json)),

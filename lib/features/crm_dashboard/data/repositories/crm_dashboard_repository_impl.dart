@@ -16,7 +16,7 @@ final class CrmDashboardRepositoryImpl implements CrmDashboardRepository {
 
   @override
   Future<Result<({List<PipelineColumn> columns, int pipelineValueUsd})>>
-      pipeline() async {
+  pipeline() async {
     final result = await _remote.pipeline();
     return result.fold(
       (json) => Ok(CrmDashboardModels.pipeline(json)),

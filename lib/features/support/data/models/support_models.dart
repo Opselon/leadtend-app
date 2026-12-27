@@ -5,13 +5,13 @@ abstract final class SupportModels {
   static SupportChannels channels(JsonMap json) => SupportChannels(json);
 
   static ({String version, List<LegalDocumentSummary> documents})
-      legalDocuments(JsonMap json) => (
-            version: json.str('version') ?? '',
-            documents: json
-                .nestedList('documents')
-                .map(LegalDocumentSummary.new)
-                .toList(growable: false),
-          );
+  legalDocuments(JsonMap json) => (
+    version: json.str('version') ?? '',
+    documents: json
+        .nestedList('documents')
+        .map(LegalDocumentSummary.new)
+        .toList(growable: false),
+  );
 
   static LegalDocument legalDocument(JsonMap json) => LegalDocument(json);
 }

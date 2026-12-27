@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Motion + spacing + radius tokens. Every animation in the app uses these
 /// durations/curves so movement feels like one product, and every screen
@@ -58,8 +58,10 @@ class _FadeSlideInState extends State<FadeSlideIn>
     vsync: this,
     duration: widget.duration,
   );
-  late final Animation<double> _fade =
-      CurvedAnimation(parent: _controller, curve: LtMotion.enter);
+  late final Animation<double> _fade = CurvedAnimation(
+    parent: _controller,
+    curve: LtMotion.enter,
+  );
   late final Animation<Offset> _slide = Tween<Offset>(
     begin: const Offset(0, 0.04),
     end: Offset.zero,

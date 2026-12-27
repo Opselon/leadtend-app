@@ -68,12 +68,10 @@ abstract final class DeriveOrderAnalytics {
     final spendByMonth = <(String, int)>[];
     for (var i = 5; i >= 0; i--) {
       final month = DateTime(reference.year, reference.month - i);
-      spendByMonth.add(
-        (
-          monthNames[month.month - 1],
-          months[(month.year, month.month)] ?? 0,
-        ),
-      );
+      spendByMonth.add((
+        monthNames[month.month - 1],
+        months[(month.year, month.month)] ?? 0,
+      ));
     }
     return OrderAnalytics(
       totalOrders: orders.length,

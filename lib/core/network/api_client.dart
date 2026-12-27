@@ -20,20 +20,20 @@ final class ApiClient {
     required SecureCookieStore cookieStore,
     String baseUrl = AppConfig.apiBaseUrl,
     Dio? dio,
-    void Function()? onUnauthorized,
-  })  : _cookies = cookieStore,
-        _onUnauthorized = onUnauthorized,
-        _dio = dio ??
-            Dio(
-              BaseOptions(
-                baseUrl: baseUrl,
-                connectTimeout: const Duration(seconds: 20),
-                receiveTimeout: const Duration(seconds: 30),
-                sendTimeout: const Duration(seconds: 20),
-                headers: const {'Accept': 'application/json'},
-                validateStatus: (_) => true,
-              ),
-            ) {
+    this._onUnauthorized,
+  }) : _cookies = cookieStore,
+       _dio =
+           dio ??
+           Dio(
+             BaseOptions(
+               baseUrl: baseUrl,
+               connectTimeout: const Duration(seconds: 20),
+               receiveTimeout: const Duration(seconds: 30),
+               sendTimeout: const Duration(seconds: 20),
+               headers: const {'Accept': 'application/json'},
+               validateStatus: (_) => true,
+             ),
+           ) {
     _applyCertPinIfConfigured();
   }
 
@@ -77,16 +77,10 @@ final class ApiClient {
     Map<String, Object?>? query,
   }) async {
     final result = await _request('GET', path, query: query);
-    return result.fold(
-      (data) => Ok(asJsonMap(data)),
-      Err.new,
-    );
+    return result.fold((data) => Ok(asJsonMap(data)), Err.new);
   }
 
-  Future<Result<Object?>> getRaw(
-    String path, {
-    Map<String, Object?>? query,
-  }) =>
+  Future<Result<Object?>> getRaw(String path, {Map<String, Object?>? query}) =>
       _request('GET', path, query: query);
 
   /// Plain-text GET (e.g. the public RSS feed). Absolute URLs are allowed
@@ -101,7 +95,7 @@ final class ApiClient {
         options: Options(
           headers: {
             'Accept': 'application/rss+xml, text/xml, text/plain, */*',
-            if (cookie != null) 'Cookie': cookie,
+            'Cookie': ?cookie,
           },
           responseType: ResponseType.plain,
         ),
@@ -182,7 +176,8 @@ final class ApiClient {
     for (var attempt = 1; attempt <= maxAttempts; attempt++) {
       final result = await _requestOnce(method, path, body: body, query: query);
       final failure = result.failureOrNull;
-      final retryable = failure is NetworkFailure ||
+      final retryable =
+          failure is NetworkFailure ||
           (failure is ServerFailure && attempt < maxAttempts);
       if (!retryable || attempt == maxAttempts) return result;
       await Future<void>.delayed(Duration(milliseconds: 300 * attempt));
@@ -201,13 +196,11 @@ final class ApiClient {
       final response = await _dio.request<Object?>(
         path,
         data: body,
-        queryParameters: query?.map(
-          (k, v) => MapEntry(k, v),
-        ),
+        queryParameters: query?.map((k, v) => MapEntry(k, v)),
         options: Options(
           method: method,
           headers: {
-            if (cookie != null) 'Cookie': cookie,
+            'Cookie': ?cookie,
             if (body != null) 'Content-Type': 'application/json',
           },
           responseType: ResponseType.json,
@@ -236,23 +229,22 @@ final class ApiClient {
     return switch (e.type) {
       DioExceptionType.connectionTimeout ||
       DioExceptionType.sendTimeout ||
-      DioExceptionType.receiveTimeout =>
-        const NetworkFailure(
-          'The request timed out. Check your connection and try again.',
-          code: 'timeout',
-        ),
+      DioExceptionType.receiveTimeout => const NetworkFailure(
+        'The request timed out. Check your connection and try again.',
+        code: 'timeout',
+      ),
       DioExceptionType.connectionError => const NetworkFailure(
-          'Could not reach LeadTend. Check your connection and try again.',
-          code: 'connection_error',
-        ),
+        'Could not reach LeadTend. Check your connection and try again.',
+        code: 'connection_error',
+      ),
       DioExceptionType.badCertificate => const NetworkFailure(
-          'The server certificate could not be verified.',
-          code: 'bad_certificate',
-        ),
+        'The server certificate could not be verified.',
+        code: 'bad_certificate',
+      ),
       _ => NetworkFailure(
-          e.message ?? 'Network error. Please try again.',
-          code: e.type.name,
-        ),
+        e.message ?? 'Network error. Please try again.',
+        code: e.type.name,
+      ),
     };
   }
 
@@ -352,7 +344,8 @@ abstract final class _Sha256 {
     for (var chunk = 0; chunk < padded.length; chunk += 64) {
       for (var i = 0; i < 16; i++) {
         final j = chunk + i * 4;
-        w[i] = (padded[j] << 24) |
+        w[i] =
+            (padded[j] << 24) |
             (padded[j + 1] << 16) |
             (padded[j + 2] << 8) |
             padded[j + 3];

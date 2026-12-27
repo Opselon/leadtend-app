@@ -5,22 +5,22 @@ import 'package:leadtend_app/features/settings/domain/repositories/settings_repo
 
 final class SettingsRepositoryImpl implements SettingsRepository {
   SettingsRepositoryImpl([SettingsLocalDataSource? local])
-      : _local = local ?? SettingsLocalDataSource();
+    : _local = local ?? SettingsLocalDataSource();
   final SettingsLocalDataSource _local;
 
   @override
   Future<AppSettings> load() async => SettingsModels.fromStored(
-        await _local.themeMode(),
-        await _local.biometricLock(),
-        onboardingSeen: await _local.onboardingSeen(),
-        textScale: await _local.textScale(),
-      );
+    await _local.themeMode(),
+    await _local.biometricLock(),
+    onboardingSeen: await _local.onboardingSeen(),
+    textScale: await _local.textScale(),
+  );
 
   @override
   Future<void> save(AppSettings settings) => _local.save(
-        themeMode: settings.themeMode.name,
-        biometricLock: settings.biometricLockEnabled,
-        onboardingSeen: settings.onboardingSeen,
-        textScale: settings.textScale,
-      );
+    themeMode: settings.themeMode.name,
+    biometricLock: settings.biometricLockEnabled,
+    onboardingSeen: settings.onboardingSeen,
+    textScale: settings.textScale,
+  );
 }

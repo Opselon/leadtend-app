@@ -52,18 +52,20 @@ List<ApprovalItem> filterApprovals(
   String query = '',
 }) {
   final needle = query.trim().toLowerCase();
-  return items.where((item) {
-    if (status != null && item.status != status) return false;
-    if (needle.isEmpty) return true;
-    final haystack = [
-      item.businessName,
-      item.title ?? '',
-      item.excerpt ?? '',
-      item.kind,
-      item.status ?? '',
-    ].join(' ').toLowerCase();
-    return haystack.contains(needle);
-  }).toList(growable: false);
+  return items
+      .where((item) {
+        if (status != null && item.status != status) return false;
+        if (needle.isEmpty) return true;
+        final haystack = [
+          item.businessName,
+          item.title ?? '',
+          item.excerpt ?? '',
+          item.kind,
+          item.status ?? '',
+        ].join(' ').toLowerCase();
+        return haystack.contains(needle);
+      })
+      .toList(growable: false);
 }
 
 /// Distinct statuses present in the loaded items, sorted for stable chips.
@@ -71,8 +73,7 @@ List<String> approvalStatuses(List<ApprovalItem> items) {
   final statuses = <String>{
     for (final item in items)
       if (item.status != null) item.status!,
-  }.toList()
-    ..sort();
+  }.toList()..sort();
   return statuses;
 }
 
@@ -91,9 +92,7 @@ List<(String, List<ApprovalItem>)> groupApprovalsByKind(
     for (final kind in byKind.keys)
       if (!ApprovalKind.known.contains(kind)) kind,
   ];
-  return [
-    for (final kind in orderedKinds) (kind, byKind[kind]!),
-  ];
+  return [for (final kind in orderedKinds) (kind, byKind[kind]!)];
 }
 
 /// Selection left after a bulk decision: succeeded items leave the queue,

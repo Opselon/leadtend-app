@@ -2,7 +2,6 @@
 // Fake repository with OpenAPI-shaped fixtures — never the real API.
 // Approval never sends: there is no send action to test, only the
 // honest copy and the internal decision calls.
-import 'package:flutter/material.dart' hide Page;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leadtend_app/app/di.dart';
@@ -15,6 +14,7 @@ import 'package:leadtend_app/features/crm_leads/domain/entities/lead.dart';
 import 'package:leadtend_app/features/crm_leads/domain/entities/lead_subresources.dart';
 import 'package:leadtend_app/features/crm_leads/domain/repositories/leads_repository.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_subresource_sections.dart';
+import 'package:material_ui/material_ui.dart' hide Page;
 
 final class _FakeRepo implements LeadsRepository {
   int reads = 0;
@@ -37,8 +37,7 @@ final class _FakeRepo implements LeadsRepository {
     String? country,
     int limit = 50,
     int offset = 0,
-  }) async =>
-      const Ok(Page(items: [], total: 0, limit: 50, offset: 0));
+  }) async => const Ok(Page(items: [], total: 0, limit: 50, offset: 0));
   @override
   Future<Result<Lead>> get(String id) async =>
       const Err(NotFoundFailure('not used'));
@@ -54,9 +53,7 @@ final class _FakeRepo implements LeadsRepository {
   Future<Result<LeadBrief>> brief(String id) async {
     reads++;
     return Ok(
-      LeadModels.brief(
-        const {'next_best_action': <String, Object?>{}},
-      ),
+      LeadModels.brief(const {'next_best_action': <String, Object?>{}}),
     );
   }
 
@@ -114,9 +111,7 @@ final class _FakeRepo implements LeadsRepository {
   @override
   Future<Result<NegotiationState?>> negotiation(String id) async {
     reads++;
-    return Ok(
-      LeadModels.negotiation(const {'id': 'n1', 'stage': 'contacted'}),
-    );
+    return Ok(LeadModels.negotiation(const {'id': 'n1', 'stage': 'contacted'}));
   }
 
   @override
@@ -192,8 +187,7 @@ final class _FakeRepo implements LeadsRepository {
     String draftId, {
     String? subject,
     required String body,
-  }) async =>
-      _write('editDraft:$draftId:$subject:$body');
+  }) async => _write('editDraft:$draftId:$subject:$body');
   @override
   Future<Result<void>> decideProposal(
     String proposalId, {
@@ -213,8 +207,7 @@ final class _FakeRepo implements LeadsRepository {
     required String title,
     required String pricingNote,
     required JsonMap content,
-  }) async =>
-      _write('editProposal:$proposalId:$title');
+  }) async => _write('editProposal:$proposalId:$title');
   @override
   Future<Result<List<LeadTag>>> allTags() async {
     reads++;
@@ -273,8 +266,7 @@ final class _FakeRepo implements LeadsRepository {
     String? nextAction,
     String? notes,
     String? reason,
-  }) async =>
-      _write('updateNegotiation:$stage:$nextAction');
+  }) async => _write('updateNegotiation:$stage:$nextAction');
   @override
   Future<Result<AnalysisJob>> runAnalysis(
     String leadId, {
@@ -283,19 +275,17 @@ final class _FakeRepo implements LeadsRepository {
     writes.add('runAnalysis:$rerun');
     final failure = writeFailure;
     if (failure != null) return Err(failure);
-    return const Ok(
-      AnalysisJob(JsonRecord({'id': 'j1', 'status': 'queued'})),
-    );
+    return const Ok(AnalysisJob(JsonRecord({'id': 'j1', 'status': 'queued'})));
   }
 }
 
 Capabilities _caps(List<String> keys) => Capabilities(
-      roleKey: 'staff',
-      roleName: 'Staff',
-      permissions: [
-        for (final key in keys) GrantedPermission(key: key, scope: 'all'),
-      ],
-    );
+  roleKey: 'staff',
+  roleName: 'Staff',
+  permissions: [
+    for (final key in keys) GrantedPermission(key: key, scope: 'all'),
+  ],
+);
 
 Widget _host(_FakeRepo repo, Capabilities caps, {bool dark = false}) {
   return ProviderScope(
@@ -318,8 +308,9 @@ Future<void> _expand(WidgetTester tester, String title) async {
 }
 
 void main() {
-  testWidgets('customer sees no write actions and fetches nothing',
-      (tester) async {
+  testWidgets('customer sees no write actions and fetches nothing', (
+    tester,
+  ) async {
     final repo = _FakeRepo();
     await tester.pumpWidget(_host(repo, const Capabilities.none()));
     await tester.pumpAndSettle();
@@ -330,8 +321,9 @@ void main() {
     expect(repo.writes, isEmpty);
   });
 
-  testWidgets('read-only staff sees sections but no write actions',
-      (tester) async {
+  testWidgets('read-only staff sees sections but no write actions', (
+    tester,
+  ) async {
     final repo = _FakeRepo();
     await tester.pumpWidget(
       _host(
@@ -356,8 +348,9 @@ void main() {
     expect(repo.writes, isEmpty);
   });
 
-  testWidgets('approve draft confirms never-sends, writes, refreshes',
-      (tester) async {
+  testWidgets('approve draft confirms never-sends, writes, refreshes', (
+    tester,
+  ) async {
     final repo = _FakeRepo();
     await tester.pumpWidget(
       _host(repo, _caps([Perm.aiDraftsView, Perm.aiDraftsUpdate])),
@@ -377,8 +370,9 @@ void main() {
     expect(find.text('Approve draft'), findsNothing);
   });
 
-  testWidgets('server error is surfaced and nothing pretends success',
-      (tester) async {
+  testWidgets('server error is surfaced and nothing pretends success', (
+    tester,
+  ) async {
     final repo = _FakeRepo()
       ..writeFailure = const ValidationFailure('Draft already decided');
     await tester.pumpWidget(
@@ -413,10 +407,7 @@ void main() {
     await tester.tap(find.widgetWithText(FilledButton, 'Approve'));
     await tester.pumpAndSettle();
     expect(repo.writes, ['decideProposal:p1:true:Looks good']);
-    expect(
-      find.text('Proposal approved. Nothing was sent.'),
-      findsOneWidget,
-    );
+    expect(find.text('Proposal approved. Nothing was sent.'), findsOneWidget);
   });
 
   testWidgets('assign and remove tag', (tester) async {
@@ -440,8 +431,9 @@ void main() {
     expect(repo.writes, ['assignTag:l1:t2', 'unassignTag:l1:t1']);
   });
 
-  testWidgets('link competitor requires evidence, unlink confirms',
-      (tester) async {
+  testWidgets('link competitor requires evidence, unlink confirms', (
+    tester,
+  ) async {
     final repo = _FakeRepo();
     await tester.pumpWidget(
       _host(repo, _caps([Perm.competitorsView, Perm.competitorsManage])),
@@ -461,10 +453,9 @@ void main() {
     );
     await tester.tap(find.widgetWithText(FilledButton, 'Link'));
     await tester.pumpAndSettle();
-    expect(
-      repo.writes,
-      ['linkCompetitor:l3:competitor:Same street, same services'],
-    );
+    expect(repo.writes, [
+      'linkCompetitor:l3:competitor:Same street, same services',
+    ]);
     await tester.tap(find.byTooltip('Unlink Rival Co'));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(FilledButton, 'Unlink'));

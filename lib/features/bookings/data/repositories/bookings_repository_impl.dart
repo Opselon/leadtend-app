@@ -33,9 +33,6 @@ final class BookingsRepositoryImpl implements BookingsRepository {
   @override
   Future<Result<BookingAvailability>> availability() async {
     final result = await _remote.availability();
-    return result.fold(
-      (json) => Ok(BookingModels.availability(json)),
-      Err.new,
-    );
+    return result.fold((json) => Ok(BookingModels.availability(json)), Err.new);
   }
 }

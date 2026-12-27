@@ -22,7 +22,8 @@ abstract final class BuildCustomerDashboard {
         timeline.add(
           WorkMilestone(
             title: order.serviceName,
-            detail: 'Order placed'
+            detail:
+                'Order placed'
                 '${order.tierKey.isEmpty ? '' : ' · ${order.tierKey} plan'}',
             at: created,
             kind: 'order',
@@ -59,7 +60,8 @@ abstract final class BuildCustomerDashboard {
     }
     if (billing != null) {
       for (final invoice in billing.invoices) {
-        final at = invoice.fields.date('created_at') ??
+        final at =
+            invoice.fields.date('created_at') ??
             invoice.fields.date('issue_date');
         if (at != null) {
           timeline.add(

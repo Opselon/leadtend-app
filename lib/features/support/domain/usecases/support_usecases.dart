@@ -39,10 +39,10 @@ List<({LegalBlockKind kind, String text})> legalBlocks(String markdown) {
     final kind = line.startsWith('## ')
         ? LegalBlockKind.subheading
         : line.startsWith('# ')
-            ? LegalBlockKind.heading
-            : (line.startsWith('- ') || line.startsWith('* '))
-                ? LegalBlockKind.bullet
-                : LegalBlockKind.paragraph;
+        ? LegalBlockKind.heading
+        : (line.startsWith('- ') || line.startsWith('* '))
+        ? LegalBlockKind.bullet
+        : LegalBlockKind.paragraph;
     final text = line
         .replaceAll(RegExp(r'^#{1,6}\s*'), '')
         .replaceAll(RegExp(r'^[-*]\s+'), '')

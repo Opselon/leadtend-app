@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/config/app_config.dart';
@@ -8,6 +7,7 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/support/domain/entities/support.dart';
 import 'package:leadtend_app/features/support/domain/usecases/support_usecases.dart';
 import 'package:leadtend_app/features/support/presentation/controllers/support_controller.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 /// Public support + legal. Channels and documents are exactly what the
@@ -73,9 +73,7 @@ class SupportPage extends ConsumerWidget {
                             for (final document in data.documents)
                               ListTile(
                                 contentPadding: EdgeInsets.zero,
-                                leading: const Icon(
-                                  Icons.description_outlined,
-                                ),
+                                leading: const Icon(Icons.description_outlined),
                                 title: Text(document.title),
                                 subtitle: Text(
                                   'Version ${document.version ?? '—'}'
@@ -333,8 +331,8 @@ class LegalDocumentPage extends ConsumerWidget {
                             LegalBlockKind.subheading =>
                               theme.textTheme.titleMedium,
                             _ => theme.textTheme.bodyLarge?.copyWith(
-                                height: 1.6,
-                              ),
+                              height: 1.6,
+                            ),
                           },
                         ),
                       ),

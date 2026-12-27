@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/core/config/app_config.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
@@ -6,6 +5,7 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/billing/presentation/controllers/billing_controller.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class BillingPage extends ConsumerWidget {
@@ -53,7 +53,7 @@ class BillingPage extends ConsumerWidget {
               ),
             ),
             loading: () => const SizedBox.shrink(),
-            error: (_, __) => const SizedBox.shrink(),
+            error: (_, _) => const SizedBox.shrink(),
           ),
           const TabBar(
             tabs: [
@@ -115,8 +115,9 @@ class BillingPage extends ConsumerWidget {
               ),
               loading: () => const SkeletonList(),
               error: (error, _) => ErrorState(
-                failure:
-                    error is Failure ? error : UnknownFailure(error.toString()),
+                failure: error is Failure
+                    ? error
+                    : UnknownFailure(error.toString()),
                 onRetry: () => ref.invalidate(billingProvider),
               ),
             ),

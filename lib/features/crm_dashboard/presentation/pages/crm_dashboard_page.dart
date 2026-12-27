@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/design_system/charts.dart';
@@ -6,6 +5,7 @@ import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/crm_dashboard/presentation/controllers/crm_dashboard_controller.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CrmDashboardPage extends ConsumerWidget {
   const CrmDashboardPage({super.key});
