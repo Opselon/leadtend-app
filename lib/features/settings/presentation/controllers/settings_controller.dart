@@ -16,11 +16,27 @@ final class SettingsController extends StateNotifier<AppSettings> {
   final Ref _ref;
 
   Future<void> _load() async {
-    state = await _ref.read(settingsRepositoryProvider).load();
+    final loaded = await _ref.read(settingsRepositoryProvider).load();
+    // Never let a slow initial load undo a welcome dismissal that
+    // happened while preferences were still being read.
+    state = loaded.copyWith(
+      onboardingSeen: loaded.onboardingSeen || state.onboardingSeen,
+    );
   }
 
   Future<void> setThemeMode(AppThemeMode mode) async {
     state = state.copyWith(themeMode: mode);
+    await _ref.read(settingsRepositoryProvider).save(state);
+  }
+
+  Future<void> markOnboardingSeen() async {
+    if (state.onboardingSeen) return;
+    state = state.copyWith(onboardingSeen: true, loaded: true);
+    await _ref.read(settingsRepositoryProvider).save(state);
+  }
+
+  Future<void> setTextScale(double scale) async {
+    state = state.copyWith(textScale: scale);
     await _ref.read(settingsRepositoryProvider).save(state);
   }
 

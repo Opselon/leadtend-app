@@ -89,6 +89,58 @@ final class ApiClient {
   }) =>
       _request('GET', path, query: query);
 
+  /// Plain-text GET (e.g. the public RSS feed). Absolute URLs are allowed
+  /// for public sources; the session cookie is only sent to our own API
+  /// host, never to third parties.
+  Future<Result<String>> getText(String url) async {
+    try {
+      final isOwnHost = url.startsWith(baseUrl);
+      final cookie = isOwnHost ? await _cookies.cookieHeader() : null;
+      final response = await _dio.get<String>(
+        url,
+        options: Options(
+          headers: {
+            'Accept': 'application/rss+xml, text/xml, text/plain, */*',
+            if (cookie != null) 'Cookie': cookie,
+          },
+          responseType: ResponseType.plain,
+        ),
+      );
+      final status = response.statusCode ?? 0;
+      if (status >= 200 && status < 300 && response.data != null) {
+        return Ok(response.data!);
+      }
+      return Err(
+        ServerFailure('Request failed (HTTP $status).', code: 'http_$status'),
+      );
+    } on DioException catch (e) {
+      return Err(_mapDioError(e));
+    } on Object catch (e) {
+      return Err(UnknownFailure('Unexpected error: $e'));
+    }
+  }
+
+  /// Timed public GET used by the live service-health check.
+  Future<({bool ok, int latencyMs, int? status})> probe(String path) async {
+    final watch = Stopwatch()..start();
+    try {
+      final response = await _dio.get<Object?>(
+        path,
+        options: Options(responseType: ResponseType.json),
+      );
+      watch.stop();
+      final status = response.statusCode ?? 0;
+      return (
+        ok: status >= 200 && status < 300,
+        latencyMs: watch.elapsedMilliseconds,
+        status: status,
+      );
+    } on Object {
+      watch.stop();
+      return (ok: false, latencyMs: watch.elapsedMilliseconds, status: null);
+    }
+  }
+
   Future<Result<JsonMap>> postMap(
     String path, {
     Object? body,
@@ -119,6 +171,26 @@ final class ApiClient {
   }
 
   Future<Result<Object?>> _request(
+    String method,
+    String path, {
+    Object? body,
+    Map<String, Object?>? query,
+  }) async {
+    // Retry only idempotent GETs (network error / 5xx) with backoff.
+    // Mutations are never retried blindly.
+    final maxAttempts = method == 'GET' ? 3 : 1;
+    for (var attempt = 1; attempt <= maxAttempts; attempt++) {
+      final result = await _requestOnce(method, path, body: body, query: query);
+      final failure = result.failureOrNull;
+      final retryable = failure is NetworkFailure ||
+          (failure is ServerFailure && attempt < maxAttempts);
+      if (!retryable || attempt == maxAttempts) return result;
+      await Future<void>.delayed(Duration(milliseconds: 300 * attempt));
+    }
+    return const Err(NetworkFailure('Network error. Please try again.'));
+  }
+
+  Future<Result<Object?>> _requestOnce(
     String method,
     String path, {
     Object? body,

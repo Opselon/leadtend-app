@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/app/router.dart';
 import 'package:leadtend_app/core/config/app_config.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
@@ -9,7 +10,6 @@ import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:leadtend_app/features/settings/domain/entities/app_settings.dart';
 import 'package:leadtend_app/features/settings/presentation/controllers/settings_controller.dart';
-import 'package:local_auth/local_auth.dart';
 
 class LeadTendApp extends ConsumerStatefulWidget {
   const LeadTendApp({super.key});
@@ -55,10 +55,8 @@ class _LeadTendAppState extends ConsumerState<LeadTendApp>
     if (_authenticating) return;
     _authenticating = true;
     try {
-      final ok = await LocalAuthentication().authenticate(
-        localizedReason: 'Unlock LeadTend',
-        options: const AuthenticationOptions(stickyAuth: true),
-      );
+      final ok =
+          await ref.read(biometricGateProvider).authenticate('Unlock LeadTend');
       if (ok && mounted) setState(() => _locked = false);
     } on Object {
       // Stay locked; the user can retry or sign out from the lock screen.
@@ -84,10 +82,16 @@ class _LeadTendAppState extends ConsumerState<LeadTendApp>
       themeMode: themeMode,
       routerConfig: router,
       builder: (context, child) {
-        if (!_locked) return child ?? const SizedBox.shrink();
+        final scaled = MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: TextScaler.linear(settings.textScale),
+          ),
+          child: child ?? const SizedBox.shrink(),
+        );
+        if (!_locked) return scaled;
         return Stack(
           children: [
-            child ?? const SizedBox.shrink(),
+            scaled,
             Positioned.fill(
               child: Material(
                 color: Theme.of(context).scaffoldBackgroundColor,
