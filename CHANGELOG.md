@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.22.0 — BI & Market hub (expansion directive)
+
+- New permission-gated BI & Market hub (`/crm/intelligence`, nav +
+  route guard on `analytics.view`): dashboard builder over the real
+  /analytics funnel (dimension, chart type, sort, minimum-count
+  filter, share %, drill-down to Leads, CSV export of exactly the
+  rows shown, device-only saved views labelled as such).
+- Market workspace: industry/geography focus with device-only saved
+  searches; TAM/SAM/SOM estimator from user inputs only, labelled
+  estimate with methodology shown. Competitor comparison and
+  opportunity discovery render honest unavailable states (source +
+  confidence required before any figure renders).
+- B2B tab links live Directory/Opportunities/Orders/Growth;
+  RFQ/quotation/proposal/PO/supplier workflows unavailable until
+  backend contract (issue #58), no placeholder documents.
+- Communication tab: internal vs external rules, human/AI
+  labelling, no external send without authorization; live support
+  channels linked, unified inbox unavailable (issues #53, #58).
+- Time-range/period comparison unavailable (no analytics time
+  filter yet) — stated in UI, never estimated.
+
 ## 0.21.0 — growth hub: contact triage, saved segments, sender profiles
 
 - New staff Growth hub (`/crm/growth`, permission-gated tabs + route
