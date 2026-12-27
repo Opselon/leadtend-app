@@ -71,6 +71,16 @@ abstract final class Perm {
   static const serviceMatchesView = 'service_matches.view';
   static const aiAnalysisView = 'ai.analysis.view';
   static const leadAiFieldsView = 'fields.lead.ai.view';
+
+  // Lead subresource write permissions (exact backend RBAC keys,
+  // verified against the backend rbac_guard route table).
+  static const aiDraftsUpdate = 'ai.drafts.update';
+  static const proposalsApprove = 'proposals.approve';
+  static const tagsAssign = 'tags.assign';
+  static const tagsManage = 'tags.manage';
+  static const competitorsManage = 'competitors.manage';
+  static const negotiationUpdate = 'negotiation.update';
+  static const aiAnalysisRun = 'ai.analysis.run';
   static const analyticsView = 'analytics.view';
   static const revenueView = 'revenue.view';
   static const ordersView = 'orders.view';

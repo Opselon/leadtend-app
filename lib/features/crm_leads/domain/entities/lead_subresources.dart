@@ -131,6 +131,10 @@ final class ProposalDraft {
   DateTime? get createdAt => record.createdAt;
 
   String? get executiveSummary => _content.str('executive_summary');
+
+  /// Raw content object, round-tripped verbatim on edit so fields the
+  /// UI does not edit are never dropped.
+  JsonMap get contentFields => _content;
   List<String> get observedNeeds => _content.stringList('observed_needs');
   List<String> get approach => _content.stringList('approach');
   List<String> get nextSteps => _content.stringList('next_steps');
@@ -192,6 +196,8 @@ final class CompetitorLink {
   const CompetitorLink(this.record);
   final JsonRecord record;
   JsonMap get fields => record.fields;
+
+  String get id => record.id;
 
   String get otherLeadId => fields.str('other_lead_id') ?? '';
   String get otherBusinessName =>
@@ -259,4 +265,37 @@ final class AnalysisJob {
   DateTime? get finishedAt => fields.date('finished_at');
   DateTime? get createdAt => record.createdAt;
   bool get isRunning => status == 'running' || status == 'queued';
+}
+
+/// Same-city / same-industry candidate from
+/// `GET /leads/{id}/competitors/suggestions` — a real lead row, not a
+/// link yet. Linking still requires human evidence.
+final class CompetitorSuggestion {
+  const CompetitorSuggestion(this.fields);
+  final JsonMap fields;
+
+  String get leadId => fields.str('lead_id') ?? '';
+  String get businessName => fields.str('business_name') ?? 'Unknown business';
+  String? get category => fields.str('category');
+  String? get city => fields.str('city');
+  String? get industryGroup => fields.str('industry_group');
+  List<String> get matchBasis => fields.stringList('match_basis');
+}
+
+/// Negotiation stages in backend order (`NegotiationStageDto`).
+/// The server validates transitions authoritatively.
+abstract final class NegotiationStages {
+  static const all = [
+    'not_started',
+    'researching',
+    'ready_to_contact',
+    'contacted',
+    'replied',
+    'negotiating',
+    'proposal',
+    'verbal_agreement',
+    'won',
+    'lost',
+    'opted_out',
+  ];
 }

@@ -73,6 +73,11 @@ abstract final class LeadModels {
       .map((item) => AnalysisPoint(JsonRecord(item)))
       .toList(growable: false);
 
+  static List<CompetitorSuggestion> competitorSuggestions(JsonMap json) => json
+      .nestedList('items')
+      .map(CompetitorSuggestion.new)
+      .toList(growable: false);
+
   static List<AnalysisJob> analysisJobs(JsonMap json) => json
       .nestedList('items')
       .map((item) => AnalysisJob(JsonRecord(item)))

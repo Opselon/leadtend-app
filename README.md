@@ -51,7 +51,12 @@ by backend RBAC permissions (`/api/v1/permissions/me`):
 
 - CRM overview (summary KPIs, pipeline board, status/segment/country charts)
 - Leads: server search + status filters, lead detail, pipeline moves,
-  contact actions, analysis points, activity timeline + notes
+  contact actions, analysis points, activity timeline + notes, plus
+  permission-gated subresources (brief, intelligence, negotiation,
+  drafts, proposals, service matches, competitors, tags) with safe
+  write actions — approve/reject/edit drafts & proposals (approval
+  never sends), tag assign/remove, competitor link/unlink with
+  evidence, negotiation updates, run/rerun analysis
 - Analytics: executive summary, coverage, funnel, revenue (permission-gated)
 - Operations: approval queue (approve/reject — approval never sends),
   tasks (create/complete), admin bookings, invoices, team, pricing view,

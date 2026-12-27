@@ -35,4 +35,81 @@ abstract interface class LeadsRepository {
   Future<Result<ServiceMatches>> serviceMatches(String id);
   Future<Result<List<AnalysisPoint>>> analysisPoints(String id);
   Future<Result<List<AnalysisJob>>> analysisJobs(String id);
+
+  // Safe write actions (issue #10). Each maps to one real backend
+  // endpoint; approval is internal only and never sends anything.
+  /// `PATCH /message-drafts/{id}` with `approved`/`rejected`
+  /// (`ai.drafts.update`). Never sends.
+  Future<Result<void>> decideDraft(String draftId, String status);
+
+  /// `PATCH /approval-center/message_draft/{id}` — guardrail-checked
+  /// edit (`approvals.decide`).
+  Future<Result<void>> editDraft(
+    String draftId, {
+    String? subject,
+    required String body,
+  });
+
+  /// `POST /proposal-drafts/{id}/approve|reject` (`proposals.approve`).
+  /// Internal approval only — never sends.
+  Future<Result<void>> decideProposal(
+    String proposalId, {
+    required bool approve,
+    String? reviewNote,
+  });
+
+  /// `PATCH /approval-center/proposal_draft/{id}` — creates a new
+  /// version (`approvals.decide`). [content] round-trips verbatim.
+  Future<Result<void>> editProposal(
+    String proposalId, {
+    required String title,
+    required String pricingNote,
+    required JsonMap content,
+  });
+
+  /// `GET /tags` — workspace tag catalog (`tags.view`).
+  Future<Result<List<LeadTag>>> allTags();
+
+  /// `POST /tags` (`tags.manage`).
+  Future<Result<LeadTag>> createTag(String name);
+
+  /// `POST /leads/{id}/tags` (`tags.assign`, idempotent).
+  Future<Result<void>> assignTag(String leadId, String tagId);
+
+  /// `DELETE /leads/{id}/tags/{tag_id}` (`tags.assign`).
+  Future<Result<void>> unassignTag(String leadId, String tagId);
+
+  /// `GET /leads/{id}/competitors/suggestions` (`competitors.view`).
+  Future<Result<List<CompetitorSuggestion>>> competitorSuggestions(
+    String leadId,
+  );
+
+  /// `POST /leads/{id}/competitors` (`competitors.manage`).
+  /// Evidence is required by the backend — a link is not a guess.
+  Future<Result<void>> linkCompetitor(
+    String leadId, {
+    required String competitorLeadId,
+    required String relation,
+    required String evidenceNote,
+  });
+
+  /// `DELETE /leads/{id}/competitors/{link_id}` (`competitors.manage`).
+  Future<Result<void>> unlinkCompetitor(String leadId, String linkId);
+
+  /// `PATCH /leads/{id}/negotiation` (`negotiation.update`).
+  /// Omitted fields stay unchanged; empty string clears next action.
+  Future<Result<void>> updateNegotiation(
+    String leadId, {
+    String? stage,
+    String? nextAction,
+    String? notes,
+    String? reason,
+  });
+
+  /// `POST /leads/{id}/analysis[/rerun]` (`ai.analysis.run`) — queues
+  /// a job (202); the returned job carries the honest queued state.
+  Future<Result<AnalysisJob>> runAnalysis(
+    String leadId, {
+    required bool rerun,
+  });
 }

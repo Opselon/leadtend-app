@@ -74,4 +74,59 @@ final class LeadsRemoteDataSource {
 
   Future<Result<JsonMap>> analysisJobs(String id) =>
       _api.getMap('/api/v1/leads/$id/analysis/jobs');
+
+  // Lead subresource writes. Every endpoint/payload verified against
+  // the backend OpenAPI; approval never sends (no send endpoint used).
+  Future<Result<JsonMap>> decideDraft(String draftId, JsonMap body) =>
+      _api.patchMap('/api/v1/message-drafts/$draftId', body: body);
+
+  Future<Result<JsonMap>> editDraft(String draftId, JsonMap body) => _api
+      .patchMap('/api/v1/approval-center/message_draft/$draftId', body: body);
+
+  Future<Result<JsonMap>> decideProposal(
+    String proposalId,
+    bool approve,
+    JsonMap body,
+  ) =>
+      _api.postMap(
+        '/api/v1/proposal-drafts/$proposalId/${approve ? 'approve' : 'reject'}',
+        body: body,
+      );
+
+  Future<Result<JsonMap>> editProposal(String proposalId, JsonMap body) =>
+      _api.patchMap(
+        '/api/v1/approval-center/proposal_draft/$proposalId',
+        body: body,
+      );
+
+  Future<Result<JsonMap>> allTags() =>
+      _api.getMap('/api/v1/tags', query: {'limit': 200, 'offset': 0});
+
+  Future<Result<JsonMap>> createTag(JsonMap body) =>
+      _api.postMap('/api/v1/tags', body: body);
+
+  Future<Result<void>> assignTag(String leadId, JsonMap body) =>
+      _api.postVoid('/api/v1/leads/$leadId/tags', body: body);
+
+  Future<Result<void>> unassignTag(String leadId, String tagId) =>
+      _api.deleteVoid('/api/v1/leads/$leadId/tags/$tagId');
+
+  Future<Result<JsonMap>> competitorSuggestions(String leadId) =>
+      _api.getMap('/api/v1/leads/$leadId/competitors/suggestions');
+
+  Future<Result<JsonMap>> linkCompetitor(String leadId, JsonMap body) =>
+      _api.postMap('/api/v1/leads/$leadId/competitors', body: body);
+
+  Future<Result<void>> unlinkCompetitor(String leadId, String linkId) =>
+      _api.deleteVoid('/api/v1/leads/$leadId/competitors/$linkId');
+
+  Future<Result<JsonMap>> updateNegotiation(String leadId, JsonMap body) =>
+      _api.patchMap('/api/v1/leads/$leadId/negotiation', body: body);
+
+  Future<Result<JsonMap>> runAnalysis(String leadId, {required bool rerun}) =>
+      _api.postMap(
+        rerun
+            ? '/api/v1/leads/$leadId/analysis/rerun'
+            : '/api/v1/leads/$leadId/analysis',
+      );
 }

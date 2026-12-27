@@ -94,3 +94,17 @@ void invalidateLeadSubresources(WidgetRef ref, String leadId) {
   ref.invalidate(leadAnalysisPointsProvider(leadId));
   ref.invalidate(leadAnalysisJobsProvider(leadId));
 }
+
+/// Workspace tag catalog — watched only by the assign-tag dialog, so
+/// no request fires until a permitted user opens it.
+final allTagsProvider = FutureProvider.autoDispose<List<LeadTag>>((ref) async {
+  final result = await ref.watch(leadsRepositoryProvider).allTags();
+  final value = result.valueOrNull;
+  if (value == null) throw result.failureOrNull!;
+  return value;
+});
+
+/// Competitor suggestions — watched only by the link dialog.
+final competitorSuggestionsProvider = _subresource<List<CompetitorSuggestion>>(
+  (repo, id) => repo.competitorSuggestions(id),
+);
