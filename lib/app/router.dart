@@ -13,6 +13,8 @@ import 'package:leadtend_app/features/bookings/presentation/pages/bookings_page.
 import 'package:leadtend_app/features/bookings/presentation/pages/public_booking_page.dart';
 import 'package:leadtend_app/features/crm_analytics/presentation/pages/analytics_page.dart';
 import 'package:leadtend_app/features/crm_dashboard/presentation/pages/crm_dashboard_page.dart';
+import 'package:leadtend_app/features/crm_directory/presentation/pages/directory_detail_pages.dart';
+import 'package:leadtend_app/features/crm_directory/presentation/pages/directory_page.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/pages/lead_detail_page.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/pages/leads_page.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/approval_detail_page.dart';
@@ -116,6 +118,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Permission guards for deep links.
       if (location.startsWith('/crm/leads')) {
         return guard(Perm.leadsView, location);
+      }
+      if (location.startsWith('/crm/directory/contacts/')) {
+        return guard(Perm.contactsView, location);
+      }
+      if (location.startsWith('/crm/directory/accounts/')) {
+        return guard(Perm.accountsView, location);
+      }
+      if (location == '/crm/directory') {
+        final caps = capabilities();
+        final allowed = caps.hasAny(const [
+          Perm.contactsView,
+          Perm.accountsView,
+        ]);
+        return allowed ? null : '/forbidden/${Perm.contactsView}';
       }
       if (location == '/crm/analytics') {
         return guard(Perm.analyticsView, location);
@@ -295,6 +311,20 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/crm/leads/:id',
             builder: (context, state) =>
                 LeadDetailPage(leadId: state.pathParameters['id'] ?? ''),
+          ),
+          GoRoute(
+            path: '/crm/directory',
+            builder: (context, state) => const DirectoryPage(),
+          ),
+          GoRoute(
+            path: '/crm/directory/contacts/:id',
+            builder: (context, state) =>
+                ContactDetailPage(contactId: state.pathParameters['id'] ?? ''),
+          ),
+          GoRoute(
+            path: '/crm/directory/accounts/:id',
+            builder: (context, state) =>
+                AccountDetailPage(accountId: state.pathParameters['id'] ?? ''),
           ),
           GoRoute(
             path: '/crm/analytics',

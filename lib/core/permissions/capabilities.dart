@@ -50,6 +50,8 @@ final class Capabilities {
     'team.view',
     'audit_logs.view',
     'ai_engine.view',
+    'contacts.view',
+    'accounts.view',
   ]);
 }
 
@@ -109,6 +111,19 @@ abstract final class Perm {
   static const customerBillingView = 'customer.billing.view';
   static const customerBookingsView = 'customer.bookings.view';
   static const customerBookingsManage = 'customer.bookings.manage';
+  // CRM directory (exact backend rbac_guard keys, wave 15).
+  static const contactsView = 'contacts.view';
+  static const contactsCreate = 'contacts.create';
+  static const contactsUpdate = 'contacts.update';
+  static const contactsDelete = 'contacts.delete';
+  static const accountsView = 'accounts.view';
+  static const accountsCreate = 'accounts.create';
+  static const accountsUpdate = 'accounts.update';
+  static const accountsDelete = 'accounts.delete';
+
+  /// Contact-field values (emails/phones) are gated separately by the
+  /// server; contacts.view alone never exposes them.
+  static const leadContactView = 'fields.lead.contact.view';
   static const legalConsentView = 'legal.consent.view';
   static const legalConsentRecord = 'legal.consent.record';
 }
