@@ -341,7 +341,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/crm/leads',
-            builder: (context, state) => const LeadsPage(),
+            builder: (context, state) => LeadsPage(
+              initialStatus: state.uri.queryParameters['status'],
+              initialSearch: state.uri.queryParameters['search'] ?? '',
+            ),
           ),
           GoRoute(
             path: '/crm/leads/:id',

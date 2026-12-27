@@ -10,15 +10,19 @@ import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_c
 import 'package:material_ui/material_ui.dart';
 
 class LeadsPage extends ConsumerStatefulWidget {
-  const LeadsPage({super.key});
+  const LeadsPage({super.key, this.initialStatus, this.initialSearch = ''});
+
+  /// Drill-down entry (e.g. BI funnel bucket): raw backend values.
+  final String? initialStatus;
+  final String initialSearch;
 
   @override
   ConsumerState<LeadsPage> createState() => _LeadsPageState();
 }
 
 class _LeadsPageState extends ConsumerState<LeadsPage> {
-  String _search = '';
-  String? _status;
+  late String _search = widget.initialSearch;
+  late String? _status = widget.initialStatus;
   Timer? _debounce;
 
   @override

@@ -237,7 +237,11 @@ class _BiTabState extends ConsumerState<_BiTab> {
             final shaped = shapeRows(
               [
                 for (final row in rows)
-                  (label: Fmt.humanize(row.label), count: row.count),
+                  (
+                    label: Fmt.humanize(row.label),
+                    raw: row.label,
+                    count: row.count,
+                  ),
               ],
               descending: _descending,
               minCount: _minCount,
@@ -303,7 +307,14 @@ class _BiTabState extends ConsumerState<_BiTab> {
                                 : null,
                             trailing: Text(Fmt.compact(row.count)),
                             onTap: capabilities.has(Perm.leadsView)
-                                ? () => context.go('/crm/leads')
+                                ? () => context.go(
+                                    Uri(
+                                      path: '/crm/leads',
+                                      queryParameters: _dimension == 'status'
+                                          ? {'status': row.raw}
+                                          : {'search': row.raw},
+                                    ).toString(),
+                                  )
                                 : null,
                           ),
                       ],
@@ -379,14 +390,14 @@ class _MarketTab extends ConsumerStatefulWidget {
 }
 
 class _MarketTabState extends ConsumerState<_MarketTab> {
-  static const _prefsKey = 'market_saved_searches_v1';
+  static const _prefsKey = 'market_saved_searches_v2';
   final _industry = TextEditingController();
   final _geo = TextEditingController();
   final _accounts = TextEditingController();
   final _value = TextEditingController();
   final _serviceable = TextEditingController();
   final _obtainable = TextEditingController();
-  List<String> _searches = const [];
+  List<SavedSearch> _searches = const [];
   String? _error;
   ({double tam, double sam, double som})? _result;
 
@@ -414,21 +425,26 @@ class _MarketTabState extends ConsumerState<_MarketTab> {
   Future<void> _loadSearches() async {
     final prefs = await SharedPreferences.getInstance();
     if (!mounted) return;
-    setState(() => _searches = prefs.getStringList(_prefsKey) ?? const []);
+    setState(
+      () => _searches = SavedSearch.decodeList(prefs.getString(_prefsKey)),
+    );
   }
 
   Future<void> _saveSearch() async {
-    final label = [
-      _industry.text.trim(),
-      _geo.text.trim(),
-    ].where((part) => part.isNotEmpty).join(' · ');
-    if (label.isEmpty) {
+    final search = SavedSearch(
+      industry: _industry.text.trim(),
+      geo: _geo.text.trim(),
+    );
+    if (search.label.isEmpty) {
       showSnack(context, 'Enter an industry or geography first.');
       return;
     }
     final prefs = await SharedPreferences.getInstance();
-    final next = [..._searches.where((item) => item != label), label];
-    await prefs.setStringList(_prefsKey, next);
+    final next = [
+      ..._searches.where((item) => item.label != search.label),
+      search,
+    ];
+    await prefs.setString(_prefsKey, SavedSearch.encodeList(next));
     if (!mounted) return;
     setState(() => _searches = next);
     showSnack(context, 'Search saved on this device.');
@@ -490,16 +506,23 @@ class _MarketTabState extends ConsumerState<_MarketTab> {
                 for (final search in _searches)
                   ListTile(
                     minTileHeight: 56,
-                    title: Text(search),
+                    title: Text(search.label),
+                    onTap: () => setState(() {
+                      _industry.text = search.industry;
+                      _geo.text = search.geo;
+                    }),
                     trailing: IconButton(
                       tooltip: 'Delete saved search',
                       icon: const Icon(Icons.delete_outline),
                       onPressed: () async {
                         final prefs = await SharedPreferences.getInstance();
                         final next = _searches
-                            .where((item) => item != search)
+                            .where((item) => item.label != search.label)
                             .toList();
-                        await prefs.setStringList(_prefsKey, next);
+                        await prefs.setString(
+                          _prefsKey,
+                          SavedSearch.encodeList(next),
+                        );
                         if (mounted) setState(() => _searches = next);
                       },
                     ),

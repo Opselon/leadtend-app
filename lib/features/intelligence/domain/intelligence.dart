@@ -65,8 +65,8 @@ final class SavedView {
 }
 
 /// Filter + sort funnel rows for the builder. Pure and total.
-List<({String label, int count})> shapeRows(
-  List<({String label, int count})> rows, {
+List<({String label, String raw, int count})> shapeRows(
+  List<({String label, String raw, int count})> rows, {
   required bool descending,
   required int minCount,
 }) {
@@ -82,11 +82,18 @@ List<({String label, int count})> shapeRows(
 }
 
 /// CSV export of exactly the rows on screen (real server values).
-String rowsToCsv(List<({String label, int count})> rows) {
+String rowsToCsv(List<({String label, String raw, int count})> rows) {
   final total = rows.fold<int>(0, (sum, row) => sum + row.count);
   final buffer = StringBuffer('label,count,share_pct\n');
   for (final row in rows) {
-    final label = row.label.replaceAll('"', '""');
+    // Neutralize spreadsheet formula injection: labels can come from
+    // workspace/imported data (segment, country dimensions).
+    var label = row.label;
+    final trimmed = label.trimLeft();
+    if (trimmed.startsWith(RegExp(r'[=+\-@\t\r]'))) {
+      label = "'$label";
+    }
+    label = label.replaceAll('"', '""');
     final share = total == 0
         ? '0.0'
         : (row.count * 100 / total).toStringAsFixed(1);
@@ -103,11 +110,45 @@ String rowsToCsv(List<({String label, int count})> rows) {
   required double serviceablePct,
   required double obtainablePct,
 }) {
+  final inputs = [accounts, annualValue, serviceablePct, obtainablePct];
+  if (inputs.any((value) => !value.isFinite)) return null;
   if (accounts <= 0 || annualValue <= 0) return null;
   if (serviceablePct <= 0 || serviceablePct > 100) return null;
   if (obtainablePct <= 0 || obtainablePct > 100) return null;
   final tam = accounts * annualValue;
   final sam = tam * serviceablePct / 100;
   final som = sam * obtainablePct / 100;
+  if (!tam.isFinite || !sam.isFinite || !som.isFinite) return null;
   return (tam: tam, sam: sam, som: som);
+}
+
+/// One saved market search, structured so it can be reopened.
+final class SavedSearch {
+  const SavedSearch({required this.industry, required this.geo});
+  final String industry;
+  final String geo;
+  String get label =>
+      [industry, geo].where((part) => part.isNotEmpty).join(' · ');
+  Map<String, Object?> toJson() => {'industry': industry, 'geo': geo};
+  static SavedSearch? fromJson(Object? raw) {
+    if (raw is! Map) return null;
+    final industry = raw['industry'];
+    final geo = raw['geo'];
+    if (industry is! String || geo is! String) return null;
+    if (industry.isEmpty && geo.isEmpty) return null;
+    return SavedSearch(industry: industry, geo: geo);
+  }
+
+  static String encodeList(List<SavedSearch> searches) =>
+      jsonEncode([for (final search in searches) search.toJson()]);
+  static List<SavedSearch> decodeList(String? raw) {
+    if (raw == null || raw.isEmpty) return const [];
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is! List) return const [];
+      return [for (final item in decoded) ?SavedSearch.fromJson(item)];
+    } on FormatException {
+      return const [];
+    }
+  }
 }

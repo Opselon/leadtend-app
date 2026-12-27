@@ -37,9 +37,9 @@ void main() {
     test('shapeRows filters and sorts', () {
       final rows = shapeRows(
         const [
-          (label: 'A', count: 2),
-          (label: 'B', count: 9),
-          (label: 'C', count: 5),
+          (label: 'A', raw: 'a', count: 2),
+          (label: 'B', raw: 'b', count: 9),
+          (label: 'C', raw: 'c', count: 5),
         ],
         descending: true,
         minCount: 3,
@@ -49,11 +49,16 @@ void main() {
 
     test('rowsToCsv exports exactly the shown rows with share', () {
       final csv = rowsToCsv(const [
-        (label: 'New', count: 3),
-        (label: 'Won', count: 1),
+        (label: 'New', raw: 'new', count: 3),
+        (label: 'Won', raw: 'won', count: 1),
+        (label: '=2+5', raw: '=2+5', count: 0),
+        (label: ' @SUM(A1)', raw: '@x', count: 0),
       ]);
       expect(csv, contains('"New",3,75.0'));
       expect(csv, contains('"Won",1,25.0'));
+      // Formula-leading labels are neutralized, never executable.
+      expect(csv, contains("\"'=2+5\",0,"));
+      expect(csv, contains("\"' @SUM(A1)\",0,"));
     });
 
     test('marketSize is an estimate from inputs, invalid is null', () {
@@ -84,6 +89,27 @@ void main() {
         ),
         isNull,
       );
+      for (final bad in [double.nan, double.infinity]) {
+        expect(
+          marketSize(
+            accounts: bad,
+            annualValue: 1,
+            serviceablePct: 10,
+            obtainablePct: 10,
+          ),
+          isNull,
+        );
+      }
+      // Multiplication overflow is rejected, not rendered.
+      expect(
+        marketSize(
+          accounts: 1e308,
+          annualValue: 1e308,
+          serviceablePct: 10,
+          obtainablePct: 10,
+        ),
+        isNull,
+      );
     });
 
     test('saved views round-trip and tolerate corruption', () {
@@ -100,6 +126,15 @@ void main() {
       expect(decoded.single.dimension, 'country');
       expect(SavedView.decodeList('not json'), isEmpty);
       expect(SavedView.decodeList(null), isEmpty);
+    });
+
+    test('saved searches round-trip structured fields', () {
+      const search = SavedSearch(industry: 'Dental', geo: 'Berlin');
+      final decoded = SavedSearch.decodeList(SavedSearch.encodeList([search]));
+      expect(decoded.single.industry, 'Dental');
+      expect(decoded.single.geo, 'Berlin');
+      expect(decoded.single.label, 'Dental · Berlin');
+      expect(SavedSearch.decodeList('junk'), isEmpty);
     });
 
     test('BI destination only with analytics.view', () {
