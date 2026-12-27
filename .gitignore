@@ -59,3 +59,4 @@ android/key.properties
 
 # Golden test failure artifacts (CI uploads them separately)
 test/golden/failures/
+test/widget/failures/

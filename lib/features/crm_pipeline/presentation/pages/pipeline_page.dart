@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
@@ -40,54 +42,68 @@ class _PipelinePageState extends ConsumerState<PipelinePage> {
       );
     }
     final segment = _segment ?? (canOpportunities ? 0 : 1);
-    return PageBody(
-      child: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
-        children: [
-          PageHeader(
-            title: 'Pipeline',
-            subtitle: 'Opportunities and stages in your workspace.',
-            actions: [
-              if (segment == 0 && caps.has(Perm.opportunitiesCreate))
-                FilledButton.icon(
-                  onPressed: () => _createOpportunity(caps),
-                  icon: const Icon(Icons.add),
-                  label: const Text('New opportunity'),
+    final width = MediaQuery.sizeOf(context).width;
+    final inset = width > 1220 ? (width - 1180) / 2 : 0.0;
+    // Virtualized slivers (UI/UX + performance wave): opportunity and
+    // stage tiles build lazily instead of all up front in a Column.
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: inset),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PageHeader(
+                  title: 'Pipeline',
+                  subtitle: 'Opportunities and stages in your workspace.',
+                  actions: [
+                    if (segment == 0 && caps.has(Perm.opportunitiesCreate))
+                      FilledButton.icon(
+                        onPressed: () => _createOpportunity(caps),
+                        icon: const Icon(Icons.add),
+                        label: const Text('New opportunity'),
+                      ),
+                    if (segment == 1 && caps.has(Perm.pipelineStagesManage))
+                      FilledButton.icon(
+                        onPressed: _createStage,
+                        icon: const Icon(Icons.add),
+                        label: const Text('New stage'),
+                      ),
+                  ],
                 ),
-              if (segment == 1 && caps.has(Perm.pipelineStagesManage))
-                FilledButton.icon(
-                  onPressed: _createStage,
-                  icon: const Icon(Icons.add),
-                  label: const Text('New stage'),
-                ),
-            ],
-          ),
-          if (canOpportunities && canStages)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-              child: SegmentedButton<int>(
-                segments: const [
-                  ButtonSegment(
-                    value: 0,
-                    icon: Icon(Icons.handshake_outlined),
-                    label: Text('Opportunities'),
+                if (canOpportunities && canStages)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+                    child: SegmentedButton<int>(
+                      segments: const [
+                        ButtonSegment(
+                          value: 0,
+                          icon: Icon(Icons.handshake_outlined),
+                          label: Text('Opportunities'),
+                        ),
+                        ButtonSegment(
+                          value: 1,
+                          icon: Icon(Icons.view_column_outlined),
+                          label: Text('Stages'),
+                        ),
+                      ],
+                      selected: {segment},
+                      onSelectionChanged: (s) =>
+                          setState(() => _segment = s.first),
+                    ),
                   ),
-                  ButtonSegment(
-                    value: 1,
-                    icon: Icon(Icons.view_column_outlined),
-                    label: Text('Stages'),
-                  ),
-                ],
-                selected: {segment},
-                onSelectionChanged: (s) => setState(() => _segment = s.first),
-              ),
+              ],
             ),
-          if (segment == 0 && canOpportunities)
-            _OpportunitiesTab(canStages: canStages),
-          if (segment == 1 && canStages)
-            _StagesTab(canManage: caps.has(Perm.pipelineStagesManage)),
-        ],
-      ),
+          ),
+        ),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(inset, 0, inset, 32),
+          sliver: segment == 0 && canOpportunities
+              ? _OpportunitiesTab(canStages: canStages)
+              : _StagesTab(canManage: caps.has(Perm.pipelineStagesManage)),
+        ),
+      ],
     );
   }
 
@@ -129,109 +145,148 @@ class _PipelinePageState extends ConsumerState<PipelinePage> {
   }
 }
 
-class _OpportunitiesTab extends ConsumerWidget {
+class _OpportunitiesTab extends ConsumerStatefulWidget {
   const _OpportunitiesTab({required this.canStages});
   final bool canStages;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_OpportunitiesTab> createState() => _OpportunitiesTabState();
+}
+
+class _OpportunitiesTabState extends ConsumerState<_OpportunitiesTab> {
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _onSearch(String value) {
+    // Debounced: typing must not fire a network request per keystroke.
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) {
+        ref.read(opportunityFilterProvider.notifier).setSearch(value);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final async = ref.watch(opportunitiesProvider);
     final status = ref.watch(opportunityFilterProvider).$2;
     // Stage names resolve only when the session may view stages.
-    final stages = canStages
+    final stages = widget.canStages
         ? ref.watch(pipelineStagesProvider).value ?? const <PipelineStage>[]
         : const <PipelineStage>[];
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-          child: SearchField(
-            hint: 'Search opportunities…',
-            onChanged: (value) =>
-                ref.read(opportunityFilterProvider.notifier).setSearch(value),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+            child: SearchField(
+              hint: 'Search opportunities…',
+              onChanged: _onSearch,
+            ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
-          child: Wrap(
-            spacing: 8,
-            children: [
-              ChoiceChip(
-                label: const Text('All statuses'),
-                selected: status == null,
-                onSelected: (_) => ref
-                    .read(opportunityFilterProvider.notifier)
-                    .setStatus(null),
-              ),
-              for (final value in opportunityStatuses)
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+            child: Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
                 ChoiceChip(
-                  label: Text(Fmt.humanize(value)),
-                  selected: status == value,
+                  label: const Text('All statuses'),
+                  selected: status == null,
                   onSelected: (_) => ref
                       .read(opportunityFilterProvider.notifier)
-                      .setStatus(value),
+                      .setStatus(null),
                 ),
-            ],
+                for (final value in opportunityStatuses)
+                  ChoiceChip(
+                    label: Text(Fmt.humanize(value)),
+                    selected: status == value,
+                    onSelected: (_) => ref
+                        .read(opportunityFilterProvider.notifier)
+                        .setStatus(value),
+                  ),
+              ],
+            ),
           ),
         ),
         async.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.all(32),
-            child: LoadingState(label: 'Loading opportunities…'),
+          loading: () => const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.all(32),
+              child: LoadingState(label: 'Loading opportunities…'),
+            ),
           ),
-          error: (error, _) => ErrorState(
-            failure: pipelineFailure(error),
-            onRetry: () => ref.invalidate(opportunitiesProvider),
+          error: (error, _) => SliverToBoxAdapter(
+            child: ErrorState(
+              failure: pipelineFailure(error),
+              onRetry: () => ref.invalidate(opportunitiesProvider),
+            ),
           ),
           data: (page) {
             if (page.items.isEmpty) {
-              return const EmptyState(
-                icon: Icons.handshake_outlined,
-                title: 'No opportunities',
-                message:
-                    'No opportunities match. Opportunities you create '
-                    'will appear here.',
+              return const SliverToBoxAdapter(
+                child: EmptyState(
+                  icon: Icons.handshake_outlined,
+                  title: 'No opportunities',
+                  message:
+                      'No opportunities match. Opportunities you create '
+                      'will appear here.',
+                ),
               );
             }
-            return Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      page.items.length < page.total
-                          ? 'Showing ${page.items.length} of ${page.total}'
-                          : '${page.total} total',
+            return SliverMainAxisGroup(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        page.items.length < page.total
+                            ? 'Showing ${page.items.length} of ${page.total}'
+                            : '${page.total} total',
+                      ),
                     ),
                   ),
                 ),
-                for (final opportunity in page.items)
-                  ListTile(
-                    leading: CircleAvatar(
-                      child: Text(Fmt.initials(opportunity.name)),
-                    ),
-                    title: Text(opportunity.name),
-                    subtitle: Text(
-                      opportunitySubtitle(
-                        opportunity,
-                        stageNameOf(stages, opportunity.stageId),
+                SliverList.builder(
+                  itemCount: page.items.length,
+                  itemBuilder: (context, index) {
+                    final opportunity = page.items[index];
+                    return ListTile(
+                      leading: CircleAvatar(
+                        child: Text(Fmt.initials(opportunity.name)),
                       ),
-                    ),
-                    trailing: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        Text(Fmt.humanize(opportunity.status)),
-                        if (opportunity.amountUsd != null)
-                          Text(Fmt.moneyUsd(opportunity.amountUsd)),
-                      ],
-                    ),
-                    onTap: () => context.go(
-                      '/crm/pipeline/opportunities/${opportunity.id}',
-                    ),
-                  ),
+                      title: Text(opportunity.name),
+                      subtitle: Text(
+                        opportunitySubtitle(
+                          opportunity,
+                          stageNameOf(stages, opportunity.stageId),
+                        ),
+                      ),
+                      trailing: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          Text(Fmt.humanize(opportunity.status)),
+                          if (opportunity.amountUsd != null)
+                            Text(Fmt.moneyUsd(opportunity.amountUsd)),
+                        ],
+                      ),
+                      onTap: () => context.go(
+                        '/crm/pipeline/opportunities/${opportunity.id}',
+                      ),
+                    );
+                  },
+                ),
               ],
             );
           },
@@ -249,73 +304,75 @@ class _StagesTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final async = ref.watch(pipelineStagesProvider);
     return async.when(
-      loading: () => const Padding(
-        padding: EdgeInsets.all(32),
-        child: LoadingState(label: 'Loading stages…'),
+      loading: () => const SliverToBoxAdapter(
+        child: Padding(
+          padding: EdgeInsets.all(32),
+          child: LoadingState(label: 'Loading stages…'),
+        ),
       ),
-      error: (error, _) => ErrorState(
-        failure: pipelineFailure(error),
-        onRetry: () => ref.invalidate(pipelineStagesProvider),
+      error: (error, _) => SliverToBoxAdapter(
+        child: ErrorState(
+          failure: pipelineFailure(error),
+          onRetry: () => ref.invalidate(pipelineStagesProvider),
+        ),
       ),
       data: (stages) {
         if (stages.isEmpty) {
-          return const EmptyState(
-            icon: Icons.view_column_outlined,
-            title: 'No pipeline stages',
-            message:
-                'No stages exist yet. Create the first stage to start '
-                'tracking opportunities.',
+          return const SliverToBoxAdapter(
+            child: EmptyState(
+              icon: Icons.view_column_outlined,
+              title: 'No pipeline stages',
+              message:
+                  'No stages exist yet. Create the first stage to start '
+                  'tracking opportunities.',
+            ),
           );
         }
-        return Column(
-          children: [
-            for (var i = 0; i < stages.length; i++)
-              ListTile(
-                leading: CircleAvatar(child: Text('${i + 1}')),
-                title: Text(stages[i].name),
-                subtitle: Text(
-                  [
-                    'Position ${stages[i].position}',
-                    if (stages[i].isWon) 'Won stage',
-                    if (stages[i].isLost) 'Lost stage',
-                  ].join(' · '),
-                ),
-                trailing: canManage
-                    ? Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          IconButton(
-                            tooltip: 'Move stage up',
-                            icon: const Icon(Icons.arrow_upward),
-                            onPressed: i == 0
-                                ? null
-                                : () =>
-                                      _reorder(context, ref, stages, i, i - 1),
-                          ),
-                          IconButton(
-                            tooltip: 'Move stage down',
-                            icon: const Icon(Icons.arrow_downward),
-                            onPressed: i == stages.length - 1
-                                ? null
-                                : () =>
-                                      _reorder(context, ref, stages, i, i + 1),
-                          ),
-                          IconButton(
-                            tooltip: 'Edit stage',
-                            icon: const Icon(Icons.edit_outlined),
-                            onPressed: () => _edit(context, ref, stages[i]),
-                          ),
-                          IconButton(
-                            tooltip: 'Delete stage',
-                            icon: const Icon(Icons.delete_outline),
-                            onPressed: () => _delete(context, ref, stages[i]),
-                          ),
-                        ],
-                      )
-                    : null,
-                onTap: () => _showStageDetail(context, ref, stages[i]),
-              ),
-          ],
+        return SliverList.builder(
+          itemCount: stages.length,
+          itemBuilder: (context, i) => ListTile(
+            leading: CircleAvatar(child: Text('${i + 1}')),
+            title: Text(stages[i].name),
+            subtitle: Text(
+              [
+                'Position ${stages[i].position}',
+                if (stages[i].isWon) 'Won stage',
+                if (stages[i].isLost) 'Lost stage',
+              ].join(' · '),
+            ),
+            trailing: canManage
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Move stage up',
+                        icon: const Icon(Icons.arrow_upward),
+                        onPressed: i == 0
+                            ? null
+                            : () => _reorder(context, ref, stages, i, i - 1),
+                      ),
+                      IconButton(
+                        tooltip: 'Move stage down',
+                        icon: const Icon(Icons.arrow_downward),
+                        onPressed: i == stages.length - 1
+                            ? null
+                            : () => _reorder(context, ref, stages, i, i + 1),
+                      ),
+                      IconButton(
+                        tooltip: 'Edit stage',
+                        icon: const Icon(Icons.edit_outlined),
+                        onPressed: () => _edit(context, ref, stages[i]),
+                      ),
+                      IconButton(
+                        tooltip: 'Delete stage',
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => _delete(context, ref, stages[i]),
+                      ),
+                    ],
+                  )
+                : null,
+            onTap: () => _showStageDetail(context, ref, stages[i]),
+          ),
         );
       },
     );
