@@ -210,4 +210,267 @@ final class OperationsRepositoryImpl implements OperationsRepository {
     final result = await _remote.pricingAdmin(limit, offset);
     return result.fold((json) => Ok(OperationsModels.records(json)), Err.new);
   }
+
+  @override
+  Future<Result<List<TeamInvitation>>> invitations() async {
+    final result = await _remote.invitations();
+    return result.fold(
+      (json) => Ok(OperationsModels.invitations(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<TeamInvitation>> invite({
+    required String email,
+    String? roleId,
+  }) async {
+    final result = await _remote.invite({
+      'email': email.trim(),
+      if (roleId != null && roleId.isNotEmpty) 'role_id': roleId,
+    });
+    return result.fold(
+      (json) => Ok(OperationsModels.invitation(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<void>> revokeInvitation(String id) async {
+    final result = await _remote.revokeInvitation(id);
+    return result.fold((_) => const Ok(null), Err.new);
+  }
+
+  @override
+  Future<Result<TeamMember>> changeMemberRole(
+    String userId, {
+    required String roleId,
+  }) async {
+    final result = await _remote.patchTeamMember(userId, {'role_id': roleId});
+    return result.fold(
+      (json) => Ok(OperationsModels.teamMember(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<void>> removeMember(String userId) async {
+    final result = await _remote.removeTeamMember(userId);
+    return result.fold((_) => const Ok(null), Err.new);
+  }
+
+  @override
+  Future<Result<List<WorkspaceRole>>> roles() async {
+    final result = await _remote.roles();
+    return result.fold((json) => Ok(OperationsModels.roles(json)), Err.new);
+  }
+
+  JsonMap _roleBody(
+    String displayName,
+    String? description,
+    List<RoleGrant> permissions,
+  ) =>
+      {
+        'display_name': displayName.trim(),
+        // Explicit null clears the description on PATCH (documented).
+        'description': (description == null || description.trim().isEmpty)
+            ? null
+            : description.trim(),
+        'permissions': [
+          for (final grant in permissions)
+            {'key': grant.key, 'scope': grant.scope},
+        ],
+      };
+
+  @override
+  Future<Result<WorkspaceRole>> createRole({
+    required String displayName,
+    String? description,
+    required List<RoleGrant> permissions,
+  }) async {
+    final result = await _remote
+        .createRole(_roleBody(displayName, description, permissions));
+    return result.fold((json) => Ok(OperationsModels.role(json)), Err.new);
+  }
+
+  @override
+  Future<Result<WorkspaceRole>> updateRole(
+    String id, {
+    required String displayName,
+    String? description,
+    required List<RoleGrant> permissions,
+  }) async {
+    final result = await _remote.patchRole(
+      id,
+      _roleBody(displayName, description, permissions),
+    );
+    return result.fold((json) => Ok(OperationsModels.role(json)), Err.new);
+  }
+
+  @override
+  Future<Result<void>> deleteRole(String id) async {
+    final result = await _remote.deleteRole(id);
+    return result.fold((_) => const Ok(null), Err.new);
+  }
+
+  @override
+  Future<Result<List<PermissionCatalogItem>>> permissionCatalog() async {
+    final result = await _remote.permissionCatalog();
+    return result.fold(
+      (json) => Ok(OperationsModels.permissionCatalog(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<Page<JsonRecord>>> pricingTiers({
+    int limit = 500,
+    int offset = 0,
+  }) async {
+    final result = await _remote.pricingTiers(limit, offset);
+    return result.fold(
+      (json) => Ok(OperationsModels.records(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<JsonRecord>> updatePricingTier(
+    String id, {
+    required int priceUsd,
+    required bool isActive,
+    String? paddlePriceId,
+    String? moonpayPaylinkId,
+    String? moonpayPaylinkUrl,
+  }) async {
+    // Provider ids round-trip verbatim: the PATCH replaces them, so
+    // omitting an existing id would unlink checkout for this tier.
+    final result = await _remote.patchPricingTier(id, {
+      'price_usd': priceUsd,
+      'is_active': isActive,
+      'paddle_price_id': paddlePriceId,
+      'moonpay_paylink_id': moonpayPaylinkId,
+      'moonpay_paylink_url': moonpayPaylinkUrl,
+    });
+    return result.fold((json) => Ok(JsonRecord(json)), Err.new);
+  }
+
+  @override
+  Future<Result<Page<JsonRecord>>> pricingAddons({
+    int limit = 100,
+    int offset = 0,
+  }) async {
+    final result = await _remote.pricingAddons(limit, offset);
+    return result.fold(
+      (json) => Ok(OperationsModels.records(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<JsonRecord>> updatePricingAddon(
+    String key, {
+    required int pricePercent,
+    required int minPriceUsd,
+    required bool isActive,
+  }) async {
+    final result = await _remote.patchPricingAddon(key, {
+      'price_percent': pricePercent,
+      'min_price_usd': minPriceUsd,
+      'is_active': isActive,
+    });
+    return result.fold((json) => Ok(JsonRecord(json)), Err.new);
+  }
+
+  JsonMap _priceBody(ServicePriceInput input) => {
+        if (input.serviceCode != null) 'service_code': input.serviceCode,
+        'base_price_usd': input.basePriceUsd,
+        'discount_percent': input.discountPercent,
+        'billing_period': input.billingPeriod,
+        'price_type': input.priceType,
+        'is_active': input.isActive,
+        'sort_order': input.sortOrder,
+        'paddle_price_id': input.paddlePriceId,
+        'moonpay_paylink_id': input.moonpayPaylinkId,
+        'moonpay_paylink_url': input.moonpayPaylinkUrl,
+        'notes': input.notes,
+      };
+
+  @override
+  Future<Result<JsonRecord>> createServicePrice(
+    ServicePriceInput input,
+  ) async {
+    final result = await _remote.createServicePrice(_priceBody(input));
+    return result.fold((json) => Ok(JsonRecord(json)), Err.new);
+  }
+
+  @override
+  Future<Result<JsonRecord>> updateServicePrice(
+    String id,
+    ServicePriceInput input,
+  ) async {
+    final result = await _remote.patchServicePrice(id, _priceBody(input));
+    return result.fold((json) => Ok(JsonRecord(json)), Err.new);
+  }
+
+  @override
+  Future<Result<void>> deleteServicePrice(String id) async {
+    final result = await _remote.deleteServicePrice(id);
+    return result.fold((_) => const Ok(null), Err.new);
+  }
+
+  @override
+  Future<Result<List<PricingConfigEntry>>> pricingConfig() async {
+    final result = await _remote.pricingConfig();
+    return result.fold(
+      (json) => Ok(OperationsModels.pricingConfig(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<List<PricingRange>>> pricingRanges() async {
+    final result = await _remote.pricingRanges();
+    return result.fold(
+      (json) => Ok(OperationsModels.pricingRanges(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<PricingRange>> createPricingRange({
+    required String serviceCode,
+    required int minUsd,
+    required int maxUsd,
+    String? notes,
+  }) async {
+    final result = await _remote.createPricingRange({
+      'service_code': serviceCode,
+      'min_usd': minUsd,
+      'max_usd': maxUsd,
+      if (notes != null && notes.trim().isNotEmpty) 'notes': notes.trim(),
+    });
+    return result.fold(
+      (json) => Ok(OperationsModels.pricingRange(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<PricingRange>> setPricingRangeActive(
+    String id, {
+    required bool isActive,
+  }) async {
+    final result = await _remote.patchPricingRange(id, {'is_active': isActive});
+    return result.fold(
+      (json) => Ok(OperationsModels.pricingRange(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<void>> deletePricingRange(String id) async {
+    final result = await _remote.deletePricingRange(id);
+    return result.fold((_) => const Ok(null), Err.new);
+  }
 }

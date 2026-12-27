@@ -11,6 +11,8 @@ import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_operations/domain/usecases/operations_usecases.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/controllers/operations_controller.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/approval_center_tab.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/pages/pricing_admin_tab.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/pages/team_admin_tab.dart';
 
 /// Staff operations hub. Every module renders only with its permission and
 /// calls the real backend; nothing here is a placeholder screen.
@@ -28,8 +30,10 @@ class OperationsPage extends ConsumerWidget {
         ('Bookings', const _AdminBookingsTab()),
       if (capabilities.has(Perm.paymentsView))
         ('Invoices', const _AdminInvoicesTab()),
-      if (capabilities.has(Perm.teamView)) ('Team', const _TeamTab()),
-      if (capabilities.has(Perm.pricingView)) ('Pricing', const _PricingTab()),
+      if (capabilities.hasAny(const [Perm.teamView, Perm.rolesView]))
+        ('Team', const TeamAdminTab()),
+      if (capabilities.has(Perm.pricingView))
+        ('Pricing', const PricingAdminTab()),
       if (capabilities.has(Perm.aiEngineView))
         ('AI engine', const _AiEngineTab()),
       if (capabilities.has(Perm.auditLogsView)) ('Audit', const _AuditTab()),
@@ -328,87 +332,6 @@ class _AdminInvoicesTab extends ConsumerWidget {
       error: (error, _) => ErrorState(
         failure: error is Failure ? error : UnknownFailure(error.toString()),
         onRetry: () => ref.invalidate(adminInvoicesProvider),
-      ),
-    );
-  }
-}
-
-class _TeamTab extends ConsumerWidget {
-  const _TeamTab();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final team = ref.watch(teamProvider);
-    return team.when(
-      data: (members) => members.isEmpty
-          ? const EmptyState(
-              icon: Icons.group_outlined,
-              title: 'No team members',
-              message: 'Workspace members will appear here.',
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-              itemCount: members.length,
-              itemBuilder: (context, index) {
-                final member = members[index];
-                final user = member.fields.nested('user');
-                final name = user.str('display_name') ??
-                    member.fields.str('display_name') ??
-                    member.fields.str('email') ??
-                    'Member';
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: PageBody(
-                    child: Card(
-                      child: ListTile(
-                        leading: CircleAvatar(child: Text(Fmt.initials(name))),
-                        title: Text(name),
-                        subtitle: Text(
-                          user.str('email') ?? member.fields.str('email') ?? '',
-                        ),
-                        trailing: StatusChip(
-                          status: member.fields.str('role_name') ??
-                              member.fields.str('role_key') ??
-                              member.fields.str('role'),
-                        ),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-      loading: () => const SkeletonList(),
-      error: (error, _) => ErrorState(
-        failure: error is Failure ? error : UnknownFailure(error.toString()),
-        onRetry: () => ref.invalidate(teamProvider),
-      ),
-    );
-  }
-}
-
-class _PricingTab extends ConsumerWidget {
-  const _PricingTab();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final pricing = ref.watch(pricingAdminProvider);
-    return pricing.when(
-      data: (page) => _RecordCards(
-        records: page.items,
-        emptyTitle: 'No service prices',
-        titleOf: (r) =>
-            r.fields.str('service_name') ??
-            r.fields.str('service_code') ??
-            'Service',
-        subtitleOf: (r) =>
-            '${r.fields.str('price_label') ?? Fmt.moneyUsd(r.fields.integer('effective_price_usd'))}'
-            ' · ${Fmt.humanize(r.fields.str('billing_period'))}'
-            '${r.fields.boolean('is_active') == true ? ' · Active' : ' · Inactive'}',
-      ),
-      loading: () => const SkeletonList(),
-      error: (error, _) => ErrorState(
-        failure: error is Failure ? error : UnknownFailure(error.toString()),
-        onRetry: () => ref.invalidate(pricingAdminProvider),
       ),
     );
   }

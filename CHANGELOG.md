@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.7.0 — Team/roles and pricing admin write actions (staff CRM, issue #12)
+
+- Team administration, each action gated by the exact backend
+  permission (verified against the real OpenAPI + RBAC guard):
+  invite members with a workspace role (`team.manage`; the token is
+  emailed by the server and the mail outcome — sent / not configured
+  / failed — is reported honestly), list and revoke invitations,
+  change a member's role and remove members with confirm dialogs
+  (server guards for owner role / last owner / delegation limits
+  surface verbatim), and a roles section (`roles.view`) with custom
+  role create/edit/delete (`roles.manage`) using the real permission
+  catalog fetched only when the editor opens; system roles stay
+  read-only.
+- Pricing administration (`pricing.view` reads, `pricing.manage`
+  writes): service price create/edit/activate/deactivate/delete with
+  provider linkage (Paddle/MoonPay ids) round-tripped verbatim so an
+  edit never unlinks checkout; plan tier price/active edits (Basic
+  tier price locked with the server rule explained); add-on
+  percent/minimum/active edits; approved quote ranges
+  create/activate/deactivate/delete with the real service picker from
+  `pricing-config`. Sections fetch lazily; read-only staff see no
+  actions and customers fetch nothing extra.
+- Every mutation confirms first where destructive or role-changing,
+  shows progress, surfaces the server error envelope verbatim inside
+  the dialog, and refreshes only after server confirmation.
+
 ## 0.6.0 — Lead subresource write actions (staff CRM, issue #10)
 
 - Safe write actions on lead detail, each gated by the exact backend

@@ -100,6 +100,8 @@ abstract final class Perm {
   static const tasksComplete = 'tasks.complete';
   static const teamView = 'team.view';
   static const teamManage = 'team.manage';
+  static const rolesView = 'roles.view';
+  static const rolesManage = 'roles.manage';
   static const auditLogsView = 'audit_logs.view';
   static const aiEngineView = 'ai_engine.view';
   static const customerProfileView = 'customer.profile.view';

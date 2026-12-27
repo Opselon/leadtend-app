@@ -126,6 +126,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           Perm.approvalsView,
           Perm.tasksView,
           Perm.teamView,
+          Perm.rolesView,
+          Perm.pricingView,
           Perm.auditLogsView,
           Perm.aiEngineView,
         ]);
