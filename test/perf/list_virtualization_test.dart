@@ -26,7 +26,10 @@ Future<void> _pump(
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
   await tester.pumpWidget(
-    MaterialApp(theme: LtTheme.dark(), home: Scaffold(body: child)),
+    MaterialApp(
+      theme: LtTheme.dark(),
+      home: Scaffold(body: child),
+    ),
   );
   await tester.pump();
   await tester.pump(const Duration(milliseconds: 50));
@@ -61,7 +64,8 @@ void main() {
     expect(
       built,
       lessThan(20),
-      reason: 'catalog must virtualize: built $built of '
+      reason:
+          'catalog must virtualize: built $built of '
           '${realServices.length} cards for one phone viewport',
     );
 
@@ -92,7 +96,8 @@ void main() {
     expect(
       built,
       lessThan(realArticles.length),
-      reason: 'blog must virtualize: built $built of '
+      reason:
+          'blog must virtualize: built $built of '
           '${realArticles.length} cards for one phone viewport',
     );
   });
