@@ -21,6 +21,15 @@ channels, legal versions captured 2026-12-27) or honest empty states —
 never invented data. More shots (light theme, desktop, booking,
 register, service plans) live in `docs/screenshots/`.
 
+## Download
+
+Pre-built binaries are published on the
+[GitHub Releases page](https://github.com/Opselon/leadtend-app/releases)
+(Android APK/AAB, Windows zip, unsigned iOS build) with SHA-256
+checksums. Pre-1.0 builds may be debug-signed/unsigned until store
+signing is configured — each release states its signing status
+honestly. Building from source is documented below.
+
 ## What it does
 
 **Before sign-in** the app is fully explorable: a first-run welcome
