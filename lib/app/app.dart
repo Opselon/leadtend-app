@@ -57,7 +57,7 @@ class _LeadTendAppState extends ConsumerState<LeadTendApp>
     try {
       final ok = await LocalAuthentication().authenticate(
         localizedReason: 'Unlock LeadTend',
-        options: const AuthenticationOptions(stickyAuth: true),
+        persistAcrossBackgrounding: true,
       );
       if (ok && mounted) setState(() => _locked = false);
     } on Object {

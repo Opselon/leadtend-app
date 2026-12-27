@@ -266,7 +266,7 @@ class SettingsPage extends ConsumerWidget {
       }
       final ok = await auth.authenticate(
         localizedReason: 'Confirm to enable biometric app lock',
-        options: const AuthenticationOptions(stickyAuth: true),
+        persistAcrossBackgrounding: true,
       );
       if (!ok) return;
     }
