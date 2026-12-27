@@ -73,29 +73,32 @@ class MyServicesPage extends ConsumerWidget {
                         ),
                         const SizedBox(height: 10),
                         for (final sub in subscriptions)
-                          Card(
-                            child: ListTile(
-                              leading: const Icon(Icons.autorenew_outlined),
-                              title: Text(
-                                sub.fields.str('plan_name') ??
-                                    sub.fields.str('service_name') ??
-                                    sub.fields.str('name') ??
-                                    'Subscription',
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Card(
+                              child: ListTile(
+                                leading: const Icon(Icons.autorenew_outlined),
+                                title: Text(
+                                  sub.fields.str('plan_name') ??
+                                      sub.fields.str('service_name') ??
+                                      sub.fields.str('name') ??
+                                      'Subscription',
+                                ),
+                                subtitle: Text(
+                                  [
+                                    Fmt.humanize(sub.fields.str('status')),
+                                    if (sub.fields.date('current_period_end') !=
+                                        null)
+                                      'Renews ${Fmt.date(sub.fields.date('current_period_end'))}',
+                                    if (sub.fields.date('ends_at') != null)
+                                      'Ends ${Fmt.date(sub.fields.date('ends_at'))}',
+                                  ].join(' · '),
+                                ),
+                                trailing: StatusChip(
+                                  status: sub.fields.str('status'),
+                                ),
+                                onTap: () => context.go('/billing'),
                               ),
-                              subtitle: Text(
-                                [
-                                  Fmt.humanize(sub.fields.str('status')),
-                                  if (sub.fields.date('current_period_end') !=
-                                      null)
-                                    'Renews ${Fmt.date(sub.fields.date('current_period_end'))}',
-                                  if (sub.fields.date('ends_at') != null)
-                                    'Ends ${Fmt.date(sub.fields.date('ends_at'))}',
-                                ].join(' · '),
-                              ),
-                              trailing: StatusChip(
-                                status: sub.fields.str('status'),
-                              ),
-                              onTap: () => context.go('/billing'),
                             ),
                           ),
                         const SizedBox(height: 18),
@@ -106,47 +109,50 @@ class MyServicesPage extends ConsumerWidget {
                       ),
                       const SizedBox(height: 10),
                       for (final order in data.orders)
-                        Card(
-                          child: ListTile(
-                            leading: const Icon(
-                              Icons.workspace_premium_outlined,
-                            ),
-                            title: Text(order.serviceName),
-                            subtitle: Text(
-                              [
-                                if (order.tierKey.isNotEmpty)
-                                  Fmt.humanize(order.tierKey),
-                                Fmt.humanize(order.billingPeriod),
-                                'Ordered ${Fmt.date(order.createdAt)}',
-                                if (order.contractAcceptedAt != null)
-                                  'Contract accepted '
-                                      '${Fmt.date(order.contractAcceptedAt)}'
-                                else if (order.contractVersion != null)
-                                  'Contract awaiting acceptance',
-                              ].join(' · '),
-                            ),
-                            trailing: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                StatusChip(status: order.status),
-                                const SizedBox(height: 4),
-                                Text(
-                                  Fmt.moneyMinor(
-                                    order.totalMinor,
-                                    currency: order.currency,
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Card(
+                            child: ListTile(
+                              leading: const Icon(
+                                Icons.workspace_premium_outlined,
+                              ),
+                              title: Text(order.serviceName),
+                              subtitle: Text(
+                                [
+                                  if (order.tierKey.isNotEmpty)
+                                    Fmt.humanize(order.tierKey),
+                                  Fmt.humanize(order.billingPeriod),
+                                  'Ordered ${Fmt.date(order.createdAt)}',
+                                  if (order.contractAcceptedAt != null)
+                                    'Contract accepted '
+                                        '${Fmt.date(order.contractAcceptedAt)}'
+                                  else if (order.contractVersion != null)
+                                    'Contract awaiting acceptance',
+                                ].join(' · '),
+                              ),
+                              trailing: Column(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                crossAxisAlignment: CrossAxisAlignment.end,
+                                children: [
+                                  StatusChip(status: order.status),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    Fmt.moneyMinor(
+                                      order.totalMinor,
+                                      currency: order.currency,
+                                    ),
+                                    style: theme.textTheme.bodySmall,
                                   ),
-                                  style: theme.textTheme.bodySmall,
-                                ),
-                              ],
+                                ],
+                              ),
+                              onTap: () => context.push('/orders/${order.id}'),
                             ),
-                            onTap: () => context.push('/orders/${order.id}'),
                           ),
                         ),
                       const SizedBox(height: 16),
                       Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
+                        spacing: 12,
+                        runSpacing: 12,
                         children: [
                           FilledButton.icon(
                             onPressed: () => context.go('/services'),

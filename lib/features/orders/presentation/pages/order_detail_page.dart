@@ -306,6 +306,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('Cancel'),
           ),
+          const SizedBox(width: 12),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(controller.text.trim()),
             child: const Text('Send request'),

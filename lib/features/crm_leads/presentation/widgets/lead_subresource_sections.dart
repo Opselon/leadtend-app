@@ -150,8 +150,8 @@ class _ChipWrap extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: 12,
+      runSpacing: 12,
       children: [for (final value in values) Chip(label: Text(value))],
     );
   }
@@ -323,8 +323,8 @@ class _NegotiationSection extends ConsumerWidget {
               const _EmptyLine('Negotiation has not started for this lead.')
             else ...[
               Wrap(
-                spacing: 10,
-                runSpacing: 8,
+                spacing: 12,
+                runSpacing: 12,
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   StatusChip(status: negotiation.stage),
@@ -796,8 +796,8 @@ class _TagsSection extends ConsumerWidget {
               const _EmptyLine('No tags assigned to this lead.')
             else
               Wrap(
-                spacing: 8,
-                runSpacing: 8,
+                spacing: 12,
+                runSpacing: 12,
                 children: [
                   for (final tag in tags)
                     Chip(

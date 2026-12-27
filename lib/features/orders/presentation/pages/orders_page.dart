@@ -18,6 +18,34 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
   String _query = '';
   String? _status;
 
+  // Memoized derivation: status extraction + filtering re-run only
+  // when the data or the filter actually changes.
+  List<Order>? _memoItems;
+  String? _memoKey;
+  List<String> _memoStatuses = const [];
+  List<Order> _memoFiltered = const [];
+
+  ({List<String> statuses, List<Order> filtered}) _derive(List<Order> items) {
+    final key = '$_query|$_status';
+    if (!identical(_memoItems, items) || _memoKey != key) {
+      _memoItems = items;
+      _memoKey = key;
+      _memoStatuses = <String>{
+        for (final order in items)
+          if (order.status != null) order.status!,
+      }.toList()..sort();
+      _memoFiltered = items.where((order) {
+        if (_status != null && order.status != _status) return false;
+        if (_query.isEmpty) return true;
+        final needle = _query.toLowerCase();
+        return order.serviceName.toLowerCase().contains(needle) ||
+            order.serviceCode.toLowerCase().contains(needle) ||
+            order.id.toLowerCase().contains(needle);
+      }).toList();
+    }
+    return (statuses: _memoStatuses, filtered: _memoFiltered);
+  }
+
   @override
   Widget build(BuildContext context) {
     final orders = ref.watch(ordersProvider);
@@ -52,61 +80,63 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
           child: orders.when(
             data: (cached) {
               final page = cached.value;
-              final statuses = <String>{
-                for (final order in page.items)
-                  if (order.status != null) order.status!,
-              }.toList()..sort();
-              final filtered = page.items.where((order) {
-                if (_status != null && order.status != _status) return false;
-                if (_query.isEmpty) return true;
-                final needle = _query.toLowerCase();
-                return order.serviceName.toLowerCase().contains(needle) ||
-                    order.serviceCode.toLowerCase().contains(needle) ||
-                    order.id.toLowerCase().contains(needle);
-              }).toList();
+              final (:statuses, :filtered) = _derive(page.items);
+              // Virtualized: header sliver + lazy order cards
+              // (previously every order card was built up front).
               return RefreshIndicator(
                 onRefresh: () async => ref.invalidate(ordersProvider),
-                child: ListView(
+                child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-                  children: [
-                    PageBody(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (cached.isStale) ...[
-                            StaleDataBanner(
-                              fetchedAt: cached.fetchedAt,
-                              onRetry: () => ref.invalidate(ordersProvider),
-                            ),
-                            const SizedBox(height: 14),
-                          ],
-                          if (statuses.isNotEmpty)
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: [
-                                  ChoiceChip(
-                                    label: const Text('All'),
-                                    selected: _status == null,
-                                    onSelected: (_) =>
-                                        setState(() => _status = null),
+                  slivers: [
+                    SliverPadding(
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 0),
+                      sliver: SliverToBoxAdapter(
+                        child: PageBody(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (cached.isStale) ...[
+                                StaleDataBanner(
+                                  fetchedAt: cached.fetchedAt,
+                                  onRetry: () => ref.invalidate(ordersProvider),
+                                ),
+                                const SizedBox(height: 14),
+                              ],
+                              if (statuses.isNotEmpty)
+                                SingleChildScrollView(
+                                  scrollDirection: Axis.horizontal,
+                                  child: Row(
+                                    children: [
+                                      ChoiceChip(
+                                        label: const Text('All'),
+                                        selected: _status == null,
+                                        onSelected: (_) =>
+                                            setState(() => _status = null),
+                                      ),
+                                      for (final status in statuses) ...[
+                                        const SizedBox(width: 10),
+                                        ChoiceChip(
+                                          label: Text(Fmt.humanize(status)),
+                                          selected: _status == status,
+                                          onSelected: (_) =>
+                                              setState(() => _status = status),
+                                        ),
+                                      ],
+                                    ],
                                   ),
-                                  for (final status in statuses) ...[
-                                    const SizedBox(width: 8),
-                                    ChoiceChip(
-                                      label: Text(Fmt.humanize(status)),
-                                      selected: _status == status,
-                                      onSelected: (_) =>
-                                          setState(() => _status = status),
-                                    ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          const SizedBox(height: 14),
-                          if (filtered.isEmpty)
-                            EmptyState(
+                                ),
+                              const SizedBox(height: 16),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    if (filtered.isEmpty)
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                        sliver: SliverToBoxAdapter(
+                          child: PageBody(
+                            child: EmptyState(
                               icon: Icons.shopping_bag_outlined,
                               title: page.items.isEmpty
                                   ? 'No orders yet'
@@ -125,15 +155,22 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
                                       label: const Text('Browse services'),
                                     )
                                   : null,
-                            )
-                          else
-                            for (final order in filtered) ...[
-                              OrderCard(order: order),
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      SliverPadding(
+                        padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                        sliver: SliverList.separated(
+                          itemCount: filtered.length,
+                          separatorBuilder: (_, _) =>
                               const SizedBox(height: 12),
-                            ],
-                        ],
+                          itemBuilder: (context, index) => PageBody(
+                            child: OrderCard(order: filtered[index]),
+                          ),
+                        ),
                       ),
-                    ),
                   ],
                 ),
               );

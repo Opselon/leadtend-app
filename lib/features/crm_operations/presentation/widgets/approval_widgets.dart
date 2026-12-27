@@ -145,6 +145,7 @@ class _ApprovalDecisionDialogState extends State<_ApprovalDecisionDialog> {
           onPressed: () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
+        const SizedBox(width: 12),
         FilledButton(
           style: approve
               ? null

@@ -159,8 +159,8 @@ class _BookingCard extends ConsumerWidget {
             ],
             const SizedBox(height: 12),
             Wrap(
-              spacing: 10,
-              runSpacing: 10,
+              spacing: 12,
+              runSpacing: 12,
               children: [
                 OutlinedButton.icon(
                   onPressed: () => _addToCalendar(context, ref),

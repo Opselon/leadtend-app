@@ -48,16 +48,19 @@ class ExploreHomePage extends ConsumerWidget {
                         icon: const Icon(Icons.search),
                         onPressed: () => context.push('/search'),
                       ),
+                      const SizedBox(width: 4),
                       IconButton(
                         tooltip: 'Bookmarks',
                         icon: const Icon(Icons.bookmark_border),
                         onPressed: () => context.push('/bookmarks'),
                       ),
-                      if (session == null)
+                      if (session == null) ...[
+                        const SizedBox(width: 8),
                         FilledButton(
                           onPressed: () => context.go('/login'),
                           child: const Text('Sign in'),
                         ),
+                      ],
                     ],
                   ),
                 ),
@@ -98,8 +101,8 @@ class ExploreHomePage extends ConsumerWidget {
                             ),
                             const SizedBox(height: 16),
                             Wrap(
-                              spacing: 10,
-                              runSpacing: 10,
+                              spacing: 12,
+                              runSpacing: 12,
                               children: [
                                 FilledButton.icon(
                                   onPressed: () => context.go('/services'),
@@ -177,8 +180,8 @@ class ExploreHomePage extends ConsumerWidget {
                         crossAxisCount: columns,
                         shrinkWrap: true,
                         physics: const NeverScrollableScrollPhysics(),
-                        mainAxisSpacing: 10,
-                        crossAxisSpacing: 10,
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 12,
                         childAspectRatio: 0.82,
                         children: tiles,
                       );

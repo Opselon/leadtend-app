@@ -187,8 +187,8 @@ class _DetailBody extends ConsumerWidget {
                     ),
                     const SizedBox(height: 10),
                     Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
+                      spacing: 12,
+                      runSpacing: 12,
                       children: [
                         StatusChip(status: review.kind),
                         StatusChip(status: review.status),
@@ -539,8 +539,8 @@ class _ActionsCard extends StatelessWidget {
             )
           else
             Wrap(
-              spacing: 10,
-              runSpacing: 8,
+              spacing: 12,
+              runSpacing: 12,
               children: [
                 FilledButton.icon(
                   onPressed: () => onDecide(true),
@@ -694,6 +694,7 @@ class _EditMessageDialogState extends State<_EditMessageDialog> {
           onPressed: _busy ? null : () => Navigator.of(context).pop(false),
           child: const Text('Cancel'),
         ),
+        const SizedBox(width: 12),
         FilledButton(
           onPressed: _busy ? null : _save,
           child: Text(_busy ? 'Saving…' : 'Save draft'),
@@ -888,6 +889,7 @@ class _EditProposalDialogState extends State<_EditProposalDialog> {
           onPressed: _busy ? null : () => Navigator.of(context).pop(),
           child: const Text('Cancel'),
         ),
+        const SizedBox(width: 12),
         FilledButton(
           onPressed: _busy ? null : _save,
           child: Text(_busy ? 'Saving…' : 'Save new version'),

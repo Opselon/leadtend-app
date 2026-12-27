@@ -24,6 +24,35 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
   ServiceSort _sort = ServiceSort.featured;
   final _searchController = TextEditingController();
 
+  // Memoized derivation: filtering/sorting/grouping 79 services must
+  // not re-run on every rebuild (e.g. each search keystroke rebuild
+  // that changes nothing, theme or resize rebuilds).
+  List<ServiceOffering>? _memoItems;
+  String? _memoKey;
+  List<String> _memoGroups = const [];
+  Map<String, int> _memoCounts = const {};
+  List<ServiceOffering> _memoFiltered = const [];
+
+  ({
+    List<String> groups,
+    Map<String, int> counts,
+    List<ServiceOffering> filtered,
+  })
+  _derive(List<ServiceOffering> items) {
+    final key = '$_query|$_group|$_sort';
+    if (!identical(_memoItems, items) || _memoKey != key) {
+      _memoItems = items;
+      _memoKey = key;
+      _memoGroups = serviceGroups(items);
+      _memoCounts = serviceGroupCounts(items);
+      _memoFiltered = sortServices(
+        filterServices(items, query: _query, group: _group),
+        _sort,
+      );
+    }
+    return (groups: _memoGroups, counts: _memoCounts, filtered: _memoFiltered);
+  }
+
   @override
   void dispose() {
     _searchController.dispose();
@@ -61,7 +90,7 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
                     onChanged: (value) => setState(() => _query = value),
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 _SortMenu(
                   sort: _sort,
                   onChanged: (sort) => setState(() => _sort = sort),
@@ -74,116 +103,124 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
           child: catalog.when(
             data: (cached) {
               final page = cached.value;
-              final groups = serviceGroups(page.items);
-              final counts = serviceGroupCounts(page.items);
-              final filtered = sortServices(
-                filterServices(page.items, query: _query, group: _group),
-                _sort,
-              );
+              final (:groups, :counts, :filtered) = _derive(page.items);
+              final width = MediaQuery.sizeOf(context).width;
+              // PageBody equivalent for slivers: content column is at
+              // most 1180 wide, centered, with 20dp page padding.
+              final inset = width > 1220 ? (width - 1180) / 2 : 20.0;
+              final contentWidth = (width - inset * 2).clamp(0, 1180);
+              final columns = contentWidth >= 1000
+                  ? 3
+                  : contentWidth >= 640
+                  ? 2
+                  : 1;
               return RefreshIndicator(
                 onRefresh: () async => ref.invalidate(catalogProvider),
-                child: ListView(
+                // Virtualized: only visible service cards are built.
+                // (Previously a shrinkWrap grid inside a ListView built
+                // all 79 cards + 79 entrance animations up front.)
+                child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-                  children: [
-                    PageBody(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (cached.isStale) ...[
-                            StaleDataBanner(
-                              fetchedAt: cached.fetchedAt,
-                              onRetry: () => ref.invalidate(catalogProvider),
-                            ),
-                            const SizedBox(height: 14),
-                          ],
-                          SingleChildScrollView(
-                            scrollDirection: Axis.horizontal,
-                            child: Row(
-                              children: [
-                                ChoiceChip(
-                                  label: Text('All (${page.total})'),
-                                  selected: _group == null,
-                                  onSelected: (_) =>
-                                      setState(() => _group = null),
-                                ),
-                                for (final group in groups) ...[
-                                  const SizedBox(width: 8),
-                                  ChoiceChip(
-                                    label: Text(
-                                      '${Fmt.humanize(group)} '
-                                      '(${counts[group] ?? 0})',
-                                    ),
-                                    selected: _group == group,
-                                    onSelected: (_) =>
-                                        setState(() => _group = group),
-                                  ),
-                                ],
-                              ],
-                            ),
-                          ),
-                          const SizedBox(height: 14),
-                          Semantics(
-                            liveRegion: true,
-                            child: Text(
-                              filtered.length == page.total
-                                  ? '${page.total} services'
-                                  : '${filtered.length} of ${page.total} '
-                                        'services',
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
-                            ),
-                          ),
-                          const SizedBox(height: 12),
-                          if (filtered.isEmpty)
-                            EmptyState(
-                              icon: Icons.search_off_outlined,
-                              title: 'No matching services',
-                              message: 'Try a different search or group.',
-                              action: OutlinedButton.icon(
-                                onPressed: _clearFilters,
-                                icon: const Icon(Icons.filter_alt_off_outlined),
-                                label: const Text('Clear search & filters'),
+                  slivers: [
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(inset, 0, inset, 0),
+                      sliver: SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (cached.isStale) ...[
+                              StaleDataBanner(
+                                fetchedAt: cached.fetchedAt,
+                                onRetry: () => ref.invalidate(catalogProvider),
                               ),
-                            )
-                          else
-                            LayoutBuilder(
-                              builder: (context, constraints) {
-                                final columns = constraints.maxWidth >= 1000
-                                    ? 3
-                                    : constraints.maxWidth >= 640
-                                    ? 2
-                                    : 1;
-                                return GridView.builder(
-                                  shrinkWrap: true,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  gridDelegate:
-                                      SliverGridDelegateWithFixedCrossAxisCount(
-                                        crossAxisCount: columns,
-                                        mainAxisSpacing: 14,
-                                        crossAxisSpacing: 14,
-                                        mainAxisExtent: textScaledExtent(
-                                          context,
-                                          196,
-                                        ),
-                                      ),
-                                  itemCount: filtered.length,
-                                  itemBuilder: (context, index) => FadeSlideIn(
-                                    index: index,
-                                    child: ServiceCard(
-                                      service: filtered[index],
-                                    ),
+                              const SizedBox(height: 14),
+                            ],
+                            SingleChildScrollView(
+                              scrollDirection: Axis.horizontal,
+                              child: Row(
+                                children: [
+                                  ChoiceChip(
+                                    label: Text('All (${page.total})'),
+                                    selected: _group == null,
+                                    onSelected: (_) =>
+                                        setState(() => _group = null),
                                   ),
-                                );
-                              },
+                                  for (final group in groups) ...[
+                                    const SizedBox(width: 10),
+                                    ChoiceChip(
+                                      label: Text(
+                                        '${Fmt.humanize(group)} '
+                                        '(${counts[group] ?? 0})',
+                                      ),
+                                      selected: _group == group,
+                                      onSelected: (_) =>
+                                          setState(() => _group = group),
+                                    ),
+                                  ],
+                                ],
+                              ),
                             ),
-                        ],
+                            const SizedBox(height: 16),
+                            Semantics(
+                              liveRegion: true,
+                              child: Text(
+                                filtered.length == page.total
+                                    ? '${page.total} services'
+                                    : '${filtered.length} of ${page.total} '
+                                          'services',
+                                style: Theme.of(context).textTheme.bodySmall
+                                    ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                    ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                        ),
                       ),
                     ),
+                    if (filtered.isEmpty)
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(inset, 0, inset, 28),
+                        sliver: SliverToBoxAdapter(
+                          child: EmptyState(
+                            icon: Icons.search_off_outlined,
+                            title: 'No matching services',
+                            message: 'Try a different search or group.',
+                            action: OutlinedButton.icon(
+                              onPressed: _clearFilters,
+                              icon: const Icon(Icons.filter_alt_off_outlined),
+                              label: const Text('Clear search & filters'),
+                            ),
+                          ),
+                        ),
+                      )
+                    else
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(inset, 0, inset, 28),
+                        sliver: SliverGrid.builder(
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: columns,
+                                mainAxisSpacing: 14,
+                                crossAxisSpacing: 14,
+                                mainAxisExtent: textScaledExtent(context, 214),
+                              ),
+                          itemCount: filtered.length,
+                          itemBuilder: (context, index) {
+                            final card = ServiceCard(service: filtered[index]);
+                            // Entrance animation only for the first
+                            // screenful; cards scrolled into view later
+                            // appear instantly (no per-card controllers
+                            // for the whole catalog).
+                            return index < 6
+                                ? FadeSlideIn(index: index, child: card)
+                                : card;
+                          },
+                        ),
+                      ),
                   ],
                 ),
               );

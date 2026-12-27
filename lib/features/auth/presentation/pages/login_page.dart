@@ -186,7 +186,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
         const Divider(),
         Wrap(
           alignment: WrapAlignment.center,
-          spacing: 4,
+          spacing: 12,
+          runSpacing: 8,
           children: [
             TextButton.icon(
               onPressed: () => context.push('/services'),

@@ -92,8 +92,8 @@ class LeadDetailPage extends ConsumerWidget {
                           ),
                           const SizedBox(height: 12),
                           Wrap(
-                            spacing: 10,
-                            runSpacing: 10,
+                            spacing: 12,
+                            runSpacing: 12,
                             children: [
                               if (lead.phone != null && !lead.doNotContact)
                                 OutlinedButton.icon(
@@ -137,8 +137,8 @@ class LeadDetailPage extends ConsumerWidget {
                         title: 'Move in pipeline',
                         subtitle: 'Transitions are validated by the server',
                         child: Wrap(
-                          spacing: 10,
-                          runSpacing: 10,
+                          spacing: 12,
+                          runSpacing: 12,
                           children: [
                             for (final status in nextLeadStatuses(lead.status))
                               OutlinedButton(
@@ -270,6 +270,7 @@ class LeadDetailPage extends ConsumerWidget {
             onPressed: () => Navigator.of(context).pop(),
             child: const Text('Cancel'),
           ),
+          const SizedBox(width: 12),
           FilledButton(
             onPressed: () => Navigator.of(context).pop(controller.text.trim()),
             child: const Text('Add'),

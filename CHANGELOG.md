@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.18.0 — UI/UX + performance wave
+
+- Performance (measured, `test/perf/list_virtualization_test.dart`):
+  the services catalog built all 79 cards (plus 79 entrance-animation
+  controllers) up front; it now builds only the visible window
+  (3 cards on a phone viewport, also after typing in search). Blog
+  6 -> 2 cards. Services, blog, orders and the staff directory moved
+  from eager `ListView`/`Column`/`shrinkWrap` grids to virtualized
+  slivers; entrance animation only for the first screenful.
+- Filter/sort/group derivations on services, blog and orders are
+  memoized instead of re-running on every rebuild; the article
+  reading-progress bar rebuilds alone instead of the whole page per
+  scroll pixel; Updates sections each watch only their own provider;
+  directory search is debounced (was one network request per
+  keystroke); the logo decodes at display size instead of 512px;
+  charts and shimmer skeletons are isolated in `RepaintBoundary`s and
+  the donut painter deep-compares slices instead of repainting on
+  every parent rebuild.
+- UI/UX: bigger, roomier controls — 52dp filled/outlined/segmented
+  buttons with real padding, taller filter chips, 12dp gaps between
+  adjacent actions everywhere (wraps, chip rows, dialog actions,
+  page-header actions), card stacks that touched now have 12dp gaps
+  (activity, my services, releases, roadmap), softer 14/18dp radii,
+  modernized inputs/cards/navigation/dialogs/sheets/menus/tabs/
+  switches in the graphite/emerald brand, light and dark.
+- No backend change, no permission change, no mock data, no secrets.
+
 ## 0.17.0 — sales pipeline: opportunities & pipeline stages (wave 16)
 
 - New permission-gated CRM Pipeline (`/crm/pipeline`) implementing the

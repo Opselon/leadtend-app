@@ -96,25 +96,28 @@ class NotificationsPage extends ConsumerWidget {
                         )
                       else
                         for (final milestone in data.timeline)
-                          Card(
-                            child: ListTile(
-                              leading: CircleAvatar(
-                                child: Icon(switch (milestone.kind) {
-                                  'booking' => Icons.event_outlined,
-                                  'invoice' => Icons.receipt_long_outlined,
-                                  'payment' => Icons.payments_outlined,
-                                  'profile' => Icons.person_outline,
-                                  _ => Icons.shopping_bag_outlined,
-                                }, size: 18),
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 12),
+                            child: Card(
+                              child: ListTile(
+                                leading: CircleAvatar(
+                                  child: Icon(switch (milestone.kind) {
+                                    'booking' => Icons.event_outlined,
+                                    'invoice' => Icons.receipt_long_outlined,
+                                    'payment' => Icons.payments_outlined,
+                                    'profile' => Icons.person_outline,
+                                    _ => Icons.shopping_bag_outlined,
+                                  }, size: 18),
+                                ),
+                                title: Text(milestone.title),
+                                subtitle: Text(
+                                  '${milestone.detail} · '
+                                  '${Fmt.dateTime(milestone.at)}',
+                                ),
+                                trailing: milestone.status == null
+                                    ? null
+                                    : StatusChip(status: milestone.status),
                               ),
-                              title: Text(milestone.title),
-                              subtitle: Text(
-                                '${milestone.detail} · '
-                                '${Fmt.dateTime(milestone.at)}',
-                              ),
-                              trailing: milestone.status == null
-                                  ? null
-                                  : StatusChip(status: milestone.status),
                             ),
                           ),
                     ],

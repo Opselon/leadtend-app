@@ -58,12 +58,14 @@ class DonutChart extends StatelessWidget {
           SizedBox(
             width: size,
             height: size,
-            child: CustomPaint(
-              painter: _DonutPainter(slices, total, palette),
-              child: Center(
-                child: Text(
-                  '${total.toInt()}',
-                  style: Theme.of(context).textTheme.titleLarge,
+            child: RepaintBoundary(
+              child: CustomPaint(
+                painter: _DonutPainter(slices, total, palette),
+                child: Center(
+                  child: Text(
+                    '${total.toInt()}',
+                    style: Theme.of(context).textTheme.titleLarge,
+                  ),
                 ),
               ),
             ),
@@ -141,8 +143,18 @@ class _DonutPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_DonutPainter old) =>
-      old.slices != slices || old.total != total || old.palette != palette;
+  bool shouldRepaint(_DonutPainter old) {
+    if (old.total != total || old.palette != palette) return true;
+    if (old.slices.length != slices.length) return true;
+    for (var i = 0; i < slices.length; i++) {
+      final a = old.slices[i];
+      final b = slices[i];
+      if (a.label != b.label || a.value != b.value || a.color != b.color) {
+        return true;
+      }
+    }
+    return false;
+  }
 }
 
 final class BarPoint {

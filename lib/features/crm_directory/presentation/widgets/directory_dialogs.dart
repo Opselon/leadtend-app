@@ -101,6 +101,7 @@ class _FormDialogState extends State<_FormDialog> {
           onPressed: _busy ? null : () => Navigator.of(context).pop(false),
           child: const Text('Cancel'),
         ),
+        const SizedBox(width: 12),
         FilledButton(
           onPressed: _busy ? null : _submit,
           child: _busy
