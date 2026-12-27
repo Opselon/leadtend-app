@@ -168,13 +168,13 @@ jobs:
             echo "## Downloads and signing status"
             echo
             if [ "$ANDROID_SIGNING" = "signed" ]; then
-              echo "- **Android** (`leadtend-${VERSION}-android.apk` / `.aab`): release-signed with the upload key from GitHub Secrets."
+              echo "- **Android** (\`leadtend-${VERSION}-android.apk\` / \`.aab\`): release-signed with the upload key from GitHub Secrets."
             else
-              echo "- **Android** (`leadtend-${VERSION}-android.apk` / `.aab`): **debug-signed** (no release signing secrets configured yet) — for sideload testing only, **not** Play Store ready."
+              echo "- **Android** (\`leadtend-${VERSION}-android.apk\` / \`.aab\`): **debug-signed** (no release signing secrets configured yet) — for sideload testing only, **not** Play Store ready."
             fi
-            echo "- **Windows** (`leadtend-${VERSION}-windows.zip`): unsigned zip; unzip and run `leadtend_app.exe`. SmartScreen may warn because there is no code-signing certificate yet."
-            echo "- **iOS** (`leadtend-${VERSION}-ios-unsigned.zip`): **unsigned** build for inspection only — not installable via the App Store or TestFlight until Apple signing is configured."
-            echo "- Verify downloads against `SHA256SUMS.txt`."
+            echo "- **Windows** (\`leadtend-${VERSION}-windows.zip\`): unsigned zip; unzip and run \`leadtend_app.exe\`. SmartScreen may warn because there is no code-signing certificate yet."
+            echo "- **iOS** (\`leadtend-${VERSION}-ios-unsigned.zip\`): **unsigned** build for inspection only — not installable via the App Store or TestFlight until Apple signing is configured."
+            echo "- Verify downloads against \`SHA256SUMS.txt\`."
             echo
             echo "Pre-1.0 release: APIs and UI may still change. The app is a thin client; all core logic and data stay on the LeadTend backend."
           } > release-notes.md
