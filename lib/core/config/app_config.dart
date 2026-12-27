@@ -15,7 +15,7 @@ abstract final class AppConfig {
     'LEADTEND_CERT_SHA256',
   );
   static const String appName = 'LeadTend';
-  static const String appVersion = '0.11.0';
+  static const String appVersion = '0.12.0';
   static const String repositoryUrl = 'https://github.com/Opselon/leadtend-app';
   static const String websiteUrl = 'https://leadtend.tech';
 }

@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.12.0 — flutter_secure_storage 10 migration (Dependabot #35)
+
+- Session storage upgraded from flutter_secure_storage 9.2.4 to
+  10.3.4. On Android the deprecated Jetpack
+  `EncryptedSharedPreferences` backend is replaced by AES-GCM
+  encryption under an RSA-OAEP Android Keystore key; the plugin's
+  automatic migration (explicitly enabled, with crash-resistant
+  backup copies during the one-time migration) converts the stored
+  session on first access, so existing users stay signed in. iOS
+  keeps the same Keychain item and `first_unlock` accessibility, and
+  Windows keeps the same DPAPI-encrypted storage file, so the
+  session survives the upgrade on all three
+  platforms. This 10.x release is the required bridge before any
+  future 11.x upgrade, which removes the old Android ciphers.
+- If a stored session value is nevertheless unreadable or corrupt,
+  the app now fails closed to a clean signed-out state: corrupt
+  values are removed instead of being re-read on every launch, and a
+  transient secure-storage error (e.g. Keychain locked before first
+  unlock) neither crashes the app nor deletes the session — the next
+  read retries. Android backup of the encrypted store stays disabled
+  (Keystore keys do not travel with backups). Biometric app lock is
+  unchanged (it gates the UI via local_auth, not the storage cipher).
+
 ## 0.11.0 — Offline read cache with honest staleness (issue #14)
 
 - Last-known read models are cached locally and served — always
