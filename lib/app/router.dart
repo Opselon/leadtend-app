@@ -21,6 +21,7 @@ import 'package:leadtend_app/features/crm_operations/presentation/pages/approval
 import 'package:leadtend_app/features/crm_operations/presentation/pages/operations_page.dart';
 import 'package:leadtend_app/features/crm_pipeline/presentation/pages/opportunity_detail_page.dart';
 import 'package:leadtend_app/features/crm_pipeline/presentation/pages/pipeline_page.dart';
+import 'package:leadtend_app/features/customer_workspace/customer_workspace.dart';
 import 'package:leadtend_app/features/dashboard/presentation/pages/customer_dashboard_page.dart';
 import 'package:leadtend_app/features/dashboard/presentation/pages/my_services_page.dart';
 import 'package:leadtend_app/features/dashboard/presentation/pages/notifications_page.dart';
@@ -32,6 +33,7 @@ import 'package:leadtend_app/features/services/presentation/pages/service_detail
 import 'package:leadtend_app/features/services/presentation/pages/services_page.dart';
 import 'package:leadtend_app/features/settings/presentation/controllers/settings_controller.dart';
 import 'package:leadtend_app/features/settings/presentation/pages/settings_page.dart';
+import 'package:leadtend_app/features/support/presentation/pages/chat_pages.dart';
 import 'package:leadtend_app/features/support/presentation/pages/support_page.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -174,6 +176,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       if (location == '/profile') {
         return guard(Perm.customerProfileView, location);
+      }
+      if (location.startsWith('/support/inbox')) {
+        return guard(Perm.supportChatView, location);
       }
       if (location == '/bookings') {
         final caps = capabilities();
@@ -371,6 +376,53 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/support',
             builder: (context, state) => const SupportPage(),
+          ),
+          GoRoute(
+            path: '/support/chat',
+            builder: (context, state) => const SupportChatListPage(),
+          ),
+          GoRoute(
+            path: '/support/chat/:id',
+            builder: (context, state) => SupportChatThreadPage(
+              conversationId: state.pathParameters['id'] ?? '',
+              subject: state.extra is String ? state.extra! as String : null,
+            ),
+          ),
+          GoRoute(
+            path: '/support/inbox',
+            builder: (context, state) => const SupportInboxPage(),
+          ),
+          GoRoute(
+            path: '/support/inbox/:id',
+            builder: (context, state) => SupportChatThreadPage(
+              conversationId: state.pathParameters['id'] ?? '',
+              subject: state.extra is String ? state.extra! as String : null,
+              staff: true,
+            ),
+          ),
+          GoRoute(
+            path: '/my-business',
+            builder: (context, state) => const MyBusinessPage(),
+          ),
+          GoRoute(
+            path: '/my-business/business',
+            builder: (context, state) => const BusinessPage(),
+          ),
+          GoRoute(
+            path: '/my-business/accounting',
+            builder: (context, state) => const AccountingPage(),
+          ),
+          GoRoute(
+            path: '/my-business/inventory',
+            builder: (context, state) => const InventoryPage(),
+          ),
+          GoRoute(
+            path: '/my-business/marketing',
+            builder: (context, state) => const MarketingPage(),
+          ),
+          GoRoute(
+            path: '/my-business/kpis',
+            builder: (context, state) => const KpiPage(),
           ),
           GoRoute(
             path: '/settings',

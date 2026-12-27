@@ -1,0 +1,155 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:leadtend_app/core/design_system/design_system.dart';
+import 'package:leadtend_app/features/customer_workspace/presentation/pages/kpi_section.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// "My Business" hub: the customer's own CRM in one place —
+/// business profile, accounting, inventory, marketing, KPIs and
+/// support chat. Bottom navigation stays uncrowded; this hub (plus
+/// dashboard shortcuts) is the entry point.
+class MyBusinessPage extends ConsumerWidget {
+  const MyBusinessPage({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    const sections = <(IconData, String, String, String)>[
+      (
+        Icons.business_outlined,
+        'Business profile',
+        'Register and complete your business',
+        '/my-business/business',
+      ),
+      (
+        Icons.account_balance_wallet_outlined,
+        'Accounting',
+        'Income, expenses and summaries',
+        '/my-business/accounting',
+      ),
+      (
+        Icons.inventory_2_outlined,
+        'Inventory',
+        'Stock, low-stock alerts, movements',
+        '/my-business/inventory',
+      ),
+      (
+        Icons.campaign_outlined,
+        'Marketing',
+        'Campaigns, cost per lead, ROI',
+        '/my-business/marketing',
+      ),
+      (
+        Icons.insights_outlined,
+        'KPIs & progress',
+        'Health score and business numbers',
+        '/my-business/kpis',
+      ),
+      (
+        Icons.support_agent_outlined,
+        'Support chat',
+        'Message the LeadTend team',
+        '/support/chat',
+      ),
+    ];
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      children: [
+        const PageHeader(
+          title: 'My Business',
+          subtitle: 'Your own CRM: profile, money, stock and marketing',
+        ),
+        PageBody(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final columns = constraints.maxWidth >= 900
+                        ? 3
+                        : constraints.maxWidth >= 600
+                        ? 2
+                        : 1;
+                    return GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: columns,
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 12,
+                        mainAxisExtent: textScaledExtent(context, 104),
+                      ),
+                      itemCount: sections.length,
+                      itemBuilder: (context, i) {
+                        final (icon, label, hint, route) = sections[i];
+                        final theme = Theme.of(context);
+                        return Card(
+                          clipBehavior: Clip.antiAlias,
+                          child: InkWell(
+                            onTap: () => context.push(route),
+                            child: Padding(
+                              padding: const EdgeInsets.all(16),
+                              child: Row(
+                                children: [
+                                  Container(
+                                    width: 44,
+                                    height: 44,
+                                    decoration: BoxDecoration(
+                                      color: theme.colorScheme.primary
+                                          .withValues(alpha: 0.12),
+                                      borderRadius: BorderRadius.circular(
+                                        LtRadius.control,
+                                      ),
+                                    ),
+                                    child: Icon(
+                                      icon,
+                                      color: theme.colorScheme.primary,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      children: [
+                                        Text(
+                                          label,
+                                          style: theme.textTheme.titleSmall,
+                                        ),
+                                        Text(
+                                          hint,
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                                color: theme
+                                                    .colorScheme
+                                                    .onSurfaceVariant,
+                                              ),
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const Icon(Icons.chevron_right),
+                                ],
+                              ),
+                            ),
+                          ),
+                        );
+                      },
+                    );
+                  },
+                ),
+                const SizedBox(height: 16),
+                const KpiSection(compact: true),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}

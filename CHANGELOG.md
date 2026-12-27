@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.19.0 — customer CRM, KPIs, support chat, articles API
+
+- New "My Business" workspace for signed-in customers (own data
+  only): business registration/profile with social links, locations,
+  completion ring and missing-fields checklist; accounting (entries
+  CRUD, per-currency summaries, by-category/by-month charts);
+  inventory (items CRUD, low-stock alerts, stock in/out movements
+  and history); marketing (campaigns CRUD, server-computed
+  CPL/conversion/ROI — null renders "—"); KPI dashboard with health
+  score + breakdown on the hub, the customer dashboard and its own
+  page. Contract and degradation rules: docs/CUSTOMER-WORKSPACE.md.
+- Online support chat: customer conversation list, new conversation,
+  thread with 10s polling while visible/foregrounded, send and
+  close; staff inbox with reply and status, gated by
+  `support.chat.view/manage`. No fake typing/presence/auto-reply,
+  chat content never cached.
+- Blog is now server-driven: articles API first with a full in-app
+  reader (sections, key takeaways, FAQ, related services, sources);
+  the RSS feed is a fallback only when the API call fails.
+- LeadTend socials (@leadtendtech Instagram/Facebook/X) in Support
+  and More; business social links tappable in the profile.
+- Honest degradation until the backend deploy: workspace/chat
+  sections are discoverable for signed-in customers and show
+  "not available yet" on 404 / "no access" on 403 with retry —
+  never a crash, never fake data. Accounting/inventory/marketing/
+  chat are never cached on device.
+
 ## 0.18.0 — UI/UX + performance wave
 
 - Performance (measured, `test/perf/list_virtualization_test.dart`):

@@ -13,7 +13,8 @@ import 'package:material_ui/material_ui.dart';
 Failure _asFailure(Object error, String fallback) =>
     error is Failure ? error : UnknownFailure(fallback);
 
-/// Blog list from the real leadtend.tech RSS feed. No account needed.
+/// Blog list from the server articles API (RSS feed only as a
+/// fallback when the API call fails). No account needed.
 class BlogPage extends ConsumerStatefulWidget {
   const BlogPage({super.key});
 
@@ -188,10 +189,11 @@ class _BlogPageState extends ConsumerState<BlogPage> {
   }
 }
 
-/// Article reader. The RSS feed carries the summary; the full text lives
-/// on leadtend.tech, so the reader shows the real summary with reading
-/// progress, related articles, bookmark/share, and opens the full
-/// article — it never invents body text the feed does not contain.
+/// Article reader. Full text comes from the articles API
+/// (sections, key takeaways, FAQ, related services, sources). When
+/// the detail endpoint is unavailable (not deployed yet / RSS
+/// fallback row), the reader shows the real summary plus the web
+/// link — it never invents body text.
 class ArticlePage extends ConsumerStatefulWidget {
   const ArticlePage({super.key, required this.slug});
   final String slug;
@@ -229,6 +231,7 @@ class _ArticlePageState extends ConsumerState<ArticlePage> {
   @override
   Widget build(BuildContext context) {
     final articles = ref.watch(articlesProvider);
+    final detail = ref.watch(articleDetailProvider(widget.slug));
     final theme = Theme.of(context);
     return Scaffold(
       appBar: AppBar(
@@ -322,7 +325,9 @@ class _ArticlePageState extends ConsumerState<ArticlePage> {
                         if (article.category != null)
                           StatusChip(status: article.category),
                         Text(
-                          '${Fmt.date(article.publishedAt)} · LeadTend Team',
+                          '${Fmt.date(article.publishedAt)} · '
+                          '${article.author ?? 'LeadTend Team'} · '
+                          '${article.readingMinutes} min read',
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: theme.colorScheme.onSurfaceVariant,
                           ),
@@ -340,8 +345,19 @@ class _ArticlePageState extends ConsumerState<ArticlePage> {
                       ),
                     ),
                     const SizedBox(height: 22),
+                    detail.when(
+                      loading: () => const Padding(
+                        padding: EdgeInsets.only(bottom: 22),
+                        child: SkeletonList(rows: 3, shrinkWrap: true),
+                      ),
+                      // Detail unavailable (endpoint not deployed yet
+                      // or RSS row): summary + web link below stay
+                      // the honest reader; no invented body text.
+                      error: (_, _) => const SizedBox.shrink(),
+                      data: (full) => _ArticleBody(detail: full),
+                    ),
                     SectionCard(
-                      title: 'Read the full article',
+                      title: 'Read on leadtend.tech',
                       subtitle:
                           'The complete guide is published on '
                           'leadtend.tech',
@@ -379,6 +395,142 @@ class _ArticlePageState extends ConsumerState<ArticlePage> {
           );
         },
       ),
+    );
+  }
+}
+
+/// Full in-app article body from the API: sections, key takeaways,
+/// FAQ, related services and sources. Empty parts render nothing.
+class _ArticleBody extends StatelessWidget {
+  const _ArticleBody({required this.detail});
+  final ArticleDetail detail;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    if (!detail.hasBody && detail.keyTakeaways.isEmpty && detail.faqs.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (detail.article.tags.isNotEmpty) ...[
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final tag in detail.article.tags) Chip(label: Text(tag)),
+            ],
+          ),
+          const SizedBox(height: 18),
+        ],
+        for (final section in detail.sections) ...[
+          if (section.heading != null) ...[
+            Text(section.heading!, style: theme.textTheme.titleLarge),
+            const SizedBox(height: 10),
+          ],
+          for (final paragraph in section.paragraphs) ...[
+            SelectableText(
+              paragraph,
+              style: theme.textTheme.bodyLarge?.copyWith(height: 1.65),
+            ),
+            const SizedBox(height: 14),
+          ],
+          for (final bullet in section.bullets)
+            Padding(
+              padding: const EdgeInsets.only(left: 8, bottom: 8),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text('•  '),
+                  Expanded(
+                    child: SelectableText(
+                      bullet,
+                      style: theme.textTheme.bodyLarge?.copyWith(height: 1.55),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 10),
+        ],
+        if (detail.keyTakeaways.isNotEmpty) ...[
+          SectionCard(
+            title: 'Key takeaways',
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final takeaway in detail.keyTakeaways)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.check_circle_outline,
+                          size: 20,
+                          color: theme.colorScheme.primary,
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(child: SelectableText(takeaway)),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 22),
+        ],
+        if (detail.faqs.isNotEmpty) ...[
+          Text('Frequently asked questions', style: theme.textTheme.titleLarge),
+          const SizedBox(height: 10),
+          for (final faq in detail.faqs)
+            Card(
+              child: ExpansionTile(
+                title: Text(faq.question),
+                childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                expandedCrossAxisAlignment: CrossAxisAlignment.start,
+                children: [SelectableText(faq.answer)],
+              ),
+            ),
+          const SizedBox(height: 22),
+        ],
+        if (detail.relatedServices.isNotEmpty) ...[
+          Text('Related services', style: theme.textTheme.titleLarge),
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              for (final service in detail.relatedServices)
+                ActionChip(
+                  avatar: const Icon(Icons.storefront_outlined, size: 18),
+                  label: Text(service.label),
+                  onPressed: () => context.push('/services/${service.slug}'),
+                ),
+            ],
+          ),
+          const SizedBox(height: 22),
+        ],
+        if (detail.sources.isNotEmpty) ...[
+          Text('Sources', style: theme.textTheme.titleLarge),
+          const SizedBox(height: 10),
+          for (final source in detail.sources)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.link_outlined),
+              title: Text(source.label),
+              subtitle: Text(
+                source.url,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              trailing: const Icon(Icons.open_in_new, size: 18),
+              onTap: () => openExternal(source.url),
+            ),
+          const SizedBox(height: 22),
+        ],
+      ],
     );
   }
 }

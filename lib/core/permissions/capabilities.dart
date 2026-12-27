@@ -39,6 +39,27 @@ final class Capabilities {
 
   bool get isCustomer => roleKey == 'customer';
 
+  /// The customer's own business workspace (business profile, accounting,
+  /// inventory, marketing, KPIs, support chat). Visible to signed-in
+  /// customers even before the backend grants the new permission keys:
+  /// each section degrades to an honest "not available yet" state when
+  /// its endpoint answers 404/403, so the feature stays discoverable
+  /// while the backend rolls out. The backend remains the boundary.
+  bool get hasCustomerWorkspace =>
+      isCustomer ||
+      hasAny(const [
+        'customer.business.view',
+        'customer.accounting.view',
+        'customer.inventory.view',
+        'customer.marketing.view',
+        'customer.kpis.view',
+        'customer.support.view',
+      ]);
+
+  /// Staff support-chat inbox: permission-gated only, never shown to
+  /// customers or by role name.
+  bool get hasSupportInbox => has('support.chat.view');
+
   /// True when the session can see any internal CRM module. Derived from
   /// permissions only, never from the role name alone.
   bool get hasCrmAccess => hasAny(const [
@@ -133,4 +154,24 @@ abstract final class Perm {
   static const leadContactView = 'fields.lead.contact.view';
   static const legalConsentView = 'legal.consent.view';
   static const legalConsentRecord = 'legal.consent.record';
+  // Customer workspace: the customer's own business data (wave 19).
+  // Own-data only; the backend scopes every row to the signed-in
+  // customer. Sections render for signed-in customers and degrade
+  // honestly until the backend grants these keys (see
+  // Capabilities.hasCustomerWorkspace); write actions additionally
+  // require the matching manage/update key when permissions exist.
+  static const customerBusinessView = 'customer.business.view';
+  static const customerBusinessUpdate = 'customer.business.update';
+  static const customerAccountingView = 'customer.accounting.view';
+  static const customerAccountingManage = 'customer.accounting.manage';
+  static const customerInventoryView = 'customer.inventory.view';
+  static const customerInventoryManage = 'customer.inventory.manage';
+  static const customerMarketingView = 'customer.marketing.view';
+  static const customerMarketingManage = 'customer.marketing.manage';
+  static const customerKpisView = 'customer.kpis.view';
+  static const customerSupportView = 'customer.support.view';
+  static const customerSupportManage = 'customer.support.manage';
+  // Staff support-chat inbox (wave 19): permission-gated only.
+  static const supportChatView = 'support.chat.view';
+  static const supportChatManage = 'support.chat.manage';
 }

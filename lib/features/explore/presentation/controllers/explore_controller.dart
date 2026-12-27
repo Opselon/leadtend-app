@@ -11,6 +11,19 @@ final articlesProvider = FutureProvider.autoDispose<List<Article>>((ref) async {
   return value;
 });
 
+/// Full article body from the API. Errors (404 before the backend
+/// deploy, network) surface as AsyncError; the reader falls back to
+/// the list summary instead of crashing or inventing body text.
+final articleDetailProvider = FutureProvider.autoDispose
+    .family<ArticleDetail, String>((ref, slug) async {
+      final result = await ref
+          .watch(exploreRepositoryProvider)
+          .articleDetail(slug);
+      final value = result.valueOrNull;
+      if (value == null) throw result.failureOrNull!;
+      return value;
+    });
+
 final releasesProvider = FutureProvider.autoDispose<List<AppRelease>>((
   ref,
 ) async {

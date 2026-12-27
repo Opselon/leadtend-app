@@ -113,6 +113,22 @@ List<ShellDestination> destinationsFor(
         icon: Icons.receipt_long_outlined,
         selectedIcon: Icons.receipt_long,
       ),
+    if (capabilities.hasCustomerWorkspace)
+      const ShellDestination(
+        path: '/my-business',
+        label: 'My Business',
+        icon: Icons.business_center_outlined,
+        selectedIcon: Icons.business_center,
+        section: 'My business',
+      ),
+    if (capabilities.hasCustomerWorkspace)
+      const ShellDestination(
+        path: '/support/chat',
+        label: 'Support chat',
+        icon: Icons.forum_outlined,
+        selectedIcon: Icons.forum,
+        section: 'My business',
+      ),
     if (capabilities.has(Perm.dashboardView))
       const ShellDestination(
         path: '/crm',
@@ -170,6 +186,14 @@ List<ShellDestination> destinationsFor(
         label: 'Operations',
         icon: Icons.admin_panel_settings_outlined,
         selectedIcon: Icons.admin_panel_settings,
+        section: 'CRM',
+      ),
+    if (capabilities.hasSupportInbox)
+      const ShellDestination(
+        path: '/support/inbox',
+        label: 'Support inbox',
+        icon: Icons.inbox_outlined,
+        selectedIcon: Icons.inbox,
         section: 'CRM',
       ),
     const ShellDestination(

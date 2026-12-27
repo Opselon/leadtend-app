@@ -1114,33 +1114,40 @@ class MorePage extends StatelessWidget {
         PageBody(
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final columns = constraints.maxWidth >= 900
-                    ? 4
-                    : constraints.maxWidth >= 600
-                    ? 3
-                    : 2;
-                return GridView.builder(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                    crossAxisCount: columns,
-                    mainAxisSpacing: 12,
-                    crossAxisSpacing: 12,
-                    // Content-height tiles (icon + label + hint), not
-                    // near-square cards with a large empty bottom.
-                    mainAxisExtent: textScaledExtent(context, 142),
-                  ),
-                  itemCount: entries.length,
-                  itemBuilder: (context, i) => QuickTile(
-                    icon: entries[i].$1,
-                    label: entries[i].$2,
-                    hint: entries[i].$3,
-                    onTap: () => context.push(entries[i].$4),
-                  ),
-                );
-              },
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                LayoutBuilder(
+                  builder: (context, constraints) {
+                    final columns = constraints.maxWidth >= 900
+                        ? 4
+                        : constraints.maxWidth >= 600
+                        ? 3
+                        : 2;
+                    return GridView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                        crossAxisCount: columns,
+                        mainAxisSpacing: 12,
+                        crossAxisSpacing: 12,
+                        // Content-height tiles (icon + label + hint), not
+                        // near-square cards with a large empty bottom.
+                        mainAxisExtent: textScaledExtent(context, 142),
+                      ),
+                      itemCount: entries.length,
+                      itemBuilder: (context, i) => QuickTile(
+                        icon: entries[i].$1,
+                        label: entries[i].$2,
+                        hint: entries[i].$3,
+                        onTap: () => context.push(entries[i].$4),
+                      ),
+                    );
+                  },
+                ),
+                const SizedBox(height: 16),
+                const LeadTendSocialsCard(),
+              ],
             ),
           ),
         ),

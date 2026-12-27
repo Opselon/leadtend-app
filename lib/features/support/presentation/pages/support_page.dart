@@ -8,6 +8,7 @@ import 'package:leadtend_app/features/support/domain/entities/support.dart';
 import 'package:leadtend_app/features/support/domain/usecases/support_usecases.dart';
 import 'package:leadtend_app/features/support/presentation/controllers/support_controller.dart';
 import 'package:leadtend_app/features/support/presentation/widgets/contact_form.dart';
+import 'package:leadtend_app/features/support/presentation/widgets/social_links.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -60,10 +61,31 @@ class SupportPage extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const FadeSlideIn(index: 1, child: ContactForm()),
+                  FadeSlideIn(
+                    index: 1,
+                    child: SectionCard(
+                      title: 'Online support chat',
+                      subtitle: 'Message the LeadTend team in the app',
+                      child: Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: [
+                          FilledButton.icon(
+                            onPressed: () => context.push('/support/chat'),
+                            icon: const Icon(Icons.forum_outlined),
+                            label: const Text('Open support chat'),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  const FadeSlideIn(index: 2, child: LeadTendSocialsCard()),
+                  const SizedBox(height: 16),
+                  const FadeSlideIn(index: 3, child: ContactForm()),
                   const SizedBox(height: 16),
                   FadeSlideIn(
-                    index: 2,
+                    index: 4,
                     child: SectionCard(
                       title: 'Legal documents',
                       subtitle: 'Published verbatim by LeadTend',
