@@ -36,6 +36,22 @@ jobs:
         run: flutter analyze
       - name: Architecture + unit + widget tests
         run: flutter test --exclude-tags golden --coverage
+      # Goldens are pinned to this one platform (ubuntu-latest, issue
+      # #15): pixel output is platform/font dependent, so they run here
+      # and nowhere else. Real Roboto/MaterialIcons are resolved from
+      # the SDK cache by test/support/golden_fonts.dart (loud failure,
+      # never a silent Ahem fallback).
+      - name: Golden tests (pinned Ubuntu platform)
+        run: flutter test --tags golden
+      - name: Upload golden failures
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: golden-failures
+          path: |
+            test/**/failures/**
+            **/failures/**
+          if-no-files-found: ignore
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@v7

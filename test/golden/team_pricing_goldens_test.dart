@@ -5,10 +5,7 @@ library;
 // OpenAPI-shaped test fixtures (example.com people, fixture prices —
 // never real workspace data). Generated locally with
 // `flutter test --update-goldens --tags golden test/golden/team_pricing_goldens_test.dart`
-// and excluded from CI (--exclude-tags golden).
-import 'dart:io';
-
-import 'package:flutter/services.dart';
+// Pinned in CI on Ubuntu (issue #15): `flutter test --tags golden`.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leadtend_app/app/di.dart';
@@ -21,36 +18,7 @@ import 'package:leadtend_app/features/crm_operations/presentation/pages/operatio
 import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_operations_repository.dart';
-
-Future<void> _loadRealFonts() async {
-  final flutterRoot =
-      Platform.environment['FLUTTER_ROOT'] ??
-      '${Platform.environment['HOME']}/workspace/.tools/flutter';
-  final fonts = <String, List<String>>{
-    'Roboto': [
-      '$flutterRoot/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf',
-      '$flutterRoot/bin/cache/artifacts/material_fonts/Roboto-Bold.ttf',
-      '$flutterRoot/bin/cache/artifacts/material_fonts/Roboto-Medium.ttf',
-    ],
-    'MaterialIcons': [
-      '$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
-    ],
-  };
-  for (final entry in fonts.entries) {
-    final loader = FontLoader(entry.key);
-    var added = false;
-    for (final path in entry.value) {
-      final file = File(path);
-      if (file.existsSync()) {
-        loader.addFont(
-          Future.value(ByteData.sublistView(file.readAsBytesSync())),
-        );
-        added = true;
-      }
-    }
-    if (added) await loader.load();
-  }
-}
+import '../support/golden_fonts.dart';
 
 FakeOperationsRepository _seeded() {
   final repo = FakeOperationsRepository();
@@ -177,7 +145,7 @@ Widget _harness({required bool light}) {
 }
 
 void main() {
-  setUpAll(_loadRealFonts);
+  setUpAll(loadGoldenFonts);
 
   Future<void> shot(
     WidgetTester tester,

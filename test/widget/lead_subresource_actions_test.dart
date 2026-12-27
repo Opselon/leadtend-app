@@ -16,6 +16,8 @@ import 'package:leadtend_app/features/crm_leads/domain/repositories/leads_reposi
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_subresource_sections.dart';
 import 'package:material_ui/material_ui.dart' hide Page;
 
+import '../support/golden_fonts.dart';
+
 final class _FakeRepo implements LeadsRepository {
   int reads = 0;
   final List<String> writes = [];
@@ -292,7 +294,7 @@ Widget _host(_FakeRepo repo, Capabilities caps, {bool dark = false}) {
     retry: noProviderRetry,
     overrides: [leadsRepositoryProvider.overrideWithValue(repo)],
     child: MaterialApp(
-      theme: dark ? LtTheme.dark() : LtTheme.light(),
+      theme: withGoldenFont(dark ? LtTheme.dark() : LtTheme.light()),
       home: Scaffold(
         body: SingleChildScrollView(
           child: LeadSubresourceSections(leadId: 'l1', capabilities: caps),
@@ -309,6 +311,7 @@ Future<void> _expand(WidgetTester tester, String title) async {
 }
 
 void main() {
+  setUpAll(loadGoldenFonts);
   testWidgets('customer sees no write actions and fetches nothing', (
     tester,
   ) async {
@@ -497,7 +500,9 @@ void main() {
     expect(repo.writes, ['runAnalysis:false']);
     expect(find.text('Analysis queued on the server.'), findsOneWidget);
   });
-  testWidgets('golden: write actions light mobile', (tester) async {
+  testWidgets('golden: write actions light mobile', tags: ['golden'], (
+    tester,
+  ) async {
     final repo = _FakeRepo();
     final caps = _caps([
       Perm.aiDraftsView,
@@ -526,7 +531,9 @@ void main() {
     );
   });
 
-  testWidgets('golden: approve dialog dark desktop', (tester) async {
+  testWidgets('golden: approve dialog dark desktop', tags: ['golden'], (
+    tester,
+  ) async {
     final repo = _FakeRepo();
     final caps = _caps([Perm.aiDraftsView, Perm.aiDraftsUpdate]);
     tester.view.physicalSize = const Size(1280, 800);
