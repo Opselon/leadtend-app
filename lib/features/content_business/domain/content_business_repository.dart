@@ -1,0 +1,55 @@
+import 'package:leadtend_app/core/domain/json_record.dart';
+import 'package:leadtend_app/core/errors/failure.dart';
+
+/// Port for content-engine + business-registration data.
+/// Presentation depends on this only; the data layer implements it.
+abstract interface class ContentBusinessRepository {
+  Future<Result<JsonMap>> businesses({String? q, String? status});
+  Future<Result<JsonMap>> createBusiness(JsonMap body);
+  Future<Result<JsonMap>> business(String id);
+  Future<Result<JsonMap>> updateBusiness(String id, JsonMap body);
+  Future<Result<JsonMap>> updateBusinessSettings(String id, JsonMap body);
+  Future<Result<JsonMap>> businessMembers(String id);
+  Future<Result<JsonMap>> businessInvitations(String id);
+  Future<Result<JsonMap>> inviteToBusiness(String id, JsonMap body);
+  Future<Result<void>> revokeInvitation(String id, String invitationId);
+  Future<Result<JsonMap>> myInvitations();
+  Future<Result<JsonMap>> acceptInvitation(String invitationId);
+  Future<Result<JsonMap>> businessDocuments(String id);
+  Future<Result<JsonMap>> uploadDocument(String id, JsonMap body);
+  Future<Result<void>> deleteDocument(String id, String documentId);
+  Future<Result<JsonMap>> updateMemberRole(
+    String id,
+    String memberId,
+    String role,
+  );
+  Future<Result<void>> removeMember(String id, String memberId);
+  Future<Result<JsonMap>> submitVerification(String id);
+  Future<Result<JsonMap>> verificationEvents(String id);
+  Future<Result<JsonMap>> articles({
+    String? q,
+    String? status,
+    String? moderationStatus,
+  });
+  Future<Result<JsonMap>> createArticle(JsonMap body);
+  Future<Result<JsonMap>> updateArticle(String id, JsonMap body);
+  Future<Result<void>> deleteArticle(String id);
+  Future<Result<JsonMap>> moderateArticle(String id, String decision);
+  Future<Result<JsonMap>> contentStats();
+  Future<Result<JsonMap>> rssFeeds();
+  Future<Result<JsonMap>> createFeed(JsonMap body);
+  Future<Result<JsonMap>> updateFeed(String id, JsonMap body);
+  Future<Result<void>> deleteFeed(String id);
+  Future<Result<JsonMap>> pollFeed(String id);
+  Future<Result<JsonMap>> feedRuns(String id);
+  Future<Result<JsonMap>> verificationQueue({String? status});
+  Future<Result<JsonMap>> verificationDecision(String id, JsonMap body);
+  Future<Result<JsonMap>> reviewDocument(
+    String id,
+    String documentId,
+    JsonMap body,
+  );
+}
+
+/// Items of a `{items, total, ...}` list response.
+List<JsonMap> itemsOf(JsonMap body) => asJsonMapList(body['items']);

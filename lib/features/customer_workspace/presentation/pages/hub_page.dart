@@ -21,6 +21,12 @@ class MyBusinessPage extends ConsumerWidget {
         '/my-business/business',
       ),
       (
+        Icons.storefront_outlined,
+        'My businesses',
+        'Registration, onboarding and verification',
+        '/my-business/businesses',
+      ),
+      (
         Icons.account_balance_wallet_outlined,
         'Accounting',
         'Income, expenses and summaries',

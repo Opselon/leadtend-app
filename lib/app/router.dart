@@ -11,6 +11,7 @@ import 'package:leadtend_app/features/auth/presentation/pages/register_page.dart
 import 'package:leadtend_app/features/billing/presentation/pages/billing_page.dart';
 import 'package:leadtend_app/features/bookings/presentation/pages/bookings_page.dart';
 import 'package:leadtend_app/features/bookings/presentation/pages/public_booking_page.dart';
+import 'package:leadtend_app/features/content_business/content_business.dart';
 import 'package:leadtend_app/features/crm_analytics/presentation/pages/analytics_page.dart';
 import 'package:leadtend_app/features/crm_dashboard/presentation/pages/crm_dashboard_page.dart';
 import 'package:leadtend_app/features/crm_directory/presentation/pages/directory_detail_pages.dart';
@@ -197,6 +198,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       if (location.startsWith('/support/inbox')) {
         return guard(Perm.supportChatView, location);
+      }
+      if (location.startsWith('/content-admin')) {
+        return guard(Perm.contentArticlesView, location);
+      }
+      if (location.startsWith('/my-business/businesses')) {
+        final caps = capabilities();
+        final allowed = caps.hasBusinesses;
+        return allowed ? null : '/forbidden/${Perm.customerBusinessesView}';
       }
       if (location == '/bookings') {
         final caps = capabilities();
@@ -488,6 +497,14 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/my-business/tax-rates',
             builder: (context, state) =>
                 const OpsResourcePage(config: taxRatesConfig),
+          ),
+          GoRoute(
+            path: '/my-business/businesses',
+            builder: (context, state) => const BusinessesPage(),
+          ),
+          GoRoute(
+            path: '/content-admin',
+            builder: (context, state) => const ContentAdminPage(),
           ),
           GoRoute(
             path: '/my-business/kpis',

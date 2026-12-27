@@ -204,6 +204,22 @@ List<ShellDestination> destinationsFor(
         selectedIcon: Icons.admin_panel_settings,
         section: 'CRM',
       ),
+    if (capabilities.hasBusinesses)
+      const ShellDestination(
+        path: '/my-business/businesses',
+        label: 'My businesses',
+        icon: Icons.storefront_outlined,
+        selectedIcon: Icons.storefront,
+        section: 'My business',
+      ),
+    if (capabilities.hasContentAdmin)
+      const ShellDestination(
+        path: '/content-admin',
+        label: 'Content',
+        icon: Icons.newspaper_outlined,
+        selectedIcon: Icons.newspaper,
+        section: 'CRM',
+      ),
     if (capabilities.hasSupportInbox)
       const ShellDestination(
         path: '/support/inbox',
