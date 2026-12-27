@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
+import 'package:leadtend_app/core/cache/domain/offline_cache.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
@@ -63,35 +64,39 @@ final class _FakeExplore implements ExploreRepository {
 
 final class _FakeServices implements ServicesRepository {
   @override
-  Future<Result<Page<ServiceOffering>>> catalog({
+  Future<Result<Cached<Page<ServiceOffering>>>> catalog({
     int limit = 200,
     int offset = 0,
-  }) async => const Ok(
-    Page(
-      items: [
-        ServiceOffering(
-          JsonRecord({
-            'service_code': 'website-design-development',
-            'service_name': 'Website Design & Development',
-            'service_group': 'presence',
-            'price_label': 'From \$590',
-            'billing_period': 'one_time',
-            'effective_price_usd': 590,
-          }),
-        ),
-      ],
-      total: 1,
-      limit: 200,
-      offset: 0,
+  }) async => Ok(
+    Cached.fresh(
+      const Page(
+        items: [
+          ServiceOffering(
+            JsonRecord({
+              'service_code': 'website-design-development',
+              'service_name': 'Website Design & Development',
+              'service_group': 'presence',
+              'price_label': 'From \$590',
+              'billing_period': 'one_time',
+              'effective_price_usd': 590,
+            }),
+          ),
+        ],
+        total: 1,
+        limit: 200,
+        offset: 0,
+      ),
     ),
   );
   @override
-  Future<Result<ServicePlans>> plans(String serviceCode) async => Ok(
-    ServicePlans(
-      serviceCode: serviceCode,
-      tiers: const [],
-      addons: const [],
-      customizationFields: const [],
+  Future<Result<Cached<ServicePlans>>> plans(String serviceCode) async => Ok(
+    Cached.fresh(
+      ServicePlans(
+        serviceCode: serviceCode,
+        tiers: const [],
+        addons: const [],
+        customizationFields: const [],
+      ),
     ),
   );
 }

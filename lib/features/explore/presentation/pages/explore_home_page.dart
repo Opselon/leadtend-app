@@ -205,52 +205,67 @@ class ExploreHomePage extends ConsumerWidget {
                       onRetry: () => ref.invalidate(catalogProvider),
                     ),
                   ),
-                  data: (page) => SizedBox(
-                    height: 168,
-                    child: ListView.separated(
-                      scrollDirection: Axis.horizontal,
-                      padding: const EdgeInsets.symmetric(horizontal: 20),
-                      itemCount: page.items.take(10).length,
-                      separatorBuilder: (_, _) => const SizedBox(width: 12),
-                      itemBuilder: (context, index) {
-                        final service = page.items[index];
-                        return SizedBox(
-                          width: 260,
-                          child: Card(
-                            clipBehavior: Clip.antiAlias,
-                            child: InkWell(
-                              onTap: () =>
-                                  context.push('/services/${service.code}'),
-                              child: Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    if (service.group != null)
-                                      StatusChip(status: service.group),
-                                    const SizedBox(height: 8),
-                                    Text(
-                                      service.name,
-                                      style: theme.textTheme.titleSmall,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
+                  data: (cached) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (cached.isStale)
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
+                          child: StaleDataBanner(
+                            fetchedAt: cached.fetchedAt,
+                            onRetry: () => ref.invalidate(catalogProvider),
+                          ),
+                        ),
+                      SizedBox(
+                        height: 168,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                          itemCount: cached.value.items.take(10).length,
+                          separatorBuilder: (_, _) => const SizedBox(width: 12),
+                          itemBuilder: (context, index) {
+                            final service = cached.value.items[index];
+                            return SizedBox(
+                              width: 260,
+                              child: Card(
+                                clipBehavior: Clip.antiAlias,
+                                child: InkWell(
+                                  onTap: () =>
+                                      context.push('/services/${service.code}'),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(16),
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        if (service.group != null)
+                                          StatusChip(status: service.group),
+                                        const SizedBox(height: 8),
+                                        Text(
+                                          service.name,
+                                          style: theme.textTheme.titleSmall,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                        ),
+                                        const Spacer(),
+                                        Text(
+                                          service.priceLabel ?? '',
+                                          style: theme.textTheme.titleMedium
+                                              ?.copyWith(
+                                                color:
+                                                    theme.colorScheme.primary,
+                                              ),
+                                        ),
+                                      ],
                                     ),
-                                    const Spacer(),
-                                    Text(
-                                      service.priceLabel ?? '',
-                                      style: theme.textTheme.titleMedium
-                                          ?.copyWith(
-                                            color: theme.colorScheme.primary,
-                                          ),
-                                    ),
-                                  ],
+                                  ),
                                 ),
                               ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 SectionHeading(

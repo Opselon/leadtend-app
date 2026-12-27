@@ -1,9 +1,12 @@
+import 'package:leadtend_app/core/cache/domain/offline_cache.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/orders/domain/entities/order.dart';
 
 abstract interface class OrdersRepository {
-  Future<Result<Page<Order>>> list({int limit = 100, int offset = 0});
+  /// Own orders; may be served stale from the per-account offline
+  /// cache (labelled) when the network fails.
+  Future<Result<Cached<Page<Order>>>> list({int limit = 100, int offset = 0});
   Future<Result<Order>> get(String id);
   Future<Result<Order>> create({
     required String serviceCode,

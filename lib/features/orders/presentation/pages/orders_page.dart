@@ -50,7 +50,8 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
         ),
         Expanded(
           child: orders.when(
-            data: (page) {
+            data: (cached) {
+              final page = cached.value;
               final statuses = <String>{
                 for (final order in page.items)
                   if (order.status != null) order.status!,
@@ -73,6 +74,13 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (cached.isStale) ...[
+                            StaleDataBanner(
+                              fetchedAt: cached.fetchedAt,
+                              onRetry: () => ref.invalidate(ordersProvider),
+                            ),
+                            const SizedBox(height: 14),
+                          ],
                           if (statuses.isNotEmpty)
                             SingleChildScrollView(
                               scrollDirection: Axis.horizontal,

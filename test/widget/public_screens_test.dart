@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/app/shell.dart';
 import 'package:leadtend_app/app/welcome_page.dart';
+import 'package:leadtend_app/core/cache/domain/offline_cache.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
@@ -49,18 +50,23 @@ final class _FakeServices implements ServicesRepository {
   _FakeServices(this.items);
   final List<ServiceOffering> items;
   @override
-  Future<Result<Page<ServiceOffering>>> catalog({
+  Future<Result<Cached<Page<ServiceOffering>>>> catalog({
     int limit = 200,
     int offset = 0,
-  }) async =>
-      Ok(Page(items: items, total: items.length, limit: limit, offset: 0));
+  }) async => Ok(
+    Cached.fresh(
+      Page(items: items, total: items.length, limit: limit, offset: 0),
+    ),
+  );
   @override
-  Future<Result<ServicePlans>> plans(String serviceCode) async => Ok(
-    ServicePlans(
-      serviceCode: serviceCode,
-      tiers: const [],
-      addons: const [],
-      customizationFields: const [],
+  Future<Result<Cached<ServicePlans>>> plans(String serviceCode) async => Ok(
+    Cached.fresh(
+      ServicePlans(
+        serviceCode: serviceCode,
+        tiers: const [],
+        addons: const [],
+        customizationFields: const [],
+      ),
     ),
   );
 }
@@ -106,10 +112,11 @@ final class _FakeBookings implements BookingsRepository {
   _FakeBookings(this.availabilityResult);
   final BookingAvailability availabilityResult;
   @override
-  Future<Result<Page<Booking>>> myBookings({
+  Future<Result<Cached<Page<Booking>>>> myBookings({
     int limit = 100,
     int offset = 0,
-  }) async => const Ok(Page(items: [], total: 0, limit: 100, offset: 0));
+  }) async =>
+      Ok(Cached.fresh(const Page(items: [], total: 0, limit: 100, offset: 0)));
   @override
   Future<Result<Booking>> cancel(String id, {String? reason}) async =>
       const Err(NotFoundFailure('not used'));

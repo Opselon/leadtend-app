@@ -50,6 +50,8 @@ lib/
     permissions/  Capability gate from /permissions/me
     platform/     PlatformInfo + capability interfaces (BiometricGate…)
     storage/      secure cookie storage (Keychain/Keystore/DPAPI)
+    cache/        offline read cache port (domain) + SharedPreferences
+                  implementation (data); honest staleness (issue #14)
     utils/        formatting
   features/<context>/            bounded context, one barrel <context>.dart
     data/{datasources,models,repositories}
@@ -177,3 +179,11 @@ CI stays green and simple.
 - **ADR-9 Dependabot majors**: riverpod 3.x, Gradle 9.x, AGP 9.x,
   Kotlin 2.5+ are evaluated in dedicated waves with full CI, never
   merged blindly.
+
+- **ADR-10 Offline cache**: network-first reads with labelled stale
+  fallback for non-sensitive read models only (public catalog/plans in
+  guest scope; own orders/billing/bookings per account, allowlist-
+  projected). Credentials, staff CRM data, contract/checkout and
+  profile are never cached; 401/403 and logout/switch wipe account
+  entries. `Cached<T>` carries provenance to the UI so stale data can
+  never render as live.

@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.11.0 — Offline read cache with honest staleness (issue #14)
+
+- Last-known read models are cached locally and served — always
+  labelled "Offline — showing data from <time> (<age>)" with a retry
+  action, never presented as live — when the network fails: the public
+  services catalog/pricing and service plans (guest scope, 7-day TTL),
+  and the signed-in customer's own orders list, billing summary and
+  bookings (per-account scope keyed by a hash of the account id,
+  48-hour TTL), which also makes the dashboard, My Services and
+  Activity readable offline. Pull-to-refresh/retry re-fetches and a
+  successful refresh replaces the cache and clears the label. Empty
+  cache + offline stays an honest error state; no data is invented.
+- Security: credentials/session tokens are never cached (secure
+  storage remains session-only; the cache uses SharedPreferences with
+  a 512 KB per-entry cap, schema versioning and safe discard of
+  corrupt/expired entries). Account payloads are allowlist-projected
+  before storage — order requirements/refund reasons/contract hashes,
+  the billing customer-portal URL, and booking name/company/message
+  and manage/ICS URLs never reach local storage. Staff CRM data
+  (leads, approvals, team, audit), order detail/contract/checkout and
+  profile are live-only. A 401/403 never serves cache and wipes the
+  account scope; logout/account/workspace switch wipes it too, and
+  sign-in removes other accounts' entries. Unknown account = no
+  account cache read or write (fail closed).
+
 ## 0.10.0 — Golden tests pinned in CI + accessibility audit (issue #15)
 
 - Goldens now run in CI, pinned to the one platform where pixel output

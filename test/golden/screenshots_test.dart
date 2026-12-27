@@ -15,6 +15,7 @@ import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/app/shell.dart';
 import 'package:leadtend_app/app/welcome_page.dart';
+import 'package:leadtend_app/core/cache/domain/offline_cache.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
@@ -106,14 +107,22 @@ final class _Auth implements AuthRepository {
 
 final class _Services implements ServicesRepository {
   @override
-  Future<Result<Page<ServiceOffering>>> catalog({
+  Future<Result<Cached<Page<ServiceOffering>>>> catalog({
     int limit = 200,
     int offset = 0,
   }) async => Ok(
-    Page(items: realServices, total: realCatalogTotal, limit: limit, offset: 0),
+    Cached.fresh(
+      Page(
+        items: realServices,
+        total: realCatalogTotal,
+        limit: limit,
+        offset: 0,
+      ),
+    ),
   );
   @override
-  Future<Result<ServicePlans>> plans(String serviceCode) async => Ok(realPlans);
+  Future<Result<Cached<ServicePlans>>> plans(String serviceCode) async =>
+      Ok(Cached.fresh(realPlans));
 }
 
 final class _Support implements SupportRepository {
@@ -131,10 +140,11 @@ final class _Support implements SupportRepository {
 
 final class _Bookings implements BookingsRepository {
   @override
-  Future<Result<Page<Booking>>> myBookings({
+  Future<Result<Cached<Page<Booking>>>> myBookings({
     int limit = 100,
     int offset = 0,
-  }) async => const Ok(Page(items: [], total: 0, limit: 100, offset: 0));
+  }) async =>
+      Ok(Cached.fresh(const Page(items: [], total: 0, limit: 100, offset: 0)));
   @override
   Future<Result<Booking>> cancel(String id, {String? reason}) async =>
       const Err(NotFoundFailure('not used'));

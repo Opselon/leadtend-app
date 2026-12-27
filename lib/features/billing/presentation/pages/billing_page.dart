@@ -23,30 +23,42 @@ class BillingPage extends ConsumerWidget {
             subtitle: 'Invoices, payments and subscriptions',
           ),
           billing.when(
-            data: (data) => Padding(
+            data: (cached) => Padding(
               padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
               child: PageBody(
-                child: KpiGrid(
-                  cards: [
-                    KpiCard(
-                      label: 'Paid total',
-                      value: Fmt.moneyMinor(data.paidTotalMinor),
-                      icon: Icons.payments_outlined,
-                    ),
-                    KpiCard(
-                      label: 'Outstanding',
-                      value: Fmt.moneyMinor(data.outstandingMinor),
-                      icon: Icons.receipt_long_outlined,
-                    ),
-                    KpiCard(
-                      label: 'Invoices',
-                      value: '${data.invoices.length}',
-                      icon: Icons.description_outlined,
-                    ),
-                    KpiCard(
-                      label: 'Subscriptions',
-                      value: '${data.subscriptions.length}',
-                      icon: Icons.autorenew_outlined,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (cached.isStale) ...[
+                      StaleDataBanner(
+                        fetchedAt: cached.fetchedAt,
+                        onRetry: () => ref.invalidate(billingProvider),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                    KpiGrid(
+                      cards: [
+                        KpiCard(
+                          label: 'Paid total',
+                          value: Fmt.moneyMinor(cached.value.paidTotalMinor),
+                          icon: Icons.payments_outlined,
+                        ),
+                        KpiCard(
+                          label: 'Outstanding',
+                          value: Fmt.moneyMinor(cached.value.outstandingMinor),
+                          icon: Icons.receipt_long_outlined,
+                        ),
+                        KpiCard(
+                          label: 'Invoices',
+                          value: '${cached.value.invoices.length}',
+                          icon: Icons.description_outlined,
+                        ),
+                        KpiCard(
+                          label: 'Subscriptions',
+                          value: '${cached.value.subscriptions.length}',
+                          icon: Icons.autorenew_outlined,
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -64,10 +76,10 @@ class BillingPage extends ConsumerWidget {
           ),
           Expanded(
             child: billing.when(
-              data: (data) => TabBarView(
+              data: (cached) => TabBarView(
                 children: [
                   _RecordList(
-                    records: data.invoices,
+                    records: cached.value.invoices,
                     emptyTitle: 'No invoices yet',
                     emptyMessage: 'Invoices for your orders will appear here.',
                     titleOf: (r) =>
@@ -79,10 +91,10 @@ class BillingPage extends ConsumerWidget {
                     subtitleOf: (r) =>
                         'Issued ${Fmt.date(r.fields.date('issue_date') ?? r.createdAt)}'
                         '${r.fields.date('due_date') == null ? '' : ' · Due ${Fmt.date(r.fields.date('due_date'))}'}',
-                    portalUrl: data.customerPortalUrl,
+                    portalUrl: cached.value.customerPortalUrl,
                   ),
                   _RecordList(
-                    records: data.payments,
+                    records: cached.value.payments,
                     emptyTitle: 'No payments yet',
                     emptyMessage: 'Completed payments will appear here.',
                     titleOf: (r) =>
@@ -94,7 +106,7 @@ class BillingPage extends ConsumerWidget {
                     subtitleOf: (r) => Fmt.dateTime(r.createdAt),
                   ),
                   _RecordList(
-                    records: data.subscriptions,
+                    records: cached.value.subscriptions,
                     emptyTitle: 'No subscriptions',
                     emptyMessage:
                         'Recurring plans will appear here when active.',
@@ -109,7 +121,7 @@ class BillingPage extends ConsumerWidget {
                     ),
                     subtitleOf: (r) =>
                         'Renews ${Fmt.date(r.fields.date('current_period_end') ?? r.fields.date('renews_at'))}',
-                    portalUrl: data.customerPortalUrl,
+                    portalUrl: cached.value.customerPortalUrl,
                   ),
                 ],
               ),
