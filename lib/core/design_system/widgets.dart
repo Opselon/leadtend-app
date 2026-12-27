@@ -7,6 +7,15 @@ import 'package:material_ui/material_ui.dart';
 /// Shared design-system widgets. Loading / empty / error states are
 /// explicit everywhere; there is no fake or placeholder data.
 
+/// Grid cell extent that grows with the user's text scale, so fixed
+/// card grids do not overflow at large accessibility text sizes
+/// (issue #15: services cards overflowed at 2.0x). Text itself is
+/// never clamped — the container makes room for it.
+double textScaledExtent(BuildContext context, double base) {
+  final scale = MediaQuery.textScalerOf(context).scale(1);
+  return base * (1 + (scale - 1).clamp(0, 2) * 0.8);
+}
+
 class LtLogo extends StatelessWidget {
   const LtLogo({super.key, this.height = 36});
   final double height;
@@ -500,7 +509,7 @@ class SkeletonCardGrid extends StatelessWidget {
                 crossAxisCount: columns,
                 mainAxisSpacing: 14,
                 crossAxisSpacing: 14,
-                mainAxisExtent: 196,
+                mainAxisExtent: textScaledExtent(context, 196),
               ),
               itemCount: cards,
               itemBuilder: (_, _) => const Padding(
@@ -588,9 +597,10 @@ class PasswordStrengthMeter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
     final color = switch (score) {
-      0 || 1 => LtColors.red,
-      2 => LtColors.amber,
+      0 || 1 => dark ? LtColors.red : LtColors.redDark,
+      2 => dark ? LtColors.amber : LtColors.amberDark,
       _ => scheme.primary,
     };
     return Semantics(

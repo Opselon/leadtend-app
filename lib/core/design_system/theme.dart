@@ -20,6 +20,13 @@ abstract final class LtColors {
   static const red = Color(0xFFEF4444);
   static const blue = Color(0xFF38BDF8);
   static const violet = Color(0xFFA78BFA);
+  // Light-theme counterparts: the bright tokens above are tuned for dark
+  // surfaces and fail WCAG text contrast on white (amber 2.15:1). These
+  // all pass >=4.5:1 on white; verified in test/a11y.
+  static const amberDark = Color(0xFFB45309);
+  static const redDark = Color(0xFFB91C1C);
+  static const blueDark = Color(0xFF0369A1);
+  static const violetDark = Color(0xFF6D28D9);
 }
 
 abstract final class LtTheme {
@@ -32,7 +39,9 @@ abstract final class LtTheme {
       onSurface: LtColors.mist100,
       onSurfaceVariant: LtColors.mist300,
       surfaceContainerHighest: LtColors.graphite600,
-      outline: LtColors.graphite400,
+      // WCAG 1.4.11 non-text contrast: 3.69:1 on graphite800 surface
+      // (graphite400 was 1.85:1). Verified in test/a11y.
+      outline: Color(0xFF5F7180),
       outlineVariant: LtColors.graphite500,
       error: LtColors.red,
     );
@@ -46,7 +55,8 @@ abstract final class LtTheme {
       onSurface: Color(0xFF14201B),
       onSurfaceVariant: Color(0xFF3E554B),
       surfaceContainerHighest: Color(0xFFEAF1EE),
-      outline: Color(0xFF9DB4AA),
+      // WCAG 1.4.11: 3.75:1 on white surface (was 2.20:1).
+      outline: Color(0xFF6E8A7E),
       outlineVariant: Color(0xFFD5E2DC),
       error: Color(0xFFB91C1C),
     );
@@ -112,13 +122,15 @@ abstract final class LtTheme {
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
         fillColor: isDark ? LtColors.graphite600 : const Color(0xFFEEF3F0),
+        // Input boundaries identify the control, so they use `outline`
+        // (>=3:1, WCAG 1.4.11), not the decorative outlineVariant.
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: scheme.outlineVariant),
+          borderSide: BorderSide(color: scheme.outline),
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
-          borderSide: BorderSide(color: scheme.outlineVariant),
+          borderSide: BorderSide(color: scheme.outline),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(12),
@@ -193,6 +205,7 @@ abstract final class LtTheme {
 /// Status -> color mapping shared by chips and charts.
 Color statusColor(BuildContext context, String? status) {
   final scheme = Theme.of(context).colorScheme;
+  final dark = scheme.brightness == Brightness.dark;
   return switch ((status ?? '').toLowerCase()) {
     'paid' ||
     'completed' ||
@@ -202,7 +215,7 @@ Color statusColor(BuildContext context, String? status) {
     'active' ||
     'confirmed' ||
     'delivered' ||
-    'accepted' => LtColors.emerald,
+    'accepted' => dark ? LtColors.emerald : LtColors.emeraldDark,
     'pending' ||
     'awaiting' ||
     'in_progress' ||
@@ -212,7 +225,7 @@ Color statusColor(BuildContext context, String? status) {
     'follow_up' ||
     'meeting' ||
     'proposal' ||
-    'submitted' => LtColors.amber,
+    'submitted' => dark ? LtColors.amber : LtColors.amberDark,
     'failed' ||
     'rejected' ||
     'cancelled' ||
@@ -220,8 +233,8 @@ Color statusColor(BuildContext context, String? status) {
     'lost' ||
     'overdue' ||
     'void' ||
-    'refunded' => LtColors.red,
-    'new' || 'draft' || 'open' => LtColors.blue,
+    'refunded' => dark ? LtColors.red : LtColors.redDark,
+    'new' || 'draft' || 'open' => dark ? LtColors.blue : LtColors.blueDark,
     _ => scheme.onSurfaceVariant,
   };
 }

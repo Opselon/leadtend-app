@@ -158,7 +158,10 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
                                         crossAxisCount: columns,
                                         mainAxisSpacing: 14,
                                         crossAxisSpacing: 14,
-                                        mainAxisExtent: 196,
+                                        mainAxisExtent: textScaledExtent(
+                                          context,
+                                          196,
+                                        ),
                                       ),
                                   itemCount: filtered.length,
                                   itemBuilder: (context, index) => FadeSlideIn(
