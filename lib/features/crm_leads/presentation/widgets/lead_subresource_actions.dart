@@ -102,6 +102,7 @@ Future<String?> confirmLeadAction(
           onPressed: () => Navigator.of(dialogContext).pop(),
           child: const Text('Cancel'),
         ),
+        const SizedBox(width: 12),
         FilledButton(
           style: destructive
               ? FilledButton.styleFrom(
@@ -138,8 +139,8 @@ class DraftActions extends ConsumerWidget {
     if (!canDecide && !canEdit) return const SizedBox.shrink();
     void refresh() => ref.invalidate(leadDraftsProvider(leadId));
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: 12,
+      runSpacing: 12,
       children: [
         if (canDecide && draft.awaitingApproval) ...[
           FilledButton.icon(
@@ -241,6 +242,7 @@ class DraftActions extends ConsumerWidget {
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: const Text('Cancel'),
           ),
+          const SizedBox(width: 12),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Save draft'),
@@ -291,8 +293,8 @@ class ProposalActions extends ConsumerWidget {
     if (!canDecide && !canEdit) return const SizedBox.shrink();
     void refresh() => ref.invalidate(leadProposalsProvider(leadId));
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: 12,
+      runSpacing: 12,
       children: [
         if (canDecide && _awaiting) ...[
           FilledButton.icon(
@@ -414,6 +416,7 @@ class ProposalActions extends ConsumerWidget {
             onPressed: () => Navigator.of(dialogContext).pop(false),
             child: const Text('Cancel'),
           ),
+          const SizedBox(width: 12),
           FilledButton(
             onPressed: () => Navigator.of(dialogContext).pop(true),
             child: const Text('Save proposal'),
@@ -746,6 +749,7 @@ class LinkCompetitorButton extends ConsumerWidget {
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: const Text('Cancel'),
             ),
+            const SizedBox(width: 12),
             FilledButton(
               onPressed: () {
                 if (evidenceController.text.trim().isEmpty) {
@@ -911,6 +915,7 @@ class EditNegotiationButton extends ConsumerWidget {
               onPressed: () => Navigator.of(dialogContext).pop(false),
               child: const Text('Cancel'),
             ),
+            const SizedBox(width: 12),
             FilledButton(
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: const Text('Save negotiation'),

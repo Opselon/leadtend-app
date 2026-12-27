@@ -34,6 +34,12 @@ class LtLogo extends StatelessWidget {
               'assets/icon-512.png',
               height: height,
               width: height,
+              // Decode at display size, not the full 512px asset:
+              // the logo renders at 30-56dp everywhere.
+              cacheWidth: (height * MediaQuery.devicePixelRatioOf(context))
+                  .round(),
+              cacheHeight: (height * MediaQuery.devicePixelRatioOf(context))
+                  .round(),
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => Icon(
                 Icons.trending_up,
@@ -93,7 +99,10 @@ class PageHeader extends StatelessWidget {
               ],
             ),
           ),
-          ...actions,
+          for (var i = 0; i < actions.length; i++) ...[
+            SizedBox(width: i == 0 ? 16 : 12),
+            actions[i],
+          ],
         ],
       ),
     );
@@ -118,7 +127,7 @@ class SectionCard extends StatelessWidget {
     final theme = Theme.of(context);
     return Card(
       child: Padding(
-        padding: const EdgeInsets.all(18),
+        padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -142,7 +151,7 @@ class SectionCard extends StatelessWidget {
                 ?trailing,
               ],
             ),
-            const SizedBox(height: 14),
+            const SizedBox(height: 16),
             child,
           ],
         ),
@@ -253,7 +262,7 @@ class StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = statusColor(context, status);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
         borderRadius: BorderRadius.circular(999),
@@ -329,7 +338,7 @@ class EmptyState extends StatelessWidget {
               ),
               if (action != null) ...[const SizedBox(height: 20), action!],
               if (secondaryAction != null) ...[
-                const SizedBox(height: 8),
+                const SizedBox(height: 12),
                 secondaryAction!,
               ],
             ],
@@ -419,21 +428,25 @@ class _ShimmerState extends State<Shimmer> with SingleTickerProviderStateMixin {
     final scheme = Theme.of(context).colorScheme;
     final base = scheme.surfaceContainerHighest.withValues(alpha: 0.55);
     final highlight = scheme.onSurface.withValues(alpha: 0.10);
-    return AnimatedBuilder(
-      animation: _controller,
-      builder: (context, child) {
-        final t = _controller.value;
-        return ShaderMask(
-          blendMode: BlendMode.srcATop,
-          shaderCallback: (bounds) => LinearGradient(
-            begin: Alignment(-1.5 + 3 * t, 0),
-            end: Alignment(-0.5 + 3 * t, 0),
-            colors: [base, highlight, base],
-          ).createShader(bounds),
-          child: child,
-        );
-      },
-      child: widget.child,
+    // Isolated layer: the per-frame shader sweep repaints only the
+    // skeleton, never the page around it.
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) {
+          final t = _controller.value;
+          return ShaderMask(
+            blendMode: BlendMode.srcATop,
+            shaderCallback: (bounds) => LinearGradient(
+              begin: Alignment(-1.5 + 3 * t, 0),
+              end: Alignment(-0.5 + 3 * t, 0),
+              colors: [base, highlight, base],
+            ).createShader(bounds),
+            child: child,
+          );
+        },
+        child: widget.child,
+      ),
     );
   }
 }
@@ -509,7 +522,7 @@ class SkeletonCardGrid extends StatelessWidget {
                 crossAxisCount: columns,
                 mainAxisSpacing: 14,
                 crossAxisSpacing: 14,
-                mainAxisExtent: textScaledExtent(context, 196),
+                mainAxisExtent: textScaledExtent(context, 214),
               ),
               itemCount: cards,
               itemBuilder: (_, _) => const Padding(
@@ -686,6 +699,7 @@ class _SearchFieldState extends State<SearchField> {
         hintText: widget.hint,
         prefixIcon: const Icon(Icons.search),
         isDense: true,
+        constraints: const BoxConstraints(minHeight: 52),
         suffixIcon: _hasText
             ? IconButton(
                 tooltip: 'Clear search',
@@ -758,6 +772,7 @@ Future<bool> confirmDialog(
           onPressed: () => Navigator.of(context).pop(false),
           child: const Text('Cancel'),
         ),
+        const SizedBox(width: 12),
         FilledButton(
           style: destructive
               ? FilledButton.styleFrom(

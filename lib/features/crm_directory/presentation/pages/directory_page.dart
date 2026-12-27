@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
@@ -39,52 +41,68 @@ class _DirectoryPageState extends ConsumerState<DirectoryPage> {
       );
     }
     final segment = _segment ?? (canContacts ? 0 : 1);
-    return PageBody(
-      child: ListView(
-        padding: const EdgeInsets.only(bottom: 32),
-        children: [
-          PageHeader(
-            title: 'Directory',
-            subtitle: 'Contacts and accounts in your workspace.',
-            actions: [
-              if (segment == 0 && caps.has(Perm.contactsCreate))
-                FilledButton.icon(
-                  onPressed: () => _createContact(caps),
-                  icon: const Icon(Icons.person_add_outlined),
-                  label: const Text('New contact'),
+    final width = MediaQuery.sizeOf(context).width;
+    final inset = width > 1220 ? (width - 1180) / 2 : 0.0;
+    // Virtualized slivers: contact/account tiles build lazily
+    // (previously every tile was built up front in a Column).
+    return CustomScrollView(
+      slivers: [
+        SliverPadding(
+          padding: EdgeInsets.symmetric(horizontal: inset),
+          sliver: SliverToBoxAdapter(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                PageHeader(
+                  title: 'Directory',
+                  subtitle: 'Contacts and accounts in your workspace.',
+                  actions: [
+                    if (segment == 0 && caps.has(Perm.contactsCreate))
+                      FilledButton.icon(
+                        onPressed: () => _createContact(caps),
+                        icon: const Icon(Icons.person_add_outlined),
+                        label: const Text('New contact'),
+                      ),
+                    if (segment == 1 && caps.has(Perm.accountsCreate))
+                      FilledButton.icon(
+                        onPressed: _createAccount,
+                        icon: const Icon(Icons.business_outlined),
+                        label: const Text('New account'),
+                      ),
+                  ],
                 ),
-              if (segment == 1 && caps.has(Perm.accountsCreate))
-                FilledButton.icon(
-                  onPressed: _createAccount,
-                  icon: const Icon(Icons.business_outlined),
-                  label: const Text('New account'),
-                ),
-            ],
-          ),
-          if (canContacts && canAccounts)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-              child: SegmentedButton<int>(
-                segments: const [
-                  ButtonSegment(
-                    value: 0,
-                    icon: Icon(Icons.contacts_outlined),
-                    label: Text('Contacts'),
+                if (canContacts && canAccounts)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
+                    child: SegmentedButton<int>(
+                      segments: const [
+                        ButtonSegment(
+                          value: 0,
+                          icon: Icon(Icons.contacts_outlined),
+                          label: Text('Contacts'),
+                        ),
+                        ButtonSegment(
+                          value: 1,
+                          icon: Icon(Icons.business_outlined),
+                          label: Text('Accounts'),
+                        ),
+                      ],
+                      selected: {segment},
+                      onSelectionChanged: (s) =>
+                          setState(() => _segment = s.first),
+                    ),
                   ),
-                  ButtonSegment(
-                    value: 1,
-                    icon: Icon(Icons.business_outlined),
-                    label: Text('Accounts'),
-                  ),
-                ],
-                selected: {segment},
-                onSelectionChanged: (s) => setState(() => _segment = s.first),
-              ),
+              ],
             ),
-          if (segment == 0 && canContacts) const _ContactsTab(),
-          if (segment == 1 && canAccounts) const _AccountsTab(),
-        ],
-      ),
+          ),
+        ),
+        SliverPadding(
+          padding: EdgeInsets.fromLTRB(inset, 0, inset, 32),
+          sliver: segment == 0 && canContacts
+              ? const _ContactsTab()
+              : const _AccountsTab(),
+        ),
+      ],
     );
   }
 
@@ -133,58 +151,93 @@ class _DirectoryPageState extends ConsumerState<DirectoryPage> {
   }
 }
 
-class _ContactsTab extends ConsumerWidget {
+class _ContactsTab extends ConsumerStatefulWidget {
   const _ContactsTab();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_ContactsTab> createState() => _ContactsTabState();
+}
+
+class _ContactsTabState extends ConsumerState<_ContactsTab> {
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _onSearch(String value) {
+    // Debounced: typing must not fire a network request per keystroke.
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) {
+        ref.read(contactSearchProvider.notifier).set(value);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final async = ref.watch(contactsProvider);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-          child: SearchField(
-            hint: 'Search contacts…',
-            onChanged: (value) =>
-                ref.read(contactSearchProvider.notifier).set(value),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+            child: SearchField(hint: 'Search contacts…', onChanged: _onSearch),
           ),
         ),
         async.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.all(32),
-            child: LoadingState(label: 'Loading contacts…'),
+          loading: () => const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.all(32),
+              child: LoadingState(label: 'Loading contacts…'),
+            ),
           ),
-          error: (error, _) => ErrorState(
-            failure: asFailure(error),
-            onRetry: () => ref.invalidate(contactsProvider),
+          error: (error, _) => SliverToBoxAdapter(
+            child: ErrorState(
+              failure: asFailure(error),
+              onRetry: () => ref.invalidate(contactsProvider),
+            ),
           ),
           data: (page) {
             if (page.items.isEmpty) {
-              return const EmptyState(
-                icon: Icons.contacts_outlined,
-                title: 'No contacts',
-                message:
-                    'No contacts match. Contacts you create or import '
-                    'will appear here.',
+              return const SliverToBoxAdapter(
+                child: EmptyState(
+                  icon: Icons.contacts_outlined,
+                  title: 'No contacts',
+                  message:
+                      'No contacts match. Contacts you create or import '
+                      'will appear here.',
+                ),
               );
             }
-            return Column(
-              children: [
-                _CountLabel(total: page.total, shown: page.items.length),
-                for (final contact in page.items)
-                  ListTile(
-                    leading: CircleAvatar(
-                      child: Text(Fmt.initials(contact.fullName)),
-                    ),
-                    title: Text(contact.fullName),
-                    subtitle: contactSubtitle(contact).isEmpty
-                        ? null
-                        : Text(contactSubtitle(contact)),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () =>
-                        context.go('/crm/directory/contacts/${contact.id}'),
+            return SliverMainAxisGroup(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: _CountLabel(
+                    total: page.total,
+                    shown: page.items.length,
                   ),
+                ),
+                SliverList.builder(
+                  itemCount: page.items.length,
+                  itemBuilder: (context, index) {
+                    final contact = page.items[index];
+                    final subtitle = contactSubtitle(contact);
+                    return ListTile(
+                      leading: CircleAvatar(
+                        child: Text(Fmt.initials(contact.fullName)),
+                      ),
+                      title: Text(contact.fullName),
+                      subtitle: subtitle.isEmpty ? null : Text(subtitle),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () =>
+                          context.go('/crm/directory/contacts/${contact.id}'),
+                    );
+                  },
+                ),
               ],
             );
           },
@@ -194,58 +247,92 @@ class _ContactsTab extends ConsumerWidget {
   }
 }
 
-class _AccountsTab extends ConsumerWidget {
+class _AccountsTab extends ConsumerStatefulWidget {
   const _AccountsTab();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_AccountsTab> createState() => _AccountsTabState();
+}
+
+class _AccountsTabState extends ConsumerState<_AccountsTab> {
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  void _onSearch(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) {
+        ref.read(accountSearchProvider.notifier).set(value);
+      }
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final async = ref.watch(accountsProvider);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
-          child: SearchField(
-            hint: 'Search accounts…',
-            onChanged: (value) =>
-                ref.read(accountSearchProvider.notifier).set(value),
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
+            child: SearchField(hint: 'Search accounts…', onChanged: _onSearch),
           ),
         ),
         async.when(
-          loading: () => const Padding(
-            padding: EdgeInsets.all(32),
-            child: LoadingState(label: 'Loading accounts…'),
+          loading: () => const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.all(32),
+              child: LoadingState(label: 'Loading accounts…'),
+            ),
           ),
-          error: (error, _) => ErrorState(
-            failure: asFailure(error),
-            onRetry: () => ref.invalidate(accountsProvider),
+          error: (error, _) => SliverToBoxAdapter(
+            child: ErrorState(
+              failure: asFailure(error),
+              onRetry: () => ref.invalidate(accountsProvider),
+            ),
           ),
           data: (page) {
             if (page.items.isEmpty) {
-              return const EmptyState(
-                icon: Icons.business_outlined,
-                title: 'No accounts',
-                message:
-                    'No accounts match. Accounts you create will '
-                    'appear here.',
+              return const SliverToBoxAdapter(
+                child: EmptyState(
+                  icon: Icons.business_outlined,
+                  title: 'No accounts',
+                  message:
+                      'No accounts match. Accounts you create will '
+                      'appear here.',
+                ),
               );
             }
-            return Column(
-              children: [
-                _CountLabel(total: page.total, shown: page.items.length),
-                for (final account in page.items)
-                  ListTile(
-                    leading: CircleAvatar(
-                      child: Text(Fmt.initials(account.name)),
-                    ),
-                    title: Text(account.name),
-                    subtitle: accountSubtitle(account).isEmpty
-                        ? null
-                        : Text(accountSubtitle(account)),
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () =>
-                        context.go('/crm/directory/accounts/${account.id}'),
+            return SliverMainAxisGroup(
+              slivers: [
+                SliverToBoxAdapter(
+                  child: _CountLabel(
+                    total: page.total,
+                    shown: page.items.length,
                   ),
+                ),
+                SliverList.builder(
+                  itemCount: page.items.length,
+                  itemBuilder: (context, index) {
+                    final account = page.items[index];
+                    final subtitle = accountSubtitle(account);
+                    return ListTile(
+                      leading: CircleAvatar(
+                        child: Text(Fmt.initials(account.name)),
+                      ),
+                      title: Text(account.name),
+                      subtitle: subtitle.isEmpty ? null : Text(subtitle),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () =>
+                          context.go('/crm/directory/accounts/${account.id}'),
+                    );
+                  },
+                ),
               ],
             );
           },

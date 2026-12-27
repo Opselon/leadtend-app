@@ -64,7 +64,7 @@ class _LeadsPageState extends ConsumerState<LeadsPage> {
                 onSelected: (_) => setState(() => _status = null),
               ),
               for (final status in LeadStatuses.all) ...[
-                const SizedBox(width: 8),
+                const SizedBox(width: 10),
                 ChoiceChip(
                   label: Text(Fmt.humanize(status)),
                   selected: _status == status,

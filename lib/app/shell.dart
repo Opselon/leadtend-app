@@ -490,7 +490,7 @@ class _Sidebar extends StatelessWidget {
                         icon: const Icon(Icons.login_outlined),
                         label: const Text('Sign in'),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 12),
                       OutlinedButton(
                         onPressed: () => context.go('/register'),
                         child: const Text('Create account'),

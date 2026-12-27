@@ -55,7 +55,7 @@ class _PublicSearchPageState extends ConsumerState<PublicSearchPage> {
                           ref.read(recentSearchesProvider.notifier).clear(),
                     ),
                     Wrap(
-                      spacing: 8,
+                      spacing: 12,
                       children: [
                         for (final item in recent)
                           ActionChip(
@@ -68,8 +68,8 @@ class _PublicSearchPageState extends ConsumerState<PublicSearchPage> {
                   ],
                   const SectionHeading(title: 'Popular right now'),
                   Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                    spacing: 12,
+                    runSpacing: 12,
                     children: [
                       for (final term in const [
                         'Website',
@@ -333,7 +333,7 @@ class _PricingPageState extends ConsumerState<PricingPage> {
                             onSelected: (_) => setState(() => _period = 'all'),
                           ),
                           for (final period in periods) ...[
-                            const SizedBox(width: 8),
+                            const SizedBox(width: 10),
                             ChoiceChip(
                               label: Text(Fmt.humanize(period)),
                               selected: _period == period,
@@ -756,8 +756,8 @@ class HowItWorksPage extends StatelessWidget {
                   ),
                 const SizedBox(height: 16),
                 Wrap(
-                  spacing: 10,
-                  runSpacing: 10,
+                  spacing: 12,
+                  runSpacing: 12,
                   children: [
                     FilledButton.icon(
                       onPressed: () => context.go('/services'),
@@ -913,8 +913,8 @@ class AboutPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 12),
                       Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
+                        spacing: 12,
+                        runSpacing: 12,
                         children: [
                           OutlinedButton.icon(
                             onPressed: () => openExternal(AppConfig.websiteUrl),
@@ -1121,22 +1121,24 @@ class MorePage extends StatelessWidget {
                     : constraints.maxWidth >= 600
                     ? 3
                     : 2;
-                return GridView.count(
-                  crossAxisCount: columns,
+                return GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: 0.92,
-                  children: [
-                    for (final entry in entries)
-                      QuickTile(
-                        icon: entry.$1,
-                        label: entry.$2,
-                        hint: entry.$3,
-                        onTap: () => context.push(entry.$4),
-                      ),
-                  ],
+                  gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                    crossAxisCount: columns,
+                    mainAxisSpacing: 12,
+                    crossAxisSpacing: 12,
+                    // Content-height tiles (icon + label + hint), not
+                    // near-square cards with a large empty bottom.
+                    mainAxisExtent: textScaledExtent(context, 142),
+                  ),
+                  itemCount: entries.length,
+                  itemBuilder: (context, i) => QuickTile(
+                    icon: entries[i].$1,
+                    label: entries[i].$2,
+                    hint: entries[i].$3,
+                    onTap: () => context.push(entries[i].$4),
+                  ),
                 );
               },
             ),

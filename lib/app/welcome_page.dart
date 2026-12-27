@@ -260,7 +260,8 @@ class _Actions extends StatelessWidget {
           index: 7,
           child: Wrap(
             alignment: WrapAlignment.center,
-            spacing: 4,
+            spacing: 12,
+            runSpacing: 8,
             children: [
               TextButton.icon(
                 onPressed: onBook,

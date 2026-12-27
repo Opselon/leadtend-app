@@ -228,6 +228,7 @@ class _TasksTab extends ConsumerWidget {
               onPressed: () => Navigator.of(context).pop(false),
               child: const Text('Cancel'),
             ),
+            const SizedBox(width: 12),
             FilledButton(
               onPressed: () => Navigator.of(context).pop(true),
               child: const Text('Create'),

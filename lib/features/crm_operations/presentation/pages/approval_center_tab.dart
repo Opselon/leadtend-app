@@ -85,8 +85,8 @@ class _ApprovalCenterTabState extends ConsumerState<ApprovalCenterTab> {
                   ),
                   const SizedBox(height: 10),
                   Wrap(
-                    spacing: 8,
-                    runSpacing: 8,
+                    spacing: 12,
+                    runSpacing: 12,
                     children: [
                       ChoiceChip(
                         label: const Text('All kinds'),
@@ -366,8 +366,8 @@ class _SelectionBar extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(top: 10),
       child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
+        spacing: 12,
+        runSpacing: 12,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text(
@@ -536,8 +536,8 @@ class _ApprovalCard extends StatelessWidget {
                 ],
                 const SizedBox(height: 10),
                 Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
+                  spacing: 12,
+                  runSpacing: 12,
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     StatusChip(status: item.kind),
@@ -555,8 +555,8 @@ class _ApprovalCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Wrap(
-                  spacing: 10,
-                  runSpacing: 8,
+                  spacing: 12,
+                  runSpacing: 12,
                   children: [
                     OutlinedButton.icon(
                       onPressed: () => context.push(

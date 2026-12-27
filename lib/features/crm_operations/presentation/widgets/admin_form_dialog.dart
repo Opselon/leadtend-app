@@ -112,6 +112,7 @@ class _AdminFormDialogState extends State<_AdminFormDialog> {
           onPressed: _busy ? null : () => Navigator.of(context).pop(false),
           child: const Text('Cancel'),
         ),
+        const SizedBox(width: 12),
         FilledButton(
           style: widget.destructive
               ? FilledButton.styleFrom(

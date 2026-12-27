@@ -25,6 +25,36 @@ class _BlogPageState extends ConsumerState<BlogPage> {
   String _query = '';
   String? _category;
 
+  // Memoized derivation (see ServicesPage): category extraction and
+  // filtering re-run only when the data or the filter actually changes.
+  List<Article>? _memoItems;
+  String? _memoKey;
+  List<String> _memoCategories = const [];
+  List<Article> _memoFiltered = const [];
+
+  ({List<String> categories, List<Article> filtered}) _derive(
+    List<Article> items,
+  ) {
+    final key = '$_query|$_category';
+    if (!identical(_memoItems, items) || _memoKey != key) {
+      _memoItems = items;
+      _memoKey = key;
+      _memoCategories = <String>{
+        for (final a in items)
+          if (a.category != null) a.category!,
+      }.toList()..sort();
+      final query = _query.trim().toLowerCase();
+      _memoFiltered = items.where((a) {
+        if (_category != null && a.category != _category) return false;
+        if (query.isEmpty) return true;
+        return a.title.toLowerCase().contains(query) ||
+            a.description.toLowerCase().contains(query) ||
+            (a.category ?? '').toLowerCase().contains(query);
+      }).toList();
+    }
+    return (categories: _memoCategories, filtered: _memoFiltered);
+  }
+
   @override
   Widget build(BuildContext context) {
     final articles = ref.watch(articlesProvider);
@@ -55,106 +85,98 @@ class _BlogPageState extends ConsumerState<BlogPage> {
                 onRetry: () => ref.invalidate(articlesProvider),
               ),
               data: (items) {
-                final categories = <String>{
-                  for (final a in items)
-                    if (a.category != null) a.category!,
-                }.toList()..sort();
-                final query = _query.trim().toLowerCase();
-                final filtered = items.where((a) {
-                  if (_category != null && a.category != _category) {
-                    return false;
-                  }
-                  if (query.isEmpty) return true;
-                  return a.title.toLowerCase().contains(query) ||
-                      a.description.toLowerCase().contains(query) ||
-                      (a.category ?? '').toLowerCase().contains(query);
-                }).toList();
-                return ListView(
+                final (:categories, :filtered) = _derive(items);
+                final width = MediaQuery.sizeOf(context).width;
+                final inset = width > 1220 ? (width - 1180) / 2 : 20.0;
+                final contentWidth = (width - inset * 2).clamp(0, 1180);
+                final columns = contentWidth >= 900 ? 2 : 1;
+                // Virtualized slivers: only visible article cards build
+                // (previously every card + entrance animation was built
+                // up front inside a plain ListView).
+                return CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-                  children: [
-                    PageBody(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          if (categories.isNotEmpty)
-                            SingleChildScrollView(
-                              scrollDirection: Axis.horizontal,
-                              child: Row(
-                                children: [
-                                  ChoiceChip(
-                                    label: Text('All (${items.length})'),
-                                    selected: _category == null,
-                                    onSelected: (_) =>
-                                        setState(() => _category = null),
-                                  ),
-                                  for (final category in categories) ...[
-                                    const SizedBox(width: 8),
+                  slivers: [
+                    SliverPadding(
+                      padding: EdgeInsets.fromLTRB(inset, 0, inset, 0),
+                      sliver: SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (categories.isNotEmpty)
+                              SingleChildScrollView(
+                                scrollDirection: Axis.horizontal,
+                                child: Row(
+                                  children: [
                                     ChoiceChip(
-                                      label: Text(category),
-                                      selected: _category == category,
+                                      label: Text('All (${items.length})'),
+                                      selected: _category == null,
                                       onSelected: (_) =>
-                                          setState(() => _category = category),
+                                          setState(() => _category = null),
                                     ),
-                                  ],
-                                ],
-                              ),
-                            ),
-                          const SizedBox(height: 14),
-                          if (filtered.isEmpty)
-                            EmptyState(
-                              icon: Icons.article_outlined,
-                              title: items.isEmpty
-                                  ? 'No articles yet'
-                                  : 'No matching articles',
-                              message: items.isEmpty
-                                  ? 'Published articles will appear here.'
-                                  : 'Try a different search or category.',
-                            )
-                          else
-                            LayoutBuilder(
-                              builder: (context, constraints) {
-                                final columns = constraints.maxWidth >= 900
-                                    ? 2
-                                    : 1;
-                                if (columns == 1) {
-                                  return Column(
-                                    children: [
-                                      for (
-                                        var i = 0;
-                                        i < filtered.length;
-                                        i++
-                                      ) ...[
-                                        FadeSlideIn(
-                                          index: i,
-                                          child: ArticleCard(
-                                            article: filtered[i],
-                                          ),
+                                    for (final category in categories) ...[
+                                      const SizedBox(width: 10),
+                                      ChoiceChip(
+                                        label: Text(category),
+                                        selected: _category == category,
+                                        onSelected: (_) => setState(
+                                          () => _category = category,
                                         ),
-                                        const SizedBox(height: 12),
-                                      ],
-                                    ],
-                                  );
-                                }
-                                return GridView.builder(
-                                  shrinkWrap: true,
-                                  physics: const NeverScrollableScrollPhysics(),
-                                  gridDelegate:
-                                      const SliverGridDelegateWithFixedCrossAxisCount(
-                                        crossAxisCount: 2,
-                                        mainAxisSpacing: 12,
-                                        crossAxisSpacing: 12,
-                                        mainAxisExtent: 218,
                                       ),
-                                  itemCount: filtered.length,
-                                  itemBuilder: (context, i) =>
-                                      ArticleCard(article: filtered[i]),
-                                );
-                              },
-                            ),
-                        ],
+                                    ],
+                                  ],
+                                ),
+                              ),
+                            const SizedBox(height: 16),
+                          ],
+                        ),
                       ),
                     ),
+                    if (filtered.isEmpty)
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(inset, 0, inset, 28),
+                        sliver: SliverToBoxAdapter(
+                          child: EmptyState(
+                            icon: Icons.article_outlined,
+                            title: items.isEmpty
+                                ? 'No articles yet'
+                                : 'No matching articles',
+                            message: items.isEmpty
+                                ? 'Published articles will appear here.'
+                                : 'Try a different search or category.',
+                          ),
+                        ),
+                      )
+                    else if (columns == 1)
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(inset, 0, inset, 28),
+                        sliver: SliverList.separated(
+                          itemCount: filtered.length,
+                          separatorBuilder: (_, _) =>
+                              const SizedBox(height: 12),
+                          itemBuilder: (context, i) {
+                            final card = ArticleCard(article: filtered[i]);
+                            return i < 6
+                                ? FadeSlideIn(index: i, child: card)
+                                : card;
+                          },
+                        ),
+                      )
+                    else
+                      SliverPadding(
+                        padding: EdgeInsets.fromLTRB(inset, 0, inset, 28),
+                        sliver: SliverGrid.builder(
+                          gridDelegate:
+                              SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 2,
+                                mainAxisSpacing: 12,
+                                crossAxisSpacing: 12,
+                                mainAxisExtent: textScaledExtent(context, 218),
+                              ),
+                          itemCount: filtered.length,
+                          itemBuilder: (context, i) =>
+                              ArticleCard(article: filtered[i]),
+                        ),
+                      ),
                   ],
                 );
               },
@@ -180,7 +202,10 @@ class ArticlePage extends ConsumerStatefulWidget {
 
 class _ArticlePageState extends ConsumerState<ArticlePage> {
   final _scroll = ScrollController();
-  double _progress = 0;
+
+  /// Reading progress in a notifier so scrolling rebuilds only the
+  /// 3dp progress bar, not the whole article page on every pixel.
+  final _progress = ValueNotifier<double>(0);
 
   @override
   void initState() {
@@ -189,16 +214,15 @@ class _ArticlePageState extends ConsumerState<ArticlePage> {
       if (!_scroll.hasClients || _scroll.position.maxScrollExtent == 0) {
         return;
       }
-      setState(
-        () => _progress = (_scroll.offset / _scroll.position.maxScrollExtent)
-            .clamp(0, 1),
-      );
+      _progress.value = (_scroll.offset / _scroll.position.maxScrollExtent)
+          .clamp(0, 1);
     });
   }
 
   @override
   void dispose() {
     _scroll.dispose();
+    _progress.dispose();
     super.dispose();
   }
 
@@ -244,7 +268,11 @@ class _ArticlePageState extends ConsumerState<ArticlePage> {
         ],
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(3),
-          child: LinearProgressIndicator(value: _progress, minHeight: 3),
+          child: ValueListenableBuilder<double>(
+            valueListenable: _progress,
+            builder: (context, value, _) =>
+                LinearProgressIndicator(value: value, minHeight: 3),
+          ),
         ),
       ),
       body: articles.when(
@@ -287,7 +315,8 @@ class _ArticlePageState extends ConsumerState<ArticlePage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Wrap(
-                      spacing: 8,
+                      spacing: 12,
+                      runSpacing: 12,
                       crossAxisAlignment: WrapCrossAlignment.center,
                       children: [
                         if (article.category != null)
@@ -317,8 +346,8 @@ class _ArticlePageState extends ConsumerState<ArticlePage> {
                           'The complete guide is published on '
                           'leadtend.tech',
                       child: Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
+                        spacing: 12,
+                        runSpacing: 12,
                         children: [
                           FilledButton.icon(
                             onPressed: () => openExternal(article.url),
@@ -361,9 +390,8 @@ class UpdatesPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final articles = ref.watch(articlesProvider);
-    final releases = ref.watch(releasesProvider);
-    final roadmap = ref.watch(roadmapProvider);
+    // Each section below watches only its own provider, so one feed
+    // landing does not rebuild the whole page.
     final theme = Theme.of(context);
     return RefreshIndicator(
       onRefresh: () async {
@@ -412,7 +440,8 @@ class UpdatesPage extends ConsumerWidget {
                           ),
                         const SizedBox(height: 10),
                         Wrap(
-                          spacing: 10,
+                          spacing: 12,
+                          runSpacing: 12,
                           children: [
                             OutlinedButton.icon(
                               onPressed: () async {
@@ -441,108 +470,17 @@ class UpdatesPage extends ConsumerWidget {
                     title: 'Latest news',
                     subtitle: 'From the LeadTend blog',
                   ),
-                  articles.when(
-                    loading: () =>
-                        const SkeletonList(rows: 2, shrinkWrap: true),
-                    error: (error, _) => ErrorState(
-                      failure: _asFailure(error, 'Could not load news.'),
-                      onRetry: () => ref.invalidate(articlesProvider),
-                    ),
-                    data: (items) => items.isEmpty
-                        ? const EmptyState(
-                            icon: Icons.campaign_outlined,
-                            title: 'No news yet',
-                            message: 'Published updates will appear here.',
-                          )
-                        : Column(
-                            children: [
-                              for (final article in items.take(3)) ...[
-                                ArticleCard(article: article, compact: true),
-                                const SizedBox(height: 12),
-                              ],
-                            ],
-                          ),
-                  ),
+                  const _NewsSection(),
                   const SectionHeading(
                     title: 'App releases',
                     subtitle: 'Published on GitHub for this open-source app',
                   ),
-                  releases.when(
-                    loading: () =>
-                        const SkeletonList(rows: 2, shrinkWrap: true),
-                    error: (error, _) => ErrorState(
-                      failure: _asFailure(error, 'Could not load releases.'),
-                      onRetry: () => ref.invalidate(releasesProvider),
-                    ),
-                    data: (items) => items.isEmpty
-                        ? const EmptyState(
-                            icon: Icons.new_releases_outlined,
-                            title: 'No published releases yet',
-                            message:
-                                'Release notes will appear here when '
-                                'a version is published on GitHub. You are '
-                                'running ${AppConfig.appVersion}.',
-                          )
-                        : Column(
-                            children: [
-                              for (final release in items.take(5))
-                                Card(
-                                  child: ListTile(
-                                    leading: const Icon(
-                                      Icons.new_releases_outlined,
-                                    ),
-                                    title: Text(
-                                      '${release.tag} — ${release.name}',
-                                    ),
-                                    subtitle: Text(
-                                      [
-                                        Fmt.date(release.publishedAt),
-                                        if (release.prerelease) 'pre-release',
-                                      ].join(' · '),
-                                    ),
-                                    trailing: const Icon(Icons.open_in_new),
-                                    onTap: () => openExternal(release.url),
-                                  ),
-                                ),
-                            ],
-                          ),
-                  ),
+                  const _ReleasesSection(),
                   const SectionHeading(
                     title: 'Roadmap',
                     subtitle: 'Open public issues — no invented dates',
                   ),
-                  roadmap.when(
-                    loading: () =>
-                        const SkeletonList(rows: 3, shrinkWrap: true),
-                    error: (error, _) => ErrorState(
-                      failure: _asFailure(error, 'Could not load the roadmap.'),
-                      onRetry: () => ref.invalidate(roadmapProvider),
-                    ),
-                    data: (items) => items.isEmpty
-                        ? const EmptyState(
-                            icon: Icons.route_outlined,
-                            title: 'Roadmap is clear',
-                            message: 'No open public issues right now.',
-                          )
-                        : Column(
-                            children: [
-                              for (final item in items.take(12))
-                                Card(
-                                  child: ListTile(
-                                    leading: CircleAvatar(
-                                      child: Text('${item.number}'),
-                                    ),
-                                    title: Text(item.title),
-                                    subtitle: item.labels.isEmpty
-                                        ? null
-                                        : Text(item.labels.join(' · ')),
-                                    trailing: const Icon(Icons.open_in_new),
-                                    onTap: () => openExternal(item.url),
-                                  ),
-                                ),
-                            ],
-                          ),
-                  ),
+                  const _RoadmapSection(),
                 ],
               ),
             ),
@@ -553,10 +491,126 @@ class UpdatesPage extends ConsumerWidget {
   }
 }
 
+class _NewsSection extends ConsumerWidget {
+  const _NewsSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final articles = ref.watch(articlesProvider);
+    return articles.when(
+      loading: () => const SkeletonList(rows: 2, shrinkWrap: true),
+      error: (error, _) => ErrorState(
+        failure: _asFailure(error, 'Could not load news.'),
+        onRetry: () => ref.invalidate(articlesProvider),
+      ),
+      data: (items) => items.isEmpty
+          ? const EmptyState(
+              icon: Icons.campaign_outlined,
+              title: 'No news yet',
+              message: 'Published updates will appear here.',
+            )
+          : Column(
+              children: [
+                for (final article in items.take(3)) ...[
+                  ArticleCard(article: article, compact: true),
+                  const SizedBox(height: 12),
+                ],
+              ],
+            ),
+    );
+  }
+}
+
+class _ReleasesSection extends ConsumerWidget {
+  const _ReleasesSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final releases = ref.watch(releasesProvider);
+    return releases.when(
+      loading: () => const SkeletonList(rows: 2, shrinkWrap: true),
+      error: (error, _) => ErrorState(
+        failure: _asFailure(error, 'Could not load releases.'),
+        onRetry: () => ref.invalidate(releasesProvider),
+      ),
+      data: (items) => items.isEmpty
+          ? const EmptyState(
+              icon: Icons.new_releases_outlined,
+              title: 'No published releases yet',
+              message:
+                  'Release notes will appear here when '
+                  'a version is published on GitHub. You are '
+                  'running ${AppConfig.appVersion}.',
+            )
+          : Column(
+              children: [
+                for (final release in items.take(5)) ...[
+                  Card(
+                    child: ListTile(
+                      leading: const Icon(Icons.new_releases_outlined),
+                      title: Text('${release.tag} — ${release.name}'),
+                      subtitle: Text(
+                        [
+                          Fmt.date(release.publishedAt),
+                          if (release.prerelease) 'pre-release',
+                        ].join(' · '),
+                      ),
+                      trailing: const Icon(Icons.open_in_new),
+                      onTap: () => openExternal(release.url),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ],
+            ),
+    );
+  }
+}
+
+class _RoadmapSection extends ConsumerWidget {
+  const _RoadmapSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final roadmap = ref.watch(roadmapProvider);
+    return roadmap.when(
+      loading: () => const SkeletonList(rows: 3, shrinkWrap: true),
+      error: (error, _) => ErrorState(
+        failure: _asFailure(error, 'Could not load the roadmap.'),
+        onRetry: () => ref.invalidate(roadmapProvider),
+      ),
+      data: (items) => items.isEmpty
+          ? const EmptyState(
+              icon: Icons.route_outlined,
+              title: 'Roadmap is clear',
+              message: 'No open public issues right now.',
+            )
+          : Column(
+              children: [
+                for (final item in items.take(12)) ...[
+                  Card(
+                    child: ListTile(
+                      leading: CircleAvatar(child: Text('${item.number}')),
+                      title: Text(item.title),
+                      subtitle: item.labels.isEmpty
+                          ? null
+                          : Text(item.labels.join(' · ')),
+                      trailing: const Icon(Icons.open_in_new),
+                      onTap: () => openExternal(item.url),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ],
+              ],
+            ),
+    );
+  }
+}
+
 const _whatsNewLines = <String>[
-  'Explore without an account: blog, news, updates, pricing and more',
-  'Global search across services, articles, help and legal documents',
-  'Bookmarks for services and articles, saved on this device',
-  'Live service status check and a public roadmap',
-  'My Services and an activity center after sign-in',
+  'Faster everywhere: long lists now build only what is on screen',
+  'Roomier buttons and cards — bigger tap targets, real spacing',
+  'Modernized design: softer corners, clearer chips and inputs',
+  'Smoother scrolling and article reading progress',
+  'Directory search no longer fires a request per keystroke',
 ];

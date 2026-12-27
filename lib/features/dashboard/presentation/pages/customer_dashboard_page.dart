@@ -104,8 +104,8 @@ class CustomerDashboardPage extends ConsumerWidget {
                         const SizedBox(height: 16),
                       ],
                       Wrap(
-                        spacing: 10,
-                        runSpacing: 10,
+                        spacing: 12,
+                        runSpacing: 12,
                         children: [
                           FilledButton.icon(
                             onPressed: () => context.go('/my-services'),

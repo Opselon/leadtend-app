@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 /// Motion + spacing + radius tokens. Every animation in the app uses these
@@ -28,8 +30,8 @@ abstract final class LtSpacing {
 }
 
 abstract final class LtRadius {
-  static const double control = 12;
-  static const double card = 16;
+  static const double control = 14;
+  static const double card = 18;
   static const double sheet = 24;
   static const double pill = 999;
 }
@@ -67,14 +69,18 @@ class _FadeSlideInState extends State<FadeSlideIn>
     end: Offset.zero,
   ).animate(CurvedAnimation(parent: _controller, curve: LtMotion.enter));
 
+  Timer? _startTimer;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (LtMotion.reduced(context)) {
+      _startTimer?.cancel();
       _controller.value = 1;
-    } else if (_controller.status == AnimationStatus.dismissed) {
+    } else if (_controller.status == AnimationStatus.dismissed &&
+        _startTimer == null) {
       final delay = Duration(milliseconds: 45 * widget.index.clamp(0, 8));
-      Future<void>.delayed(delay, () {
+      _startTimer = Timer(delay, () {
         if (mounted) _controller.forward();
       });
     }
@@ -82,15 +88,20 @@ class _FadeSlideInState extends State<FadeSlideIn>
 
   @override
   void dispose() {
+    _startTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return FadeTransition(
-      opacity: _fade,
-      child: SlideTransition(position: _slide, child: widget.child),
+    // Opacity/transform only, isolated in its own layer so the entrance
+    // never repaints siblings.
+    return RepaintBoundary(
+      child: FadeTransition(
+        opacity: _fade,
+        child: SlideTransition(position: _slide, child: widget.child),
+      ),
     );
   }
 }
