@@ -39,11 +39,20 @@ class CustomerDashboardPage extends ConsumerWidget {
             child: Padding(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
               child: dashboard.when(
-                data: (data) {
+                data: (cached) {
+                  final data = cached.value;
                   final analytics = data.analytics;
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (cached.isStale) ...[
+                        StaleDataBanner(
+                          fetchedAt: cached.fetchedAt,
+                          onRetry: () =>
+                              ref.invalidate(customerDashboardProvider),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
                       KpiGrid(
                         cards: [
                           KpiCard(
@@ -320,8 +329,8 @@ class _Recommendations extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final catalog = ref.watch(catalogProvider);
     return catalog.maybeWhen(
-      data: (page) {
-        final picks = page.items
+      data: (cached) {
+        final picks = cached.value.items
             .where((s) => !ownedCodes.contains(s.code))
             .take(3)
             .toList();

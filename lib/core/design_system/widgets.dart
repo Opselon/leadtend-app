@@ -7,6 +7,15 @@ import 'package:material_ui/material_ui.dart';
 /// Shared design-system widgets. Loading / empty / error states are
 /// explicit everywhere; there is no fake or placeholder data.
 
+/// Grid cell extent that grows with the user's text scale, so fixed
+/// card grids do not overflow at large accessibility text sizes
+/// (issue #15: services cards overflowed at 2.0x). Text itself is
+/// never clamped — the container makes room for it.
+double textScaledExtent(BuildContext context, double base) {
+  final scale = MediaQuery.textScalerOf(context).scale(1);
+  return base * (1 + (scale - 1).clamp(0, 2) * 0.8);
+}
+
 class LtLogo extends StatelessWidget {
   const LtLogo({super.key, this.height = 36});
   final double height;
@@ -500,7 +509,7 @@ class SkeletonCardGrid extends StatelessWidget {
                 crossAxisCount: columns,
                 mainAxisSpacing: 14,
                 crossAxisSpacing: 14,
-                mainAxisExtent: 196,
+                mainAxisExtent: textScaledExtent(context, 196),
               ),
               itemCount: cards,
               itemBuilder: (_, _) => const Padding(
@@ -588,9 +597,10 @@ class PasswordStrengthMeter extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
     final color = switch (score) {
-      0 || 1 => LtColors.red,
-      2 => LtColors.amber,
+      0 || 1 => dark ? LtColors.red : LtColors.redDark,
+      2 => dark ? LtColors.amber : LtColors.amberDark,
       _ => scheme.primary,
     };
     return Semantics(
@@ -782,6 +792,56 @@ class PageBody extends StatelessWidget {
       child: ConstrainedBox(
         constraints: BoxConstraints(maxWidth: maxWidth),
         child: child,
+      ),
+    );
+  }
+}
+
+/// Honest staleness label for offline-cached data (issue #14). Shown
+/// whenever a screen renders last-known data instead of a live fetch;
+/// cached data is never presented as live.
+class StaleDataBanner extends StatelessWidget {
+  const StaleDataBanner({super.key, required this.fetchedAt, this.onRetry});
+
+  final DateTime fetchedAt;
+  final VoidCallback? onRetry;
+
+  /// e.g. "Offline — showing data from Dec 27, 2026 2:30 PM (3 hours ago)".
+  static String messageFor(DateTime fetchedAt, {DateTime? now}) {
+    final age = (now ?? DateTime.now()).difference(fetchedAt);
+    final String ageLabel;
+    if (age.inMinutes < 1) {
+      ageLabel = 'just now';
+    } else if (age.inMinutes < 60) {
+      ageLabel = '${age.inMinutes} min ago';
+    } else if (age.inHours < 24) {
+      ageLabel = age.inHours == 1 ? '1 hour ago' : '${age.inHours} hours ago';
+    } else {
+      ageLabel = age.inDays == 1 ? '1 day ago' : '${age.inDays} days ago';
+    }
+    return 'Offline — showing data from ${Fmt.dateTime(fetchedAt)} '
+        '($ageLabel). It may be out of date.';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      liveRegion: true,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        decoration: BoxDecoration(
+          color: Theme.of(context).colorScheme.secondaryContainer,
+          borderRadius: BorderRadius.circular(LtRadius.control),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.cloud_off_outlined, size: 20),
+            const SizedBox(width: 10),
+            Expanded(child: Text(messageFor(fetchedAt))),
+            if (onRetry != null)
+              TextButton(onPressed: onRetry, child: const Text('Retry')),
+          ],
+        ),
       ),
     );
   }

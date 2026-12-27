@@ -1,3 +1,4 @@
+import 'package:leadtend_app/core/cache/domain/offline_cache.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/bookings/data/datasources/bookings_remote_datasource.dart';
@@ -5,17 +6,42 @@ import 'package:leadtend_app/features/bookings/data/models/booking_models.dart';
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
 import 'package:leadtend_app/features/bookings/domain/repositories/bookings_repository.dart';
 
+/// Only own bookings are cached (per account, allowlist projection:
+/// slot/status/service). Name/company/message and the manage/ICS URLs
+/// are never cached. Availability and mutations stay live-only.
 final class BookingsRepositoryImpl implements BookingsRepository {
-  const BookingsRepositoryImpl(this._remote);
+  const BookingsRepositoryImpl(this._remote, {this._cache, this._accountId});
   final BookingsRemoteDataSource _remote;
+  final OfflineCache? _cache;
+  final String? Function()? _accountId;
+
+  static const _cachedFields = {
+    'id',
+    'status',
+    'slot_start',
+    'slot_end',
+    'timezone',
+    'service',
+    'created_at',
+    'updated_at',
+  };
 
   @override
-  Future<Result<Page<Booking>>> myBookings({
+  Future<Result<Cached<Page<Booking>>>> myBookings({
     int limit = 100,
     int offset = 0,
-  }) async {
-    final result = await _remote.myBookings(limit, offset);
-    return result.fold((json) => Ok(BookingModels.page(json)), Err.new);
+  }) {
+    final accountId = _accountId?.call();
+    return readThroughCache(
+      cache: _cache,
+      scope: accountId == null ? null : CacheScope.account(accountId),
+      key: 'bookings.mine.$limit.$offset',
+      maxAge: CacheTtl.accountData,
+      fetch: () => _remote.myBookings(limit, offset),
+      decode: BookingModels.page,
+      sanitizeForCache: (json) =>
+          projectPageForCache(json, listKey: 'items', fields: _cachedFields),
+    );
   }
 
   @override

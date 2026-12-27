@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'package:leadtend_app/core/cache/cache.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
 import 'package:leadtend_app/core/platform/platform_info.dart';
 import 'package:leadtend_app/core/storage/secure_cookie_store.dart';
@@ -71,6 +72,22 @@ final unauthorizedBusProvider = Provider<UnauthorizedBus>(
   (ref) => UnauthorizedBus(),
 );
 
+/// Offline read cache (issue #14). Account-scoped entries are keyed by a
+/// hash of the signed-in account id, held here by the auth controller;
+/// when no account is known, account data is never read from or written
+/// to the cache (fail closed). Guest/public entries stay separate.
+final offlineCacheProvider = Provider<OfflineCache>(
+  (ref) => SharedPrefsOfflineCache(),
+);
+
+final class CacheAccountHolder {
+  String? accountId;
+}
+
+final cacheAccountProvider = Provider<CacheAccountHolder>(
+  (ref) => CacheAccountHolder(),
+);
+
 final apiClientProvider = Provider<ApiClient>(
   (ref) => ApiClient(
     cookieStore: ref.watch(cookieStoreProvider),
@@ -86,24 +103,31 @@ final authRepositoryProvider = Provider<AuthRepository>(
 final ordersRepositoryProvider = Provider<OrdersRepository>(
   (ref) => OrdersRepositoryImpl(
     OrdersRemoteDataSource(ref.watch(apiClientProvider)),
+    cache: ref.watch(offlineCacheProvider),
+    accountId: () => ref.read(cacheAccountProvider).accountId,
   ),
 );
 
 final billingRepositoryProvider = Provider<BillingRepository>(
   (ref) => BillingRepositoryImpl(
     BillingRemoteDataSource(ref.watch(apiClientProvider)),
+    cache: ref.watch(offlineCacheProvider),
+    accountId: () => ref.read(cacheAccountProvider).accountId,
   ),
 );
 
 final bookingsRepositoryProvider = Provider<BookingsRepository>(
   (ref) => BookingsRepositoryImpl(
     BookingsRemoteDataSource(ref.watch(apiClientProvider)),
+    cache: ref.watch(offlineCacheProvider),
+    accountId: () => ref.read(cacheAccountProvider).accountId,
   ),
 );
 
 final servicesRepositoryProvider = Provider<ServicesRepository>(
   (ref) => ServicesRepositoryImpl(
     ServicesRemoteDataSource(ref.watch(apiClientProvider)),
+    cache: ref.watch(offlineCacheProvider),
   ),
 );
 

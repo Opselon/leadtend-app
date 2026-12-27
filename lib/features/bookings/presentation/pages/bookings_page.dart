@@ -62,8 +62,9 @@ class BookingsPage extends ConsumerWidget {
         ),
         Expanded(
           child: bookings.when(
-            data: (page) {
-              if (page.items.isEmpty) {
+            data: (cached) {
+              final page = cached.value;
+              if (page.items.isEmpty && !cached.isStale) {
                 return const EmptyState(
                   icon: Icons.event_outlined,
                   title: 'No bookings yet',
@@ -81,13 +82,25 @@ class BookingsPage extends ConsumerWidget {
                 child: ListView.builder(
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-                  itemCount: sorted.length,
-                  itemBuilder: (context, index) => Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: PageBody(
-                      child: _BookingCard(booking: sorted[index]),
-                    ),
-                  ),
+                  itemCount: sorted.length + (cached.isStale ? 1 : 0),
+                  itemBuilder: (context, index) {
+                    if (cached.isStale && index == 0) {
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: PageBody(
+                          child: StaleDataBanner(
+                            fetchedAt: cached.fetchedAt,
+                            onRetry: () => ref.invalidate(myBookingsProvider),
+                          ),
+                        ),
+                      );
+                    }
+                    final booking = sorted[index - (cached.isStale ? 1 : 0)];
+                    return Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: PageBody(child: _BookingCard(booking: booking)),
+                    );
+                  },
                 ),
               );
             },

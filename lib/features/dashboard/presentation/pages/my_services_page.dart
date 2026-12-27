@@ -36,9 +36,12 @@ class MyServicesPage extends ConsumerWidget {
                       : UnknownFailure(error.toString()),
                   onRetry: () => ref.invalidate(customerDashboardProvider),
                 ),
-                data: (data) {
+                data: (cached) {
+                  final data = cached.value;
                   final subscriptions = data.billing?.subscriptions ?? const [];
-                  if (data.orders.isEmpty && subscriptions.isEmpty) {
+                  if (data.orders.isEmpty &&
+                      subscriptions.isEmpty &&
+                      !cached.isStale) {
                     return EmptyState(
                       icon: Icons.workspace_premium_outlined,
                       title: 'No services yet',
@@ -55,6 +58,14 @@ class MyServicesPage extends ConsumerWidget {
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (cached.isStale) ...[
+                        StaleDataBanner(
+                          fetchedAt: cached.fetchedAt,
+                          onRetry: () =>
+                              ref.invalidate(customerDashboardProvider),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
                       if (subscriptions.isNotEmpty) ...[
                         Text(
                           'Subscriptions',

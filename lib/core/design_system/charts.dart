@@ -12,7 +12,7 @@ final class ChartSlice {
   final Color? color;
 }
 
-const _palette = [
+const _paletteDark = [
   LtColors.emerald,
   LtColors.blue,
   LtColors.amber,
@@ -22,6 +22,23 @@ const _palette = [
   Color(0xFFF472B6),
 ];
 
+/// Light-surface palette: bright tokens fail 3:1 graphical contrast on
+/// white, so light theme uses the dark counterparts (test/a11y).
+const _paletteLight = [
+  LtColors.emeraldDark,
+  LtColors.blueDark,
+  LtColors.amberDark,
+  LtColors.violetDark,
+  LtColors.redDark,
+  Color(0xFF0F766E),
+  Color(0xFFBE185D),
+];
+
+List<Color> _palette(BuildContext context) =>
+    Theme.of(context).brightness == Brightness.dark
+    ? _paletteDark
+    : _paletteLight;
+
 class DonutChart extends StatelessWidget {
   const DonutChart({super.key, required this.slices, this.size = 150});
   final List<ChartSlice> slices;
@@ -29,6 +46,7 @@ class DonutChart extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = _palette(context);
     final total = slices.fold<double>(0, (sum, s) => sum + s.value);
     if (total <= 0) {
       return const Text('No data yet.');
@@ -41,7 +59,7 @@ class DonutChart extends StatelessWidget {
             width: size,
             height: size,
             child: CustomPaint(
-              painter: _DonutPainter(slices, total),
+              painter: _DonutPainter(slices, total, palette),
               child: Center(
                 child: Text(
                   '${total.toInt()}',
@@ -66,8 +84,7 @@ class DonutChart extends StatelessWidget {
                           height: 10,
                           decoration: BoxDecoration(
                             color:
-                                slices[i].color ??
-                                _palette[i % _palette.length],
+                                slices[i].color ?? palette[i % palette.length],
                             borderRadius: BorderRadius.circular(3),
                           ),
                         ),
@@ -95,9 +112,10 @@ class DonutChart extends StatelessWidget {
 }
 
 class _DonutPainter extends CustomPainter {
-  _DonutPainter(this.slices, this.total);
+  _DonutPainter(this.slices, this.total, this.palette);
   final List<ChartSlice> slices;
   final double total;
+  final List<Color> palette;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -110,7 +128,7 @@ class _DonutPainter extends CustomPainter {
     var start = -math.pi / 2;
     for (var i = 0; i < slices.length; i++) {
       final sweep = slices[i].value / total * math.pi * 2;
-      paint.color = slices[i].color ?? _palette[i % _palette.length];
+      paint.color = slices[i].color ?? palette[i % palette.length];
       canvas.drawArc(
         rect.deflate(stroke / 2),
         start,
@@ -124,7 +142,7 @@ class _DonutPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(_DonutPainter old) =>
-      old.slices != slices || old.total != total;
+      old.slices != slices || old.total != total || old.palette != palette;
 }
 
 final class BarPoint {
@@ -215,6 +233,7 @@ class RankedBars extends StatelessWidget {
     if (slices.isEmpty) return const Text('No data yet.');
     final maxValue = slices.map((s) => s.value).reduce(math.max);
     final theme = Theme.of(context);
+    final palette = _palette(context);
     return Column(
       children: [
         for (var i = 0; i < slices.length; i++)
@@ -238,7 +257,7 @@ class RankedBars extends StatelessWidget {
                       minHeight: 14,
                       backgroundColor:
                           theme.colorScheme.surfaceContainerHighest,
-                      color: slices[i].color ?? _palette[i % _palette.length],
+                      color: slices[i].color ?? palette[i % palette.length],
                     ),
                   ),
                 ),

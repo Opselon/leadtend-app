@@ -1,3 +1,4 @@
+import 'package:leadtend_app/core/cache/domain/offline_cache.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/orders/data/datasources/orders_remote_datasource.dart';
@@ -5,14 +6,48 @@ import 'package:leadtend_app/features/orders/data/models/order_models.dart';
 import 'package:leadtend_app/features/orders/domain/entities/order.dart';
 import 'package:leadtend_app/features/orders/domain/repositories/orders_repository.dart';
 
+/// Only the own-orders list is cached (per account, allowlist
+/// projection: status/amounts/dates). Order detail, contract and
+/// checkout payloads are live-only and never cached; free-text
+/// requirements/refund reasons and contract hashes are excluded.
 final class OrdersRepositoryImpl implements OrdersRepository {
-  const OrdersRepositoryImpl(this._remote);
+  const OrdersRepositoryImpl(this._remote, {this._cache, this._accountId});
   final OrdersRemoteDataSource _remote;
+  final OfflineCache? _cache;
+  final String? Function()? _accountId;
+
+  static const _cachedFields = {
+    'id',
+    'service_code',
+    'service_name',
+    'tier_key',
+    'status',
+    'payment_status',
+    'payment_provider',
+    'billing_period',
+    'currency',
+    'subtotal_minor',
+    'total_minor',
+    'invoice_id',
+    'contract_version',
+    'contract_accepted_at',
+    'created_at',
+    'updated_at',
+  };
 
   @override
-  Future<Result<Page<Order>>> list({int limit = 100, int offset = 0}) async {
-    final result = await _remote.list(limit, offset);
-    return result.fold((json) => Ok(OrderModels.page(json)), Err.new);
+  Future<Result<Cached<Page<Order>>>> list({int limit = 100, int offset = 0}) {
+    final accountId = _accountId?.call();
+    return readThroughCache(
+      cache: _cache,
+      scope: accountId == null ? null : CacheScope.account(accountId),
+      key: 'orders.list.$limit.$offset',
+      maxAge: CacheTtl.accountData,
+      fetch: () => _remote.list(limit, offset),
+      decode: OrderModels.page,
+      sanitizeForCache: (json) =>
+          projectPageForCache(json, listKey: 'items', fields: _cachedFields),
+    );
   }
 
   @override

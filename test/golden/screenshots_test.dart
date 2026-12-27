@@ -3,19 +3,19 @@ library;
 
 // Golden screenshots of real UI. Data is a dated capture of the real
 // public API (real_public_data.dart) or honest empty states — never
-// invented. Generated locally with
-// `flutter test --update-goldens --tags golden` and excluded from CI
-// (--exclude-tags golden) so platform font differences cannot flake CI.
+// invented. Regenerate with
+// `flutter test --update-goldens --tags golden`. Pinned in CI on Ubuntu
+// (the one golden platform, issue #15): the analyze-test job runs
+// `flutter test --tags golden` after the main suite, with real fonts
+// resolved from the SDK (test/support/golden_fonts.dart).
 // The generated PNGs are copied to docs/screenshots for the README.
-import 'dart:io';
-
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/app/shell.dart';
 import 'package:leadtend_app/app/welcome_page.dart';
+import 'package:leadtend_app/core/cache/domain/offline_cache.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
@@ -42,6 +42,8 @@ import 'package:leadtend_app/features/support/domain/entities/support.dart';
 import 'package:leadtend_app/features/support/domain/repositories/support_repository.dart';
 import 'package:leadtend_app/features/support/presentation/pages/support_page.dart';
 import 'package:material_ui/material_ui.dart' hide Page;
+
+import '../support/golden_fonts.dart';
 
 import 'real_public_data.dart';
 
@@ -105,14 +107,22 @@ final class _Auth implements AuthRepository {
 
 final class _Services implements ServicesRepository {
   @override
-  Future<Result<Page<ServiceOffering>>> catalog({
+  Future<Result<Cached<Page<ServiceOffering>>>> catalog({
     int limit = 200,
     int offset = 0,
   }) async => Ok(
-    Page(items: realServices, total: realCatalogTotal, limit: limit, offset: 0),
+    Cached.fresh(
+      Page(
+        items: realServices,
+        total: realCatalogTotal,
+        limit: limit,
+        offset: 0,
+      ),
+    ),
   );
   @override
-  Future<Result<ServicePlans>> plans(String serviceCode) async => Ok(realPlans);
+  Future<Result<Cached<ServicePlans>>> plans(String serviceCode) async =>
+      Ok(Cached.fresh(realPlans));
 }
 
 final class _Support implements SupportRepository {
@@ -130,10 +140,11 @@ final class _Support implements SupportRepository {
 
 final class _Bookings implements BookingsRepository {
   @override
-  Future<Result<Page<Booking>>> myBookings({
+  Future<Result<Cached<Page<Booking>>>> myBookings({
     int limit = 100,
     int offset = 0,
-  }) async => const Ok(Page(items: [], total: 0, limit: 100, offset: 0));
+  }) async =>
+      Ok(Cached.fresh(const Page(items: [], total: 0, limit: 100, offset: 0)));
   @override
   Future<Result<Booking>> cancel(String id, {String? reason}) async =>
       const Err(NotFoundFailure('not used'));
@@ -231,40 +242,8 @@ Widget _harness(String initial, {bool light = false}) {
   );
 }
 
-Future<void> _loadRealFonts() async {
-  // Golden tests default to the Ahem block font; load Roboto + icons from
-  // the Flutter SDK cache when available so screenshots are readable.
-  final flutterRoot =
-      Platform.environment['FLUTTER_ROOT'] ??
-      '${Platform.environment['HOME']}/workspace/.tools/flutter';
-  final fonts = <String, List<String>>{
-    'Roboto': [
-      '$flutterRoot/bin/cache/artifacts/material_fonts/Roboto-Regular.ttf',
-      '$flutterRoot/bin/cache/artifacts/material_fonts/Roboto-Bold.ttf',
-      '$flutterRoot/bin/cache/artifacts/material_fonts/Roboto-Medium.ttf',
-    ],
-    'MaterialIcons': [
-      '$flutterRoot/bin/cache/artifacts/material_fonts/MaterialIcons-Regular.otf',
-    ],
-  };
-  for (final entry in fonts.entries) {
-    final loader = FontLoader(entry.key);
-    var added = false;
-    for (final path in entry.value) {
-      final file = File(path);
-      if (file.existsSync()) {
-        loader.addFont(
-          Future.value(ByteData.sublistView(file.readAsBytesSync())),
-        );
-        added = true;
-      }
-    }
-    if (added) await loader.load();
-  }
-}
-
 void main() {
-  setUpAll(_loadRealFonts);
+  setUpAll(loadGoldenFonts);
 
   Future<void> shot(
     WidgetTester tester,

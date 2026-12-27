@@ -5,16 +5,47 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// Persists session cookies in platform secure storage
 /// (iOS Keychain, Android Keystore-backed storage, Windows DPAPI).
 /// The session cookie is never written to a plaintext file.
+///
+/// Storage format since flutter_secure_storage 10: on Android the
+/// deprecated Jetpack `EncryptedSharedPreferences` backend is gone;
+/// values are encrypted with AES-GCM under a key wrapped by an
+/// RSA-OAEP Android Keystore key. [androidOptions] keeps the plugin's
+/// automatic migration enabled (with crash-resistant backup copies),
+/// so a session written by 9.x is migrated to the new ciphers on
+/// first access and the user stays signed in across the upgrade.
+/// iOS keeps the same Keychain item and accessibility, and Windows
+/// keeps the same DPAPI-encrypted storage file, so the session
+/// survives there too (Windows legacy Credential Manager reads stay
+/// off, as in 9.x: this app never wrote pre-DPAPI entries).
+/// If a stored value is nevertheless unreadable or corrupt, [load]
+/// fails closed to signed-out instead of crashing or looping.
 final class SecureCookieStore {
   SecureCookieStore([FlutterSecureStorage? storage])
     : _storage =
           storage ??
           const FlutterSecureStorage(
-            aOptions: AndroidOptions(encryptedSharedPreferences: true),
-            iOptions: IOSOptions(
-              accessibility: KeychainAccessibility.first_unlock,
-            ),
+            aOptions: androidOptions,
+            iOptions: iosOptions,
           );
+
+  /// Android options for the session store.
+  ///
+  /// `migrateOnAlgorithmChange` (the 10.x default; a unit test pins
+  /// it via `toMap()` so the guarantee cannot silently regress)
+  /// migrates values written by 9.x `EncryptedSharedPreferences` to the new
+  /// AES-GCM/RSA-OAEP ciphers on first access; `migrateWithBackup`
+  /// keeps backup copies during that one-time migration so a crash
+  /// mid-migration cannot lose the session. `resetOnError` stays at
+  /// its 10.x default (`true`): unrecoverable keystore damage resets
+  /// the store and the user signs in again, rather than every read
+  /// failing forever.
+  static const androidOptions = AndroidOptions(migrateWithBackup: true);
+
+  /// iOS options: unchanged from 9.x so the existing Keychain item
+  /// stays readable after the upgrade.
+  static const iosOptions = IOSOptions(
+    accessibility: KeychainAccessibility.first_unlock,
+  );
 
   static const _key = 'leadtend.session_cookies.v1';
   final FlutterSecureStorage _storage;
@@ -22,20 +53,50 @@ final class SecureCookieStore {
 
   Future<Map<String, String>> load() async {
     if (_cache != null) return _cache!;
+    final String? raw;
     try {
-      final raw = await _storage.read(key: _key);
-      if (raw == null || raw.isEmpty) return _cache = {};
-      final decoded = jsonDecode(raw);
-      if (decoded is Map) {
-        return _cache = decoded.map(
-          (k, v) => MapEntry(k.toString(), v.toString()),
-        );
-      }
+      raw = await _storage.read(key: _key);
     } on Object {
-      // Corrupt/unavailable secure storage must not crash the app; the
-      // session simply starts signed out.
+      // Unavailable secure storage (e.g. Keychain still locked before
+      // first unlock, or a keystore error the plugin could not reset)
+      // must not crash the app; the session starts signed out. The
+      // failure is deliberately not cached and the stored value is
+      // not deleted: a later call in this run may succeed once the
+      // platform store becomes available, and a transient error must
+      // never wipe a valid session.
+      return {};
     }
-    return _cache = {};
+    if (raw == null || raw.isEmpty) return _cache = {};
+    final cookies = _decode(raw);
+    if (cookies == null) {
+      // Decrypted but corrupt (not the JSON cookie map this app
+      // writes): remove it so the user gets a clean sign-in instead
+      // of re-reading the same corrupt value on every launch.
+      try {
+        await _storage.delete(key: _key);
+      } on Object {
+        // Best effort; the next successful save overwrites it anyway.
+      }
+      return _cache = {};
+    }
+    return _cache = cookies;
+  }
+
+  static Map<String, String>? _decode(String raw) {
+    final Object? decoded;
+    try {
+      decoded = jsonDecode(raw);
+    } on FormatException {
+      return null;
+    }
+    if (decoded is! Map) return null;
+    final cookies = <String, String>{};
+    for (final entry in decoded.entries) {
+      final value = entry.value;
+      if (value is! String) return null;
+      cookies[entry.key.toString()] = value;
+    }
+    return cookies;
   }
 
   Future<void> save(Map<String, String> cookies) async {

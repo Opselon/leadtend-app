@@ -1,5 +1,85 @@
 # Changelog
 
+## 0.12.0 — flutter_secure_storage 10 migration (Dependabot #35)
+
+- Session storage upgraded from flutter_secure_storage 9.2.4 to
+  10.3.4. On Android the deprecated Jetpack
+  `EncryptedSharedPreferences` backend is replaced by AES-GCM
+  encryption under an RSA-OAEP Android Keystore key; the plugin's
+  automatic migration (explicitly enabled, with crash-resistant
+  backup copies during the one-time migration) converts the stored
+  session on first access, so existing users stay signed in. iOS
+  keeps the same Keychain item and `first_unlock` accessibility, and
+  Windows keeps the same DPAPI-encrypted storage file, so the
+  session survives the upgrade on all three
+  platforms. This 10.x release is the required bridge before any
+  future 11.x upgrade, which removes the old Android ciphers.
+- If a stored session value is nevertheless unreadable or corrupt,
+  the app now fails closed to a clean signed-out state: corrupt
+  values are removed instead of being re-read on every launch, and a
+  transient secure-storage error (e.g. Keychain locked before first
+  unlock) neither crashes the app nor deletes the session — the next
+  read retries. Android backup of the encrypted store stays disabled
+  (Keystore keys do not travel with backups). Biometric app lock is
+  unchanged (it gates the UI via local_auth, not the storage cipher).
+
+## 0.11.0 — Offline read cache with honest staleness (issue #14)
+
+- Last-known read models are cached locally and served — always
+  labelled "Offline — showing data from <time> (<age>)" with a retry
+  action, never presented as live — when the network fails: the public
+  services catalog/pricing and service plans (guest scope, 7-day TTL),
+  and the signed-in customer's own orders list, billing summary and
+  bookings (per-account scope keyed by a hash of the account id,
+  48-hour TTL), which also makes the dashboard, My Services and
+  Activity readable offline. Pull-to-refresh/retry re-fetches and a
+  successful refresh replaces the cache and clears the label. Empty
+  cache + offline stays an honest error state; no data is invented.
+- Security: credentials/session tokens are never cached (secure
+  storage remains session-only; the cache uses SharedPreferences with
+  a 512 KB per-entry cap, schema versioning and safe discard of
+  corrupt/expired entries). Account payloads are allowlist-projected
+  before storage — order requirements/refund reasons/contract hashes,
+  the billing customer-portal URL, and booking name/company/message
+  and manage/ICS URLs never reach local storage. Staff CRM data
+  (leads, approvals, team, audit), order detail/contract/checkout and
+  profile are live-only. A 401/403 never serves cache and wipes the
+  account scope; logout/account/workspace switch wipes it too, and
+  sign-in removes other accounts' entries. Unknown account = no
+  account cache read or write (fail closed).
+
+## 0.10.0 — Golden tests pinned in CI + accessibility audit (issue #15)
+
+- Goldens now run in CI, pinned to the one platform where pixel output
+  is deterministic (ubuntu-latest): the analyze-test job runs
+  `flutter test --tags golden` after the main suite and uploads
+  `golden-failures` diff artifacts on failure. Font loading is shared
+  (`test/support/golden_fonts.dart`): Roboto/MaterialIcons resolve from
+  the Flutter SDK (FLUTTER_ROOT, else walking up from the test
+  executable, else the local SDK checkout) and a missing font throws
+  instead of silently falling back to the Ahem block font — the old
+  per-file loaders pointed at a developer-machine path that does not
+  exist on CI runners. The two lead-actions goldens are now tagged
+  `golden` and render with real fonts like the rest.
+- Accessibility audit (`test/a11y/accessibility_test.dart`, runs in
+  the main CI step): WCAG contrast ratios for both themes, Flutter
+  tap-target/label/text-contrast guidelines on login, services,
+  explore, support and more, 1.3x/2.0x text scaling on mobile and
+  desktop without overflow, semantics label/traversal checks, and
+  Tab-key focus traversal through the login form (Windows
+  keyboard-only evidence).
+- Contrast defects fixed: `outline` failed WCAG 1.4.11 non-text 3:1
+  (dark 1.85:1, light 2.20:1) — now 3.69:1 / 3.75:1 against surface,
+  and input borders use `outline` instead of the faint
+  `outlineVariant`. Status-chip, password-strength and chart colors
+  were tuned for dark surfaces and failed on white in light theme
+  (amber text 2.15:1); light theme now uses dark counterparts that
+  pass 4.5:1 as text. The services card grid used a fixed 196px
+  cell height and overflowed at 2.0x text; cell extent now grows
+  with the user's text scale (text itself is never clamped).
+- Displayed app version corrected: `AppConfig.appVersion` was stale
+  at 0.4.0, now matches the release (0.10.0).
+
 ## 0.9.0 — Riverpod 3 migration
 
 - flutter_riverpod 2.6.1 -> 3.5.0 (closes Dependabot #17). The five
