@@ -6,6 +6,7 @@ import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
+import 'package:leadtend_app/features/customer_workspace/customer_workspace.dart';
 import 'package:leadtend_app/features/dashboard/presentation/controllers/dashboard_controller.dart';
 import 'package:leadtend_app/features/services/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -18,7 +19,10 @@ class CustomerDashboardPage extends ConsumerWidget {
     final session = ref.watch(sessionProvider);
     final dashboard = ref.watch(customerDashboardProvider);
     return RefreshIndicator(
-      onRefresh: () async => ref.invalidate(customerDashboardProvider),
+      onRefresh: () async {
+        ref.invalidate(customerDashboardProvider);
+        ref.invalidate(customerKpisProvider);
+      },
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
@@ -123,12 +127,24 @@ class CustomerDashboardPage extends ConsumerWidget {
                             label: const Text('Activity'),
                           ),
                           OutlinedButton.icon(
+                            onPressed: () => context.go('/my-business'),
+                            icon: const Icon(Icons.business_center_outlined),
+                            label: const Text('My Business'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () => context.go('/support/chat'),
+                            icon: const Icon(Icons.forum_outlined),
+                            label: const Text('Support chat'),
+                          ),
+                          OutlinedButton.icon(
                             onPressed: () => context.go('/explore'),
                             icon: const Icon(Icons.explore_outlined),
                             label: const Text('Explore & blog'),
                           ),
                         ],
                       ),
+                      const SizedBox(height: 16),
+                      const KpiSection(compact: true),
                       const SizedBox(height: 16),
                       _Recommendations(
                         ownedCodes: {

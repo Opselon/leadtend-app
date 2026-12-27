@@ -31,6 +31,9 @@ import 'package:leadtend_app/features/crm_operations/domain/repositories/operati
 import 'package:leadtend_app/features/crm_pipeline/data/datasources/pipeline_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_pipeline/data/repositories/pipeline_repository_impl.dart';
 import 'package:leadtend_app/features/crm_pipeline/domain/repositories/pipeline_repository.dart';
+import 'package:leadtend_app/features/customer_workspace/data/datasources/workspace_remote_datasource.dart';
+import 'package:leadtend_app/features/customer_workspace/data/repositories/customer_workspace_repository_impl.dart';
+import 'package:leadtend_app/features/customer_workspace/domain/repositories/customer_workspace_repository.dart';
 import 'package:leadtend_app/features/dashboard/data/repositories/dashboard_repository_impl.dart';
 import 'package:leadtend_app/features/dashboard/domain/repositories/dashboard_repository.dart';
 import 'package:leadtend_app/features/explore/data/datasources/explore_remote_datasource.dart';
@@ -47,8 +50,11 @@ import 'package:leadtend_app/features/services/data/repositories/services_reposi
 import 'package:leadtend_app/features/services/domain/repositories/services_repository.dart';
 import 'package:leadtend_app/features/settings/data/repositories/settings_repository_impl.dart';
 import 'package:leadtend_app/features/settings/domain/repositories/settings_repository.dart';
+import 'package:leadtend_app/features/support/data/datasources/support_chat_remote_datasource.dart';
 import 'package:leadtend_app/features/support/data/datasources/support_remote_datasource.dart';
+import 'package:leadtend_app/features/support/data/repositories/support_chat_repository_impl.dart';
 import 'package:leadtend_app/features/support/data/repositories/support_repository_impl.dart';
+import 'package:leadtend_app/features/support/domain/repositories/support_chat_repository.dart';
 import 'package:leadtend_app/features/support/domain/repositories/support_repository.dart';
 import 'package:leadtend_app/platform/shared/local_auth_biometric_gate.dart';
 
@@ -200,5 +206,21 @@ final settingsRepositoryProvider = Provider<SettingsRepository>(
 final exploreRepositoryProvider = Provider<ExploreRepository>(
   (ref) => ExploreRepositoryImpl(
     ExploreRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
+);
+
+/// Customer's own business workspace (wave 19). No offline cache:
+/// accounting/inventory/marketing figures are never stored on device.
+final customerWorkspaceRepositoryProvider =
+    Provider<CustomerWorkspaceRepository>(
+      (ref) => CustomerWorkspaceRepositoryImpl(
+        WorkspaceRemoteDataSource(ref.watch(apiClientProvider)),
+      ),
+    );
+
+/// Online support chat (wave 19). Chat content is never cached.
+final supportChatRepositoryProvider = Provider<SupportChatRepository>(
+  (ref) => SupportChatRepositoryImpl(
+    SupportChatRemoteDataSource(ref.watch(apiClientProvider)),
   ),
 );

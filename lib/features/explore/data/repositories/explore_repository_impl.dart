@@ -14,8 +14,19 @@ final class ExploreRepositoryImpl implements ExploreRepository {
   static const _searchesKey = 'explore.recentSearches.v1';
   static const _whatsNewKey = 'explore.whatsNewSeenVersion';
 
+  /// API first; RSS only when the API call fails (e.g. the endpoint
+  /// is not deployed yet and answers 404). An API success — even an
+  /// empty list — is the truth and never falls back.
   @override
-  Future<Result<List<Article>>> articles() => _remote.articles();
+  Future<Result<List<Article>>> articles() async {
+    final api = await _remote.articlesFromApi();
+    if (api.isOk) return api;
+    return _remote.articlesFromRss();
+  }
+
+  @override
+  Future<Result<ArticleDetail>> articleDetail(String slug) =>
+      _remote.articleDetail(slug);
 
   @override
   Future<Result<List<AppRelease>>> releases() => _remote.releases();

@@ -163,8 +163,11 @@ reach support, search everything, and bookmark what interests you.
 **For customers.** Your dashboard shows your business at a glance —
 analysis of your orders and spend, your plan and the work done so far,
 your active services, orders and contracts, invoices and payments,
-upcoming bookings, and an activity feed. Everything about your work
-with LeadTend, in your pocket.
+upcoming bookings, and an activity feed. The My Business workspace
+adds your own CRM: business profile, accounting, inventory, marketing
+campaigns, KPI/health dashboard, and online support chat with the
+LeadTend team. Everything about your work with LeadTend, in your
+pocket.
 
 **For the LeadTend team.** The same app becomes the CRM: leads and
 pipeline, analytics, approvals, tasks, bookings, invoices, team and

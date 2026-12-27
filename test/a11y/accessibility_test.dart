@@ -220,6 +220,9 @@ final class _Explore implements ExploreRepository {
   @override
   Future<Result<List<Article>>> articles() async => Ok(realArticles);
   @override
+  Future<Result<ArticleDetail>> articleDetail(String slug) async =>
+      const Err(NotFoundFailure('No article detail in fake.'));
+  @override
   Future<Result<List<AppRelease>>> releases() async => const Ok([]);
   @override
   Future<Result<List<RoadmapItem>>> roadmap() async => const Ok([]);

@@ -3,23 +3,49 @@ import 'dart:convert';
 import 'package:leadtend_app/core/config/app_config.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
+import 'package:leadtend_app/features/explore/data/models/article_models.dart';
 import 'package:leadtend_app/features/explore/data/models/rss_parser.dart';
 import 'package:leadtend_app/features/explore/domain/entities/explore.dart';
 
 /// Real public sources only:
-/// - Blog: the live RSS feed published by leadtend.tech.
+/// - Blog: the server articles API first
+///   (`GET /api/v1/public/articles`); the live RSS feed published by
+///   leadtend.tech is the fallback when the API call fails.
 /// - App updates / roadmap: the public GitHub API of this open-source
 ///   repository (no token, no secrets).
 /// - Health: timed live checks of public LeadTend endpoints.
-final class ExploreRemoteDataSource {
+// Not `final`: tests subclass it to fake the two article sources and
+// prove the API-first / RSS-fallback order without network.
+class ExploreRemoteDataSource {
   ExploreRemoteDataSource(this._client);
   final ApiClient _client;
 
   static const _repo = 'Opselon/leadtend-app';
 
-  Future<Result<List<Article>>> articles() async {
+  Future<Result<List<Article>>> articlesFromApi() async {
+    final result = await _client.getRaw(
+      '/api/v1/public/articles',
+      query: const {'limit': 100, 'offset': 0},
+    );
+    return result.fold((body) => Ok(ArticleModels.articleList(body)), Err.new);
+  }
+
+  Future<Result<List<Article>>> articlesFromRss() async {
     final result = await _client.getText('${AppConfig.websiteUrl}/rss.xml');
     return result.fold((xml) => Ok(RssParser.parseArticles(xml)), Err.new);
+  }
+
+  Future<Result<ArticleDetail>> articleDetail(String slug) async {
+    final result = await _client.getMap(
+      '/api/v1/public/articles/${Uri.encodeComponent(slug)}',
+    );
+    return result.fold((json) {
+      final detail = ArticleModels.detail(json);
+      if (detail == null) {
+        return const Err(NotFoundFailure('This article could not be found.'));
+      }
+      return Ok(detail);
+    }, Err.new);
   }
 
   Future<Result<List<AppRelease>>> releases() async {
