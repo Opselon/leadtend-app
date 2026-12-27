@@ -26,8 +26,7 @@ class DocumentsPage extends ConsumerStatefulWidget {
 class _DocumentsPageState extends ConsumerState<DocumentsPage> {
   String? _kind;
 
-  OpsFilter get _filter =>
-      (resource: 'documents', query: '', kind: _kind);
+  OpsFilter get _filter => (resource: 'documents', query: '', kind: _kind);
 
   void _refresh() => ref.invalidate(opsListProvider);
 
@@ -79,16 +78,18 @@ class _DocumentsPageState extends ConsumerState<DocumentsPage> {
               WorkspaceField(
                 controller: amount,
                 label: 'Amount',
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
               ),
               const SizedBox(height: 12),
               WorkspaceField(controller: method, label: 'Method'),
               if (error != null) ...[
                 const SizedBox(height: 12),
-                Text(error!,
-                    style:
-                        TextStyle(color: Theme.of(context).colorScheme.error)),
+                Text(
+                  error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
               ],
             ],
           ),
@@ -110,16 +111,14 @@ class _DocumentsPageState extends ConsumerState<DocumentsPage> {
                         saving = true;
                         error = null;
                       });
-                      final result =
-                          await ref.read(opsRepositoryProvider).postAction(
-                        'documents/${doc.str('id')}/payments',
-                        {
-                          'kind': refund ? 'refund' : 'payment',
-                          'amount_minor': minor,
-                          'method': method.text.trim(),
-                          'idempotency_key': idempotencyKey,
-                        },
-                      );
+                      final result = await ref
+                          .read(opsRepositoryProvider)
+                          .postAction('documents/${doc.str('id')}/payments', {
+                            'kind': refund ? 'refund' : 'payment',
+                            'amount_minor': minor,
+                            'method': method.text.trim(),
+                            'idempotency_key': idempotencyKey,
+                          });
                       if (!context.mounted) return;
                       final failure = result.failureOrNull;
                       if (failure == null) {
@@ -222,7 +221,8 @@ class _DocumentsPageState extends ConsumerState<DocumentsPage> {
                         child: EmptyState(
                           icon: Icons.receipt_long_outlined,
                           title: 'No documents yet',
-                          message: 'Create a quote or invoice — totals and '
+                          message:
+                              'Create a quote or invoice — totals and '
                               'tax are computed by the server from its lines.',
                           action: FilledButton.icon(
                             onPressed: _create,
@@ -268,32 +268,44 @@ class _DocumentsPageState extends ConsumerState<DocumentsPage> {
                             itemBuilder: (_) => [
                               if (status == 'draft')
                                 const PopupMenuItem(
-                                    value: 'send', child: Text('Send')),
+                                  value: 'send',
+                                  child: Text('Send'),
+                                ),
                               if (kind == 'quote' && status == 'sent') ...[
                                 const PopupMenuItem(
-                                    value: 'accept', child: Text('Accept')),
+                                  value: 'accept',
+                                  child: Text('Accept'),
+                                ),
                                 const PopupMenuItem(
-                                    value: 'reject', child: Text('Reject')),
+                                  value: 'reject',
+                                  child: Text('Reject'),
+                                ),
                               ],
                               if (kind == 'quote' &&
                                   (status == 'sent' || status == 'accepted'))
                                 const PopupMenuItem(
-                                    value: 'convert',
-                                    child: Text('Convert to invoice')),
+                                  value: 'convert',
+                                  child: Text('Convert to invoice'),
+                                ),
                               if ((kind == 'invoice' || kind == 'bill') &&
                                   status != 'draft' &&
                                   status != 'void' &&
                                   status != 'paid')
                                 const PopupMenuItem(
-                                    value: 'payment',
-                                    child: Text('Record payment')),
+                                  value: 'payment',
+                                  child: Text('Record payment'),
+                                ),
                               if ((doc.integer('paid_minor') ?? 0) > 0)
                                 const PopupMenuItem(
-                                    value: 'refund', child: Text('Refund')),
+                                  value: 'refund',
+                                  child: Text('Refund'),
+                                ),
                               if (status != 'void' &&
                                   (doc.integer('paid_minor') ?? 0) == 0)
                                 const PopupMenuItem(
-                                    value: 'void', child: Text('Void')),
+                                  value: 'void',
+                                  child: Text('Void'),
+                                ),
                             ],
                           ),
                         ),
@@ -332,7 +344,14 @@ class _DocumentCreateDialogState extends ConsumerState<_DocumentCreateDialog> {
 
   @override
   void dispose() {
-    for (final c in [_description, _quantity, _price, _taxPercent, _discount, _currency]) {
+    for (final c in [
+      _description,
+      _quantity,
+      _price,
+      _taxPercent,
+      _discount,
+      _currency,
+    ]) {
       c.dispose();
     }
     super.dispose();
@@ -405,16 +424,18 @@ class _DocumentCreateDialogState extends ConsumerState<_DocumentCreateDialog> {
                   DropdownMenuItem(value: 'invoice', child: Text('Invoice')),
                   DropdownMenuItem(value: 'bill', child: Text('Bill')),
                   DropdownMenuItem(
-                      value: 'credit_note', child: Text('Credit note')),
+                    value: 'credit_note',
+                    child: Text('Credit note'),
+                  ),
                 ],
-                onChanged: (value) => setState(() => _kind = value ?? 'invoice'),
+                onChanged: (value) =>
+                    setState(() => _kind = value ?? 'invoice'),
               ),
               const SizedBox(height: 12),
               parties.when(
                 loading: () => const LinearProgressIndicator(),
-                error: (error, _) => Text(
-                  asFailure(error, 'Could not load parties.').message,
-                ),
+                error: (error, _) =>
+                    Text(asFailure(error, 'Could not load parties.').message),
                 data: (items) => items.isEmpty
                     ? const Text(
                         'Add a customer or supplier in CRM first, then '
@@ -436,42 +457,50 @@ class _DocumentCreateDialogState extends ConsumerState<_DocumentCreateDialog> {
                       ),
               ),
               const SizedBox(height: 12),
-              WorkspaceField(controller: _description, label: 'Line description'),
+              WorkspaceField(
+                controller: _description,
+                label: 'Line description',
+              ),
               const SizedBox(height: 12),
               WorkspaceField(
                 controller: _quantity,
                 label: 'Quantity',
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
               ),
               const SizedBox(height: 12),
               WorkspaceField(
                 controller: _price,
                 label: 'Unit price',
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
               ),
               const SizedBox(height: 12),
               WorkspaceField(
                 controller: _taxPercent,
                 label: 'Tax %',
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
               ),
               const SizedBox(height: 12),
               WorkspaceField(
                 controller: _discount,
                 label: 'Discount (optional)',
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
               ),
               const SizedBox(height: 12),
               WorkspaceField(controller: _currency, label: 'Currency'),
               if (_error != null) ...[
                 const SizedBox(height: 12),
-                Text(_error!,
-                    style:
-                        TextStyle(color: Theme.of(context).colorScheme.error)),
+                Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
               ],
             ],
           ),
@@ -569,7 +598,8 @@ class TradeOrdersPage extends ConsumerWidget {
                         child: EmptyState(
                           icon: Icons.local_shipping_outlined,
                           title: 'No orders yet',
-                          message: 'Create a purchase order to receive stock '
+                          message:
+                              'Create a purchase order to receive stock '
                               'or a sales order to fulfill from inventory.',
                           action: FilledButton.icon(
                             onPressed: create,
@@ -604,18 +634,24 @@ class TradeOrdersPage extends ConsumerWidget {
                             itemBuilder: (_) => [
                               if (status == 'draft')
                                 const PopupMenuItem(
-                                    value: 'confirm', child: Text('Confirm')),
+                                  value: 'confirm',
+                                  child: Text('Confirm'),
+                                ),
                               if (kind == 'purchase' && status == 'confirmed')
                                 const PopupMenuItem(
-                                    value: 'receive',
-                                    child: Text('Receive stock')),
+                                  value: 'receive',
+                                  child: Text('Receive stock'),
+                                ),
                               if (kind == 'sales' && status == 'confirmed')
                                 const PopupMenuItem(
-                                    value: 'fulfill',
-                                    child: Text('Fulfill order')),
+                                  value: 'fulfill',
+                                  child: Text('Fulfill order'),
+                                ),
                               if (status == 'draft' || status == 'confirmed')
                                 const PopupMenuItem(
-                                    value: 'cancel', child: Text('Cancel')),
+                                  value: 'cancel',
+                                  child: Text('Cancel'),
+                                ),
                             ],
                           ),
                         ),
@@ -676,11 +712,7 @@ class _OrderCreateDialogState extends ConsumerState<_OrderCreateDialog> {
       'kind': _kind,
       if (_warehouseId != null) 'warehouse_id': _warehouseId,
       'lines': [
-        {
-          'item_id': _itemId,
-          'quantity': quantity,
-          'unit_price_minor': price,
-        },
+        {'item_id': _itemId, 'quantity': quantity, 'unit_price_minor': price},
       ],
     });
     if (!mounted) return;
@@ -757,34 +789,49 @@ class _OrderCreateDialogState extends ConsumerState<_OrderCreateDialog> {
                     setState(() => _kind = value ?? 'purchase'),
               ),
               const SizedBox(height: 12),
-              picker(parties, 'Customer / supplier', _partyId,
-                  (value) => setState(() => _partyId = value)),
+              picker(
+                parties,
+                'Customer / supplier',
+                _partyId,
+                (value) => setState(() => _partyId = value),
+              ),
               const SizedBox(height: 12),
-              picker(items, 'Inventory item', _itemId,
-                  (value) => setState(() => _itemId = value)),
+              picker(
+                items,
+                'Inventory item',
+                _itemId,
+                (value) => setState(() => _itemId = value),
+              ),
               const SizedBox(height: 12),
-              picker(warehouses, 'Warehouse (optional)', _warehouseId,
-                  (value) => setState(() => _warehouseId = value),
-                  optional: true),
+              picker(
+                warehouses,
+                'Warehouse (optional)',
+                _warehouseId,
+                (value) => setState(() => _warehouseId = value),
+                optional: true,
+              ),
               const SizedBox(height: 12),
               WorkspaceField(
                 controller: _quantity,
                 label: 'Quantity',
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
               ),
               const SizedBox(height: 12),
               WorkspaceField(
                 controller: _price,
                 label: 'Unit price',
-                keyboardType:
-                    const TextInputType.numberWithOptions(decimal: true),
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
               ),
               if (_error != null) ...[
                 const SizedBox(height: 12),
-                Text(_error!,
-                    style:
-                        TextStyle(color: Theme.of(context).colorScheme.error)),
+                Text(
+                  _error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
               ],
             ],
           ),
@@ -811,8 +858,9 @@ class OpsReportsPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final financial = ref.watch(opsReportProvider('reports/financial'));
-    final valuation =
-        ref.watch(opsReportProvider('reports/inventory-valuation'));
+    final valuation = ref.watch(
+      opsReportProvider('reports/inventory-valuation'),
+    );
     final performance = ref.watch(opsReportProvider('marketing/performance'));
     final scores = ref.watch(opsReportProvider('lead-scores'));
 

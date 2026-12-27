@@ -11,11 +11,25 @@ import 'package:material_ui/material_ui.dart';
 /// from the server; loading/empty/error/permission states are
 /// honest, lists are virtualized, touch targets are >=48dp.
 
-enum OpsFieldType { text, multiline, integer, money, percent, select, date, toggle }
+enum OpsFieldType {
+  text,
+  multiline,
+  integer,
+  money,
+  percent,
+  select,
+  date,
+  toggle,
+}
 
 class OpsField {
-  const OpsField(this.key, this.label, this.type,
-      {this.required = false, this.options = const []});
+  const OpsField(
+    this.key,
+    this.label,
+    this.type, {
+    this.required = false,
+    this.options = const [],
+  });
   final String key;
   final String label;
   final OpsFieldType type;
@@ -62,7 +76,11 @@ String _display(JsonMap row, OpsResourceConfig config) {
 
 /// Generic list + create/edit/delete page for one ops resource.
 class OpsResourcePage extends ConsumerStatefulWidget {
-  const OpsResourcePage({super.key, required this.config, this.embedded = false});
+  const OpsResourcePage({
+    super.key,
+    required this.config,
+    this.embedded = false,
+  });
   final OpsResourceConfig config;
   final bool embedded;
 
@@ -74,17 +92,18 @@ class _OpsResourcePageState extends ConsumerState<OpsResourcePage> {
   String _query = '';
 
   OpsFilter get _filter => (
-        resource: widget.config.resource,
-        query: _query.trim(),
-        kind: widget.config.kindFilter,
-      );
+    resource: widget.config.resource,
+    query: _query.trim(),
+    kind: widget.config.kindFilter,
+  );
 
   void _refresh() => ref.invalidate(opsListProvider);
 
   Future<void> _openEditor(JsonMap? existing) async {
     final saved = await showDialog<bool>(
       context: context,
-      builder: (_) => _OpsEditorDialog(config: widget.config, existing: existing),
+      builder: (_) =>
+          _OpsEditorDialog(config: widget.config, existing: existing),
     );
     if (saved == true) _refresh();
   }
@@ -116,9 +135,8 @@ class _OpsResourcePageState extends ConsumerState<OpsResourcePage> {
         .delete(widget.config.resource, row.str('id') ?? '');
     if (!mounted) return;
     final failure = result.failureOrNull;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(failure?.message ?? 'Deleted')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(failure?.message ?? 'Deleted')));
     if (failure == null) _refresh();
   }
 
@@ -161,7 +179,10 @@ class _OpsResourcePageState extends ConsumerState<OpsResourcePage> {
                   padding: const EdgeInsets.symmetric(horizontal: 20),
                   child: WorkspaceUnavailable(
                     section: config.title,
-                    failure: asFailure(error, 'Could not load ${config.title}.'),
+                    failure: asFailure(
+                      error,
+                      'Could not load ${config.title}.',
+                    ),
                     onRetry: _refresh,
                   ),
                 ),
@@ -176,7 +197,8 @@ class _OpsResourcePageState extends ConsumerState<OpsResourcePage> {
                       child: EmptyState(
                         icon: Icons.inbox_outlined,
                         title: 'No ${config.title.toLowerCase()} yet',
-                        message: 'Add your first record — it is stored in '
+                        message:
+                            'Add your first record — it is stored in '
                             'your own books on the LeadTend server.',
                         action: FilledButton.icon(
                           onPressed: () => _openEditor(null),
@@ -206,8 +228,11 @@ class _OpsResourcePageState extends ConsumerState<OpsResourcePage> {
                         ),
                         subtitle: subtitle.isEmpty
                             ? null
-                            : Text(subtitle,
-                                maxLines: 2, overflow: TextOverflow.ellipsis),
+                            : Text(
+                                subtitle,
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
                         trailing: PopupMenuButton<String>(
                           iconSize: 24,
                           onSelected: (action) {
@@ -216,7 +241,10 @@ class _OpsResourcePageState extends ConsumerState<OpsResourcePage> {
                           },
                           itemBuilder: (_) => const [
                             PopupMenuItem(value: 'edit', child: Text('Edit')),
-                            PopupMenuItem(value: 'delete', child: Text('Delete')),
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: Text('Delete'),
+                            ),
                           ],
                         ),
                         onTap: () => _openEditor(row),
@@ -266,20 +294,23 @@ class _OpsEditorDialogState extends ConsumerState<_OpsEditorDialog> {
       final value = widget.existing?[field.key];
       switch (field.type) {
         case OpsFieldType.select:
-          _selects[field.key] = value?.toString() ??
+          _selects[field.key] =
+              value?.toString() ??
               (field.options.isNotEmpty ? field.options.first : null);
         case OpsFieldType.toggle:
           _toggles[field.key] = value == true;
         case OpsFieldType.money:
-          _controllers[field.key] =
-              TextEditingController(text: minorToInput(value is num ? value.toInt() : null));
+          _controllers[field.key] = TextEditingController(
+            text: minorToInput(value is num ? value.toInt() : null),
+          );
         case OpsFieldType.percent:
           _controllers[field.key] = TextEditingController(
             text: value is num ? (value / 100).toString() : '',
           );
         default:
-          _controllers[field.key] =
-              TextEditingController(text: value?.toString() ?? '');
+          _controllers[field.key] = TextEditingController(
+            text: value?.toString() ?? '',
+          );
       }
     }
   }
@@ -297,7 +328,8 @@ class _OpsEditorDialogState extends ConsumerState<_OpsEditorDialog> {
     for (final field in widget.config.fields) {
       switch (field.type) {
         case OpsFieldType.select:
-          if (_selects[field.key] != null) body[field.key] = _selects[field.key];
+          if (_selects[field.key] != null)
+            body[field.key] = _selects[field.key];
         case OpsFieldType.toggle:
           body[field.key] = _toggles[field.key] ?? false;
         case OpsFieldType.money:
@@ -393,8 +425,7 @@ class _OpsEditorDialogState extends ConsumerState<_OpsEditorDialog> {
                       maxLines: field.type == OpsFieldType.multiline ? 3 : 1,
                       keyboardType: switch (field.type) {
                         OpsFieldType.integer => TextInputType.number,
-                        OpsFieldType.money ||
-                        OpsFieldType.percent =>
+                        OpsFieldType.money || OpsFieldType.percent =>
                           const TextInputType.numberWithOptions(decimal: true),
                         _ => TextInputType.text,
                       },
@@ -423,7 +454,9 @@ class _OpsEditorDialogState extends ConsumerState<_OpsEditorDialog> {
                 if (_error != null)
                   Text(
                     _error!,
-                    style: TextStyle(color: Theme.of(context).colorScheme.error),
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
                   ),
               ],
             ),
@@ -455,8 +488,13 @@ const partiesConfig = OpsResourceConfig(
   titleKey: 'name',
   subtitleKeys: ['kind', 'company', 'email', 'stage'],
   fields: [
-    OpsField('kind', 'Type', OpsFieldType.select,
-        required: true, options: ['customer', 'supplier', 'both', 'lead']),
+    OpsField(
+      'kind',
+      'Type',
+      OpsFieldType.select,
+      required: true,
+      options: ['customer', 'supplier', 'both', 'lead'],
+    ),
     OpsField('name', 'Name', OpsFieldType.text, required: true),
     OpsField('company', 'Company', OpsFieldType.text),
     OpsField('email', 'Email', OpsFieldType.text),
@@ -533,8 +571,12 @@ const contentConfig = OpsResourceConfig(
   fields: [
     OpsField('title', 'Title', OpsFieldType.text, required: true),
     OpsField('channel', 'Channel', OpsFieldType.text, required: true),
-    OpsField('status', 'Status', OpsFieldType.select,
-        options: ['draft', 'scheduled', 'published', 'cancelled']),
+    OpsField(
+      'status',
+      'Status',
+      OpsFieldType.select,
+      options: ['draft', 'scheduled', 'published', 'cancelled'],
+    ),
     OpsField('scheduled_at', 'Scheduled at (ISO 8601)', OpsFieldType.text),
     OpsField('body', 'Body', OpsFieldType.multiline),
   ],
@@ -566,12 +608,27 @@ const customFieldsConfig = OpsResourceConfig(
   titleKey: 'label',
   subtitleKeys: ['entity', 'field_key', 'field_type'],
   fields: [
-    OpsField('entity', 'Entity', OpsFieldType.select,
-        required: true, options: ['party', 'document', 'item', 'campaign']),
-    OpsField('field_key', 'Field key (snake_case)', OpsFieldType.text, required: true),
+    OpsField(
+      'entity',
+      'Entity',
+      OpsFieldType.select,
+      required: true,
+      options: ['party', 'document', 'item', 'campaign'],
+    ),
+    OpsField(
+      'field_key',
+      'Field key (snake_case)',
+      OpsFieldType.text,
+      required: true,
+    ),
     OpsField('label', 'Label', OpsFieldType.text, required: true),
-    OpsField('field_type', 'Type', OpsFieldType.select,
-        required: true, options: ['text', 'number', 'boolean', 'date', 'select']),
+    OpsField(
+      'field_type',
+      'Type',
+      OpsFieldType.select,
+      required: true,
+      options: ['text', 'number', 'boolean', 'date', 'select'],
+    ),
     OpsField('required', 'Required', OpsFieldType.toggle),
     OpsField('sort_order', 'Sort order', OpsFieldType.integer),
   ],
@@ -613,10 +670,18 @@ const tasksConfig = OpsResourceConfig(
   fields: [
     OpsField('title', 'Title', OpsFieldType.text, required: true),
     OpsField('description', 'Description', OpsFieldType.multiline),
-    OpsField('status', 'Status', OpsFieldType.select,
-        options: ['open', 'in_progress', 'done', 'cancelled']),
-    OpsField('priority', 'Priority', OpsFieldType.select,
-        options: ['low', 'normal', 'high', 'urgent']),
+    OpsField(
+      'status',
+      'Status',
+      OpsFieldType.select,
+      options: ['open', 'in_progress', 'done', 'cancelled'],
+    ),
+    OpsField(
+      'priority',
+      'Priority',
+      OpsFieldType.select,
+      options: ['low', 'normal', 'high', 'urgent'],
+    ),
     OpsField('due_at', 'Due at (ISO 8601)', OpsFieldType.text),
     OpsField('remind_at', 'Remind at (ISO 8601)', OpsFieldType.text),
   ],
@@ -785,7 +850,8 @@ class _StockLevelsTab extends ConsumerWidget {
             child: EmptyState(
               icon: Icons.warehouse_outlined,
               title: 'No warehouse stock yet',
-              message: 'Receive a purchase order or record a stock '
+              message:
+                  'Receive a purchase order or record a stock '
                   'adjustment to populate warehouse levels.',
             ),
           );

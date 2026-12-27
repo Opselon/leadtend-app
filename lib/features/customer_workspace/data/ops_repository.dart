@@ -37,7 +37,9 @@ final class OpsRepository {
       },
     );
     return result.map((raw) {
-      final map = raw is Map ? raw.cast<String, Object?>() : <String, Object?>{};
+      final map = raw is Map
+          ? raw.cast<String, Object?>()
+          : <String, Object?>{};
       final items = map['items'];
       if (items is! List) return <JsonMap>[];
       return [
@@ -52,7 +54,11 @@ final class OpsRepository {
     return result.map(_unwrapItem);
   }
 
-  Future<Result<JsonMap>> update(String resource, String id, JsonMap body) async {
+  Future<Result<JsonMap>> update(
+    String resource,
+    String id,
+    JsonMap body,
+  ) async {
     final result = await _api.putMap('$_base/$resource/$id', body: body);
     return result.map(_unwrapItem);
   }
@@ -98,13 +104,15 @@ final opsListProvider = FutureProvider.autoDispose
       return value;
     });
 
-final opsReportProvider = FutureProvider.autoDispose
-    .family<JsonMap, String>((ref, path) async {
-      final result = await ref.watch(opsRepositoryProvider).report(path);
-      final value = result.valueOrNull;
-      if (value == null) throw result.failureOrNull!;
-      return value;
-    });
+final opsReportProvider = FutureProvider.autoDispose.family<JsonMap, String>((
+  ref,
+  path,
+) async {
+  final result = await ref.watch(opsRepositoryProvider).report(path);
+  final value = result.valueOrNull;
+  if (value == null) throw result.failureOrNull!;
+  return value;
+});
 
 /// Inventory items for order/document line pickers (wave-19 API).
 final opsItemsProvider = FutureProvider.autoDispose<List<JsonMap>>((ref) async {

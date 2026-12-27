@@ -105,7 +105,10 @@ final class _FakeAdapter implements HttpClientAdapter {
 
 Widget _app(_FakeAdapter adapter, Widget home) {
   final dio = Dio(
-    BaseOptions(baseUrl: 'https://example.invalid', validateStatus: (_) => true),
+    BaseOptions(
+      baseUrl: 'https://example.invalid',
+      validateStatus: (_) => true,
+    ),
   )..httpClientAdapter = adapter;
   return ProviderScope(
     overrides: [
@@ -113,7 +116,10 @@ Widget _app(_FakeAdapter adapter, Widget home) {
         ApiClient(cookieStore: SecureCookieStore(), dio: dio),
       ),
     ],
-    child: MaterialApp(theme: LtTheme.light(), home: Scaffold(body: home)),
+    child: MaterialApp(
+      theme: LtTheme.light(),
+      home: Scaffold(body: home),
+    ),
   );
 }
 
@@ -148,8 +154,9 @@ void main() {
     expect(fab.height, greaterThanOrEqualTo(48));
   });
 
-  testWidgets('reports page renders P&L and lead score formula',
-      (tester) async {
+  testWidgets('reports page renders P&L and lead score formula', (
+    tester,
+  ) async {
     final adapter = _FakeAdapter();
     await tester.pumpWidget(_app(adapter, const OpsReportsPage()));
     await tester.pumpAndSettle();
