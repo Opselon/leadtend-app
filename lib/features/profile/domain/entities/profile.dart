@@ -51,16 +51,16 @@ final class ProfileInput {
   final String? country;
 
   JsonMap toJson() => {
-        'full_name': _clean(fullName),
-        'business_name': _clean(businessName),
-        'job_title': _clean(jobTitle),
-        'phone': _clean(phone),
-        'website': _clean(website),
-        'business_address': _clean(businessAddress),
-        'billing_address': _clean(billingAddress),
-        'city': _clean(city),
-        'country': _clean(country),
-      };
+    'full_name': _clean(fullName),
+    'business_name': _clean(businessName),
+    'job_title': _clean(jobTitle),
+    'phone': _clean(phone),
+    'website': _clean(website),
+    'business_address': _clean(businessAddress),
+    'billing_address': _clean(billingAddress),
+    'city': _clean(city),
+    'country': _clean(country),
+  };
 
   static String? _clean(String? value) {
     final trimmed = value?.trim();

@@ -45,10 +45,9 @@ final class ExploreRepositoryImpl implements ExploreRepository {
   @override
   Future<void> saveBookmarks(List<Bookmark> bookmarks) async {
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(
-      _bookmarksKey,
-      [for (final b in bookmarks) jsonEncode(b.toJson())],
-    );
+    await prefs.setStringList(_bookmarksKey, [
+      for (final b in bookmarks) jsonEncode(b.toJson()),
+    ]);
   }
 
   @override

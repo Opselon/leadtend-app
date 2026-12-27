@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
@@ -8,6 +7,7 @@ import 'package:leadtend_app/features/crm_leads/domain/entities/lead_subresource
 import 'package:leadtend_app/features/crm_leads/domain/usecases/leads_usecases.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_controller.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_subresource_actions.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Permission-gated lead subresource sections (reads + safe writes) for the lead detail
 /// page. A section is built (and its provider watched, so its request
@@ -214,10 +214,7 @@ class _BriefSection extends ConsumerWidget {
               ),
             DetailRows(
               rows: [
-                (
-                  'Drafts awaiting approval',
-                  '${brief.awaitingApprovalDrafts}',
-                ),
+                ('Drafts awaiting approval', '${brief.awaitingApprovalDrafts}'),
                 ('Open tasks', '${brief.openTaskCount}'),
                 ('Analysis points', '${brief.analysisPointCount}'),
                 ('Competitors linked', '${brief.competitorCount}'),
@@ -249,20 +246,18 @@ class _IntelligenceSection extends ConsumerWidget {
       onRetry: () => ref.invalidate(leadIntelligenceProvider(leadId)),
       builder: (intel) {
         if (intel == null || intel.isEmpty) {
-          return const _EmptyLine(
-            'No intelligence profile for this lead yet.',
-          );
+          return const _EmptyLine('No intelligence profile for this lead yet.');
         }
-        final revenue = intel.revenueMinUsd == null &&
-                intel.revenueMaxUsd == null
+        final revenue =
+            intel.revenueMinUsd == null && intel.revenueMaxUsd == null
             ? null
             : '${Fmt.moneyUsd(intel.revenueMinUsd)} – '
-                '${Fmt.moneyUsd(intel.revenueMaxUsd)}'
-                '${intel.revenueBasis == null ? '' : ' (${intel.revenueBasis})'}';
+                  '${Fmt.moneyUsd(intel.revenueMaxUsd)}'
+                  '${intel.revenueBasis == null ? '' : ' (${intel.revenueBasis})'}';
         final team = intel.teamSizeMin == null && intel.teamSizeMax == null
             ? null
             : '${intel.teamSizeMin ?? '—'}–${intel.teamSizeMax ?? '—'}'
-                '${intel.teamSizeBasis == null ? '' : ' (${intel.teamSizeBasis})'}';
+                  '${intel.teamSizeBasis == null ? '' : ' (${intel.teamSizeBasis})'}';
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -333,9 +328,7 @@ class _NegotiationSection extends ConsumerWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   StatusChip(status: negotiation.stage),
-                  Text(
-                    'Since ${Fmt.dateTime(negotiation.stageChangedAt)}',
-                  ),
+                  Text('Since ${Fmt.dateTime(negotiation.stageChangedAt)}'),
                 ],
               ),
               const SizedBox(height: 8),
@@ -452,7 +445,8 @@ class _DraftsSection extends ConsumerWidget {
           children: [
             if (awaiting > 0) ...[
               NoticeBanner(
-                message: '$awaiting of ${drafts.length} draft(s) '
+                message:
+                    '$awaiting of ${drafts.length} draft(s) '
                     'awaiting approval.',
               ),
               const SizedBox(height: 10),
@@ -774,10 +768,7 @@ class _CompetitorsSection extends ConsumerWidget {
                     : null,
               ),
             const SizedBox(height: 10),
-            LinkCompetitorButton(
-              leadId: leadId,
-              capabilities: capabilities,
-            ),
+            LinkCompetitorButton(leadId: leadId, capabilities: capabilities),
           ],
         );
       },
@@ -817,11 +808,11 @@ class _TagsSection extends ConsumerWidget {
                       ),
                       onDeleted: canAssign
                           ? () => removeLeadTag(
-                                context,
-                                ref,
-                                leadId: leadId,
-                                tag: tag,
-                              )
+                              context,
+                              ref,
+                              leadId: leadId,
+                              tag: tag,
+                            )
                           : null,
                     ),
                 ],

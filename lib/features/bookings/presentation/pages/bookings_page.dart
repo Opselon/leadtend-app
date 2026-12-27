@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
@@ -8,6 +7,7 @@ import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
 import 'package:leadtend_app/features/bookings/presentation/controllers/bookings_controller.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class BookingsPage extends ConsumerWidget {
@@ -58,7 +58,7 @@ class BookingsPage extends ConsumerWidget {
                   ),
                 ),
           loading: () => const SizedBox.shrink(),
-          error: (_, __) => const SizedBox.shrink(),
+          error: (_, _) => const SizedBox.shrink(),
         ),
         Expanded(
           child: bookings.when(
@@ -70,9 +70,11 @@ class BookingsPage extends ConsumerWidget {
                   message: 'Meetings you book with LeadTend will appear here.',
                 );
               }
-              final sorted = [...page.items]..sort(
-                  (a, b) => (b.slotStart ?? DateTime(0))
-                      .compareTo(a.slotStart ?? DateTime(0)),
+              final sorted = [...page.items]
+                ..sort(
+                  (a, b) => (b.slotStart ?? DateTime(0)).compareTo(
+                    a.slotStart ?? DateTime(0),
+                  ),
                 );
               return RefreshIndicator(
                 onRefresh: () async => ref.invalidate(myBookingsProvider),
@@ -91,8 +93,9 @@ class BookingsPage extends ConsumerWidget {
             },
             loading: () => const SkeletonList(),
             error: (error, _) => ErrorState(
-              failure:
-                  error is Failure ? error : UnknownFailure(error.toString()),
+              failure: error is Failure
+                  ? error
+                  : UnknownFailure(error.toString()),
               onRetry: () => ref.invalidate(myBookingsProvider),
             ),
           ),
@@ -183,21 +186,20 @@ class _BookingCard extends ConsumerWidget {
       destructive: true,
     );
     if (!confirmed || !context.mounted) return;
-    final result =
-        await ref.read(bookingsRepositoryProvider).cancel(booking.id);
+    final result = await ref
+        .read(bookingsRepositoryProvider)
+        .cancel(booking.id);
     if (!context.mounted) return;
-    result.fold(
-      (_) {
-        showSnack(context, 'Booking cancelled.');
-        ref.invalidate(myBookingsProvider);
-      },
-      (failure) => showSnack(context, failure.message),
-    );
+    result.fold((_) {
+      showSnack(context, 'Booking cancelled.');
+      ref.invalidate(myBookingsProvider);
+    }, (failure) => showSnack(context, failure.message));
   }
 
   Future<void> _reschedule(BuildContext context, WidgetRef ref) async {
-    final availability =
-        await ref.read(bookingsRepositoryProvider).availability();
+    final availability = await ref
+        .read(bookingsRepositoryProvider)
+        .availability();
     if (!context.mounted) return;
     final data = availability.valueOrNull;
     if (data == null || !data.configured || data.slots.isEmpty) {
@@ -222,15 +224,13 @@ class _BookingCard extends ConsumerWidget {
       ),
     );
     if (slot == null || !context.mounted) return;
-    final result =
-        await ref.read(bookingsRepositoryProvider).reschedule(booking.id, slot);
+    final result = await ref
+        .read(bookingsRepositoryProvider)
+        .reschedule(booking.id, slot);
     if (!context.mounted) return;
-    result.fold(
-      (_) {
-        showSnack(context, 'Booking rescheduled.');
-        ref.invalidate(myBookingsProvider);
-      },
-      (failure) => showSnack(context, failure.message),
-    );
+    result.fold((_) {
+      showSnack(context, 'Booking rescheduled.');
+      ref.invalidate(myBookingsProvider);
+    }, (failure) => showSnack(context, failure.message));
   }
 }

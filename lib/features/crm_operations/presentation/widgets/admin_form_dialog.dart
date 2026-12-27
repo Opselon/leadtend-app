@@ -1,7 +1,7 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Shared shell for admin write dialogs (team/roles/pricing, issue #12).
 ///

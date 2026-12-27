@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
@@ -10,6 +9,7 @@ import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_leads/domain/usecases/leads_usecases.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_controller.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_subresource_sections.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class LeadDetailPage extends ConsumerWidget {
@@ -21,9 +21,10 @@ class LeadDetailPage extends ConsumerWidget {
     final leadAsync = ref.watch(leadDetailProvider(leadId));
     final activities = ref.watch(leadActivitiesProvider(leadId));
     final capabilities = ref.watch(capabilitiesProvider);
-    final canUpdate = capabilities.hasAny(
-      const [Perm.leadsUpdate, Perm.leadsStatus],
-    );
+    final canUpdate = capabilities.hasAny(const [
+      Perm.leadsUpdate,
+      Perm.leadsStatus,
+    ]);
     return Scaffold(
       appBar: AppBar(title: const Text('Lead details')),
       body: leadAsync.when(
@@ -67,7 +68,7 @@ class LeadDetailPage extends ConsumerWidget {
                                 lead.rating == null
                                     ? null
                                     : '${lead.rating!.toStringAsFixed(1)} '
-                                        '(${lead.reviewCount ?? 0} reviews)',
+                                          '(${lead.reviewCount ?? 0} reviews)',
                               ),
                               (
                                 'Proposed price',
@@ -242,17 +243,15 @@ class LeadDetailPage extends ConsumerWidget {
     WidgetRef ref,
     String status,
   ) async {
-    final result =
-        await ref.read(leadsRepositoryProvider).updateStatus(leadId, status);
+    final result = await ref
+        .read(leadsRepositoryProvider)
+        .updateStatus(leadId, status);
     if (!context.mounted) return;
-    result.fold(
-      (_) {
-        showSnack(context, 'Lead moved to ${Fmt.humanize(status)}.');
-        ref.invalidate(leadDetailProvider(leadId));
-        ref.invalidate(leadActivitiesProvider(leadId));
-      },
-      (failure) => showSnack(context, failure.message),
-    );
+    result.fold((_) {
+      showSnack(context, 'Lead moved to ${Fmt.humanize(status)}.');
+      ref.invalidate(leadDetailProvider(leadId));
+      ref.invalidate(leadActivitiesProvider(leadId));
+    }, (failure) => showSnack(context, failure.message));
   }
 
   Future<void> _addNote(BuildContext context, WidgetRef ref) async {
@@ -284,12 +283,9 @@ class LeadDetailPage extends ConsumerWidget {
         .read(leadsRepositoryProvider)
         .addActivity(leadId, 'note', body);
     if (!context.mounted) return;
-    result.fold(
-      (_) {
-        showSnack(context, 'Note added.');
-        ref.invalidate(leadActivitiesProvider(leadId));
-      },
-      (failure) => showSnack(context, failure.message),
-    );
+    result.fold((_) {
+      showSnack(context, 'Note added.');
+      ref.invalidate(leadActivitiesProvider(leadId));
+    }, (failure) => showSnack(context, failure.message));
   }
 }

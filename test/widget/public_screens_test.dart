@@ -1,6 +1,5 @@
 // Public (pre-login) screens: welcome, catalog, support/legal, booking,
 // register polish. Fake repositories only — never the real API.
-import 'package:flutter/material.dart' hide Page;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -29,13 +28,9 @@ import 'package:leadtend_app/features/support/domain/entities/support.dart';
 import 'package:leadtend_app/features/support/domain/repositories/support_repository.dart';
 import 'package:leadtend_app/features/support/domain/usecases/support_usecases.dart';
 import 'package:leadtend_app/features/support/presentation/pages/support_page.dart';
+import 'package:material_ui/material_ui.dart' hide Page;
 
-ServiceOffering _service(
-  String code,
-  String name,
-  String group,
-  int price,
-) =>
+ServiceOffering _service(String code, String name, String group, int price) =>
     ServiceOffering(
       JsonRecord({
         'service_code': code,
@@ -60,51 +55,50 @@ final class _FakeServices implements ServicesRepository {
       Ok(Page(items: items, total: items.length, limit: limit, offset: 0));
   @override
   Future<Result<ServicePlans>> plans(String serviceCode) async => Ok(
-        ServicePlans(
-          serviceCode: serviceCode,
-          tiers: const [],
-          addons: const [],
-          customizationFields: const [],
-        ),
-      );
+    ServicePlans(
+      serviceCode: serviceCode,
+      tiers: const [],
+      addons: const [],
+      customizationFields: const [],
+    ),
+  );
 }
 
 final class _FakeSupport implements SupportRepository {
   @override
   Future<Result<SupportChannels>> channels() async => const Ok(
-        SupportChannels({
-          'operator': 'Test Operator',
-          'support_email': 'support@example.com',
-          'whatsapp_url': null,
-          'telegram_url': null,
-          'booking_url': '/book',
-        }),
-      );
+    SupportChannels({
+      'operator': 'Test Operator',
+      'support_email': 'support@example.com',
+      'whatsapp_url': null,
+      'telegram_url': null,
+      'booking_url': '/book',
+    }),
+  );
   @override
   Future<Result<({String version, List<LegalDocumentSummary> documents})>>
-      legalDocuments() async => const Ok(
-            (
-              version: '2026-01-01.1',
-              documents: [
-                LegalDocumentSummary({
-                  'key': 'terms',
-                  'title': 'Terms of Service',
-                  'version': '2026-01-01.1',
-                  'mandatory': true,
-                }),
-              ],
-            ),
-          );
+  legalDocuments() async => const Ok((
+    version: '2026-01-01.1',
+    documents: [
+      LegalDocumentSummary({
+        'key': 'terms',
+        'title': 'Terms of Service',
+        'version': '2026-01-01.1',
+        'mandatory': true,
+      }),
+    ],
+  ));
   @override
   Future<Result<LegalDocument>> legalDocument(String key) async => const Ok(
-        LegalDocument({
-          'key': 'terms',
-          'title': 'Terms of Service',
-          'version': '2026-01-01.1',
-          'body_markdown': '# Terms\n\n## 1. Agreement\n\nBody text.\n\n'
-              '- First point\n- Second point',
-        }),
-      );
+    LegalDocument({
+      'key': 'terms',
+      'title': 'Terms of Service',
+      'version': '2026-01-01.1',
+      'body_markdown':
+          '# Terms\n\n## 1. Agreement\n\nBody text.\n\n'
+          '- First point\n- Second point',
+    }),
+  );
 }
 
 final class _FakeBookings implements BookingsRepository {
@@ -114,8 +108,7 @@ final class _FakeBookings implements BookingsRepository {
   Future<Result<Page<Booking>>> myBookings({
     int limit = 100,
     int offset = 0,
-  }) async =>
-      const Ok(Page(items: [], total: 0, limit: 100, offset: 0));
+  }) async => const Ok(Page(items: [], total: 0, limit: 100, offset: 0));
   @override
   Future<Result<Booking>> cancel(String id, {String? reason}) async =>
       const Err(NotFoundFailure('not used'));
@@ -138,14 +131,14 @@ final class _FakeSettings implements SettingsRepository {
 final class _FakeAuth implements AuthRepository {
   @override
   Future<Result<AuthProviders>> providers() async => const Ok(
-        AuthProviders(
-          passwordEnabled: true,
-          googleEnabled: true,
-          registrationEnabled: true,
-          emailVerificationRequired: false,
-          mailConfigured: true,
-        ),
-      );
+    AuthProviders(
+      passwordEnabled: true,
+      googleEnabled: true,
+      registrationEnabled: true,
+      emailVerificationRequired: false,
+      mailConfigured: true,
+    ),
+  );
   @override
   Future<Result<Session>> currentSession() async =>
       const Err(UnauthorizedFailure('Signed out'));
@@ -162,8 +155,7 @@ final class _FakeAuth implements AuthRepository {
     required bool acceptPrivacy,
     required bool acceptLicense,
     required bool acceptMarketing,
-  }) async =>
-      const Err(ValidationFailure('not used'));
+  }) async => const Err(ValidationFailure('not used'));
   @override
   Future<Result<void>> logout() async => const Ok(null);
   @override
@@ -176,8 +168,7 @@ final class _FakeAuth implements AuthRepository {
   Future<Result<void>> changePassword({
     String? currentPassword,
     required String newPassword,
-  }) async =>
-      const Ok(null);
+  }) async => const Ok(null);
   @override
   Future<Result<void>> requestPasswordReset(String email) async =>
       const Ok(null);
@@ -256,24 +247,29 @@ void main() {
           JsonRecord({'service_code': 'c', 'service_name': 'Gamma'}),
         ),
       ];
-      expect(
-        sortServices(items, ServiceSort.priceAsc).map((s) => s.code),
-        ['a', 'b', 'c'],
-      );
-      expect(
-        sortServices(items, ServiceSort.nameAsc).map((s) => s.code),
-        ['a', 'b', 'c'],
-      );
-      expect(
-        sortServices(items, ServiceSort.featured).map((s) => s.code),
-        ['b', 'a', 'c'],
-      );
+      expect(sortServices(items, ServiceSort.priceAsc).map((s) => s.code), [
+        'a',
+        'b',
+        'c',
+      ]);
+      expect(sortServices(items, ServiceSort.nameAsc).map((s) => s.code), [
+        'a',
+        'b',
+        'c',
+      ]);
+      expect(sortServices(items, ServiceSort.featured).map((s) => s.code), [
+        'b',
+        'a',
+        'c',
+      ]);
       expect(serviceGroupCounts(items), {'g': 2});
     });
 
     test('legal blocks keep headings, bullets and verbatim text', () {
-      final blocks = legalBlocks('# Title\n\n## 1. Part\n\nText **bold**.\n'
-          '- one\n- two');
+      final blocks = legalBlocks(
+        '# Title\n\n## 1. Part\n\nText **bold**.\n'
+        '- one\n- two',
+      );
       expect(blocks.map((b) => b.kind), [
         LegalBlockKind.heading,
         LegalBlockKind.subheading,
@@ -293,8 +289,9 @@ void main() {
     });
   });
 
-  testWidgets('welcome offers create/sign-in/explore and marks seen',
-      (tester) async {
+  testWidgets('welcome offers create/sign-in/explore and marks seen', (
+    tester,
+  ) async {
     _setSize(tester, const Size(430, 932));
     final settings = _FakeSettings();
     await tester.pumpWidget(
@@ -322,8 +319,9 @@ void main() {
     expect(settings.saved.onboardingSeen, isTrue);
   });
 
-  testWidgets('welcome renders wide two-column without overflow',
-      (tester) async {
+  testWidgets('welcome renders wide two-column without overflow', (
+    tester,
+  ) async {
     _setSize(tester, const Size(1280, 800));
     await tester.pumpWidget(
       _harness(
@@ -373,8 +371,9 @@ void main() {
     expect(find.text('3 services'), findsOneWidget);
   });
 
-  testWidgets('support groups unavailable channels, legal list opens reader',
-      (tester) async {
+  testWidgets('support groups unavailable channels, legal list opens reader', (
+    tester,
+  ) async {
     _setSize(tester, const Size(430, 1200));
     await tester.pumpWidget(
       _harness(
@@ -400,8 +399,9 @@ void main() {
     expect(find.textContaining('First point'), findsOneWidget);
   });
 
-  testWidgets('public booking honest not-configured state routes to support',
-      (tester) async {
+  testWidgets('public booking honest not-configured state routes to support', (
+    tester,
+  ) async {
     _setSize(tester, const Size(430, 932));
     await tester.pumpWidget(
       _harness(
@@ -435,8 +435,9 @@ void main() {
     expect(find.text('support-screen'), findsOneWidget);
   });
 
-  testWidgets('public booking lists real slots when configured',
-      (tester) async {
+  testWidgets('public booking lists real slots when configured', (
+    tester,
+  ) async {
     _setSize(tester, const Size(430, 932));
     await tester.pumpWidget(
       _harness(
@@ -468,8 +469,9 @@ void main() {
     expect(find.text('Sign in to book'), findsOneWidget);
   });
 
-  testWidgets('register shows strength meter and visibility toggle',
-      (tester) async {
+  testWidgets('register shows strength meter and visibility toggle', (
+    tester,
+  ) async {
     _setSize(tester, const Size(430, 1100));
     await tester.pumpWidget(
       _harness(

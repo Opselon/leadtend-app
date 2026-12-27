@@ -13,18 +13,17 @@ final class LeadsRemoteDataSource {
     String? country,
     required int limit,
     required int offset,
-  }) =>
-      _api.getMap(
-        '/api/v1/leads',
-        query: {
-          if (search != null && search.isNotEmpty) 'search': search,
-          if (status != null && status.isNotEmpty) 'status': status,
-          if (segment != null && segment.isNotEmpty) 'segment': segment,
-          if (country != null && country.isNotEmpty) 'country': country,
-          'limit': limit,
-          'offset': offset,
-        },
-      );
+  }) => _api.getMap(
+    '/api/v1/leads',
+    query: {
+      if (search != null && search.isNotEmpty) 'search': search,
+      if (status != null && status.isNotEmpty) 'status': status,
+      if (segment != null && segment.isNotEmpty) 'segment': segment,
+      if (country != null && country.isNotEmpty) 'country': country,
+      'limit': limit,
+      'offset': offset,
+    },
+  );
 
   Future<Result<JsonMap>> get(String id) => _api.getMap('/api/v1/leads/$id');
 
@@ -87,11 +86,10 @@ final class LeadsRemoteDataSource {
     String proposalId,
     bool approve,
     JsonMap body,
-  ) =>
-      _api.postMap(
-        '/api/v1/proposal-drafts/$proposalId/${approve ? 'approve' : 'reject'}',
-        body: body,
-      );
+  ) => _api.postMap(
+    '/api/v1/proposal-drafts/$proposalId/${approve ? 'approve' : 'reject'}',
+    body: body,
+  );
 
   Future<Result<JsonMap>> editProposal(String proposalId, JsonMap body) =>
       _api.patchMap(

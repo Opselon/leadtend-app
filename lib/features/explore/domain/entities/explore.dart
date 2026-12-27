@@ -91,12 +91,12 @@ final class Bookmark {
   String get key => '$kind:$id';
 
   Map<String, Object?> toJson() => {
-        'kind': kind,
-        'id': id,
-        'title': title,
-        'route': route,
-        'subtitle': subtitle,
-      };
+    'kind': kind,
+    'id': id,
+    'title': title,
+    'route': route,
+    'subtitle': subtitle,
+  };
 
   static Bookmark? fromJson(Map<String, Object?> json) {
     final kind = json['kind'];

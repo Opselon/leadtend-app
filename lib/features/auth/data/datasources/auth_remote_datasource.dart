@@ -36,9 +36,9 @@ final class AuthRemoteDataSource {
       _api.postVoid('/api/v1/auth/password/change', body: body);
 
   Future<Result<void>> requestPasswordReset(String email) => _api.postVoid(
-        '/api/v1/auth/password/reset-request',
-        body: {'email': email},
-      );
+    '/api/v1/auth/password/reset-request',
+    body: {'email': email},
+  );
 
   Future<Result<void>> resetPassword(String token, String newPassword) =>
       _api.postVoid(
@@ -49,17 +49,15 @@ final class AuthRemoteDataSource {
   Future<Result<void>> verifyEmail(String token) =>
       _api.postVoid('/api/v1/auth/email/verify', body: {'token': token});
 
-  Future<Result<void>> resendVerification(String email) => _api.postVoid(
-        '/api/v1/auth/email/resend',
-        body: {'email': email},
-      );
+  Future<Result<void>> resendVerification(String email) =>
+      _api.postVoid('/api/v1/auth/email/resend', body: {'email': email});
 
   Future<Result<JsonMap>> workspaces() => _api.getMap('/api/v1/workspaces');
 
   Future<Result<JsonMap>> switchWorkspace(String workspaceId) => _api.postMap(
-        '/api/v1/auth/workspace',
-        body: {'workspace_id': workspaceId},
-      );
+    '/api/v1/auth/workspace',
+    body: {'workspace_id': workspaceId},
+  );
 
   Future<void> clearLocalSession() => _api.clearSession();
 }

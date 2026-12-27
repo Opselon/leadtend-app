@@ -19,76 +19,68 @@ final class ExploreRemoteDataSource {
 
   Future<Result<List<Article>>> articles() async {
     final result = await _client.getText('${AppConfig.websiteUrl}/rss.xml');
-    return result.fold(
-      (xml) => Ok(RssParser.parseArticles(xml)),
-      Err.new,
-    );
+    return result.fold((xml) => Ok(RssParser.parseArticles(xml)), Err.new);
   }
 
   Future<Result<List<AppRelease>>> releases() async {
-    final result = await _client
-        .getText('https://api.github.com/repos/$_repo/releases?per_page=20');
-    return result.fold(
-      (body) {
-        try {
-          final decoded = jsonDecode(body);
-          if (decoded is! List) return const Ok(<AppRelease>[]);
-          return Ok([
-            for (final item in decoded.whereType<Map<String, Object?>>())
-              AppRelease(
-                tag: item['tag_name'] as String? ?? '',
-                name: item['name'] as String? ??
-                    item['tag_name'] as String? ??
-                    '',
-                url: item['html_url'] as String? ?? AppConfig.repositoryUrl,
-                notes: item['body'] as String? ?? '',
-                publishedAt:
-                    DateTime.tryParse(item['published_at'] as String? ?? ''),
-                prerelease: item['prerelease'] == true,
-              ),
-          ]);
-        } on Object {
-          return const Err(
-            UnknownFailure('Could not read the releases feed.'),
-          );
-        }
-      },
-      Err.new,
+    final result = await _client.getText(
+      'https://api.github.com/repos/$_repo/releases?per_page=20',
     );
+    return result.fold((body) {
+      try {
+        final decoded = jsonDecode(body);
+        if (decoded is! List) return const Ok(<AppRelease>[]);
+        return Ok([
+          for (final item in decoded.whereType<Map<String, Object?>>())
+            AppRelease(
+              tag: item['tag_name'] as String? ?? '',
+              name:
+                  item['name'] as String? ?? item['tag_name'] as String? ?? '',
+              url: item['html_url'] as String? ?? AppConfig.repositoryUrl,
+              notes: item['body'] as String? ?? '',
+              publishedAt: DateTime.tryParse(
+                item['published_at'] as String? ?? '',
+              ),
+              prerelease: item['prerelease'] == true,
+            ),
+        ]);
+      } on Object {
+        return const Err(UnknownFailure('Could not read the releases feed.'));
+      }
+    }, Err.new);
   }
 
   Future<Result<List<RoadmapItem>>> roadmap() async {
     final result = await _client.getText(
       'https://api.github.com/repos/$_repo/issues?state=open&per_page=50',
     );
-    return result.fold(
-      (body) {
-        try {
-          final decoded = jsonDecode(body);
-          if (decoded is! List) return const Ok(<RoadmapItem>[]);
-          return Ok([
-            for (final item in decoded.whereType<Map<String, Object?>>())
-              // Pull requests appear in the issues API; roadmap = issues.
-              if (item['pull_request'] == null)
-                RoadmapItem(
-                  number: item['number'] as int? ?? 0,
-                  title: item['title'] as String? ?? '',
-                  url: item['html_url'] as String? ?? AppConfig.repositoryUrl,
-                  labels: [
-                    for (final label in (item['labels'] as List? ?? const [])
-                        .whereType<Map<String, Object?>>())
-                      if (label['name'] is String) label['name']! as String,
-                  ],
-                  updatedAt:
-                      DateTime.tryParse(item['updated_at'] as String? ?? ''),
+    return result.fold((body) {
+      try {
+        final decoded = jsonDecode(body);
+        if (decoded is! List) return const Ok(<RoadmapItem>[]);
+        return Ok([
+          for (final item in decoded.whereType<Map<String, Object?>>())
+            // Pull requests appear in the issues API; roadmap = issues.
+            if (item['pull_request'] == null)
+              RoadmapItem(
+                number: item['number'] as int? ?? 0,
+                title: item['title'] as String? ?? '',
+                url: item['html_url'] as String? ?? AppConfig.repositoryUrl,
+                labels: [
+                  for (final label
+                      in (item['labels'] as List? ?? const [])
+                          .whereType<Map<String, Object?>>())
+                    if (label['name'] is String) label['name']! as String,
+                ],
+                updatedAt: DateTime.tryParse(
+                  item['updated_at'] as String? ?? '',
                 ),
-          ]);
-        } on Object {
-          return const Err(UnknownFailure('Could not read the roadmap.'));
-        }
-      },
-      Err.new,
-    );
+              ),
+        ]);
+      } on Object {
+        return const Err(UnknownFailure('Could not read the roadmap.'));
+      }
+    }, Err.new);
   }
 
   Future<Result<List<HealthProbe>>> health() async {
@@ -108,8 +100,9 @@ final class ExploreRemoteDataSource {
           ok: result.ok,
           latencyMs: result.latencyMs,
           checkedAt: DateTime.now(),
-          detail:
-              result.status == null ? 'No response' : 'HTTP ${result.status}',
+          detail: result.status == null
+              ? 'No response'
+              : 'HTTP ${result.status}',
         ),
       );
     }

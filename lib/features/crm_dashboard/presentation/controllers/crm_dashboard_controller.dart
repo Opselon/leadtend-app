@@ -9,10 +9,12 @@ final crmSummaryProvider = FutureProvider.autoDispose<CrmSummary>((ref) async {
   return summary;
 });
 
-final crmPipelineProvider = FutureProvider.autoDispose<
-    ({List<PipelineColumn> columns, int pipelineValueUsd})>((ref) async {
-  final result = await ref.watch(crmDashboardRepositoryProvider).pipeline();
-  final pipeline = result.valueOrNull;
-  if (pipeline == null) throw result.failureOrNull!;
-  return pipeline;
-});
+final crmPipelineProvider =
+    FutureProvider.autoDispose<
+      ({List<PipelineColumn> columns, int pipelineValueUsd})
+    >((ref) async {
+      final result = await ref.watch(crmDashboardRepositoryProvider).pipeline();
+      final pipeline = result.valueOrNull;
+      if (pipeline == null) throw result.failureOrNull!;
+      return pipeline;
+    });

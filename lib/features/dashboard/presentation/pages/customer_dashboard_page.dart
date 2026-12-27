@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/design_system/charts.dart';
@@ -9,6 +8,7 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/dashboard/presentation/controllers/dashboard_controller.dart';
 import 'package:leadtend_app/features/services/services.dart';
+import 'package:material_ui/material_ui.dart';
 
 class CustomerDashboardPage extends ConsumerWidget {
   const CustomerDashboardPage({super.key});
@@ -80,9 +80,7 @@ class CustomerDashboardPage extends ConsumerWidget {
                       if ((data.billing?.outstandingMinor ?? 0) > 0) ...[
                         Card(
                           child: ListTile(
-                            leading: const Icon(
-                              Icons.receipt_long_outlined,
-                            ),
+                            leading: const Icon(Icons.receipt_long_outlined),
                             title: Text(
                               'Outstanding balance '
                               '${Fmt.moneyMinor(data.billing!.outstandingMinor)}',
@@ -102,9 +100,7 @@ class CustomerDashboardPage extends ConsumerWidget {
                         children: [
                           FilledButton.icon(
                             onPressed: () => context.go('/my-services'),
-                            icon: const Icon(
-                              Icons.workspace_premium_outlined,
-                            ),
+                            icon: const Icon(Icons.workspace_premium_outlined),
                             label: const Text('My Services'),
                           ),
                           OutlinedButton.icon(
@@ -158,10 +154,7 @@ class CustomerDashboardPage extends ConsumerWidget {
                                 points: [
                                   for (final (label, minor)
                                       in analytics.spendByMonth)
-                                    BarPoint(
-                                      label: label,
-                                      value: minor / 100,
-                                    ),
+                                    BarPoint(label: label, value: minor / 100),
                                 ],
                                 valueFormatter: (v) => Fmt.moneyUsd(v.round()),
                               ),
@@ -202,14 +195,16 @@ class CustomerDashboardPage extends ConsumerWidget {
                         const SizedBox(height: 16),
                         SectionCard(
                           title: 'Plan & work done',
-                          subtitle: 'Milestones from your orders, meetings, '
+                          subtitle:
+                              'Milestones from your orders, meetings, '
                               'invoices and payments',
                           child: data.timeline.isEmpty
                               ? const Text('No milestones yet.')
                               : Column(
                                   children: [
-                                    for (final milestone
-                                        in data.timeline.take(12))
+                                    for (final milestone in data.timeline.take(
+                                      12,
+                                    ))
                                       ListTile(
                                         contentPadding: EdgeInsets.zero,
                                         leading: CircleAvatar(
@@ -246,9 +241,7 @@ class CustomerDashboardPage extends ConsumerWidget {
                               for (final booking in data.upcoming.take(3))
                                 ListTile(
                                   contentPadding: EdgeInsets.zero,
-                                  leading: const Icon(
-                                    Icons.event_outlined,
-                                  ),
+                                  leading: const Icon(Icons.event_outlined),
                                   title: Text(
                                     booking.service ?? 'Consultation',
                                   ),
@@ -309,12 +302,12 @@ class CustomerDashboardPage extends ConsumerWidget {
   }
 
   IconData _milestoneIcon(String kind) => switch (kind) {
-        'booking' => Icons.event_outlined,
-        'invoice' => Icons.receipt_long_outlined,
-        'payment' => Icons.payments_outlined,
-        'profile' => Icons.person_outline,
-        _ => Icons.shopping_bag_outlined,
-      };
+    'booking' => Icons.event_outlined,
+    'invoice' => Icons.receipt_long_outlined,
+    'payment' => Icons.payments_outlined,
+    'profile' => Icons.person_outline,
+    _ => Icons.shopping_bag_outlined,
+  };
 }
 
 /// Recommendations derived only from the customer's own orders plus the

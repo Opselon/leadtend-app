@@ -21,11 +21,7 @@ final class AppUser {
 }
 
 final class Workspace {
-  const Workspace({
-    required this.id,
-    required this.name,
-    required this.slug,
-  });
+  const Workspace({required this.id, required this.name, required this.slug});
   final String id;
   final String name;
   final String slug;

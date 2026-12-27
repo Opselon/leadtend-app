@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
@@ -6,6 +5,7 @@ import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
 import 'package:leadtend_app/features/bookings/presentation/controllers/bookings_controller.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Public booking availability (pre-login). Slots come only from the real
 /// `/public/booking/availability` endpoint; while booking is not configured
@@ -73,12 +73,12 @@ class _NotOpenYet extends StatelessWidget {
                 title: 'Online booking is not open yet',
                 message: availability.reason == null
                     ? 'Real availability will appear here as soon as '
-                        'booking opens. Until then, reach the team '
-                        'through support and we will arrange a time '
-                        'with you directly.'
+                          'booking opens. Until then, reach the team '
+                          'through support and we will arrange a time '
+                          'with you directly.'
                     : '${availability.reason} Reach the team through '
-                        'support and we will arrange a time with you '
-                        'directly.',
+                          'support and we will arrange a time with you '
+                          'directly.',
                 action: FilledButton.icon(
                   onPressed: () => context.go('/support'),
                   icon: const Icon(Icons.support_agent_outlined),

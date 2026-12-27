@@ -1,5 +1,4 @@
 // Widget tests use fake repositories only — never the real API.
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +9,7 @@ import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/features/auth/domain/entities/session.dart';
 import 'package:leadtend_app/features/auth/domain/repositories/auth_repository.dart';
 import 'package:leadtend_app/features/auth/presentation/pages/login_page.dart';
+import 'package:material_ui/material_ui.dart';
 
 final class FakeAuthRepository implements AuthRepository {
   FakeAuthRepository({this.loginFailure});
@@ -29,22 +29,20 @@ final class FakeAuthRepository implements AuthRepository {
     capabilities: Capabilities(
       roleKey: 'customer',
       roleName: 'Customer',
-      permissions: [
-        GrantedPermission(key: Perm.ordersView, scope: 'own'),
-      ],
+      permissions: [GrantedPermission(key: Perm.ordersView, scope: 'own')],
     ),
   );
 
   @override
   Future<Result<AuthProviders>> providers() async => const Ok(
-        AuthProviders(
-          passwordEnabled: true,
-          googleEnabled: true,
-          registrationEnabled: true,
-          emailVerificationRequired: false,
-          mailConfigured: true,
-        ),
-      );
+    AuthProviders(
+      passwordEnabled: true,
+      googleEnabled: true,
+      registrationEnabled: true,
+      emailVerificationRequired: false,
+      mailConfigured: true,
+    ),
+  );
 
   @override
   Future<Result<Session>> login(String identifier, String password) async {
@@ -67,8 +65,7 @@ final class FakeAuthRepository implements AuthRepository {
     required bool acceptPrivacy,
     required bool acceptLicense,
     required bool acceptMarketing,
-  }) async =>
-      const Err(ValidationFailure('not used'));
+  }) async => const Err(ValidationFailure('not used'));
 
   @override
   Future<Result<void>> logout() async => const Ok(null);
@@ -82,8 +79,7 @@ final class FakeAuthRepository implements AuthRepository {
   Future<Result<void>> changePassword({
     String? currentPassword,
     required String newPassword,
-  }) async =>
-      const Ok(null);
+  }) async => const Ok(null);
   @override
   Future<Result<void>> requestPasswordReset(String email) async =>
       const Ok(null);
@@ -105,21 +101,15 @@ Widget harness(FakeAuthRepository repository) {
   final router = GoRouter(
     initialLocation: '/login',
     routes: [
-      GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
-      GoRoute(path: '/register', builder: (_, __) => const Scaffold()),
-      GoRoute(
-        path: '/forgot-password',
-        builder: (_, __) => const Scaffold(),
-      ),
-      GoRoute(path: '/services', builder: (_, __) => const Scaffold()),
+      GoRoute(path: '/login', builder: (_, _) => const LoginPage()),
+      GoRoute(path: '/register', builder: (_, _) => const Scaffold()),
+      GoRoute(path: '/forgot-password', builder: (_, _) => const Scaffold()),
+      GoRoute(path: '/services', builder: (_, _) => const Scaffold()),
     ],
   );
   return ProviderScope(
     overrides: [authRepositoryProvider.overrideWithValue(repository)],
-    child: MaterialApp.router(
-      theme: LtTheme.dark(),
-      routerConfig: router,
-    ),
+    child: MaterialApp.router(theme: LtTheme.dark(), routerConfig: router),
   );
 }
 

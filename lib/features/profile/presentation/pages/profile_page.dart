@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
@@ -8,6 +7,7 @@ import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
 import 'package:leadtend_app/features/profile/domain/usecases/profile_usecases.dart';
 import 'package:leadtend_app/features/profile/presentation/controllers/profile_controller.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ProfilePage extends ConsumerStatefulWidget {
   const ProfilePage({super.key});
@@ -51,7 +51,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
   Future<void> _save() async {
     if (!(_formKey.currentState?.validate() ?? false)) return;
     setState(() => _busy = true);
-    final result = await ref.read(profileRepositoryProvider).update(
+    final result = await ref
+        .read(profileRepositoryProvider)
+        .update(
           ProfileInput(
             fullName: _controllers['full_name']!.text,
             businessName: _controllers['business_name']!.text,
@@ -66,13 +68,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
         );
     if (!mounted) return;
     setState(() => _busy = false);
-    result.fold(
-      (_) {
-        showSnack(context, 'Profile saved.');
-        ref.invalidate(profileProvider);
-      },
-      (failure) => showSnack(context, failure.message),
-    );
+    result.fold((_) {
+      showSnack(context, 'Profile saved.');
+      ref.invalidate(profileProvider);
+    }, (failure) => showSnack(context, failure.message));
   }
 
   @override
@@ -138,14 +137,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                                       ),
                                       (
                                         'Verification level',
-                                        Fmt.humanize(
-                                          profile.verificationLevel,
-                                        ),
+                                        Fmt.humanize(profile.verificationLevel),
                                       ),
-                                      (
-                                        'Workspace',
-                                        session?.workspace.name,
-                                      ),
+                                      ('Workspace', session?.workspace.name),
                                       ('Role', session?.roleName),
                                     ],
                                   ),
@@ -230,8 +224,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
             },
             loading: () => const LoadingState(),
             error: (error, _) => ErrorState(
-              failure:
-                  error is Failure ? error : UnknownFailure(error.toString()),
+              failure: error is Failure
+                  ? error
+                  : UnknownFailure(error.toString()),
               onRetry: () => ref.invalidate(profileProvider),
             ),
           ),

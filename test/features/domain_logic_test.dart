@@ -41,14 +41,16 @@ void main() {
 
   test('upcoming bookings sorted soonest first', () {
     Booking fixture(DateTime start, String status) => Booking(
-          JsonRecord({
-            'id': start.toIso8601String(),
-            'status': status,
-            'slot_start': start.toUtc().toIso8601String(),
-            'slot_end':
-                start.add(const Duration(hours: 1)).toUtc().toIso8601String(),
-          }),
-        );
+      JsonRecord({
+        'id': start.toIso8601String(),
+        'status': status,
+        'slot_start': start.toUtc().toIso8601String(),
+        'slot_end': start
+            .add(const Duration(hours: 1))
+            .toUtc()
+            .toIso8601String(),
+      }),
+    );
     final now = DateTime.now();
     final upcoming = upcomingBookings([
       fixture(now.add(const Duration(days: 2)), 'confirmed'),

@@ -7,12 +7,11 @@ abstract final class SettingsModels {
     bool biometricLock, {
     bool onboardingSeen = false,
     double textScale = 1.0,
-  }) =>
-      AppSettings(
-        themeMode: themeModeFromName(themeMode),
-        biometricLockEnabled: biometricLock,
-        onboardingSeen: onboardingSeen,
-        loaded: true,
-        textScale: textScale,
-      );
+  }) => AppSettings(
+    themeMode: themeModeFromName(themeMode),
+    biometricLockEnabled: biometricLock,
+    onboardingSeen: onboardingSeen,
+    loaded: true,
+    textScale: textScale,
+  );
 }

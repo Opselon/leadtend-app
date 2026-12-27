@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
@@ -13,6 +12,7 @@ import 'package:leadtend_app/features/crm_operations/presentation/controllers/op
 import 'package:leadtend_app/features/crm_operations/presentation/pages/approval_center_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/pricing_admin_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/team_admin_tab.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Staff operations hub. Every module renders only with its permission and
 /// calls the real backend; nothing here is a placeholder screen.
@@ -58,9 +58,7 @@ class OperationsPage extends ConsumerWidget {
             tabs: [for (final tab in tabs) Tab(text: tab.$1)],
           ),
           Expanded(
-            child: TabBarView(
-              children: [for (final tab in tabs) tab.$2],
-            ),
+            child: TabBarView(children: [for (final tab in tabs) tab.$2]),
           ),
         ],
       ),
@@ -141,10 +139,7 @@ class _TasksTab extends ConsumerWidget {
                                       if (!context.mounted) return;
                                       result.fold(
                                         (_) {
-                                          showSnack(
-                                            context,
-                                            'Task completed.',
-                                          );
+                                          showSnack(context, 'Task completed.');
                                           ref.invalidate(tasksProvider);
                                         },
                                         (failure) =>
@@ -156,7 +151,7 @@ class _TasksTab extends ConsumerWidget {
                             onTap: task.leadId == null
                                 ? null
                                 : () =>
-                                    context.push('/crm/leads/${task.leadId}'),
+                                      context.push('/crm/leads/${task.leadId}'),
                           ),
                         ),
                       ),
@@ -167,8 +162,9 @@ class _TasksTab extends ConsumerWidget {
             },
             loading: () => const SkeletonList(),
             error: (error, _) => ErrorState(
-              failure:
-                  error is Failure ? error : UnknownFailure(error.toString()),
+              failure: error is Failure
+                  ? error
+                  : UnknownFailure(error.toString()),
               onRetry: () => ref.invalidate(tasksProvider),
             ),
           ),
@@ -209,9 +205,7 @@ class _TasksTab extends ConsumerWidget {
                       context: context,
                       initialDate: due,
                       firstDate: DateTime.now(),
-                      lastDate: DateTime.now().add(
-                        const Duration(days: 365),
-                      ),
+                      lastDate: DateTime.now().add(const Duration(days: 365)),
                     );
                     if (picked != null) {
                       setDialogState(
@@ -247,21 +241,16 @@ class _TasksTab extends ConsumerWidget {
       notes.dispose();
       return;
     }
-    final result = await ref.read(operationsRepositoryProvider).createTask(
-          title: title.text,
-          dueAt: due,
-          notes: notes.text,
-        );
+    final result = await ref
+        .read(operationsRepositoryProvider)
+        .createTask(title: title.text, dueAt: due, notes: notes.text);
     title.dispose();
     notes.dispose();
     if (!context.mounted) return;
-    result.fold(
-      (_) {
-        showSnack(context, 'Task created.');
-        ref.invalidate(tasksProvider);
-      },
-      (failure) => showSnack(context, failure.message),
-    );
+    result.fold((_) {
+      showSnack(context, 'Task created.');
+      ref.invalidate(tasksProvider);
+    }, (failure) => showSnack(context, failure.message));
   }
 }
 
@@ -322,7 +311,8 @@ class _AdminInvoicesTab extends ConsumerWidget {
       data: (page) => _RecordCards(
         records: page.items,
         emptyTitle: 'No invoices',
-        titleOf: (r) => 'Invoice ${r.fields.str('number') ?? ''} · '
+        titleOf: (r) =>
+            'Invoice ${r.fields.str('number') ?? ''} · '
             '${r.fields.str('customer_name') ?? ''}',
         subtitleOf: (r) =>
             '${Fmt.moneyMinor(r.fields.integer('total_minor'), currency: r.fields.str('currency'))}'
@@ -378,8 +368,9 @@ class _AiEngineTab extends ConsumerWidget {
               ),
               loading: () => const LoadingState(),
               error: (error, _) => ErrorState(
-                failure:
-                    error is Failure ? error : UnknownFailure(error.toString()),
+                failure: error is Failure
+                    ? error
+                    : UnknownFailure(error.toString()),
                 onRetry: () => ref.invalidate(aiEngineStatusProvider),
               ),
             ),
@@ -403,7 +394,8 @@ class _AuditTab extends ConsumerWidget {
         titleOf: (r) => Fmt.humanize(
           r.fields.str('action') ?? r.fields.str('event') ?? 'Event',
         ),
-        subtitleOf: (r) => '${Fmt.humanize(r.fields.str('entity'))} · '
+        subtitleOf: (r) =>
+            '${Fmt.humanize(r.fields.str('entity'))} · '
             '${Fmt.dateTime(r.createdAt)}',
       ),
       loading: () => const SkeletonList(),

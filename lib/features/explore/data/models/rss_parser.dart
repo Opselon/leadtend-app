@@ -6,8 +6,10 @@ import 'package:leadtend_app/features/explore/domain/entities/explore.dart';
 abstract final class RssParser {
   static List<Article> parseArticles(String xml) {
     final articles = <Article>[];
-    for (final match
-        in RegExp(r'<item>(.*?)</item>', dotAll: true).allMatches(xml)) {
+    for (final match in RegExp(
+      r'<item>(.*?)</item>',
+      dotAll: true,
+    ).allMatches(xml)) {
       final item = match.group(1) ?? '';
       final title = _tag(item, 'title');
       final link = _tag(item, 'link');
@@ -25,8 +27,9 @@ abstract final class RssParser {
       );
     }
     articles.sort(
-      (a, b) => (b.publishedAt ?? DateTime(1970))
-          .compareTo(a.publishedAt ?? DateTime(1970)),
+      (a, b) => (b.publishedAt ?? DateTime(1970)).compareTo(
+        a.publishedAt ?? DateTime(1970),
+      ),
     );
     return articles;
   }

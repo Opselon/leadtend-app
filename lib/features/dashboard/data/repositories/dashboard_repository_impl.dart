@@ -12,14 +12,11 @@ import 'package:leadtend_app/features/profile/domain/repositories/profile_reposi
 /// that permission instead of failing the whole dashboard.
 final class DashboardRepositoryImpl implements DashboardRepository {
   const DashboardRepositoryImpl({
-    required OrdersRepository orders,
-    required BillingRepository billing,
-    required BookingsRepository bookings,
-    required ProfileRepository profile,
-  })  : _orders = orders,
-        _billing = billing,
-        _bookings = bookings,
-        _profile = profile;
+    required this._orders,
+    required this._billing,
+    required this._bookings,
+    required this._profile,
+  });
 
   final OrdersRepository _orders;
   final BillingRepository _billing;

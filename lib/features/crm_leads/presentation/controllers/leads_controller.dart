@@ -10,7 +10,9 @@ typedef LeadsQuery = ({String search, String? status});
 
 final leadsProvider = FutureProvider.autoDispose.family<Page<Lead>, LeadsQuery>(
   (ref, query) async {
-    final result = await ref.watch(leadsRepositoryProvider).list(
+    final result = await ref
+        .watch(leadsRepositoryProvider)
+        .list(
           search: query.search.isEmpty ? null : query.search,
           status: query.status,
         );
@@ -20,64 +22,72 @@ final leadsProvider = FutureProvider.autoDispose.family<Page<Lead>, LeadsQuery>(
   },
 );
 
-final leadDetailProvider =
-    FutureProvider.autoDispose.family<Lead, String>((ref, id) async {
+final leadDetailProvider = FutureProvider.autoDispose.family<Lead, String>((
+  ref,
+  id,
+) async {
   final result = await ref.watch(leadsRepositoryProvider).get(id);
   final lead = result.valueOrNull;
   if (lead == null) throw result.failureOrNull!;
   return lead;
 });
 
-final leadActivitiesProvider =
-    FutureProvider.autoDispose.family<List<JsonRecord>, String>(
-  (ref, id) async {
-    final result = await ref.watch(leadsRepositoryProvider).activities(id);
-    final activities = result.valueOrNull;
-    if (activities == null) throw result.failureOrNull!;
-    return activities;
-  },
-);
+final leadActivitiesProvider = FutureProvider.autoDispose
+    .family<List<JsonRecord>, String>((ref, id) async {
+      final result = await ref.watch(leadsRepositoryProvider).activities(id);
+      final activities = result.valueOrNull;
+      if (activities == null) throw result.failureOrNull!;
+      return activities;
+    });
 
 /// Subresource read providers. Each is only watched by a section the
 /// session is permitted to see, so no request fires without permission.
 AutoDisposeFutureProviderFamily<T, String> _subresource<T>(
   Future<Result<T>> Function(LeadsRepository repo, String id) load,
-) =>
-    FutureProvider.autoDispose.family<T, String>((ref, id) async {
-      final result = await load(ref.watch(leadsRepositoryProvider), id);
-      final value = result.valueOrNull;
-      if (value == null && result.failureOrNull != null) {
-        throw result.failureOrNull!;
-      }
-      return value as T;
-    });
+) => FutureProvider.autoDispose.family<T, String>((ref, id) async {
+  final result = await load(ref.watch(leadsRepositoryProvider), id);
+  final value = result.valueOrNull;
+  if (value == null && result.failureOrNull != null) {
+    throw result.failureOrNull!;
+  }
+  return value as T;
+});
 
 final leadBriefProvider = _subresource<LeadBrief>((repo, id) => repo.brief(id));
-final leadIntelligenceProvider =
-    _subresource<LeadIntelligence?>((repo, id) => repo.intelligence(id));
-final leadDraftsProvider =
-    _subresource<List<MessageDraft>>((repo, id) => repo.drafts(id));
-final leadProposalsProvider =
-    _subresource<List<ProposalDraft>>((repo, id) => repo.proposals(id));
-final leadNegotiationProvider =
-    _subresource<NegotiationState?>((repo, id) => repo.negotiation(id));
+final leadIntelligenceProvider = _subresource<LeadIntelligence?>(
+  (repo, id) => repo.intelligence(id),
+);
+final leadDraftsProvider = _subresource<List<MessageDraft>>(
+  (repo, id) => repo.drafts(id),
+);
+final leadProposalsProvider = _subresource<List<ProposalDraft>>(
+  (repo, id) => repo.proposals(id),
+);
+final leadNegotiationProvider = _subresource<NegotiationState?>(
+  (repo, id) => repo.negotiation(id),
+);
 final leadNegotiationHistoryProvider =
     _subresource<List<NegotiationHistoryEntry>>(
-  (repo, id) => repo.negotiationHistory(id),
-);
+      (repo, id) => repo.negotiationHistory(id),
+    );
 final leadNegotiationEventsProvider = _subresource<List<NegotiationEvent>>(
   (repo, id) => repo.negotiationEvents(id),
 );
-final leadTagsProvider =
-    _subresource<List<LeadTag>>((repo, id) => repo.tags(id));
-final leadCompetitorsProvider =
-    _subresource<List<CompetitorLink>>((repo, id) => repo.competitors(id));
-final leadServiceMatchesProvider =
-    _subresource<ServiceMatches>((repo, id) => repo.serviceMatches(id));
-final leadAnalysisPointsProvider =
-    _subresource<List<AnalysisPoint>>((repo, id) => repo.analysisPoints(id));
-final leadAnalysisJobsProvider =
-    _subresource<List<AnalysisJob>>((repo, id) => repo.analysisJobs(id));
+final leadTagsProvider = _subresource<List<LeadTag>>(
+  (repo, id) => repo.tags(id),
+);
+final leadCompetitorsProvider = _subresource<List<CompetitorLink>>(
+  (repo, id) => repo.competitors(id),
+);
+final leadServiceMatchesProvider = _subresource<ServiceMatches>(
+  (repo, id) => repo.serviceMatches(id),
+);
+final leadAnalysisPointsProvider = _subresource<List<AnalysisPoint>>(
+  (repo, id) => repo.analysisPoints(id),
+);
+final leadAnalysisJobsProvider = _subresource<List<AnalysisJob>>(
+  (repo, id) => repo.analysisJobs(id),
+);
 
 /// Invalidates every subresource provider for pull-to-refresh.
 void invalidateLeadSubresources(WidgetRef ref, String leadId) {

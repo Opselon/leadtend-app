@@ -37,11 +37,8 @@ final class ApprovalQueueState {
 
   bool get hasMore => items.length < total;
 
-  List<ApprovalItem> get visible => filterApprovals(
-        items,
-        status: statusFilter,
-        query: query,
-      );
+  List<ApprovalItem> get visible =>
+      filterApprovals(items, status: statusFilter, query: query);
 
   ApprovalQueueState copyWith({
     List<ApprovalItem>? items,
@@ -55,20 +52,18 @@ final class ApprovalQueueState {
     bool? loadingMore,
     Failure? loadMoreFailure,
     bool clearLoadMoreFailure = false,
-  }) =>
-      ApprovalQueueState(
-        items: items ?? this.items,
-        total: total ?? this.total,
-        kindFilter: clearKindFilter ? null : kindFilter ?? this.kindFilter,
-        statusFilter:
-            clearStatusFilter ? null : statusFilter ?? this.statusFilter,
-        query: query ?? this.query,
-        selection: selection ?? this.selection,
-        loadingMore: loadingMore ?? this.loadingMore,
-        loadMoreFailure: clearLoadMoreFailure
-            ? null
-            : loadMoreFailure ?? this.loadMoreFailure,
-      );
+  }) => ApprovalQueueState(
+    items: items ?? this.items,
+    total: total ?? this.total,
+    kindFilter: clearKindFilter ? null : kindFilter ?? this.kindFilter,
+    statusFilter: clearStatusFilter ? null : statusFilter ?? this.statusFilter,
+    query: query ?? this.query,
+    selection: selection ?? this.selection,
+    loadingMore: loadingMore ?? this.loadingMore,
+    loadMoreFailure: clearLoadMoreFailure
+        ? null
+        : loadMoreFailure ?? this.loadMoreFailure,
+  );
 }
 
 final class ApprovalQueueController
@@ -84,9 +79,9 @@ final class ApprovalQueueController
     final generation = ++_generation;
     final previous = state.valueOrNull;
     if (previous == null) state = const AsyncValue.loading();
-    final result = await _ref.read(operationsRepositoryProvider).approvalQueue(
-          kind: previous?.kindFilter,
-        );
+    final result = await _ref
+        .read(operationsRepositoryProvider)
+        .approvalQueue(kind: previous?.kindFilter);
     if (generation != _generation || !mounted) return;
     state = result.fold(
       (page) => AsyncValue.data(
@@ -96,9 +91,7 @@ final class ApprovalQueueController
           // Drop selections that are no longer in the queue (decided
           // elsewhere); keep the rest across pull-to-refresh.
           selection: (previous?.selection ?? const <ApprovalRef>{})
-              .where(
-                (ref) => page.items.any((item) => item.ref == ref),
-              )
+              .where((ref) => page.items.any((item) => item.ref == ref))
               .toSet(),
           loadingMore: false,
           clearLoadMoreFailure: true,
@@ -126,10 +119,7 @@ final class ApprovalQueueController
     final current = state.valueOrNull;
     if (current == null) return;
     state = AsyncValue.data(
-      current.copyWith(
-        statusFilter: status,
-        clearStatusFilter: status == null,
-      ),
+      current.copyWith(statusFilter: status, clearStatusFilter: status == null),
     );
   }
 
@@ -146,10 +136,9 @@ final class ApprovalQueueController
     state = AsyncValue.data(
       current.copyWith(loadingMore: true, clearLoadMoreFailure: true),
     );
-    final result = await _ref.read(operationsRepositoryProvider).approvalQueue(
-          kind: current.kindFilter,
-          offset: current.items.length,
-        );
+    final result = await _ref
+        .read(operationsRepositoryProvider)
+        .approvalQueue(kind: current.kindFilter, offset: current.items.length);
     if (generation != _generation || !mounted) return;
     final latest = state.valueOrNull ?? current;
     state = result.fold(
@@ -204,37 +193,39 @@ final class ApprovalQueueController
   }
 }
 
-final approvalQueueProvider = StateNotifierProvider.autoDispose<
-    ApprovalQueueController, AsyncValue<ApprovalQueueState>>(
-  ApprovalQueueController.new,
-);
+final approvalQueueProvider =
+    StateNotifierProvider.autoDispose<
+      ApprovalQueueController,
+      AsyncValue<ApprovalQueueState>
+    >(ApprovalQueueController.new);
 
 /// Full review payload for one item, keyed by (kind, id).
 final approvalReviewProvider = FutureProvider.autoDispose
     .family<ApprovalReview, ApprovalRef>((ref, item) async {
-  final result = await ref
-      .watch(operationsRepositoryProvider)
-      .approvalReview(item.kind, item.id);
-  final review = result.valueOrNull;
-  if (review == null) throw result.failureOrNull!;
-  return review;
-});
+      final result = await ref
+          .watch(operationsRepositoryProvider)
+          .approvalReview(item.kind, item.id);
+      final review = result.valueOrNull;
+      if (review == null) throw result.failureOrNull!;
+      return review;
+    });
 
 /// Append-only decision history for one item, keyed by (kind, id).
 final approvalHistoryProvider = FutureProvider.autoDispose
     .family<List<ApprovalEvent>, ApprovalRef>((ref, item) async {
-  final result = await ref
-      .watch(operationsRepositoryProvider)
-      .approvalHistory(item.kind, item.id);
-  final history = result.valueOrNull;
-  if (history == null) throw result.failureOrNull!;
-  return history;
-});
+      final result = await ref
+          .watch(operationsRepositoryProvider)
+          .approvalHistory(item.kind, item.id);
+      final history = result.valueOrNull;
+      if (history == null) throw result.failureOrNull!;
+      return history;
+    });
 
 /// Queue aging summary. Only watched when the session holds
 /// `analytics.view`; the endpoint is analytics-scoped.
-final approvalAgingProvider =
-    FutureProvider.autoDispose<ApprovalAging>((ref) async {
+final approvalAgingProvider = FutureProvider.autoDispose<ApprovalAging>((
+  ref,
+) async {
   final result = await ref.watch(operationsRepositoryProvider).approvalAging();
   final aging = result.valueOrNull;
   if (aging == null) throw result.failureOrNull!;
@@ -255,8 +246,9 @@ final teamProvider = FutureProvider.autoDispose<List<JsonRecord>>((ref) async {
   return team;
 });
 
-final auditLogsProvider =
-    FutureProvider.autoDispose<Page<JsonRecord>>((ref) async {
+final auditLogsProvider = FutureProvider.autoDispose<Page<JsonRecord>>((
+  ref,
+) async {
   final result = await ref.watch(operationsRepositoryProvider).auditLogs();
   final page = result.valueOrNull;
   if (page == null) throw result.failureOrNull!;
@@ -270,24 +262,27 @@ final aiEngineStatusProvider = FutureProvider.autoDispose<JsonMap>((ref) async {
   return status;
 });
 
-final adminBookingsProvider =
-    FutureProvider.autoDispose<Page<Booking>>((ref) async {
+final adminBookingsProvider = FutureProvider.autoDispose<Page<Booking>>((
+  ref,
+) async {
   final result = await ref.watch(operationsRepositoryProvider).adminBookings();
   final page = result.valueOrNull;
   if (page == null) throw result.failureOrNull!;
   return page;
 });
 
-final adminInvoicesProvider =
-    FutureProvider.autoDispose<Page<JsonRecord>>((ref) async {
+final adminInvoicesProvider = FutureProvider.autoDispose<Page<JsonRecord>>((
+  ref,
+) async {
   final result = await ref.watch(operationsRepositoryProvider).adminInvoices();
   final page = result.valueOrNull;
   if (page == null) throw result.failureOrNull!;
   return page;
 });
 
-final pricingAdminProvider =
-    FutureProvider.autoDispose<Page<JsonRecord>>((ref) async {
+final pricingAdminProvider = FutureProvider.autoDispose<Page<JsonRecord>>((
+  ref,
+) async {
   final result = await ref.watch(operationsRepositoryProvider).pricingAdmin();
   final page = result.valueOrNull;
   if (page == null) throw result.failureOrNull!;
@@ -297,8 +292,9 @@ final pricingAdminProvider =
 /// Team invitations (`GET /api/v1/team/invitations`, team.manage).
 /// Watched only inside the permission-gated section, so read-only
 /// staff and customers trigger zero extra fetches.
-final invitationsProvider =
-    FutureProvider.autoDispose<List<TeamInvitation>>((ref) async {
+final invitationsProvider = FutureProvider.autoDispose<List<TeamInvitation>>((
+  ref,
+) async {
   final result = await ref.watch(operationsRepositoryProvider).invitations();
   final value = result.valueOrNull;
   if (value == null) throw result.failureOrNull!;
@@ -306,8 +302,9 @@ final invitationsProvider =
 });
 
 /// Workspace roles (`GET /api/v1/roles`, roles.view).
-final rolesProvider =
-    FutureProvider.autoDispose<List<WorkspaceRole>>((ref) async {
+final rolesProvider = FutureProvider.autoDispose<List<WorkspaceRole>>((
+  ref,
+) async {
   final result = await ref.watch(operationsRepositoryProvider).roles();
   final value = result.valueOrNull;
   if (value == null) throw result.failureOrNull!;
@@ -316,8 +313,9 @@ final rolesProvider =
 
 /// Plan tiers (`GET /api/v1/pricing-tiers`, pricing.view). One page of
 /// 500 covers every marketed service's tiers (server max limit 1000).
-final pricingTiersProvider =
-    FutureProvider.autoDispose<Page<JsonRecord>>((ref) async {
+final pricingTiersProvider = FutureProvider.autoDispose<Page<JsonRecord>>((
+  ref,
+) async {
   final result = await ref.watch(operationsRepositoryProvider).pricingTiers();
   final value = result.valueOrNull;
   if (value == null) throw result.failureOrNull!;
@@ -325,8 +323,9 @@ final pricingTiersProvider =
 });
 
 /// Add-on catalog (`GET /api/v1/pricing-addons`, pricing.view).
-final pricingAddonsProvider =
-    FutureProvider.autoDispose<Page<JsonRecord>>((ref) async {
+final pricingAddonsProvider = FutureProvider.autoDispose<Page<JsonRecord>>((
+  ref,
+) async {
   final result = await ref.watch(operationsRepositoryProvider).pricingAddons();
   final value = result.valueOrNull;
   if (value == null) throw result.failureOrNull!;
@@ -334,8 +333,9 @@ final pricingAddonsProvider =
 });
 
 /// Approved pricing ranges (`GET /api/v1/pricing-ranges`, pricing.view).
-final pricingRangesProvider =
-    FutureProvider.autoDispose<List<PricingRange>>((ref) async {
+final pricingRangesProvider = FutureProvider.autoDispose<List<PricingRange>>((
+  ref,
+) async {
   final result = await ref.watch(operationsRepositoryProvider).pricingRanges();
   final value = result.valueOrNull;
   if (value == null) throw result.failureOrNull!;

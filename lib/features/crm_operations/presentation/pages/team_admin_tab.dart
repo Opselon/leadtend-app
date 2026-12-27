@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
@@ -11,6 +10,7 @@ import 'package:leadtend_app/features/crm_operations/domain/entities/operations.
 import 'package:leadtend_app/features/crm_operations/presentation/controllers/operations_controller.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/role_editor_dialog.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Team, invitations and roles administration (issue #12).
 ///
@@ -103,9 +103,7 @@ class _MembersSection extends ConsumerWidget {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      StatusChip(
-                        status: member.roleName ?? member.roleKey,
-                      ),
+                      StatusChip(status: member.roleName ?? member.roleKey),
                       if (canManage)
                         PopupMenuButton<String>(
                           tooltip: 'Member actions',
@@ -206,10 +204,9 @@ class _MembersSection extends ConsumerWidget {
         if (!email.text.contains('@')) {
           return const ValidationFailure('Enter a valid email address.');
         }
-        final result = await ref.read(operationsRepositoryProvider).invite(
-              email: email.text,
-              roleId: roleId,
-            );
+        final result = await ref
+            .read(operationsRepositoryProvider)
+            .invite(email: email.text, roleId: roleId);
         created = result.valueOrNull;
         return result.failureOrNull;
       },
@@ -217,16 +214,13 @@ class _MembersSection extends ConsumerWidget {
     if (!saved || !context.mounted) return;
     ref.invalidate(invitationsProvider);
     final delivery = created?.emailDelivery;
-    showSnack(
-      context,
-      switch (delivery) {
-        'sent' => 'Invitation created and emailed.',
-        'not_configured' =>
-          'Invitation created, but email is not configured on the server.',
-        'failed' => 'Invitation created, but the email failed to send.',
-        _ => 'Invitation created.',
-      },
-    );
+    showSnack(context, switch (delivery) {
+      'sent' => 'Invitation created and emailed.',
+      'not_configured' =>
+        'Invitation created, but email is not configured on the server.',
+      'failed' => 'Invitation created, but the email failed to send.',
+      _ => 'Invitation created.',
+    });
   }
 
   Future<void> _changeRole(
@@ -301,7 +295,8 @@ class _MembersSection extends ConsumerWidget {
     final confirmed = await confirmDialog(
       context,
       title: 'Remove team member?',
-      message: '${member.displayName} (${member.email ?? ''}) will lose '
+      message:
+          '${member.displayName} (${member.email ?? ''}) will lose '
           'access to this workspace immediately. The server refuses '
           'removing the last owner. This is recorded in the audit log.',
       confirmLabel: 'Remove',
@@ -312,14 +307,11 @@ class _MembersSection extends ConsumerWidget {
         .read(operationsRepositoryProvider)
         .removeMember(member.userId);
     if (!context.mounted) return;
-    result.fold(
-      (_) {
-        ref.invalidate(teamProvider);
-        ref.invalidate(rolesProvider);
-        showSnack(context, 'Member removed.');
-      },
-      (failure) => showSnack(context, failure.message),
-    );
+    result.fold((_) {
+      ref.invalidate(teamProvider);
+      ref.invalidate(rolesProvider);
+      showSnack(context, 'Member removed.');
+    }, (failure) => showSnack(context, failure.message));
   }
 }
 
@@ -385,7 +377,8 @@ class _InvitationsSection extends ConsumerWidget {
     final confirmed = await confirmDialog(
       context,
       title: 'Revoke invitation?',
-      message: 'The invitation for ${invitation.email} will stop working '
+      message:
+          'The invitation for ${invitation.email} will stop working '
           'immediately.',
       confirmLabel: 'Revoke',
       destructive: true,
@@ -395,13 +388,10 @@ class _InvitationsSection extends ConsumerWidget {
         .read(operationsRepositoryProvider)
         .revokeInvitation(invitation.id);
     if (!context.mounted) return;
-    result.fold(
-      (_) {
-        ref.invalidate(invitationsProvider);
-        showSnack(context, 'Invitation revoked.');
-      },
-      (failure) => showSnack(context, failure.message),
-    );
+    result.fold((_) {
+      ref.invalidate(invitationsProvider);
+      showSnack(context, 'Invitation revoked.');
+    }, (failure) => showSnack(context, failure.message));
   }
 }
 
@@ -511,7 +501,8 @@ class _RolesSection extends ConsumerWidget {
     final confirmed = await confirmDialog(
       context,
       title: 'Delete role?',
-      message: 'Custom role "${role.displayName}" will be deleted. '
+      message:
+          'Custom role "${role.displayName}" will be deleted. '
           '${role.memberCount} '
           '${role.memberCount == 1 ? 'member holds' : 'members hold'} '
           'it today; the server decides whether deletion is allowed.',
@@ -519,15 +510,13 @@ class _RolesSection extends ConsumerWidget {
       destructive: true,
     );
     if (!confirmed || !context.mounted) return;
-    final result =
-        await ref.read(operationsRepositoryProvider).deleteRole(role.id);
+    final result = await ref
+        .read(operationsRepositoryProvider)
+        .deleteRole(role.id);
     if (!context.mounted) return;
-    result.fold(
-      (_) {
-        ref.invalidate(rolesProvider);
-        showSnack(context, 'Role deleted.');
-      },
-      (failure) => showSnack(context, failure.message),
-    );
+    result.fold((_) {
+      ref.invalidate(rolesProvider);
+      showSnack(context, 'Role deleted.');
+    }, (failure) => showSnack(context, failure.message));
   }
 }

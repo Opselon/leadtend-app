@@ -72,9 +72,8 @@ final apiClientProvider = Provider<ApiClient>(
 );
 
 final authRepositoryProvider = Provider<AuthRepository>(
-  (ref) => AuthRepositoryImpl(
-    AuthRemoteDataSource(ref.watch(apiClientProvider)),
-  ),
+  (ref) =>
+      AuthRepositoryImpl(AuthRemoteDataSource(ref.watch(apiClientProvider))),
 );
 
 final ordersRepositoryProvider = Provider<OrdersRepository>(
@@ -129,9 +128,8 @@ final crmDashboardRepositoryProvider = Provider<CrmDashboardRepository>(
 );
 
 final leadsRepositoryProvider = Provider<LeadsRepository>(
-  (ref) => LeadsRepositoryImpl(
-    LeadsRemoteDataSource(ref.watch(apiClientProvider)),
-  ),
+  (ref) =>
+      LeadsRepositoryImpl(LeadsRemoteDataSource(ref.watch(apiClientProvider))),
 );
 
 final analyticsRepositoryProvider = Provider<AnalyticsRepository>(

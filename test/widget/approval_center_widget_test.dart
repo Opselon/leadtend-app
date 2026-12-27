@@ -1,6 +1,5 @@
 // Approval-center widget flows with a fake repository (test fixtures
 // only; the app itself never ships invented data).
-import 'package:flutter/material.dart' hide Page;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
@@ -13,16 +12,17 @@ import 'package:leadtend_app/features/auth/presentation/controllers/auth_control
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/approval_detail_page.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/operations_page.dart';
+import 'package:material_ui/material_ui.dart' hide Page;
 
 import '../support/fake_operations_repository.dart';
 
 Capabilities _caps(List<String> keys) => Capabilities(
-      roleKey: 'staff',
-      roleName: 'Staff',
-      permissions: [
-        for (final key in keys) GrantedPermission(key: key, scope: 'all'),
-      ],
-    );
+  roleKey: 'staff',
+  roleName: 'Staff',
+  permissions: [
+    for (final key in keys) GrantedPermission(key: key, scope: 'all'),
+  ],
+);
 
 const _viewOnly = ['approvals.view'];
 const _decide = ['approvals.view', 'approvals.decide', 'leads.view'];
@@ -37,7 +37,7 @@ Widget _harness(
     routes: [
       GoRoute(
         path: '/crm/operations',
-        builder: (_, __) => const Scaffold(body: OperationsPage()),
+        builder: (_, _) => const Scaffold(body: OperationsPage()),
       ),
       GoRoute(
         path: '/crm/operations/approvals/:kind/:id',
@@ -50,7 +50,7 @@ Widget _harness(
       ),
       GoRoute(
         path: '/crm/leads/:id',
-        builder: (_, __) => const Scaffold(body: Text('Lead detail stub')),
+        builder: (_, _) => const Scaffold(body: Text('Lead detail stub')),
       ),
     ],
   );
@@ -64,99 +64,97 @@ Widget _harness(
 }
 
 FakeOperationsRepository _queueFake() => FakeOperationsRepository(
-      items: [
-        approvalItem(
-          kind: ApprovalKind.messageDraft,
-          id: 'm1',
-          businessName: 'Bakery One',
-          title: 'Fresh bread offer',
-          origin: 'outreach',
-          createdAt: DateTime.now().subtract(const Duration(hours: 3)),
-        ),
-        approvalItem(
-          kind: ApprovalKind.proposalDraft,
-          id: 'p1',
-          businessName: 'Dental Clinic',
-          title: 'Website proposal',
-          status: 'draft',
-          version: 2,
-          createdAt: DateTime.now().subtract(const Duration(days: 9)),
-        ),
-        approvalItem(
-          kind: ApprovalKind.messageDraft,
-          id: 'm2',
-          businessName: 'Bakery Two',
-          createdAt: DateTime.now().subtract(const Duration(days: 2)),
-        ),
-      ],
-      reviews: {
-        const ApprovalRef(ApprovalKind.messageDraft, 'm1'):
-            approvalReviewFixture(
-          kind: ApprovalKind.messageDraft,
-          id: 'm1',
-          businessName: 'Bakery One',
-          title: 'Fresh bread offer',
-        ),
-        const ApprovalRef(ApprovalKind.proposalDraft, 'p1'):
-            approvalReviewFixture(
-          kind: ApprovalKind.proposalDraft,
-          id: 'p1',
-          businessName: 'Dental Clinic',
-          status: 'draft',
-          title: 'Website proposal',
-          body: '',
-          pricingNote: 'Within the approved range for this service.',
-          version: 2,
-          content: {
-            'executive_summary': 'Grow online bookings',
-            'observed_needs': ['No online booking'],
-            'services': [
-              {
-                'slug': 'website-design',
-                'title': 'Website design',
-                'pricing_text': 'Scoped per project',
-                'rationale': 'Booking flow is missing',
-                'evidence': 'Site has no booking page',
-                'approved_min_usd': 590,
-                'approved_max_usd': 990,
-              },
-            ],
-            'approach': ['Design booking flow'],
-            'next_steps': ['Kickoff call'],
-            'evidence_citations': [
-              {
-                'field': 'website',
-                'source': 'maps',
-                'detail': 'No booking link listed',
-              },
-            ],
-            'unknowns': ['Budget owner'],
+  items: [
+    approvalItem(
+      kind: ApprovalKind.messageDraft,
+      id: 'm1',
+      businessName: 'Bakery One',
+      title: 'Fresh bread offer',
+      origin: 'outreach',
+      createdAt: DateTime.now().subtract(const Duration(hours: 3)),
+    ),
+    approvalItem(
+      kind: ApprovalKind.proposalDraft,
+      id: 'p1',
+      businessName: 'Dental Clinic',
+      title: 'Website proposal',
+      status: 'draft',
+      version: 2,
+      createdAt: DateTime.now().subtract(const Duration(days: 9)),
+    ),
+    approvalItem(
+      kind: ApprovalKind.messageDraft,
+      id: 'm2',
+      businessName: 'Bakery Two',
+      createdAt: DateTime.now().subtract(const Duration(days: 2)),
+    ),
+  ],
+  reviews: {
+    const ApprovalRef(ApprovalKind.messageDraft, 'm1'): approvalReviewFixture(
+      kind: ApprovalKind.messageDraft,
+      id: 'm1',
+      businessName: 'Bakery One',
+      title: 'Fresh bread offer',
+    ),
+    const ApprovalRef(ApprovalKind.proposalDraft, 'p1'): approvalReviewFixture(
+      kind: ApprovalKind.proposalDraft,
+      id: 'p1',
+      businessName: 'Dental Clinic',
+      status: 'draft',
+      title: 'Website proposal',
+      body: '',
+      pricingNote: 'Within the approved range for this service.',
+      version: 2,
+      content: {
+        'executive_summary': 'Grow online bookings',
+        'observed_needs': ['No online booking'],
+        'services': [
+          {
+            'slug': 'website-design',
+            'title': 'Website design',
+            'pricing_text': 'Scoped per project',
+            'rationale': 'Booking flow is missing',
+            'evidence': 'Site has no booking page',
+            'approved_min_usd': 590,
+            'approved_max_usd': 990,
           },
-        ),
-      },
-      histories: {
-        const ApprovalRef(ApprovalKind.messageDraft, 'm1'): [
-          ApprovalEvent(
-            JsonRecord({
-              'id': 'e1',
-              'action': 'edited',
-              'note': 'Shortened the opening',
-              'diff': [
-                {
-                  'field': 'body',
-                  'before': 'Long opening',
-                  'after': 'Short opening',
-                },
-              ],
-              'created_at': DateTime.now()
-                  .subtract(const Duration(days: 1))
-                  .toUtc()
-                  .toIso8601String(),
-            }),
-          ),
         ],
+        'approach': ['Design booking flow'],
+        'next_steps': ['Kickoff call'],
+        'evidence_citations': [
+          {
+            'field': 'website',
+            'source': 'maps',
+            'detail': 'No booking link listed',
+          },
+        ],
+        'unknowns': ['Budget owner'],
       },
-    );
+    ),
+  },
+  histories: {
+    const ApprovalRef(ApprovalKind.messageDraft, 'm1'): [
+      ApprovalEvent(
+        JsonRecord({
+          'id': 'e1',
+          'action': 'edited',
+          'note': 'Shortened the opening',
+          'diff': [
+            {
+              'field': 'body',
+              'before': 'Long opening',
+              'after': 'Short opening',
+            },
+          ],
+          'created_at': DateTime.now()
+              .subtract(const Duration(days: 1))
+              .toUtc()
+              .toIso8601String(),
+        }),
+      ),
+    ],
+  },
+);
 
 Future<void> _pump(
   WidgetTester tester,
@@ -172,13 +170,11 @@ Future<void> _pump(
 }
 
 void main() {
-  testWidgets('queue groups by kind, shows aging and search filters loaded',
-      (tester) async {
+  testWidgets('queue groups by kind, shows aging and search filters loaded', (
+    tester,
+  ) async {
     final fake = _queueFake();
-    await _pump(
-      tester,
-      _harness(fake, [..._decide, 'analytics.view']),
-    );
+    await _pump(tester, _harness(fake, [..._decide, 'analytics.view']));
     expect(find.text('Message drafts · 2 shown'), findsOneWidget);
     expect(find.text('Proposal drafts · 1 shown'), findsOneWidget);
     expect(find.textContaining('3 awaiting'), findsOneWidget);
@@ -192,8 +188,9 @@ void main() {
     expect(find.textContaining('of 3 in queue'), findsOneWidget);
   });
 
-  testWidgets('view-only role sees no decision actions or bulk bar',
-      (tester) async {
+  testWidgets('view-only role sees no decision actions or bulk bar', (
+    tester,
+  ) async {
     await _pump(tester, _harness(_queueFake(), _viewOnly));
     expect(find.text('Bakery One'), findsOneWidget);
     expect(find.text('Approve'), findsNothing);
@@ -203,8 +200,9 @@ void main() {
     expect(find.text('Review'), findsWidgets);
   });
 
-  testWidgets('approve asks first, records note and never sends',
-      (tester) async {
+  testWidgets('approve asks first, records note and never sends', (
+    tester,
+  ) async {
     final fake = _queueFake();
     await _pump(tester, _harness(fake, _decide));
     await tester.tap(find.text('Approve').first);
@@ -231,8 +229,9 @@ void main() {
     expect(find.text('Bakery One'), findsNothing);
   });
 
-  testWidgets('bulk approve reports per-item results, failures stay selected',
-      (tester) async {
+  testWidgets('bulk approve reports per-item results, failures stay selected', (
+    tester,
+  ) async {
     final fake = _queueFake()..bulkFailIds = {'p1'};
     await _pump(tester, _harness(fake, _decide));
     await tester.tap(find.text('Select all shown'));
@@ -241,10 +240,7 @@ void main() {
 
     await tester.tap(find.text('Approve 3'));
     await tester.pumpAndSettle();
-    expect(
-      find.textContaining('Nothing is sent to the lead'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('Nothing is sent to the lead'), findsOneWidget);
     await tester.tap(
       find.descendant(
         of: find.byType(AlertDialog),
@@ -253,10 +249,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(
-      find.textContaining('2 succeeded, 1 failed'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('2 succeeded, 1 failed'), findsOneWidget);
     expect(find.text('Item already decided'), findsOneWidget);
     await tester.tap(find.text('Done'));
     await tester.pumpAndSettle();
@@ -283,8 +276,9 @@ void main() {
     expect(find.text('Bakery One'), findsOneWidget);
   });
 
-  testWidgets('message detail shows content, context and history diff',
-      (tester) async {
+  testWidgets('message detail shows content, context and history diff', (
+    tester,
+  ) async {
     await _pump(
       tester,
       _harness(
@@ -308,8 +302,9 @@ void main() {
     );
   });
 
-  testWidgets('edit surfaces server guardrail error, then saves',
-      (tester) async {
+  testWidgets('edit surfaces server guardrail error, then saves', (
+    tester,
+  ) async {
     final fake = _queueFake()
       ..editFailure = const ValidationFailure(
         'Edited text violates pricing guardrails',
@@ -351,8 +346,9 @@ void main() {
     );
   });
 
-  testWidgets('proposal detail renders sections and edit creates new version',
-      (tester) async {
+  testWidgets('proposal detail renders sections and edit creates new version', (
+    tester,
+  ) async {
     final fake = _queueFake();
     await _pump(
       tester,
@@ -368,8 +364,10 @@ void main() {
     expect(find.textContaining('Approved range:'), findsOneWidget);
     expect(find.textContaining('No booking link listed'), findsOneWidget);
     expect(
-      find.text('No decisions recorded yet. Edits, approvals and '
-          'rejections will appear here as append-only audit events.'),
+      find.text(
+        'No decisions recorded yet. Edits, approvals and '
+        'rejections will appear here as append-only audit events.',
+      ),
       findsOneWidget,
     );
 
@@ -386,8 +384,9 @@ void main() {
     expect(find.text('v3'), findsWidgets);
   });
 
-  testWidgets('view-only detail explains the missing permission',
-      (tester) async {
+  testWidgets('view-only detail explains the missing permission', (
+    tester,
+  ) async {
     await _pump(
       tester,
       _harness(
@@ -396,23 +395,19 @@ void main() {
         initial: '/crm/operations/approvals/message_draft/m1',
       ),
     );
-    expect(
-      find.textContaining('approvals.decide permission'),
-      findsOneWidget,
-    );
+    expect(find.textContaining('approvals.decide permission'), findsOneWidget);
     expect(find.text('Approve'), findsNothing);
     expect(find.text('Edit draft'), findsNothing);
   });
 
-  testWidgets('detail without approvals.view is an honest lock state',
-      (tester) async {
+  testWidgets('detail without approvals.view is an honest lock state', (
+    tester,
+  ) async {
     await _pump(
       tester,
-      _harness(
-        _queueFake(),
-        const ['tasks.view'],
-        initial: '/crm/operations/approvals/message_draft/m1',
-      ),
+      _harness(_queueFake(), const [
+        'tasks.view',
+      ], initial: '/crm/operations/approvals/message_draft/m1'),
     );
     expect(find.text('No access'), findsOneWidget);
     expect(find.textContaining('approvals.view'), findsOneWidget);

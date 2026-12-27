@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,6 +5,7 @@ import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:material_ui/material_ui.dart';
 
 final class ShellDestination {
   const ShellDestination({
@@ -222,8 +222,10 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final capabilities = ref.watch(capabilitiesProvider);
     final session = ref.watch(sessionProvider);
-    final destinations =
-        destinationsFor(capabilities, signedIn: session != null);
+    final destinations = destinationsFor(
+      capabilities,
+      signedIn: session != null,
+    );
     final location = GoRouterState.of(context).matchedLocation;
     final selected = _selectedIndex(destinations, location);
     final width = MediaQuery.sizeOf(context).width;
@@ -403,88 +405,93 @@ class _Sidebar extends StatelessWidget {
       for (var i = 0; i < destinations.length; i++)
         i == 0 || destinations[i].section != destinations[i - 1].section,
     ];
-    return Container(
-      width: 264,
+    // Material (not a colored Container/ColoredBox) so the sidebar
+    // ListTiles paint their selected color and ink splashes visibly.
+    return Material(
       color: theme.colorScheme.surface,
-      child: SafeArea(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Padding(
-              padding: EdgeInsets.fromLTRB(20, 20, 20, 12),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: LtLogo(height: 38),
+      child: SizedBox(
+        width: 264,
+        child: SafeArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Padding(
+                padding: EdgeInsets.fromLTRB(20, 20, 20, 12),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: LtLogo(height: 38),
+                ),
               ),
-            ),
-            Expanded(
-              child: ListView(
-                padding: const EdgeInsets.symmetric(horizontal: 12),
-                children: [
-                  for (var i = 0; i < destinations.length; i++) ...[
-                    if (showHeader[i]) ...[
-                      Padding(
-                        padding: const EdgeInsets.fromLTRB(12, 16, 12, 6),
-                        child: Text(
-                          destinations[i].section.toUpperCase(),
-                          style: theme.textTheme.labelSmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                            letterSpacing: 1.2,
+              Expanded(
+                child: ListView(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  children: [
+                    for (var i = 0; i < destinations.length; i++) ...[
+                      if (showHeader[i]) ...[
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(12, 16, 12, 6),
+                          child: Text(
+                            destinations[i].section.toUpperCase(),
+                            style: theme.textTheme.labelSmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                              letterSpacing: 1.2,
+                            ),
                           ),
                         ),
+                      ],
+                      ListTile(
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        selected: i == selected,
+                        selectedTileColor: theme.colorScheme.primary.withValues(
+                          alpha: 0.14,
+                        ),
+                        leading: Icon(
+                          i == selected
+                              ? destinations[i].selectedIcon
+                              : destinations[i].icon,
+                        ),
+                        title: Text(destinations[i].label),
+                        onTap: () => onSelect(i),
                       ),
                     ],
-                    ListTile(
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      selected: i == selected,
-                      selectedTileColor:
-                          theme.colorScheme.primary.withValues(alpha: 0.14),
-                      leading: Icon(
-                        i == selected
-                            ? destinations[i].selectedIcon
-                            : destinations[i].icon,
-                      ),
-                      title: Text(destinations[i].label),
-                      onTap: () => onSelect(i),
-                    ),
-                  ],
-                ],
-              ),
-            ),
-            const Divider(height: 1),
-            if (!signedIn)
-              Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: () => context.go('/login'),
-                      icon: const Icon(Icons.login_outlined),
-                      label: const Text('Sign in'),
-                    ),
-                    const SizedBox(height: 8),
-                    OutlinedButton(
-                      onPressed: () => context.go('/register'),
-                      child: const Text('Create account'),
-                    ),
                   ],
                 ),
-              )
-            else
-              ListTile(
-                leading: CircleAvatar(child: Text(Fmt.initials(userName))),
-                title: Text(userName, overflow: TextOverflow.ellipsis),
-                subtitle: Text(roleName, overflow: TextOverflow.ellipsis),
-                trailing: IconButton(
-                  tooltip: 'Sign out',
-                  icon: const Icon(Icons.logout_outlined),
-                  onPressed: onSignOut,
-                ),
               ),
-          ],
+              const Divider(height: 1),
+              if (!signedIn)
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      FilledButton.icon(
+                        onPressed: () => context.go('/login'),
+                        icon: const Icon(Icons.login_outlined),
+                        label: const Text('Sign in'),
+                      ),
+                      const SizedBox(height: 8),
+                      OutlinedButton(
+                        onPressed: () => context.go('/register'),
+                        child: const Text('Create account'),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                ListTile(
+                  leading: CircleAvatar(child: Text(Fmt.initials(userName))),
+                  title: Text(userName, overflow: TextOverflow.ellipsis),
+                  subtitle: Text(roleName, overflow: TextOverflow.ellipsis),
+                  trailing: IconButton(
+                    tooltip: 'Sign out',
+                    icon: const Icon(Icons.logout_outlined),
+                    onPressed: onSignOut,
+                  ),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -502,7 +509,8 @@ class ForbiddenPage extends StatelessWidget {
       body: EmptyState(
         icon: Icons.lock_outline,
         title: 'No access to this section',
-        message: 'Your role does not include the "$permission" permission. '
+        message:
+            'Your role does not include the "$permission" permission. '
             'Ask a workspace admin if you need access.',
         action: FilledButton.icon(
           onPressed: () => context.go('/home'),
@@ -529,8 +537,8 @@ class SplashPage extends StatelessWidget {
             Text(
               'Business growth, tended.',
               style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 28),
             const SizedBox(

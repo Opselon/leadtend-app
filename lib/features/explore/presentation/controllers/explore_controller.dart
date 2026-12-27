@@ -11,24 +11,27 @@ final articlesProvider = FutureProvider.autoDispose<List<Article>>((ref) async {
   return value;
 });
 
-final releasesProvider =
-    FutureProvider.autoDispose<List<AppRelease>>((ref) async {
+final releasesProvider = FutureProvider.autoDispose<List<AppRelease>>((
+  ref,
+) async {
   final result = await ref.watch(exploreRepositoryProvider).releases();
   final value = result.valueOrNull;
   if (value == null) throw result.failureOrNull!;
   return value;
 });
 
-final roadmapProvider =
-    FutureProvider.autoDispose<List<RoadmapItem>>((ref) async {
+final roadmapProvider = FutureProvider.autoDispose<List<RoadmapItem>>((
+  ref,
+) async {
   final result = await ref.watch(exploreRepositoryProvider).roadmap();
   final value = result.valueOrNull;
   if (value == null) throw result.failureOrNull!;
   return value;
 });
 
-final healthProvider =
-    FutureProvider.autoDispose<List<HealthProbe>>((ref) async {
+final healthProvider = FutureProvider.autoDispose<List<HealthProbe>>((
+  ref,
+) async {
   final result = await ref.watch(exploreRepositoryProvider).health();
   final value = result.valueOrNull;
   if (value == null) throw result.failureOrNull!;
@@ -38,8 +41,8 @@ final healthProvider =
 /// Local bookmarks (services + articles). Works signed-out; never synced.
 final bookmarksProvider =
     StateNotifierProvider<BookmarksController, List<Bookmark>>(
-  BookmarksController.new,
-);
+      BookmarksController.new,
+    );
 
 final class BookmarksController extends StateNotifier<List<Bookmark>> {
   BookmarksController(this._ref) : super(const []) {
@@ -63,8 +66,8 @@ final class BookmarksController extends StateNotifier<List<Bookmark>> {
 
 final recentSearchesProvider =
     StateNotifierProvider<RecentSearchesController, List<String>>(
-  RecentSearchesController.new,
-);
+      RecentSearchesController.new,
+    );
 
 final class RecentSearchesController extends StateNotifier<List<String>> {
   RecentSearchesController(this._ref) : super(const []) {

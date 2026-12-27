@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
@@ -9,6 +8,7 @@ import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/crm_leads/domain/entities/lead_subresources.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_controller.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Safe write actions for lead subresources (issue #10).
 ///
@@ -54,9 +54,7 @@ Future<void> runLeadMutation(
   Navigator.of(context, rootNavigator: true).pop();
   final failure = result.failureOrNull;
   if (failure != null) {
-    messenger.showSnackBar(
-      SnackBar(content: Text(failure.message)),
-    );
+    messenger.showSnackBar(SnackBar(content: Text(failure.message)));
     return;
   }
   onSuccess();
@@ -187,8 +185,9 @@ class DraftActions extends ConsumerWidget {
       progressLabel: approve ? 'Approving…' : 'Rejecting…',
       action: () =>
           ref.read(leadsRepositoryProvider).decideDraft(draft.id, status),
-      successMessage:
-          approve ? 'Draft approved. Nothing was sent.' : 'Draft rejected.',
+      successMessage: approve
+          ? 'Draft approved. Nothing was sent.'
+          : 'Draft rejected.',
       onSuccess: refresh,
     );
   }
@@ -229,7 +228,8 @@ class DraftActions extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
                 const NoticeBanner(
-                  message: 'Edits are guardrail-checked by the server. Saving '
+                  message:
+                      'Edits are guardrail-checked by the server. Saving '
                       'never sends anything.',
                 ),
               ],
@@ -253,7 +253,9 @@ class DraftActions extends ConsumerWidget {
     await runLeadMutation(
       context,
       progressLabel: 'Saving draft…',
-      action: () => ref.read(leadsRepositoryProvider).editDraft(
+      action: () => ref
+          .read(leadsRepositoryProvider)
+          .editDraft(
             draft.id,
             subject: subject.isEmpty ? null : subject,
             body: bodyController.text,
@@ -334,7 +336,9 @@ class ProposalActions extends ConsumerWidget {
     await runLeadMutation(
       context,
       progressLabel: approve ? 'Approving…' : 'Rejecting…',
-      action: () => ref.read(leadsRepositoryProvider).decideProposal(
+      action: () => ref
+          .read(leadsRepositoryProvider)
+          .decideProposal(
             proposal.id,
             approve: approve,
             reviewNote: note.isEmpty ? null : note,
@@ -352,10 +356,12 @@ class ProposalActions extends ConsumerWidget {
     VoidCallback refresh,
   ) async {
     final titleController = TextEditingController(text: proposal.title ?? '');
-    final pricingController =
-        TextEditingController(text: proposal.pricingNote ?? '');
-    final summaryController =
-        TextEditingController(text: proposal.executiveSummary ?? '');
+    final pricingController = TextEditingController(
+      text: proposal.pricingNote ?? '',
+    );
+    final summaryController = TextEditingController(
+      text: proposal.executiveSummary ?? '',
+    );
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -395,7 +401,8 @@ class ProposalActions extends ConsumerWidget {
                 ),
                 const SizedBox(height: 12),
                 const NoticeBanner(
-                  message: 'Saving creates a new proposal version on the '
+                  message:
+                      'Saving creates a new proposal version on the '
                       'server. It never sends anything.',
                 ),
               ],
@@ -422,7 +429,9 @@ class ProposalActions extends ConsumerWidget {
     await runLeadMutation(
       context,
       progressLabel: 'Saving proposal…',
-      action: () => ref.read(leadsRepositoryProvider).editProposal(
+      action: () => ref
+          .read(leadsRepositoryProvider)
+          .editProposal(
             proposal.id,
             title: titleController.text.trim(),
             pricingNote: pricingController.text,
@@ -473,8 +482,9 @@ class AssignTagButton extends ConsumerWidget {
               width: 440,
               child: catalog.when(
                 data: (tags) {
-                  final available =
-                      tags.where((t) => !assignedIds.contains(t.id)).toList();
+                  final available = tags
+                      .where((t) => !assignedIds.contains(t.id))
+                      .toList();
                   return SingleChildScrollView(
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -516,12 +526,12 @@ class AssignTagButton extends ConsumerWidget {
                               if (created == null) {
                                 ScaffoldMessenger.of(dialogContext)
                                     .showSnackBar(
-                                  SnackBar(
-                                    content: Text(
-                                      result.failureOrNull!.message,
-                                    ),
-                                  ),
-                                );
+                                      SnackBar(
+                                        content: Text(
+                                          result.failureOrNull!.message,
+                                        ),
+                                      ),
+                                    );
                                 return;
                               }
                               Navigator.of(dialogContext).pop(created);
@@ -578,7 +588,8 @@ Future<void> removeLeadTag(
   final note = await confirmLeadAction(
     context,
     title: 'Remove tag "${tag.name}"?',
-    body: 'The tag stays in the workspace catalog; it is only '
+    body:
+        'The tag stays in the workspace catalog; it is only '
         'detached from this lead.',
     confirmLabel: 'Remove tag',
     destructive: true,
@@ -622,8 +633,9 @@ class LinkCompetitorButton extends ConsumerWidget {
       context: context,
       builder: (dialogContext) => Consumer(
         builder: (context, dialogRef, _) {
-          final suggestions =
-              dialogRef.watch(competitorSuggestionsProvider(leadId));
+          final suggestions = dialogRef.watch(
+            competitorSuggestionsProvider(leadId),
+          );
           return AlertDialog(
             title: const Text('Link a competitor'),
             content: SizedBox(
@@ -759,7 +771,9 @@ class LinkCompetitorButton extends ConsumerWidget {
     await runLeadMutation(
       context,
       progressLabel: 'Linking competitor…',
-      action: () => ref.read(leadsRepositoryProvider).linkCompetitor(
+      action: () => ref
+          .read(leadsRepositoryProvider)
+          .linkCompetitor(
             leadId,
             competitorLeadId: picked.leadId,
             relation: relation,
@@ -824,8 +838,9 @@ class EditNegotiationButton extends ConsumerWidget {
   Future<void> _open(BuildContext context, WidgetRef ref) async {
     var stage = current?.stage ?? 'not_started';
     if (!NegotiationStages.all.contains(stage)) stage = 'not_started';
-    final nextActionController =
-        TextEditingController(text: current?.nextAction ?? '');
+    final nextActionController = TextEditingController(
+      text: current?.nextAction ?? '',
+    );
     final notesController = TextEditingController(text: current?.notes ?? '');
     final reasonController = TextEditingController();
     final saved = await showDialog<bool>(
@@ -883,7 +898,8 @@ class EditNegotiationButton extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   const NoticeBanner(
-                    message: 'The server validates stage transitions and '
+                    message:
+                        'The server validates stage transitions and '
                         'records the change in history.',
                   ),
                 ],
@@ -907,7 +923,9 @@ class EditNegotiationButton extends ConsumerWidget {
     await runLeadMutation(
       context,
       progressLabel: 'Saving negotiation…',
-      action: () => ref.read(leadsRepositoryProvider).updateNegotiation(
+      action: () => ref
+          .read(leadsRepositoryProvider)
+          .updateNegotiation(
             leadId,
             stage: stage == current?.stage ? null : stage,
             nextAction: nextActionController.text.trim(),
@@ -952,8 +970,8 @@ class RunAnalysisButton extends ConsumerWidget {
         hasRunningJob
             ? 'Analysis already queued/running'
             : rerun
-                ? 'Rerun analysis'
-                : 'Run analysis',
+            ? 'Rerun analysis'
+            : 'Run analysis',
       ),
     );
   }
@@ -964,7 +982,7 @@ class RunAnalysisButton extends ConsumerWidget {
       title: rerun ? 'Rerun analysis?' : 'Run analysis?',
       body: rerun
           ? 'A new analysis job will be queued on the server. On '
-              'success it replaces the current analysis points.'
+                'success it replaces the current analysis points.'
           : 'An analysis job will be queued on the server for this lead.',
       confirmLabel: rerun ? 'Rerun' : 'Run',
     );

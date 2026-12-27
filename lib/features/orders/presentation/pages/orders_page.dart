@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
@@ -6,6 +5,7 @@ import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/orders/domain/entities/order.dart';
 import 'package:leadtend_app/features/orders/presentation/controllers/orders_controller.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OrdersPage extends ConsumerStatefulWidget {
   const OrdersPage({super.key});
@@ -54,8 +54,7 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
               final statuses = <String>{
                 for (final order in page.items)
                   if (order.status != null) order.status!,
-              }.toList()
-                ..sort();
+              }.toList()..sort();
               final filtered = page.items.where((order) {
                 if (_status != null && order.status != _status) return false;
                 if (_query.isEmpty) return true;
@@ -106,8 +105,8 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
                                   : 'No matching orders',
                               message: page.items.isEmpty
                                   ? 'When you order a LeadTend service it '
-                                      'will appear here with its agreement '
-                                      'and payment status.'
+                                        'will appear here with its agreement '
+                                        'and payment status.'
                                   : 'Try a different search or filter.',
                               action: page.items.isEmpty
                                   ? FilledButton.icon(
@@ -133,8 +132,9 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
             },
             loading: () => const SkeletonList(),
             error: (error, _) => ErrorState(
-              failure:
-                  error is Failure ? error : UnknownFailure(error.toString()),
+              failure: error is Failure
+                  ? error
+                  : UnknownFailure(error.toString()),
               onRetry: () => ref.invalidate(ordersProvider),
             ),
           ),

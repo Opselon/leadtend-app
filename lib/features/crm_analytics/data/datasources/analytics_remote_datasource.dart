@@ -12,10 +12,8 @@ final class AnalyticsRemoteDataSource {
   Future<Result<JsonMap>> coverage() =>
       _api.getMap('/api/v1/analytics/coverage');
 
-  Future<Result<JsonMap>> funnel(String dimension) => _api.getMap(
-        '/api/v1/analytics/funnel',
-        query: {'dimension': dimension},
-      );
+  Future<Result<JsonMap>> funnel(String dimension) =>
+      _api.getMap('/api/v1/analytics/funnel', query: {'dimension': dimension});
 
   Future<Result<JsonMap>> revenue() => _api.getMap('/api/v1/revenue/analytics');
 

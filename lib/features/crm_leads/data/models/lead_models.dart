@@ -11,11 +11,11 @@ abstract final class LeadModels {
   }
 
   static Page<Lead> page(JsonMap json) => Page(
-        items: json.nestedList('items').map(lead).toList(growable: false),
-        total: json.integer('total') ?? 0,
-        limit: json.integer('limit') ?? 0,
-        offset: json.integer('offset') ?? 0,
-      );
+    items: json.nestedList('items').map(lead).toList(growable: false),
+    total: json.integer('total') ?? 0,
+    limit: json.integer('limit') ?? 0,
+    offset: json.integer('offset') ?? 0,
+  );
 
   static LeadBrief brief(JsonMap json) => LeadBrief(json);
 

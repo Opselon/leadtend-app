@@ -6,10 +6,8 @@ final class OrdersRemoteDataSource {
   const OrdersRemoteDataSource(this._api);
   final ApiClient _api;
 
-  Future<Result<JsonMap>> list(int limit, int offset) => _api.getMap(
-        '/api/v1/orders',
-        query: {'limit': limit, 'offset': offset},
-      );
+  Future<Result<JsonMap>> list(int limit, int offset) =>
+      _api.getMap('/api/v1/orders', query: {'limit': limit, 'offset': offset});
 
   Future<Result<JsonMap>> get(String id) => _api.getMap('/api/v1/orders/$id');
 
@@ -28,11 +26,8 @@ final class OrdersRemoteDataSource {
   Future<Result<JsonMap>> cancel(String id) =>
       _api.postMap('/api/v1/orders/$id/cancel');
 
-  Future<Result<JsonMap>> requestRefund(String id, String reason) =>
-      _api.postMap(
-        '/api/v1/orders/$id/refund-request',
-        body: {'reason': reason},
-      );
+  Future<Result<JsonMap>> requestRefund(String id, String reason) => _api
+      .postMap('/api/v1/orders/$id/refund-request', body: {'reason': reason});
 
   Future<Result<JsonMap>> createInvoice(String id) =>
       _api.postMap('/api/v1/orders/$id/invoice');

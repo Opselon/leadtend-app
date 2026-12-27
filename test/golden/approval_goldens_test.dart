@@ -9,7 +9,6 @@ library;
 // and excluded from CI (--exclude-tags golden).
 import 'dart:io';
 
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,11 +18,13 @@ import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/operations_page.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../support/fake_operations_repository.dart';
 
 Future<void> _loadRealFonts() async {
-  final flutterRoot = Platform.environment['FLUTTER_ROOT'] ??
+  final flutterRoot =
+      Platform.environment['FLUTTER_ROOT'] ??
       '${Platform.environment['HOME']}/workspace/.tools/flutter';
   final fonts = <String, List<String>>{
     'Roboto': [
@@ -57,7 +58,7 @@ Widget _harness({required bool light}) {
     routes: [
       GoRoute(
         path: '/crm/operations',
-        builder: (_, __) => const Scaffold(body: OperationsPage()),
+        builder: (_, _) => const Scaffold(body: OperationsPage()),
       ),
     ],
   );

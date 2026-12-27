@@ -46,13 +46,13 @@ sealed class Result<T> {
         Err<T>(:final failure) => onErr(failure),
       };
   T? get valueOrNull => switch (this) {
-        Ok<T>(:final value) => value,
-        Err<T>() => null,
-      };
+    Ok<T>(:final value) => value,
+    Err<T>() => null,
+  };
   Failure? get failureOrNull => switch (this) {
-        Ok<T>() => null,
-        Err<T>(:final failure) => failure,
-      };
+    Ok<T>() => null,
+    Err<T>(:final failure) => failure,
+  };
   bool get isOk => this is Ok<T>;
 }
 
@@ -83,8 +83,11 @@ Failure failureFromEnvelope(int? statusCode, Object? body) {
     404 => NotFoundFailure(message, code: code),
     409 || 422 => ValidationFailure(message, code: code),
     429 => RateLimitFailure(message, code: code),
-    _ when statusCode != null && statusCode >= 500 =>
-      ServerFailure(message, code: code, statusCode: statusCode),
+    _ when statusCode != null && statusCode >= 500 => ServerFailure(
+      message,
+      code: code,
+      statusCode: statusCode,
+    ),
     _ => UnknownFailure(message, code: code),
   };
 }

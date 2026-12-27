@@ -1,9 +1,9 @@
 // Widget tests use fake data through providers — never the real API.
-import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/features/orders/domain/usecases/orders_usecases.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   testWidgets('empty dashboard state is honest', (tester) async {

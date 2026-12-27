@@ -16,27 +16,24 @@ ApprovalItem approvalItem({
   String? origin,
   int? version,
   DateTime? createdAt,
-}) =>
-    ApprovalItem(
-      JsonRecord({
-        'kind': kind,
-        'id': id,
-        'lead_id': 'lead-$id',
-        'business_name': businessName,
-        'title': title,
-        'excerpt': excerpt,
-        'status': status,
-        'origin': origin,
-        'version': version,
-        'generation_source': 'template',
-        'created_at': (createdAt ??
-                DateTime.now().subtract(
-                  const Duration(hours: 5),
-                ))
+}) => ApprovalItem(
+  JsonRecord({
+    'kind': kind,
+    'id': id,
+    'lead_id': 'lead-$id',
+    'business_name': businessName,
+    'title': title,
+    'excerpt': excerpt,
+    'status': status,
+    'origin': origin,
+    'version': version,
+    'generation_source': 'template',
+    'created_at':
+        (createdAt ?? DateTime.now().subtract(const Duration(hours: 5)))
             .toUtc()
             .toIso8601String(),
-      }),
-    );
+  }),
+);
 
 ApprovalReview approvalReviewFixture({
   required String kind,
@@ -48,40 +45,39 @@ ApprovalReview approvalReviewFixture({
   JsonMap? content,
   String? pricingNote,
   int version = 1,
-}) =>
-    ApprovalReview(
-      JsonRecord({
-        'kind': kind,
-        'id': id,
-        'lead_id': 'lead-$id',
-        'business_name': businessName,
-        'status': status,
-        'version': version,
-        'title': title,
-        'body': body,
-        'channel': kind == ApprovalKind.messageDraft ? 'email' : null,
-        'origin': kind == ApprovalKind.messageDraft ? 'outreach' : null,
-        'generation_source': 'template',
-        'pricing_note': pricingNote,
-        'content': content,
-        'history': const [],
-        'sent': false,
-        'created_at': DateTime.now()
-            .subtract(const Duration(days: 2))
-            .toUtc()
-            .toIso8601String(),
-        'updated_at': DateTime.now().toUtc().toIso8601String(),
-      }),
-    );
+}) => ApprovalReview(
+  JsonRecord({
+    'kind': kind,
+    'id': id,
+    'lead_id': 'lead-$id',
+    'business_name': businessName,
+    'status': status,
+    'version': version,
+    'title': title,
+    'body': body,
+    'channel': kind == ApprovalKind.messageDraft ? 'email' : null,
+    'origin': kind == ApprovalKind.messageDraft ? 'outreach' : null,
+    'generation_source': 'template',
+    'pricing_note': pricingNote,
+    'content': content,
+    'history': const [],
+    'sent': false,
+    'created_at': DateTime.now()
+        .subtract(const Duration(days: 2))
+        .toUtc()
+        .toIso8601String(),
+    'updated_at': DateTime.now().toUtc().toIso8601String(),
+  }),
+);
 
 final class FakeOperationsRepository implements OperationsRepository {
   FakeOperationsRepository({
     List<ApprovalItem>? items,
     Map<ApprovalRef, ApprovalReview>? reviews,
     Map<ApprovalRef, List<ApprovalEvent>>? histories,
-  })  : items = [...?items],
-        reviews = {...?reviews},
-        histories = {...?histories};
+  }) : items = [...?items],
+       reviews = {...?reviews},
+       histories = {...?histories};
 
   final List<ApprovalItem> items;
   final Map<ApprovalRef, ApprovalReview> reviews;
@@ -134,10 +130,7 @@ final class FakeOperationsRepository implements OperationsRepository {
   }
 
   @override
-  Future<Result<ApprovalReview>> approvalReview(
-    String kind,
-    String id,
-  ) async {
+  Future<Result<ApprovalReview>> approvalReview(String kind, String id) async {
     final review = reviews[ApprovalRef(kind, id)];
     if (review == null) return const Err(NotFoundFailure('Item not found'));
     return Ok(review);
@@ -147,24 +140,21 @@ final class FakeOperationsRepository implements OperationsRepository {
   Future<Result<List<ApprovalEvent>>> approvalHistory(
     String kind,
     String id,
-  ) async =>
-      Ok(histories[ApprovalRef(kind, id)] ?? const []);
+  ) async => Ok(histories[ApprovalRef(kind, id)] ?? const []);
 
   @override
   Future<Result<ApprovalReview>> approve(
     String kind,
     String id, {
     String? note,
-  }) async =>
-      _decide(kind, id, note, 'approved');
+  }) async => _decide(kind, id, note, 'approved');
 
   @override
   Future<Result<ApprovalReview>> reject(
     String kind,
     String id, {
     String? note,
-  }) async =>
-      _decide(kind, id, note, 'rejected');
+  }) async => _decide(kind, id, note, 'rejected');
 
   Result<ApprovalReview> _decide(
     String kind,
@@ -194,15 +184,13 @@ final class FakeOperationsRepository implements OperationsRepository {
   Future<Result<BulkApprovalResult>> bulkApprove(
     List<ApprovalRef> refs, {
     String? note,
-  }) async =>
-      _bulk(refs, note, approve: true);
+  }) async => _bulk(refs, note, approve: true);
 
   @override
   Future<Result<BulkApprovalResult>> bulkReject(
     List<ApprovalRef> refs, {
     String? note,
-  }) async =>
-      _bulk(refs, note, approve: false);
+  }) async => _bulk(refs, note, approve: false);
 
   Result<BulkApprovalResult> _bulk(
     List<ApprovalRef> refs,
@@ -223,9 +211,7 @@ final class FakeOperationsRepository implements OperationsRepository {
         });
       } else {
         succeeded++;
-        items.removeWhere(
-          (item) => item.kind == ref.kind && item.id == ref.id,
-        );
+        items.removeWhere((item) => item.kind == ref.kind && item.id == ref.id);
         results.add({
           'kind': ref.kind,
           'id': ref.id,
@@ -290,11 +276,7 @@ final class FakeOperationsRepository implements OperationsRepository {
     reviews[ApprovalRef(ApprovalKind.proposalDraft, newId)] = review;
     return Ok(
       ProposalEditResult(
-        JsonRecord({
-          'id': newId,
-          'version': review.version,
-          'status': 'draft',
-        }),
+        JsonRecord({'id': newId, 'version': review.version, 'status': 'draft'}),
       ),
     );
   }
@@ -307,8 +289,7 @@ final class FakeOperationsRepository implements OperationsRepository {
     bool onlyOpen = true,
     int limit = 100,
     int offset = 0,
-  }) async =>
-      const Ok(Page(items: [], total: 0, limit: 100, offset: 0));
+  }) async => const Ok(Page(items: [], total: 0, limit: 100, offset: 0));
 
   @override
   Future<Result<CrmTask>> createTask({
@@ -316,8 +297,7 @@ final class FakeOperationsRepository implements OperationsRepository {
     required DateTime dueAt,
     String? notes,
     String? leadId,
-  }) async =>
-      const Err(ValidationFailure('not used in approval tests'));
+  }) async => const Err(ValidationFailure('not used in approval tests'));
 
   @override
   Future<Result<void>> completeTask(String id) async => const Ok(null);
@@ -332,8 +312,7 @@ final class FakeOperationsRepository implements OperationsRepository {
   Future<Result<Page<JsonRecord>>> auditLogs({
     int limit = 50,
     int offset = 0,
-  }) async =>
-      const Ok(Page(items: [], total: 0, limit: 50, offset: 0));
+  }) async => const Ok(Page(items: [], total: 0, limit: 50, offset: 0));
 
   @override
   Future<Result<JsonMap>> aiEngineStatus() async => const Ok({});
@@ -343,15 +322,13 @@ final class FakeOperationsRepository implements OperationsRepository {
     String? status,
     int limit = 50,
     int offset = 0,
-  }) async =>
-      const Ok(Page(items: [], total: 0, limit: 50, offset: 0));
+  }) async => const Ok(Page(items: [], total: 0, limit: 50, offset: 0));
 
   @override
   Future<Result<Page<JsonRecord>>> adminInvoices({
     int limit = 50,
     int offset = 0,
-  }) async =>
-      const Ok(Page(items: [], total: 0, limit: 50, offset: 0));
+  }) async => const Ok(Page(items: [], total: 0, limit: 50, offset: 0));
 
   List<JsonRecord> priceItems = [];
   int priceCalls = 0;
@@ -441,8 +418,9 @@ final class FakeOperationsRepository implements OperationsRepository {
   Future<Result<void>> revokeInvitation(String id) async {
     revokedInvitations.add(id);
     if (writeFailure != null) return Err(writeFailure!);
-    invitationItems =
-        invitationItems.where((i) => i.id != id).toList(growable: false);
+    invitationItems = invitationItems
+        .where((i) => i.id != id)
+        .toList(growable: false);
     return const Ok(null);
   }
 
@@ -453,11 +431,7 @@ final class FakeOperationsRepository implements OperationsRepository {
   }) async {
     roleChanges.add((userId, roleId));
     if (writeFailure != null) return Err(writeFailure!);
-    return Ok(
-      TeamMember(
-        JsonRecord({'user_id': userId, 'role_id': roleId}),
-      ),
-    );
+    return Ok(TeamMember(JsonRecord({'user_id': userId, 'role_id': roleId})));
   }
 
   @override
@@ -591,9 +565,7 @@ final class FakeOperationsRepository implements OperationsRepository {
   }
 
   @override
-  Future<Result<JsonRecord>> createServicePrice(
-    ServicePriceInput input,
-  ) async {
+  Future<Result<JsonRecord>> createServicePrice(ServicePriceInput input) async {
     createdPrices.add(input);
     if (writeFailure != null) return Err(writeFailure!);
     return Ok(
@@ -660,9 +632,7 @@ final class FakeOperationsRepository implements OperationsRepository {
   }) async {
     rangeToggles.add((id, isActive));
     if (writeFailure != null) return Err(writeFailure!);
-    return Ok(
-      PricingRange(JsonRecord({'id': id, 'is_active': isActive})),
-    );
+    return Ok(PricingRange(JsonRecord({'id': id, 'is_active': isActive})));
   }
 
   @override

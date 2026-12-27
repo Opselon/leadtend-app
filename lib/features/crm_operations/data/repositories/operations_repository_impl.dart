@@ -17,17 +17,11 @@ final class OperationsRepositoryImpl implements OperationsRepository {
     int offset = 0,
   }) async {
     final result = await _remote.approvalQueue(kind, limit, offset);
-    return result.fold(
-      (json) => Ok(OperationsModels.approvals(json)),
-      Err.new,
-    );
+    return result.fold((json) => Ok(OperationsModels.approvals(json)), Err.new);
   }
 
   @override
-  Future<Result<ApprovalReview>> approvalReview(
-    String kind,
-    String id,
-  ) async {
+  Future<Result<ApprovalReview>> approvalReview(String kind, String id) async {
     final result = await _remote.approvalReview(kind, id);
     return result.fold((json) => Ok(OperationsModels.review(json)), Err.new);
   }
@@ -62,11 +56,11 @@ final class OperationsRepositoryImpl implements OperationsRepository {
   }
 
   JsonMap _bulkBody(List<ApprovalRef> items, String? note) => {
-        'items': [
-          for (final item in items) {'kind': item.kind, 'id': item.id},
-        ],
-        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
-      };
+    'items': [
+      for (final item in items) {'kind': item.kind, 'id': item.id},
+    ],
+    if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+  };
 
   @override
   Future<Result<BulkApprovalResult>> bulkApprove(
@@ -187,10 +181,7 @@ final class OperationsRepositoryImpl implements OperationsRepository {
     int offset = 0,
   }) async {
     final result = await _remote.adminBookings(status, limit, offset);
-    return result.fold(
-      (json) => Ok(OperationsModels.bookings(json)),
-      Err.new,
-    );
+    return result.fold((json) => Ok(OperationsModels.bookings(json)), Err.new);
   }
 
   @override
@@ -269,18 +260,16 @@ final class OperationsRepositoryImpl implements OperationsRepository {
     String displayName,
     String? description,
     List<RoleGrant> permissions,
-  ) =>
-      {
-        'display_name': displayName.trim(),
-        // Explicit null clears the description on PATCH (documented).
-        'description': (description == null || description.trim().isEmpty)
-            ? null
-            : description.trim(),
-        'permissions': [
-          for (final grant in permissions)
-            {'key': grant.key, 'scope': grant.scope},
-        ],
-      };
+  ) => {
+    'display_name': displayName.trim(),
+    // Explicit null clears the description on PATCH (documented).
+    'description': (description == null || description.trim().isEmpty)
+        ? null
+        : description.trim(),
+    'permissions': [
+      for (final grant in permissions) {'key': grant.key, 'scope': grant.scope},
+    ],
+  };
 
   @override
   Future<Result<WorkspaceRole>> createRole({
@@ -288,8 +277,9 @@ final class OperationsRepositoryImpl implements OperationsRepository {
     String? description,
     required List<RoleGrant> permissions,
   }) async {
-    final result = await _remote
-        .createRole(_roleBody(displayName, description, permissions));
+    final result = await _remote.createRole(
+      _roleBody(displayName, description, permissions),
+    );
     return result.fold((json) => Ok(OperationsModels.role(json)), Err.new);
   }
 
@@ -328,10 +318,7 @@ final class OperationsRepositoryImpl implements OperationsRepository {
     int offset = 0,
   }) async {
     final result = await _remote.pricingTiers(limit, offset);
-    return result.fold(
-      (json) => Ok(OperationsModels.records(json)),
-      Err.new,
-    );
+    return result.fold((json) => Ok(OperationsModels.records(json)), Err.new);
   }
 
   @override
@@ -361,10 +348,7 @@ final class OperationsRepositoryImpl implements OperationsRepository {
     int offset = 0,
   }) async {
     final result = await _remote.pricingAddons(limit, offset);
-    return result.fold(
-      (json) => Ok(OperationsModels.records(json)),
-      Err.new,
-    );
+    return result.fold((json) => Ok(OperationsModels.records(json)), Err.new);
   }
 
   @override
@@ -383,23 +367,21 @@ final class OperationsRepositoryImpl implements OperationsRepository {
   }
 
   JsonMap _priceBody(ServicePriceInput input) => {
-        if (input.serviceCode != null) 'service_code': input.serviceCode,
-        'base_price_usd': input.basePriceUsd,
-        'discount_percent': input.discountPercent,
-        'billing_period': input.billingPeriod,
-        'price_type': input.priceType,
-        'is_active': input.isActive,
-        'sort_order': input.sortOrder,
-        'paddle_price_id': input.paddlePriceId,
-        'moonpay_paylink_id': input.moonpayPaylinkId,
-        'moonpay_paylink_url': input.moonpayPaylinkUrl,
-        'notes': input.notes,
-      };
+    if (input.serviceCode != null) 'service_code': input.serviceCode,
+    'base_price_usd': input.basePriceUsd,
+    'discount_percent': input.discountPercent,
+    'billing_period': input.billingPeriod,
+    'price_type': input.priceType,
+    'is_active': input.isActive,
+    'sort_order': input.sortOrder,
+    'paddle_price_id': input.paddlePriceId,
+    'moonpay_paylink_id': input.moonpayPaylinkId,
+    'moonpay_paylink_url': input.moonpayPaylinkUrl,
+    'notes': input.notes,
+  };
 
   @override
-  Future<Result<JsonRecord>> createServicePrice(
-    ServicePriceInput input,
-  ) async {
+  Future<Result<JsonRecord>> createServicePrice(ServicePriceInput input) async {
     final result = await _remote.createServicePrice(_priceBody(input));
     return result.fold((json) => Ok(JsonRecord(json)), Err.new);
   }

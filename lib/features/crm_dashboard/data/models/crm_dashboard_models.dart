@@ -6,9 +6,8 @@ abstract final class CrmDashboardModels {
 
   static ({List<PipelineColumn> columns, int pipelineValueUsd}) pipeline(
     JsonMap json,
-  ) =>
-      (
-        columns: json.nestedList('columns').map(PipelineColumn.new).toList(),
-        pipelineValueUsd: json.integer('pipeline_value_usd') ?? 0,
-      );
+  ) => (
+    columns: json.nestedList('columns').map(PipelineColumn.new).toList(),
+    pipelineValueUsd: json.integer('pipeline_value_usd') ?? 0,
+  );
 }

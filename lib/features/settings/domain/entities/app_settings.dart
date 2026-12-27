@@ -28,12 +28,11 @@ final class AppSettings {
     bool? onboardingSeen,
     bool? loaded,
     double? textScale,
-  }) =>
-      AppSettings(
-        themeMode: themeMode ?? this.themeMode,
-        biometricLockEnabled: biometricLockEnabled ?? this.biometricLockEnabled,
-        onboardingSeen: onboardingSeen ?? this.onboardingSeen,
-        loaded: loaded ?? this.loaded,
-        textScale: textScale ?? this.textScale,
-      );
+  }) => AppSettings(
+    themeMode: themeMode ?? this.themeMode,
+    biometricLockEnabled: biometricLockEnabled ?? this.biometricLockEnabled,
+    onboardingSeen: onboardingSeen ?? this.onboardingSeen,
+    loaded: loaded ?? this.loaded,
+    textScale: textScale ?? this.textScale,
+  );
 }

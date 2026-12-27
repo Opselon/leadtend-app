@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
@@ -8,6 +7,7 @@ import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/orders/domain/entities/order.dart';
 import 'package:leadtend_app/features/orders/presentation/controllers/orders_controller.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class OrderDetailPage extends ConsumerStatefulWidget {
@@ -29,14 +29,11 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
     final result = await action();
     if (!mounted) return;
     setState(() => _busy = false);
-    result.fold(
-      (_) {
-        if (success != null) showSnack(context, success);
-        ref.invalidate(orderDetailProvider(widget.orderId));
-        ref.invalidate(ordersProvider);
-      },
-      (failure) => showSnack(context, failure.message),
-    );
+    result.fold((_) {
+      if (success != null) showSnack(context, success);
+      ref.invalidate(orderDetailProvider(widget.orderId));
+      ref.invalidate(ordersProvider);
+    }, (failure) => showSnack(context, failure.message));
   }
 
   @override
@@ -101,40 +98,32 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
                       busy: _busy,
                       onContract: () => _showContract(order),
                       onCheckout: () => _checkout(order),
-                      onInvoice: () => _run(
-                        () async {
-                          final result = await ref
-                              .read(ordersRepositoryProvider)
-                              .createInvoice(order.id);
-                          return result.fold(
-                            (invoice) => Ok<Object?>(invoice),
-                            Err.new,
-                          );
-                        },
-                        success: 'Invoice created. See Billing.',
-                      ),
+                      onInvoice: () => _run(() async {
+                        final result = await ref
+                            .read(ordersRepositoryProvider)
+                            .createInvoice(order.id);
+                        return result.fold(
+                          (invoice) => Ok<Object?>(invoice),
+                          Err.new,
+                        );
+                      }, success: 'Invoice created. See Billing.'),
                       onCancel: () async {
                         final confirmed = await confirmDialog(
                           context,
                           title: 'Cancel this order?',
-                          message: 'Only unpaid orders can be cancelled. This '
+                          message:
+                              'Only unpaid orders can be cancelled. This '
                               'cannot be undone.',
                           confirmLabel: 'Cancel order',
                           destructive: true,
                         );
                         if (!confirmed) return;
-                        await _run(
-                          () async {
-                            final result = await ref
-                                .read(ordersRepositoryProvider)
-                                .cancel(order.id);
-                            return result.fold(
-                              (o) => Ok<Object?>(o),
-                              Err.new,
-                            );
-                          },
-                          success: 'Order cancelled.',
-                        );
+                        await _run(() async {
+                          final result = await ref
+                              .read(ordersRepositoryProvider)
+                              .cancel(order.id);
+                          return result.fold((o) => Ok<Object?>(o), Err.new);
+                        }, success: 'Order cancelled.');
                       },
                       onRefund: () => _refund(order),
                     ),
@@ -165,7 +154,8 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
     }
     final hash = contract.str('contract_hash') ?? order.contractHash ?? '';
     final snapshot = contract['contract_snapshot'];
-    final body = _contractText(snapshot) ??
+    final body =
+        _contractText(snapshot) ??
         contract.str('body_markdown') ??
         contract.str('body') ??
         'Agreement snapshot is available from LeadTend support.';
@@ -189,8 +179,8 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
                     onChanged: order.contractAcceptedAt != null
                         ? null
                         : (v) => setDialogState(
-                              () => acceptAgreement = v ?? false,
-                            ),
+                            () => acceptAgreement = v ?? false,
+                          ),
                     title: const Text('I accept the service agreement'),
                     controlAffinity: ListTileControlAffinity.leading,
                     contentPadding: EdgeInsets.zero,
@@ -200,7 +190,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
                     onChanged: order.contractAcceptedAt != null
                         ? null
                         : (v) =>
-                            setDialogState(() => acceptRefund = v ?? false),
+                              setDialogState(() => acceptRefund = v ?? false),
                     title: const Text(
                       'I accept the Payment, Cancellation and Refund Policy',
                     ),
@@ -228,18 +218,17 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
       ),
     );
     if (accepted != true || !mounted) return;
-    await _run(
-      () async {
-        final result = await ref.read(ordersRepositoryProvider).acceptContract(
-              order.id,
-              contractHash: hash,
-              acceptAgreement: true,
-              acceptPaymentRefund: true,
-            );
-        return result.fold((o) => Ok<Object?>(o), Err.new);
-      },
-      success: 'Agreement accepted.',
-    );
+    await _run(() async {
+      final result = await ref
+          .read(ordersRepositoryProvider)
+          .acceptContract(
+            order.id,
+            contractHash: hash,
+            acceptAgreement: true,
+            acceptPaymentRefund: true,
+          );
+      return result.fold((o) => Ok<Object?>(o), Err.new);
+    }, success: 'Agreement accepted.');
   }
 
   String? _contractText(Object? snapshot) {
@@ -326,15 +315,12 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
     );
     controller.dispose();
     if (reason == null || reason.isEmpty || !mounted) return;
-    await _run(
-      () async {
-        final result = await ref
-            .read(ordersRepositoryProvider)
-            .requestRefund(order.id, reason);
-        return result.fold((o) => Ok<Object?>(o), Err.new);
-      },
-      success: 'Refund request sent.',
-    );
+    await _run(() async {
+      final result = await ref
+          .read(ordersRepositoryProvider)
+          .requestRefund(order.id, reason);
+      return result.fold((o) => Ok<Object?>(o), Err.new);
+    }, success: 'Refund request sent.');
   }
 }
 

@@ -1,10 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Create/edit a custom workspace role (roles.manage). The permission
 /// catalog is fetched from the server only when this dialog opens;
@@ -28,8 +28,9 @@ Future<bool> showRoleEditorDialog(
   var catalogStarted = false;
 
   Future<void> loadCatalog(StateSetter setDialogState) async {
-    final result =
-        await ref.read(operationsRepositoryProvider).permissionCatalog();
+    final result = await ref
+        .read(operationsRepositoryProvider)
+        .permissionCatalog();
     result.fold(
       (items) => catalog = items,
       (failure) => catalogFailure = failure,
@@ -139,7 +140,8 @@ Future<bool> showRoleEditorDialog(
                             '${item.sensitive ? ' · sensitive' : ''}'
                             '${item.description == null ? '' : '\n${item.description}'}',
                           ),
-                          secondary: grants.containsKey(item.key) &&
+                          secondary:
+                              grants.containsKey(item.key) &&
                                   item.supportedScopes.length > 1
                               ? DropdownButton<String>(
                                   value: grants[item.key],
@@ -163,10 +165,10 @@ Future<bool> showRoleEditorDialog(
                               if (checked == true) {
                                 grants[item.key] =
                                     item.supportedScopes.contains('all')
-                                        ? 'all'
-                                        : (item.supportedScopes.isEmpty
-                                            ? 'all'
-                                            : item.supportedScopes.first);
+                                    ? 'all'
+                                    : (item.supportedScopes.isEmpty
+                                          ? 'all'
+                                          : item.supportedScopes.first);
                               } else {
                                 grants.remove(item.key);
                               }

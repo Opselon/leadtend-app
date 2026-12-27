@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
@@ -6,6 +5,7 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/dashboard/presentation/controllers/dashboard_controller.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// My Services: the customer's purchased/active services from their own
 /// orders and subscriptions, with real status, dates and next actions.
@@ -42,7 +42,8 @@ class MyServicesPage extends ConsumerWidget {
                     return EmptyState(
                       icon: Icons.workspace_premium_outlined,
                       title: 'No services yet',
-                      message: 'When you order a LeadTend service it will '
+                      message:
+                          'When you order a LeadTend service it will '
                           'appear here with its status and next steps.',
                       action: FilledButton.icon(
                         onPressed: () => context.go('/services'),

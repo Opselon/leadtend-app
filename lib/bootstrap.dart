@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/app.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Composition root: installs the Riverpod scope and starts the app.
 Future<void> bootstrap() async {

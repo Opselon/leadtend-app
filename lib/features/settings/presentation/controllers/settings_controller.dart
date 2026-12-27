@@ -6,8 +6,8 @@ import 'package:leadtend_app/features/settings/domain/entities/app_settings.dart
 
 final settingsControllerProvider =
     StateNotifierProvider<SettingsController, AppSettings>(
-  (ref) => SettingsController(ref),
-);
+      (ref) => SettingsController(ref),
+    );
 
 final class SettingsController extends StateNotifier<AppSettings> {
   SettingsController(this._ref) : super(const AppSettings()) {

@@ -1,6 +1,6 @@
-import 'package:flutter/material.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
 import 'package:leadtend_app/features/auth/domain/usecases/auth_usecases.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Centered auth form shell: brand, title, subtitle, fields. Adaptive —
 /// a card on wide screens, plain column on phones; scrolls for small

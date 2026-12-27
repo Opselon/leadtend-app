@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +6,7 @@ import 'package:leadtend_app/core/design_system/design_system.dart';
 import 'package:leadtend_app/features/auth/domain/usecases/auth_usecases.dart';
 import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:leadtend_app/features/auth/presentation/widgets/auth_widgets.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class LoginPage extends ConsumerStatefulWidget {
@@ -60,7 +60,8 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final notice = signedOut is AuthSignedOut ? signedOut.message : null;
     return AuthScaffold(
       title: 'Welcome back',
-      subtitle: 'Sign in to your LeadTend account. Customers see their own '
+      subtitle:
+          'Sign in to your LeadTend account. Customers see their own '
           'plan, purchases and bookings; team members see the CRM modules '
           'their role allows.',
       children: [
@@ -170,7 +171,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             padding: EdgeInsets.all(8),
             child: Center(child: CircularProgressIndicator()),
           ),
-          error: (_, __) => Text(
+          error: (_, _) => Text(
             'Could not reach LeadTend to check sign-in options. '
             'Email sign-in above still works when you are online.',
             textAlign: TextAlign.center,

@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
@@ -11,6 +10,7 @@ import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/orders/orders.dart';
 import 'package:leadtend_app/features/services/domain/entities/service.dart';
 import 'package:leadtend_app/features/services/presentation/controllers/services_controller.dart';
+import 'package:material_ui/material_ui.dart';
 
 class ServiceDetailPage extends ConsumerStatefulWidget {
   const ServiceDetailPage({super.key, required this.serviceCode});
@@ -43,7 +43,8 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
       appBar: AppBar(title: const Text('Service plans')),
       body: plansAsync.when(
         data: (plans) {
-          _tierKey ??= plans.tiers
+          _tierKey ??=
+              plans.tiers
                   .where((t) => t.recommended)
                   .map((t) => t.tierKey)
                   .firstOrNull ??
@@ -56,18 +57,19 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     PageHeader(
-                      title: plans.tiers.firstOrNull?.fields.str(
-                            'service_name',
-                          ) ??
+                      title:
+                          plans.tiers.firstOrNull?.fields.str('service_name') ??
                           Fmt.humanize(widget.serviceCode),
-                      subtitle: 'Choose a plan. Final pricing is calculated '
+                      subtitle:
+                          'Choose a plan. Final pricing is calculated '
                           'by LeadTend on the server — never in the app.',
                     ),
                     if (plans.tiers.isEmpty)
                       const EmptyState(
                         icon: Icons.inventory_2_outlined,
                         title: 'No published plans yet',
-                        message: 'LeadTend has not published plans for '
+                        message:
+                            'LeadTend has not published plans for '
                             'this service yet. Contact support and we '
                             'will scope it with you.',
                       )
@@ -77,18 +79,18 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                           final columns = constraints.maxWidth >= 900
                               ? 3
                               : constraints.maxWidth >= 600
-                                  ? 2
-                                  : 1;
+                              ? 2
+                              : 1;
                           return GridView.builder(
                             shrinkWrap: true,
                             physics: const NeverScrollableScrollPhysics(),
                             gridDelegate:
                                 SliverGridDelegateWithFixedCrossAxisCount(
-                              crossAxisCount: columns,
-                              mainAxisSpacing: 14,
-                              crossAxisSpacing: 14,
-                              mainAxisExtent: 300,
-                            ),
+                                  crossAxisCount: columns,
+                                  mainAxisSpacing: 14,
+                                  crossAxisSpacing: 14,
+                                  mainAxisExtent: 300,
+                                ),
                             itemCount: plans.tiers.length,
                             itemBuilder: (context, index) {
                               final tier = plans.tiers[index];
@@ -154,8 +156,9 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                                         ),
                                       )
                                     : TextField(
-                                        maxLines:
-                                            field.type == 'textarea' ? 3 : 1,
+                                        maxLines: field.type == 'textarea'
+                                            ? 3
+                                            : 1,
                                         decoration: InputDecoration(
                                           labelText: field.label,
                                         ),
@@ -175,8 +178,7 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                           controller: _requirements,
                           maxLines: 4,
                           decoration: const InputDecoration(
-                            hintText:
-                                'Goals, timeline, links, anything we should know…',
+                            hintText: 'Goals, timeline, links, anything we should know…',
                           ),
                         ),
                       ),
@@ -203,12 +205,12 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                             'so your plan, agreement and billing stay '
                             'attached to your business.',
                             textAlign: TextAlign.center,
-                            style:
-                                Theme.of(context).textTheme.bodySmall?.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant,
-                                    ),
+                            style: Theme.of(context).textTheme.bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
+                                ),
                           ),
                         ],
                       )
@@ -280,7 +282,9 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
       return;
     }
     setState(() => _busy = true);
-    final result = await ref.read(ordersRepositoryProvider).create(
+    final result = await ref
+        .read(ordersRepositoryProvider)
+        .create(
           serviceCode: widget.serviceCode,
           tierKey: tierKey,
           addons: [
@@ -296,17 +300,11 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
         );
     if (!mounted) return;
     setState(() => _busy = false);
-    result.fold(
-      (order) {
-        ref.invalidate(ordersProvider);
-        showSnack(
-          context,
-          submit ? 'Order submitted.' : 'Draft saved.',
-        );
-        context.go('/orders/${order.id}');
-      },
-      (failure) => showSnack(context, failure.message),
-    );
+    result.fold((order) {
+      ref.invalidate(ordersProvider);
+      showSnack(context, submit ? 'Order submitted.' : 'Draft saved.');
+      context.go('/orders/${order.id}');
+    }, (failure) => showSnack(context, failure.message));
   }
 }
 
@@ -326,7 +324,8 @@ class _TierCard extends StatelessWidget {
     return Semantics(
       button: true,
       selected: selected,
-      label: '${tier.name} plan, ${Fmt.moneyUsd(tier.priceUsd)} '
+      label:
+          '${tier.name} plan, ${Fmt.moneyUsd(tier.priceUsd)} '
           '${Fmt.humanize(tier.billingPeriod)}'
           '${tier.recommended ? ', recommended' : ''}',
       child: Card(
@@ -350,10 +349,7 @@ class _TierCard extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text(
-                        tier.name,
-                        style: theme.textTheme.titleLarge,
-                      ),
+                      child: Text(tier.name, style: theme.textTheme.titleLarge),
                     ),
                     if (tier.recommended)
                       const StatusChip(status: 'Recommended'),
@@ -443,27 +439,28 @@ class _AddonTile extends StatelessWidget {
       trailing: readOnly
           ? null
           : isQuantity
-              ? Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    IconButton(
-                      tooltip: 'Decrease',
-                      onPressed:
-                          quantity > 0 ? () => onChanged(quantity - 1) : null,
-                      icon: const Icon(Icons.remove_circle_outline),
-                    ),
-                    Text('$quantity'),
-                    IconButton(
-                      tooltip: 'Increase',
-                      onPressed: () => onChanged(quantity + 1),
-                      icon: const Icon(Icons.add_circle_outline),
-                    ),
-                  ],
-                )
-              : Switch(
-                  value: quantity > 0,
-                  onChanged: (value) => onChanged(value ? 1 : 0),
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(
+                  tooltip: 'Decrease',
+                  onPressed: quantity > 0
+                      ? () => onChanged(quantity - 1)
+                      : null,
+                  icon: const Icon(Icons.remove_circle_outline),
                 ),
+                Text('$quantity'),
+                IconButton(
+                  tooltip: 'Increase',
+                  onPressed: () => onChanged(quantity + 1),
+                  icon: const Icon(Icons.add_circle_outline),
+                ),
+              ],
+            )
+          : Switch(
+              value: quantity > 0,
+              onChanged: (value) => onChanged(value ? 1 : 0),
+            ),
     );
   }
 }

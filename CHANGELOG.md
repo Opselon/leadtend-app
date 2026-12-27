@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.8.0 — Flutter 3.50.4 / Dart 3.14.4 SDK upgrade
+
+- Toolchain: Flutter 3.38.5 (Dart 3.10.4) -> 3.50.4 (Dart 3.14.4),
+  pinned in CI and release workflows. `pubspec.yaml` now requires
+  Dart ^3.13.0 / Flutter >=3.50.0 (material_ui needs Dart ^3.13).
+- `package:flutter/material.dart` is deprecated in Flutter 3.50, so
+  the app migrated to the first-party `material_ui` 1.14.0 package
+  (56 import sites). No lint rule was weakened or silenced; analyze
+  is clean. The sidebar now uses a real `Material` surface so the
+  selected destination color and ink splashes paint visibly (the
+  new framework assertion caught them being hidden).
+- Unblocked by the SDK jump and landed: local_auth 3.0.2 -> 3.0.4,
+  shared_preferences 2.5.5 -> 2.5.6, cupertino_icons 1.0.9 -> 2.0.0,
+  flutter_lints 5.0.0 -> 6.0.0 (40 new-lint findings fixed:
+  unnecessary underscores, null-aware collection elements).
+- Dart 3.13 language version reformats the tree with the new
+  formatter style (format-only churn, CI format gate enforces it)
+  and enables private named parameters used in two constructors.
+- All 26 golden images regenerated: layout and text unchanged; the
+  diff is border anti-aliasing from the new renderer, plus the
+  now-visible sidebar selection highlight on desktop goldens.
+- Still blocked, each needs its own dedicated major wave (the SDK
+  is no longer the blocker): flutter_riverpod 3.x, Android Gradle
+  Plugin 9.x, Kotlin 2.5, Gradle wrapper 9.x. Payments remain
+  LeadTend-only with the honest Paddle/MoonPay disabled state;
+  no backend change was needed.
+
 ## 0.7.0 — Team/roles and pricing admin write actions (staff CRM, issue #12)
 
 - Team administration, each action gated by the exact backend

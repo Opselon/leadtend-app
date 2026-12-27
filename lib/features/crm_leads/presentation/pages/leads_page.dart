@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
@@ -8,6 +7,7 @@ import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/crm_leads/domain/entities/lead.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_controller.dart';
+import 'package:material_ui/material_ui.dart';
 
 class LeadsPage extends ConsumerStatefulWidget {
   const LeadsPage({super.key});
@@ -115,8 +115,9 @@ class _LeadsPageState extends ConsumerState<LeadsPage> {
             },
             loading: () => const SkeletonList(),
             error: (error, _) => ErrorState(
-              failure:
-                  error is Failure ? error : UnknownFailure(error.toString()),
+              failure: error is Failure
+                  ? error
+                  : UnknownFailure(error.toString()),
               onRetry: () => ref.invalidate(leadsProvider(query)),
             ),
           ),

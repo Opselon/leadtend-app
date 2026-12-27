@@ -1,7 +1,7 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Charts drawn with CustomPainter from real backend data only.
 
@@ -65,7 +65,8 @@ class DonutChart extends StatelessWidget {
                           width: 10,
                           height: 10,
                           decoration: BoxDecoration(
-                            color: slices[i].color ??
+                            color:
+                                slices[i].color ??
                                 _palette[i % _palette.length],
                             borderRadius: BorderRadius.circular(3),
                           ),
@@ -177,8 +178,9 @@ class BarChart extends StatelessWidget {
                           (height - 52) * (point.value / maxValue),
                         ),
                         decoration: BoxDecoration(
-                          color:
-                              theme.colorScheme.primary.withValues(alpha: 0.85),
+                          color: theme.colorScheme.primary.withValues(
+                            alpha: 0.85,
+                          ),
                           borderRadius: const BorderRadius.vertical(
                             top: Radius.circular(6),
                           ),

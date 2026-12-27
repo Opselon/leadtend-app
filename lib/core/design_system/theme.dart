@@ -1,5 +1,5 @@
-import 'package:flutter/material.dart';
 import 'package:leadtend_app/core/design_system/motion.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// LeadTend design tokens, matching leadtend.tech: dark graphite surfaces,
 /// mist text, emerald accent. Widgets consume Theme.of(context) only.
@@ -142,9 +142,7 @@ abstract final class LtTheme {
         ),
       ),
       chipTheme: ChipThemeData(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(999),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: isDark ? LtColors.graphite800 : Colors.white,
@@ -204,8 +202,7 @@ Color statusColor(BuildContext context, String? status) {
     'active' ||
     'confirmed' ||
     'delivered' ||
-    'accepted' =>
-      LtColors.emerald,
+    'accepted' => LtColors.emerald,
     'pending' ||
     'awaiting' ||
     'in_progress' ||
@@ -215,8 +212,7 @@ Color statusColor(BuildContext context, String? status) {
     'follow_up' ||
     'meeting' ||
     'proposal' ||
-    'submitted' =>
-      LtColors.amber,
+    'submitted' => LtColors.amber,
     'failed' ||
     'rejected' ||
     'cancelled' ||
@@ -224,8 +220,7 @@ Color statusColor(BuildContext context, String? status) {
     'lost' ||
     'overdue' ||
     'void' ||
-    'refunded' =>
-      LtColors.red,
+    'refunded' => LtColors.red,
     'new' || 'draft' || 'open' => LtColors.blue,
     _ => scheme.onSurfaceVariant,
   };

@@ -54,15 +54,8 @@ final class LeadsRepositoryImpl implements LeadsRepository {
   }
 
   @override
-  Future<Result<void>> addActivity(
-    String id,
-    String kind,
-    String body,
-  ) async {
-    final result = await _remote.addActivity(id, {
-      'kind': kind,
-      'body': body,
-    });
+  Future<Result<void>> addActivity(String id, String kind, String body) async {
+    final result = await _remote.addActivity(id, {'kind': kind, 'body': body});
     return result.fold((_) => const Ok(null), Err.new);
   }
 
@@ -143,19 +136,13 @@ final class LeadsRepositoryImpl implements LeadsRepository {
   @override
   Future<Result<ServiceMatches>> serviceMatches(String id) async {
     final result = await _remote.serviceMatches(id);
-    return result.fold(
-      (json) => Ok(LeadModels.serviceMatches(json)),
-      Err.new,
-    );
+    return result.fold((json) => Ok(LeadModels.serviceMatches(json)), Err.new);
   }
 
   @override
   Future<Result<List<AnalysisPoint>>> analysisPoints(String id) async {
     final result = await _remote.analysisPoints(id);
-    return result.fold(
-      (json) => Ok(LeadModels.analysisPoints(json)),
-      Err.new,
-    );
+    return result.fold((json) => Ok(LeadModels.analysisPoints(json)), Err.new);
   }
 
   @override
@@ -219,10 +206,7 @@ final class LeadsRepositoryImpl implements LeadsRepository {
   @override
   Future<Result<LeadTag>> createTag(String name) async {
     final result = await _remote.createTag({'name': name});
-    return result.fold(
-      (json) => Ok(LeadTag(JsonRecord(json))),
-      Err.new,
-    );
+    return result.fold((json) => Ok(LeadTag(JsonRecord(json))), Err.new);
   }
 
   @override
@@ -273,9 +257,9 @@ final class LeadsRepositoryImpl implements LeadsRepository {
     String? reason,
   }) async {
     final result = await _remote.updateNegotiation(leadId, {
-      if (stage != null) 'stage': stage,
-      if (nextAction != null) 'next_action': nextAction,
-      if (notes != null) 'notes': notes,
+      'stage': ?stage,
+      'next_action': ?nextAction,
+      'notes': ?notes,
       if (reason != null && reason.isNotEmpty) 'reason': reason,
     });
     return result.fold((_) => const Ok(null), Err.new);
@@ -287,9 +271,6 @@ final class LeadsRepositoryImpl implements LeadsRepository {
     required bool rerun,
   }) async {
     final result = await _remote.runAnalysis(leadId, rerun: rerun);
-    return result.fold(
-      (json) => Ok(AnalysisJob(JsonRecord(json))),
-      Err.new,
-    );
+    return result.fold((json) => Ok(AnalysisJob(JsonRecord(json))), Err.new);
   }
 }

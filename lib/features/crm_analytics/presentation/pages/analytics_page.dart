@@ -1,4 +1,3 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/core/design_system/charts.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
@@ -8,6 +7,7 @@ import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_analytics/presentation/controllers/analytics_controller.dart';
+import 'package:material_ui/material_ui.dart';
 
 class AnalyticsPage extends ConsumerStatefulWidget {
   const AnalyticsPage({super.key});
@@ -260,16 +260,14 @@ class _RevenueView extends StatelessWidget {
     for (final entry in data.entries) {
       final value = entry.value;
       if (value is num) {
-        numeric.add(
-          (
-            Fmt.humanize(entry.key),
-            entry.key.contains('minor')
-                ? Fmt.moneyMinor(value.toInt())
-                : entry.key.contains('usd')
-                    ? Fmt.moneyUsd(value)
-                    : Fmt.compact(value),
-          ),
-        );
+        numeric.add((
+          Fmt.humanize(entry.key),
+          entry.key.contains('minor')
+              ? Fmt.moneyMinor(value.toInt())
+              : entry.key.contains('usd')
+              ? Fmt.moneyUsd(value)
+              : Fmt.compact(value),
+        ));
       }
     }
     if (numeric.isEmpty) {

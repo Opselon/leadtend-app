@@ -5,14 +5,14 @@ import 'package:leadtend_app/features/crm_operations/domain/entities/operations.
 
 abstract final class OperationsModels {
   static Page<ApprovalItem> approvals(JsonMap json) => Page(
-        items: json
-            .nestedList('items')
-            .map((item) => ApprovalItem(JsonRecord(item)))
-            .toList(growable: false),
-        total: json.integer('total') ?? 0,
-        limit: json.integer('limit') ?? 0,
-        offset: json.integer('offset') ?? 0,
-      );
+    items: json
+        .nestedList('items')
+        .map((item) => ApprovalItem(JsonRecord(item)))
+        .toList(growable: false),
+    total: json.integer('total') ?? 0,
+    limit: json.integer('limit') ?? 0,
+    offset: json.integer('offset') ?? 0,
+  );
 
   static ApprovalReview review(JsonMap json) =>
       ApprovalReview(JsonRecord(json));
@@ -31,14 +31,14 @@ abstract final class OperationsModels {
   static ApprovalAging aging(JsonMap json) => ApprovalAging(json);
 
   static Page<CrmTask> tasks(JsonMap json) => Page(
-        items: json
-            .nestedList('items')
-            .map((item) => CrmTask(JsonRecord(item)))
-            .toList(growable: false),
-        total: json.integer('total') ?? 0,
-        limit: json.integer('limit') ?? 0,
-        offset: json.integer('offset') ?? 0,
-      );
+    items: json
+        .nestedList('items')
+        .map((item) => CrmTask(JsonRecord(item)))
+        .toList(growable: false),
+    total: json.integer('total') ?? 0,
+    limit: json.integer('limit') ?? 0,
+    offset: json.integer('offset') ?? 0,
+  );
 
   static CrmTask task(JsonMap json) {
     final nested = json.nested('task');
@@ -49,24 +49,21 @@ abstract final class OperationsModels {
       json.nestedList('members').map(JsonRecord.new).toList(growable: false);
 
   static Page<JsonRecord> records(JsonMap json) => Page(
-        items: json
-            .nestedList('items')
-            .map(JsonRecord.new)
-            .toList(growable: false),
-        total: json.integer('total') ?? 0,
-        limit: json.integer('limit') ?? 0,
-        offset: json.integer('offset') ?? 0,
-      );
+    items: json.nestedList('items').map(JsonRecord.new).toList(growable: false),
+    total: json.integer('total') ?? 0,
+    limit: json.integer('limit') ?? 0,
+    offset: json.integer('offset') ?? 0,
+  );
 
   static Page<Booking> bookings(JsonMap json) => Page(
-        items: json
-            .nestedList('items')
-            .map((item) => Booking(JsonRecord(item)))
-            .toList(growable: false),
-        total: json.integer('total') ?? 0,
-        limit: json.integer('limit') ?? 0,
-        offset: json.integer('offset') ?? 0,
-      );
+    items: json
+        .nestedList('items')
+        .map((item) => Booking(JsonRecord(item)))
+        .toList(growable: false),
+    total: json.integer('total') ?? 0,
+    limit: json.integer('limit') ?? 0,
+    offset: json.integer('offset') ?? 0,
+  );
 
   static List<TeamMember> teamMembers(JsonMap json) => json
       .nestedList('members')
