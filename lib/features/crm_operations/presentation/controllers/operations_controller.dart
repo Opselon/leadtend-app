@@ -72,7 +72,9 @@ final class ApprovalQueueController
 
   @override
   AsyncValue<ApprovalQueueState> build() {
-    unawaited(refresh());
+    // Deferred: refresh() reads `state`, which Riverpod 3 only
+    // initializes once build() has returned.
+    unawaited(Future.microtask(refresh));
     return const AsyncValue.loading();
   }
 

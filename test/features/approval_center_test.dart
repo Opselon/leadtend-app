@@ -248,6 +248,9 @@ void main() {
         retry: noProviderRetry,
         overrides: [operationsRepositoryProvider.overrideWithValue(fake)],
       );
+      // Riverpod 3: an autoDispose provider with no listener is
+      // disposed immediately; keep a subscription for the test.
+      container.listen(approvalQueueProvider, (_, _) {});
       addTearDown(container.dispose);
     });
 
