@@ -57,10 +57,7 @@ final class SavedView {
     try {
       final decoded = jsonDecode(raw);
       if (decoded is! List) return const [];
-      return [
-        for (final item in decoded)
-          if (SavedView.fromJson(item) case final view?) view,
-      ];
+      return [for (final item in decoded) ?SavedView.fromJson(item)];
     } on FormatException {
       return const [];
     }
