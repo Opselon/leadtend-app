@@ -165,7 +165,11 @@ void main() {
       await tester.tap(find.text('Market'));
       await tester.pumpAndSettle();
       expect(find.text('TAM / SAM / SOM estimator'), findsOneWidget);
-      await tester.ensureVisible(find.text('Calculate estimate'));
+      await tester.scrollUntilVisible(
+        find.text('Calculate estimate'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.tap(find.text('Calculate estimate'));
       await tester.pumpAndSettle();
       expect(find.textContaining('Enter accounts'), findsOneWidget);
