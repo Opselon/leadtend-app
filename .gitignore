@@ -56,3 +56,6 @@ android/key.properties
 !.env.example
 # Local tooling
 .flutter-plugins-dependencies
+
+# Golden test failure artifacts (CI uploads them separately)
+test/golden/failures/
