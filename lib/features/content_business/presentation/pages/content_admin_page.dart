@@ -110,7 +110,12 @@ class _ContentAdminPageState extends ConsumerState<ContentAdminPage> {
     );
   }
 
-  Widget _body(bool canManage, bool canModerate, bool canRss, Capabilities caps) {
+  Widget _body(
+    bool canManage,
+    bool canModerate,
+    bool canRss,
+    Capabilities caps,
+  ) {
     if (_loading) return const SkeletonList(rows: 5);
     if (_error != null) {
       return SectionCard(
@@ -328,7 +333,9 @@ class _ContentAdminPageState extends ConsumerState<ContentAdminPage> {
                                 icon: const Icon(Icons.folder_outlined),
                                 onPressed: () => _reviewDocuments(business),
                               ),
-                              if (caps.has(Perm.businessVerificationManage)) ...[
+                              if (caps.has(
+                                Perm.businessVerificationManage,
+                              )) ...[
                                 IconButton(
                                   tooltip: 'Verify',
                                   icon: const Icon(Icons.verified_outlined),
@@ -718,7 +725,8 @@ class _ArticleFormDialogState extends ConsumerState<_ArticleFormDialog> {
                     final now = DateTime.now();
                     final date = await showDatePicker(
                       context: context,
-                      initialDate: _scheduledAt ?? now.add(const Duration(days: 1)),
+                      initialDate:
+                          _scheduledAt ?? now.add(const Duration(days: 1)),
                       firstDate: now,
                       lastDate: now.add(const Duration(days: 365)),
                     );
@@ -782,7 +790,9 @@ class _FeedFormDialog extends ConsumerStatefulWidget {
 }
 
 class _FeedFormDialogState extends ConsumerState<_FeedFormDialog> {
-  late final _name = TextEditingController(text: widget.feed?.str('name') ?? '');
+  late final _name = TextEditingController(
+    text: widget.feed?.str('name') ?? '',
+  );
   late final _url = TextEditingController(text: widget.feed?.str('url') ?? '');
   late final _category = TextEditingController(
     text: widget.feed?.str('category') ?? 'General',
@@ -921,7 +931,11 @@ class _FeedFormDialogState extends ConsumerState<_FeedFormDialog> {
         ),
         FilledButton(
           onPressed: _saving ? null : _save,
-          child: Text(_saving ? 'Saving…' : (widget.feed == null ? 'Register feed' : 'Save feed')),
+          child: Text(
+            _saving
+                ? 'Saving…'
+                : (widget.feed == null ? 'Register feed' : 'Save feed'),
+          ),
         ),
       ],
     );

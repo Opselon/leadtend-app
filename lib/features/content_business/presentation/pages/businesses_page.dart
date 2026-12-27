@@ -340,9 +340,8 @@ class _BusinessCard extends ConsumerWidget {
       builder: (_) => _BusinessFormDialog(business: business),
     );
     if (saved == true && context.mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('Business updated.')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Business updated.')));
       onChanged();
     }
   }
@@ -350,7 +349,8 @@ class _BusinessCard extends ConsumerWidget {
   Future<void> _documents(BuildContext context, WidgetRef ref) async {
     await showDialog<void>(
       context: context,
-      builder: (_) => _DocumentsDialog(business: business, canManage: canManage),
+      builder: (_) =>
+          _DocumentsDialog(business: business, canManage: canManage),
     );
     onChanged();
   }
@@ -542,7 +542,9 @@ class _BusinessFormDialogState extends ConsumerState<_BusinessFormDialog> {
           ),
         );
     return AlertDialog(
-      title: Text(widget.business == null ? 'Register business' : 'Edit business'),
+      title: Text(
+        widget.business == null ? 'Register business' : 'Edit business',
+      ),
       content: SingleChildScrollView(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -570,7 +572,11 @@ class _BusinessFormDialogState extends ConsumerState<_BusinessFormDialog> {
         ),
         FilledButton(
           onPressed: _saving ? null : _save,
-          child: Text(_saving ? 'Saving…' : (widget.business == null ? 'Register' : 'Save')),
+          child: Text(
+            _saving
+                ? 'Saving…'
+                : (widget.business == null ? 'Register' : 'Save'),
+          ),
         ),
       ],
     );
@@ -740,15 +746,16 @@ class _DocumentsDialogState extends ConsumerState<_DocumentsDialog> {
                     ),
                     DropdownMenuItem(value: 'other', child: Text('Other')),
                   ],
-                  onChanged: (value) =>
-                      setState(() => _kind = value ?? _kind),
+                  onChanged: (value) => setState(() => _kind = value ?? _kind),
                 ),
                 const SizedBox(height: 12),
                 FilledButton.icon(
                   onPressed: _uploading ? null : _upload,
                   icon: const Icon(Icons.upload_file_outlined),
                   label: Text(
-                    _uploading ? 'Uploading…' : 'Upload PDF/PNG/JPEG (max 5 MiB)',
+                    _uploading
+                        ? 'Uploading…'
+                        : 'Upload PDF/PNG/JPEG (max 5 MiB)',
                   ),
                 ),
               ],
