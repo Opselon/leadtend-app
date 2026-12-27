@@ -18,6 +18,9 @@ final class AuthRemoteDataSource {
   Future<Result<JsonMap>> register(JsonMap body) =>
       _api.postMap('/api/v1/auth/register', body: body);
 
+  Future<Result<JsonMap>> acceptInvitation(JsonMap body) =>
+      _api.postMap('/api/v1/auth/invitations/accept', body: body);
+
   Future<Result<JsonMap>> me() => _api.getMap('/api/v1/auth/me');
 
   Future<Result<JsonMap>> myPermissions() =>

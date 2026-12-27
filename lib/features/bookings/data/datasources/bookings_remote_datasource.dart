@@ -22,6 +22,11 @@ final class BookingsRemoteDataSource {
         body: {'slot_start': slotStart.toUtc().toIso8601String()},
       );
 
+  Future<Result<List<int>>> calendarFile(String id) => _api.getBytes(
+    '/api/v1/customer/bookings/$id/ics',
+    accept: 'text/calendar',
+  );
+
   Future<Result<JsonMap>> availability() =>
       _api.getMap('/api/v1/public/booking/availability');
 }

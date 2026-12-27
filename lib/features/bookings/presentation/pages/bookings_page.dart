@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
@@ -8,6 +10,8 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
 import 'package:leadtend_app/features/bookings/presentation/controllers/bookings_controller.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
+
 import 'package:url_launcher/url_launcher.dart';
 
 class BookingsPage extends ConsumerWidget {
@@ -158,15 +162,11 @@ class _BookingCard extends ConsumerWidget {
               spacing: 10,
               runSpacing: 10,
               children: [
-                if (booking.icsUrl != null)
-                  OutlinedButton.icon(
-                    onPressed: () => launchUrl(
-                      Uri.parse(_absolute(booking.icsUrl!)),
-                      mode: LaunchMode.externalApplication,
-                    ),
-                    icon: const Icon(Icons.calendar_month_outlined),
-                    label: const Text('Add to calendar'),
-                  ),
+                OutlinedButton.icon(
+                  onPressed: () => _addToCalendar(context, ref),
+                  icon: const Icon(Icons.calendar_month_outlined),
+                  label: const Text('Add to calendar'),
+                ),
                 if (booking.canManage) ...[
                   OutlinedButton.icon(
                     onPressed: () => _reschedule(context, ref),
@@ -187,8 +187,40 @@ class _BookingCard extends ConsumerWidget {
     );
   }
 
-  String _absolute(String url) =>
-      url.startsWith('http') ? url : '${AppConfig.apiBaseUrl}$url';
+  /// Downloads the server-generated .ics with the session cookie (the
+  /// own-bookings list carries no ics_url) and hands the file to the
+  /// platform share sheet so any calendar app can import it.
+  Future<void> _addToCalendar(BuildContext context, WidgetRef ref) async {
+    final result = await ref
+        .read(bookingsRepositoryProvider)
+        .calendarFile(booking.id);
+    if (!context.mounted) return;
+    final file = result.valueOrNull;
+    if (file == null) {
+      showSnack(context, result.failureOrNull!.message);
+      return;
+    }
+    final share = await SharePlus.instance.share(
+      ShareParams(
+        files: [
+          XFile.fromData(
+            Uint8List.fromList(file.bytes),
+            name: file.fileName,
+            mimeType: 'text/calendar',
+          ),
+        ],
+        subject: 'LeadTend booking',
+      ),
+    );
+    if (!context.mounted) return;
+    if (share.status == ShareResultStatus.unavailable) {
+      showSnack(
+        context,
+        'Sharing is not available on this device, so the calendar '
+        'file could not be handed to a calendar app.',
+      );
+    }
+  }
 
   Future<void> _cancel(BuildContext context, WidgetRef ref) async {
     final confirmed = await confirmDialog(

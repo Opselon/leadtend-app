@@ -135,6 +135,48 @@ final class ApiClient {
     }
   }
 
+  /// Authenticated binary GET (e.g. the booking .ics calendar file).
+  /// The session cookie is sent; error envelopes are decoded verbatim.
+  Future<Result<List<int>>> getBytes(
+    String path, {
+    required String accept,
+  }) async {
+    try {
+      final cookie = await _cookies.cookieHeader();
+      final response = await _dio.get<List<int>>(
+        path,
+        options: Options(
+          headers: {'Accept': accept, 'Cookie': ?cookie},
+          responseType: ResponseType.bytes,
+        ),
+      );
+      final setCookie = response.headers['set-cookie'] ?? const <String>[];
+      if (setCookie.isNotEmpty) {
+        await _cookies.applySetCookieHeaders(setCookie);
+      }
+      final status = response.statusCode ?? 0;
+      if (status >= 200 && status < 300 && response.data != null) {
+        return Ok(response.data!);
+      }
+      Object? decoded;
+      try {
+        decoded = jsonDecode(utf8.decode(response.data ?? const []));
+      } on Object {
+        decoded = null;
+      }
+      final failure = failureFromEnvelope(status, decoded);
+      if (failure is UnauthorizedFailure) {
+        await _cookies.clear();
+        _onUnauthorized?.call();
+      }
+      return Err(failure);
+    } on DioException catch (e) {
+      return Err(_mapDioError(e));
+    } on Object catch (e) {
+      return Err(UnknownFailure('Unexpected error: $e'));
+    }
+  }
+
   Future<Result<JsonMap>> postMap(
     String path, {
     Object? body,

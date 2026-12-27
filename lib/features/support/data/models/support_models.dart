@@ -13,5 +13,8 @@ abstract final class SupportModels {
         .toList(growable: false),
   );
 
+  static ContactSubmissionReceipt contactReceipt(JsonMap json) =>
+      ContactSubmissionReceipt(json);
+
   static LegalDocument legalDocument(JsonMap json) => LegalDocument(json);
 }

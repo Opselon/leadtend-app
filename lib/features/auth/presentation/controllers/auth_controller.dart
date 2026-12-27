@@ -137,6 +137,33 @@ final class AuthController extends Notifier<AuthState> {
     }, (failure) => (outcome: null, failure: failure));
   }
 
+  /// Returns null on success (now signed in to the joined workspace).
+  Future<Failure?> acceptInvitation({
+    required String token,
+    String? displayName,
+    String? password,
+    required bool acceptTerms,
+    required bool acceptPrivacy,
+    required bool acceptLicense,
+    required bool acceptMarketing,
+  }) async {
+    final result = await ref
+        .read(authRepositoryProvider)
+        .acceptInvitation(
+          token: token,
+          displayName: displayName,
+          password: password,
+          acceptTerms: acceptTerms,
+          acceptPrivacy: acceptPrivacy,
+          acceptLicense: acceptLicense,
+          acceptMarketing: acceptMarketing,
+        );
+    return result.fold((session) {
+      _signedIn(session);
+      return null;
+    }, (failure) => failure);
+  }
+
   Future<void> logout() async {
     await LogoutUseCase(ref.read(authRepositoryProvider))();
     _signedOut();

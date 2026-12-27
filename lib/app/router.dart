@@ -4,6 +4,7 @@ import 'package:leadtend_app/app/shell.dart';
 import 'package:leadtend_app/app/welcome_page.dart';
 import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:leadtend_app/features/auth/presentation/pages/invitation_page.dart';
 import 'package:leadtend_app/features/auth/presentation/pages/login_page.dart';
 import 'package:leadtend_app/features/auth/presentation/pages/password_pages.dart';
 import 'package:leadtend_app/features/auth/presentation/pages/register_page.dart';
@@ -50,6 +51,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     '/forgot-password',
     '/reset-password',
     '/verify-email',
+    '/accept-invitation',
     '/explore',
     '/blog',
     '/updates',
@@ -162,6 +164,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/register',
         builder: (context, state) => const RegisterPage(),
+      ),
+      GoRoute(
+        path: '/accept-invitation',
+        builder: (context, state) => AcceptInvitationPage(
+          initialToken: state.uri.queryParameters['token'],
+        ),
       ),
       GoRoute(
         path: '/forgot-password',

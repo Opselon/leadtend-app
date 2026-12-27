@@ -15,6 +15,19 @@ abstract interface class AuthRepository {
     required bool acceptMarketing,
   });
 
+  /// Accept a workspace invitation. With a session for the invited
+  /// email, name/password are ignored by the backend; without one a
+  /// new account is created or the password proves ownership.
+  Future<Result<Session>> acceptInvitation({
+    required String token,
+    String? displayName,
+    String? password,
+    required bool acceptTerms,
+    required bool acceptPrivacy,
+    required bool acceptLicense,
+    required bool acceptMarketing,
+  });
+
   /// Current session + effective permissions, or Unauthorized when signed out.
   Future<Result<Session>> currentSession();
   Future<Result<void>> logout();

@@ -20,6 +20,35 @@ final class SupportChannels {
   String? get helpUrl => fields.str('help_url');
 }
 
+/// One public contact submission (`POST /api/v1/public/contact`).
+/// Limits mirror the backend contract exactly; the honeypot field is
+/// never sent by the app.
+final class ContactMessage {
+  const ContactMessage({
+    required this.name,
+    required this.email,
+    required this.message,
+    required this.consent,
+    this.company,
+    this.serviceInterest,
+  });
+  final String name;
+  final String email;
+  final String message;
+  final bool consent;
+  final String? company;
+  final String? serviceInterest;
+}
+
+/// Server acknowledgement: status is always `received` on the wire.
+final class ContactSubmissionReceipt {
+  const ContactSubmissionReceipt(this.fields);
+  final JsonMap fields;
+  String get id => fields.str('id') ?? '';
+  String get status => fields.str('status') ?? '';
+  DateTime? get receivedAt => fields.date('received_at');
+}
+
 final class LegalDocumentSummary {
   const LegalDocumentSummary(this.fields);
   final JsonMap fields;

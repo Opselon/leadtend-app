@@ -84,6 +84,16 @@ void _expectContrast(
 
 final class _Auth implements AuthRepository {
   @override
+  Future<Result<Session>> acceptInvitation({
+    required String token,
+    String? displayName,
+    String? password,
+    required bool acceptTerms,
+    required bool acceptPrivacy,
+    required bool acceptLicense,
+    required bool acceptMarketing,
+  }) => throw UnimplementedError();
+  @override
   Future<Result<AuthProviders>> providers() async => const Ok(
     AuthProviders(
       passwordEnabled: true,
@@ -162,6 +172,10 @@ final class _Services implements ServicesRepository {
 
 final class _Support implements SupportRepository {
   @override
+  Future<Result<ContactSubmissionReceipt>> submitContact(
+    ContactMessage message,
+  ) => throw UnimplementedError();
+  @override
   Future<Result<SupportChannels>> channels() async =>
       const Ok(realSupportChannels);
   @override
@@ -174,6 +188,9 @@ final class _Support implements SupportRepository {
 }
 
 final class _Bookings implements BookingsRepository {
+  @override
+  Future<Result<BookingCalendarFile>> calendarFile(String id) =>
+      throw UnimplementedError();
   @override
   Future<Result<Cached<Page<Booking>>>> myBookings({
     int limit = 100,

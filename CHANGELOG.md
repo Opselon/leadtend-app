@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.15.0 — calendar file, contact form & invitation acceptance (wave 14)
+
+- Bookings: "Add to calendar" now downloads the server-generated .ics
+  through the authenticated `GET /api/v1/customer/bookings/{id}/ics`
+  and hands the file to the platform share sheet. (The own-bookings
+  list carries no `ics_url`, so the previous external-link button
+  never appeared for own bookings.) Share-unavailable is reported
+  honestly instead of pretending the file was delivered.
+- Support gains the real public contact form
+  (`POST /api/v1/public/contact`): name, email, optional company and
+  service interest, message and explicit contact consent, with
+  client validation mirroring the backend contract and server errors
+  surfaced verbatim. The honeypot field is never sent.
+- Workspace invitations can be accepted in-app
+  (`POST /api/v1/auth/invitations/accept`, route
+  `/accept-invitation?token=…` or paste the token): signed-in invitees
+  accept with their session, existing accounts prove ownership with
+  their password, new invitees create the account with name +
+  password. Mandatory legal acceptance stays granular and unchecked;
+  marketing consent separate and unchecked. Success signs you in to
+  the joined workspace with its real `/permissions/me` capabilities.
+- This completes the customer/public endpoint surface from the wave-13
+  audit (333 OpenAPI operations): no customer endpoint remains unused.
+  No mock data, no new permissions, no cleartext, no secrets.
+
 ## 0.14.0 — account sign-in & privacy (wave 13)
 
 - Profile gains a "Sign-in methods" section listing your own linked
