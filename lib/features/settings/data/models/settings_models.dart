@@ -6,11 +6,13 @@ abstract final class SettingsModels {
     String? themeMode,
     bool biometricLock, {
     bool onboardingSeen = false,
+    double textScale = 1.0,
   }) =>
       AppSettings(
         themeMode: themeModeFromName(themeMode),
         biometricLockEnabled: biometricLock,
         onboardingSeen: onboardingSeen,
         loaded: true,
+        textScale: textScale,
       );
 }

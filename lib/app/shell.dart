@@ -34,22 +34,34 @@ List<ShellDestination> destinationsFor(
   if (!signedIn) {
     return const [
       ShellDestination(
+        path: '/explore',
+        label: 'Explore',
+        icon: Icons.explore_outlined,
+        selectedIcon: Icons.explore,
+      ),
+      ShellDestination(
         path: '/services',
         label: 'Services',
         icon: Icons.storefront_outlined,
         selectedIcon: Icons.storefront,
       ),
       ShellDestination(
-        path: '/book',
-        label: 'Book',
-        icon: Icons.event_outlined,
-        selectedIcon: Icons.event,
+        path: '/blog',
+        label: 'Blog',
+        icon: Icons.article_outlined,
+        selectedIcon: Icons.article,
       ),
       ShellDestination(
-        path: '/support',
-        label: 'Support',
-        icon: Icons.support_agent_outlined,
-        selectedIcon: Icons.support_agent,
+        path: '/updates',
+        label: 'Updates',
+        icon: Icons.campaign_outlined,
+        selectedIcon: Icons.campaign,
+      ),
+      ShellDestination(
+        path: '/more',
+        label: 'More',
+        icon: Icons.grid_view_outlined,
+        selectedIcon: Icons.grid_view,
       ),
     ];
   }
@@ -67,6 +79,19 @@ List<ShellDestination> destinationsFor(
         icon: Icons.shopping_bag_outlined,
         selectedIcon: Icons.shopping_bag,
       ),
+    if (capabilities.has(Perm.ordersView))
+      const ShellDestination(
+        path: '/my-services',
+        label: 'My Services',
+        icon: Icons.workspace_premium_outlined,
+        selectedIcon: Icons.workspace_premium,
+      ),
+    const ShellDestination(
+      path: '/notifications',
+      label: 'Activity',
+      icon: Icons.notifications_outlined,
+      selectedIcon: Icons.notifications,
+    ),
     const ShellDestination(
       path: '/services',
       label: 'Services',
@@ -126,6 +151,27 @@ List<ShellDestination> destinationsFor(
         selectedIcon: Icons.admin_panel_settings,
         section: 'CRM',
       ),
+    const ShellDestination(
+      path: '/explore',
+      label: 'Explore',
+      icon: Icons.explore_outlined,
+      selectedIcon: Icons.explore,
+      section: 'Discover',
+    ),
+    const ShellDestination(
+      path: '/blog',
+      label: 'Blog',
+      icon: Icons.article_outlined,
+      selectedIcon: Icons.article,
+      section: 'Discover',
+    ),
+    const ShellDestination(
+      path: '/updates',
+      label: 'Updates',
+      icon: Icons.campaign_outlined,
+      selectedIcon: Icons.campaign,
+      section: 'Discover',
+    ),
     if (capabilities.has(Perm.customerProfileView))
       const ShellDestination(
         path: '/profile',

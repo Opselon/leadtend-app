@@ -35,6 +35,11 @@ final class SettingsController extends StateNotifier<AppSettings> {
     await _ref.read(settingsRepositoryProvider).save(state);
   }
 
+  Future<void> setTextScale(double scale) async {
+    state = state.copyWith(textScale: scale);
+    await _ref.read(settingsRepositoryProvider).save(state);
+  }
+
   Future<void> setBiometricLock(bool enabled) async {
     state = state.copyWith(biometricLockEnabled: enabled);
     await _ref.read(settingsRepositoryProvider).save(state);

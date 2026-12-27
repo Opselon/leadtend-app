@@ -7,6 +7,7 @@ final class AppSettings {
     this.biometricLockEnabled = false,
     this.onboardingSeen = false,
     this.loaded = false,
+    this.textScale = 1.0,
   });
   final AppThemeMode themeMode;
   final bool biometricLockEnabled;
@@ -18,16 +19,21 @@ final class AppSettings {
   /// for this so returning users never flash the welcome screen.
   final bool loaded;
 
+  /// Accessibility text-size multiplier (0.9 / 1.0 / 1.15 / 1.3).
+  final double textScale;
+
   AppSettings copyWith({
     AppThemeMode? themeMode,
     bool? biometricLockEnabled,
     bool? onboardingSeen,
     bool? loaded,
+    double? textScale,
   }) =>
       AppSettings(
         themeMode: themeMode ?? this.themeMode,
         biometricLockEnabled: biometricLockEnabled ?? this.biometricLockEnabled,
         onboardingSeen: onboardingSeen ?? this.onboardingSeen,
         loaded: loaded ?? this.loaded,
+        textScale: textScale ?? this.textScale,
       );
 }

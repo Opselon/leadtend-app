@@ -158,6 +158,40 @@ class SettingsPage extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
                 SectionCard(
+                  title: 'Accessibility',
+                  subtitle: 'Text size applies across the whole app',
+                  child: SegmentedButton<double>(
+                    segments: const [
+                      ButtonSegment(value: 0.9, label: Text('Small')),
+                      ButtonSegment(value: 1.0, label: Text('Default')),
+                      ButtonSegment(value: 1.15, label: Text('Large')),
+                      ButtonSegment(value: 1.3, label: Text('XL')),
+                    ],
+                    selected: {settings.textScale},
+                    onSelectionChanged: (selection) => ref
+                        .read(settingsControllerProvider.notifier)
+                        .setTextScale(selection.first),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SectionCard(
+                  title: 'Notifications',
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.notifications_outlined),
+                    title: const Text('Activity updates'),
+                    subtitle: const Text(
+                      'Order, invoice and booking updates appear in '
+                      'Activity after sign-in. Push notifications are '
+                      'not enabled yet — we will ask before turning '
+                      'them on.',
+                    ),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => context.go('/updates'),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                SectionCard(
                   title: 'About LeadTend',
                   child: Column(
                     children: [

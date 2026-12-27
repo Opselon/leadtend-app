@@ -289,7 +289,7 @@ void main() {
         const Capabilities.none(),
         signedIn: false,
       ).map((d) => d.path).toList();
-      expect(paths, ['/services', '/book', '/support']);
+      expect(paths, ['/explore', '/services', '/blog', '/updates', '/more']);
     });
   });
 
