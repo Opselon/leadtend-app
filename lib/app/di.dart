@@ -22,6 +22,9 @@ import 'package:leadtend_app/features/crm_dashboard/domain/repositories/crm_dash
 import 'package:leadtend_app/features/crm_directory/data/datasources/directory_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_directory/data/repositories/directory_repository_impl.dart';
 import 'package:leadtend_app/features/crm_directory/domain/repositories/directory_repository.dart';
+import 'package:leadtend_app/features/crm_growth/data/datasources/growth_remote_datasource.dart';
+import 'package:leadtend_app/features/crm_growth/data/repositories/growth_repository_impl.dart';
+import 'package:leadtend_app/features/crm_growth/domain/repositories/growth_repository.dart';
 import 'package:leadtend_app/features/crm_leads/data/datasources/leads_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_leads/data/repositories/leads_repository_impl.dart';
 import 'package:leadtend_app/features/crm_leads/domain/repositories/leads_repository.dart';
@@ -178,6 +181,14 @@ final leadsRepositoryProvider = Provider<LeadsRepository>(
 final directoryRepositoryProvider = Provider<DirectoryRepository>(
   (ref) => DirectoryRepositoryImpl(
     DirectoryRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
+);
+
+/// Growth hub (master wave). No offline cache: triage submissions
+/// are pre-tenant PII.
+final growthRepositoryProvider = Provider<GrowthRepository>(
+  (ref) => GrowthRepositoryImpl(
+    GrowthRemoteDataSource(ref.watch(apiClientProvider)),
   ),
 );
 

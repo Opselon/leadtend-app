@@ -1,0 +1,109 @@
+# Feature sources of truth & integrity audit
+
+Production-readiness audit (master wave, 2026-12-27). Every feature
+below was verified against the code in this repo and the backend
+contract (`Opselon/leadgen-crm-platform`,
+`packages/api-client/openapi.json` at origin/main `bf2885e`), not
+against prior wave reports. Priority order: reliability >
+completeness > performance > cosmetic.
+
+## API coverage (denominator stated)
+
+Backend OpenAPI: **356 operations** (273 paths). Method+path match
+against every datasource call in `lib/`:
+
+- Before this wave: **152/356 used** (142 literal path matches + 8
+  contact-points calls built from a target base + 2 proposal-draft
+  approve/reject built from a verb interpolation).
+- This wave adds contact-submissions **5/5**, saved-segments
+  **7/7**, sender-profiles **4/4** (all previously 0).
+- After this wave: **168/356 used** (158 literal + 10 dynamic).
+
+Unused groups are deliberate or blocked, not forgotten: webhooks
+(server-to-server, never called by a client), health probes,
+payments/admin/erasure execution, outreach/enrichment/prospecting
+engines, MFA enrolment, invoices admin depth, contracts, meetings,
+media, templates. Each needs its own permission-scoped wave; none is
+rendered as a placeholder screen in the app.
+
+App-ahead-of-contract endpoints (called by the app, absent from the
+backend OpenAPI above — each degrades to an honest error/empty state
+on 404/403, never fake data): customer workspace
+`/customer/business|accounting|inventory|marketing|kpis`, support
+chat `/customer/support/conversations` + `/support/conversations`,
+public articles `/public/articles[/{slug}]` (RSS fallback exists).
+These are backend gaps, tracked as issues on the backend repo.
+
+Contract gap found this wave: `GET /contact-submissions` accepts
+`status/search/limit/offset` in the handler
+(`ContactTriageQuery`) but the generated OpenAPI declares no query
+parameters. The app uses the real handler parameters.
+
+## Per-feature source of truth
+
+| Feature | Source of truth | States verified |
+| --- | --- | --- |
+| Registration / login / password reset / email verify / invitation | `/auth/register|login|password/*|email/*|invitations/accept`, session cookie in secure storage | loading, validation, server error envelope verbatim, unverified-email path |
+| Google sign-in | `/auth/providers` (`google_enabled`) | Honest notice: completes on website; native needs backend deep-link one-time-code exchange. Never fakes a session. |
+| Session lifecycle | `/auth/me|sessions|logout|logout-all|workspace`, 401 anywhere signs out via unauthorized bus | session list/revoke, workspace switch, expiry |
+| Profile & privacy | `/customer/profile`, `/auth/identities`, `/legal/consent|marketing-consent` | permission-gated route, linked identities, consent toggles; no documents/addresses/branding endpoint exists — not rendered |
+| Workspaces / team / roles | `/workspaces`, `/team`, `/team/invitations`, `/roles`, `/permissions/*` | permission-gated tabs and writes |
+| CRM dashboard / analytics | `/dashboard/summary|pipeline`, `/analytics/*`, `/revenue/analytics` | KPI cards render server numbers only; no hardcoded metrics |
+| Leads + subresources | `/leads/*` (24 ops), approval-center draft patch | permission-gated sections, approval never sends |
+| Directory | `/contacts`, `/accounts`, `*/contact-points` (18 ops) | contact values only with `fields.lead.contact.view` |
+| Pipeline | `/opportunities/*`, `/pipeline-stages/*` | virtualized board/list, move with server confirmation |
+| Operations | approval-center (8), tasks, pricing admin, audit-logs, ai-engine status | bulk decisions, history, permission tabs |
+| Growth (this wave) | contact-submissions (5), saved-segments (7), sender-profiles (4) | see below |
+| Orders / contract / invoice | `/orders/*` (9 ops) | checkout only when provider configured server-side; refund-request, contract accept |
+| Billing | `/customer/billing` | totals from server; subscription cancel/plan-change endpoints exist but are not yet wired in UI (gap, not fake) |
+| Bookings | `/customer/bookings/*`, `/public/booking/availability` | slot picker ready; honest state when booking unconfigured server-side; .ics download |
+| My Business (accounting/inventory/marketing/KPIs) | app-ahead endpoints above | honest not-available state until backend lands; figures never cached on device |
+| Support center | `/public/support/channels`, `/public/contact`, legal docs; chat app-ahead | human vs automation: chat sender role is labelled per message; no ticket category/priority/SLA/attachment/satisfaction endpoint exists — not rendered, backend gap filed |
+| Social / communication | sender-profiles (display identity only) + official @leadtendtech links | Explicitly not connected accounts: no platform login, token, inbox or sending. Official-API connection needs platform app review + credentials (blocker documented in UI) |
+| Articles / RSS | `/public/articles` with RSS fallback | real capture in tests only; empty/error states |
+| Notifications / Activity | derived from orders/invoices/bookings dashboard payload | labelled as activity, not push; no push endpoint exists |
+| Services / pricing | `/public/pricing`, `/public/services/{code}/plans` | real catalog; compare uses same payload |
+| Settings | local preferences only (theme, onboarding, biometric gate) | no server state claimed |
+
+## Integrity checks run this wave
+
+- Dead buttons: grep for `onPressed: null`, empty handlers, TODO /
+  FIXME / "coming soon" in `lib/` — none (only comments stating the
+  no-placeholder rule).
+- Fake success: write dialogs close only after server confirmation
+  and show the backend error envelope verbatim on failure (directory,
+  operations, growth pattern). Success snackbars fire only on `Ok`.
+- Hardcoded metrics: KPI/analytics/billing values come from server
+  payloads; benchmark fixtures live in `test/` only and are labelled.
+- Missing states: every list/detail surface has loading, empty,
+  error (with retry), and permission states; routes deep-link to an
+  honest forbidden screen naming the missing permission.
+- Unhandled errors: providers surface `Failure` immediately
+  (`noProviderRetry`); mutations are never blindly retried; only
+  idempotent GETs retry with backoff in the API client.
+- CI gates: no `continue-on-error` in workflows; the only skipped
+  test is the credential-gated auth E2E (`skip: !configured`), which
+  is explicit, not silent. Golden tests are tag-pinned to Ubuntu by
+  design and run in CI as their own step.
+- Performance: growth lists are `SliverList.builder` (virtualized),
+  search is debounced 350 ms, tiles are ≥56dp. Existing perf guards
+  (PR #51 harness) are untouched and still gate in CI.
+
+## Known blockers (exact)
+
+1. Native Google sign-in: backend deep-link one-time-code exchange
+   does not exist yet.
+2. Customer workspace + support chat + public articles endpoints are
+   absent from backend OpenAPI (app degrades honestly).
+3. Support tickets depth (categories, priority, assignment,
+   attachments, SLA, satisfaction): no backend endpoints.
+4. Social channel connection (WhatsApp/Instagram/Facebook/X inboxes):
+   no backend integration endpoints in contract except
+   `GET /integrations/status` (staff, unused); platform app review
+   and credentials are prerequisites. Sender profiles are identity
+   only by contract.
+5. Customer profile depth (addresses, branding, documents,
+   verification, API keys): no backend endpoints beyond
+   `/customer/profile`.
+6. Push notifications: no backend support.
+7. Store signing: keystore/Apple/Windows certs via GitHub Secrets.

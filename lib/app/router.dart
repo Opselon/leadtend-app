@@ -15,6 +15,8 @@ import 'package:leadtend_app/features/crm_analytics/presentation/pages/analytics
 import 'package:leadtend_app/features/crm_dashboard/presentation/pages/crm_dashboard_page.dart';
 import 'package:leadtend_app/features/crm_directory/presentation/pages/directory_detail_pages.dart';
 import 'package:leadtend_app/features/crm_directory/presentation/pages/directory_page.dart';
+import 'package:leadtend_app/features/crm_growth/presentation/pages/growth_detail_pages.dart';
+import 'package:leadtend_app/features/crm_growth/presentation/pages/growth_page.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/pages/lead_detail_page.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/pages/leads_page.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/approval_detail_page.dart';
@@ -147,6 +149,18 @@ final routerProvider = Provider<GoRouter>((ref) {
           Perm.pipelineStagesView,
         ]);
         return allowed ? null : '/forbidden/${Perm.opportunitiesView}';
+      }
+      if (location.startsWith('/crm/growth/submissions/')) {
+        return guard(Perm.contactSubmissionsView, location);
+      }
+      if (location.startsWith('/crm/growth/segments/')) {
+        return guard(Perm.segmentsView, location);
+      }
+      if (location == '/crm/growth') {
+        final caps = capabilities();
+        return caps.hasGrowthAccess
+            ? null
+            : '/forbidden/${Perm.contactSubmissionsView}';
       }
       if (location == '/crm/analytics') {
         return guard(Perm.analyticsView, location);
@@ -353,6 +367,21 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => OpportunityDetailPage(
               opportunityId: state.pathParameters['id'] ?? '',
             ),
+          ),
+          GoRoute(
+            path: '/crm/growth',
+            builder: (context, state) => const GrowthPage(),
+          ),
+          GoRoute(
+            path: '/crm/growth/submissions/:id',
+            builder: (context, state) => SubmissionDetailPage(
+              submissionId: state.pathParameters['id'] ?? '',
+            ),
+          ),
+          GoRoute(
+            path: '/crm/growth/segments/:id',
+            builder: (context, state) =>
+                SegmentDetailPage(segmentId: state.pathParameters['id'] ?? ''),
           ),
           GoRoute(
             path: '/crm/analytics',
