@@ -36,4 +36,42 @@ final class LeadsRemoteDataSource {
 
   Future<Result<JsonMap>> addActivity(String id, JsonMap body) =>
       _api.postMap('/api/v1/leads/$id/activities', body: body);
+
+  // Lead subresource reads. Endpoint paths only; permission gating is
+  // server-side RBAC and mirrored in the UI capability checks.
+  Future<Result<JsonMap>> brief(String id) =>
+      _api.getMap('/api/v1/leads/$id/brief');
+
+  Future<Result<JsonMap>> intelligence(String id) =>
+      _api.getMap('/api/v1/leads/$id/intelligence');
+
+  Future<Result<JsonMap>> drafts(String id) =>
+      _api.getMap('/api/v1/leads/$id/drafts');
+
+  Future<Result<JsonMap>> proposals(String id) =>
+      _api.getMap('/api/v1/leads/$id/proposals');
+
+  Future<Result<JsonMap>> negotiation(String id) =>
+      _api.getMap('/api/v1/leads/$id/negotiation');
+
+  Future<Result<JsonMap>> negotiationHistory(String id) =>
+      _api.getMap('/api/v1/leads/$id/negotiation/history');
+
+  Future<Result<JsonMap>> negotiationEvents(String id) =>
+      _api.getMap('/api/v1/leads/$id/negotiation/events');
+
+  Future<Result<JsonMap>> tags(String id) =>
+      _api.getMap('/api/v1/leads/$id/tags');
+
+  Future<Result<JsonMap>> competitors(String id) =>
+      _api.getMap('/api/v1/leads/$id/competitors');
+
+  Future<Result<JsonMap>> serviceMatches(String id) =>
+      _api.getMap('/api/v1/leads/$id/service-matches');
+
+  Future<Result<JsonMap>> analysisPoints(String id) =>
+      _api.getMap('/api/v1/leads/$id/analysis-points');
+
+  Future<Result<JsonMap>> analysisJobs(String id) =>
+      _api.getMap('/api/v1/leads/$id/analysis/jobs');
 }

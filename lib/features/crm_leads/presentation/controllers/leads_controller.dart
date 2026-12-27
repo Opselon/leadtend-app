@@ -1,7 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
+import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/crm_leads/domain/entities/lead.dart';
+import 'package:leadtend_app/features/crm_leads/domain/entities/lead_subresources.dart';
+import 'package:leadtend_app/features/crm_leads/domain/repositories/leads_repository.dart';
 
 typedef LeadsQuery = ({String search, String? status});
 
@@ -34,3 +37,60 @@ final leadActivitiesProvider =
     return activities;
   },
 );
+
+/// Subresource read providers. Each is only watched by a section the
+/// session is permitted to see, so no request fires without permission.
+AutoDisposeFutureProviderFamily<T, String> _subresource<T>(
+  Future<Result<T>> Function(LeadsRepository repo, String id) load,
+) =>
+    FutureProvider.autoDispose.family<T, String>((ref, id) async {
+      final result = await load(ref.watch(leadsRepositoryProvider), id);
+      final value = result.valueOrNull;
+      if (value == null && result.failureOrNull != null) {
+        throw result.failureOrNull!;
+      }
+      return value as T;
+    });
+
+final leadBriefProvider = _subresource<LeadBrief>((repo, id) => repo.brief(id));
+final leadIntelligenceProvider =
+    _subresource<LeadIntelligence?>((repo, id) => repo.intelligence(id));
+final leadDraftsProvider =
+    _subresource<List<MessageDraft>>((repo, id) => repo.drafts(id));
+final leadProposalsProvider =
+    _subresource<List<ProposalDraft>>((repo, id) => repo.proposals(id));
+final leadNegotiationProvider =
+    _subresource<NegotiationState?>((repo, id) => repo.negotiation(id));
+final leadNegotiationHistoryProvider =
+    _subresource<List<NegotiationHistoryEntry>>(
+  (repo, id) => repo.negotiationHistory(id),
+);
+final leadNegotiationEventsProvider = _subresource<List<NegotiationEvent>>(
+  (repo, id) => repo.negotiationEvents(id),
+);
+final leadTagsProvider =
+    _subresource<List<LeadTag>>((repo, id) => repo.tags(id));
+final leadCompetitorsProvider =
+    _subresource<List<CompetitorLink>>((repo, id) => repo.competitors(id));
+final leadServiceMatchesProvider =
+    _subresource<ServiceMatches>((repo, id) => repo.serviceMatches(id));
+final leadAnalysisPointsProvider =
+    _subresource<List<AnalysisPoint>>((repo, id) => repo.analysisPoints(id));
+final leadAnalysisJobsProvider =
+    _subresource<List<AnalysisJob>>((repo, id) => repo.analysisJobs(id));
+
+/// Invalidates every subresource provider for pull-to-refresh.
+void invalidateLeadSubresources(WidgetRef ref, String leadId) {
+  ref.invalidate(leadBriefProvider(leadId));
+  ref.invalidate(leadIntelligenceProvider(leadId));
+  ref.invalidate(leadDraftsProvider(leadId));
+  ref.invalidate(leadProposalsProvider(leadId));
+  ref.invalidate(leadNegotiationProvider(leadId));
+  ref.invalidate(leadNegotiationHistoryProvider(leadId));
+  ref.invalidate(leadNegotiationEventsProvider(leadId));
+  ref.invalidate(leadTagsProvider(leadId));
+  ref.invalidate(leadCompetitorsProvider(leadId));
+  ref.invalidate(leadServiceMatchesProvider(leadId));
+  ref.invalidate(leadAnalysisPointsProvider(leadId));
+  ref.invalidate(leadAnalysisJobsProvider(leadId));
+}

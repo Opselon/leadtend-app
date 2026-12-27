@@ -9,6 +9,7 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_leads/domain/usecases/leads_usecases.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_controller.dart';
+import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_subresource_sections.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class LeadDetailPage extends ConsumerWidget {
@@ -30,6 +31,7 @@ class LeadDetailPage extends ConsumerWidget {
           onRefresh: () async {
             ref.invalidate(leadDetailProvider(leadId));
             ref.invalidate(leadActivitiesProvider(leadId));
+            invalidateLeadSubresources(ref, leadId);
           },
           child: ListView(
             physics: const AlwaysScrollableScrollPhysics(),
@@ -175,33 +177,10 @@ class LeadDetailPage extends ConsumerWidget {
                         ),
                       ),
                     ],
-                    if (lead.analysisPoints.isNotEmpty) ...[
-                      const SizedBox(height: 16),
-                      SectionCard(
-                        title: 'Analysis',
-                        child: Column(
-                          children: [
-                            for (final point in lead.analysisPoints)
-                              ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                leading: const Icon(
-                                  Icons.psychology_outlined,
-                                ),
-                                title: Text(point.str('text') ?? ''),
-                                subtitle: Text(
-                                  [
-                                    Fmt.humanize(point.str('kind')),
-                                    if (point.integer('confidence') != null)
-                                      'Confidence ${point.integer('confidence')}%',
-                                    if (point.str('evidence') != null)
-                                      point.str('evidence')!,
-                                  ].join(' · '),
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                    ],
+                    LeadSubresourceSections(
+                      leadId: leadId,
+                      capabilities: capabilities,
+                    ),
                     const SizedBox(height: 16),
                     SectionCard(
                       title: 'Activity timeline',

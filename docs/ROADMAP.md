@@ -13,8 +13,11 @@ or not at all.
 5. Booking availability once configured server-side (in-app slot picker is ready)
 
 ## P1 — admin depth
-6. Lead subresources: analysis, brief, intelligence, drafts, proposals,
-   negotiation, tags, competitors, service matches
+6. Lead subresources read views — done in 0.5.0 (brief, intelligence,
+   negotiation + history/events, drafts, proposals, service matches,
+   analysis points/jobs, competitors, tags; permission-gated).
+   Remaining: safe write actions (approve/edit drafts & proposals,
+   assign tags, link competitors) — approval never sends
 7. Approval center: detail, history, bulk decisions
 8. Orders admin depth (staff filters, status transitions)
 9. Team/roles management writes; pricing admin writes
