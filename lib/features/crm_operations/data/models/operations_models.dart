@@ -14,6 +14,22 @@ abstract final class OperationsModels {
         offset: json.integer('offset') ?? 0,
       );
 
+  static ApprovalReview review(JsonMap json) =>
+      ApprovalReview(JsonRecord(json));
+
+  static List<ApprovalEvent> history(JsonMap json) => json
+      .nestedList('items')
+      .map((item) => ApprovalEvent(JsonRecord(item)))
+      .toList(growable: false);
+
+  static BulkApprovalResult bulkResult(JsonMap json) =>
+      BulkApprovalResult(json);
+
+  static ProposalEditResult proposalEdit(JsonMap json) =>
+      ProposalEditResult(JsonRecord(json));
+
+  static ApprovalAging aging(JsonMap json) => ApprovalAging(json);
+
   static Page<CrmTask> tasks(JsonMap json) => Page(
         items: json
             .nestedList('items')

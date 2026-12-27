@@ -12,10 +12,11 @@ final class OperationsRepositoryImpl implements OperationsRepository {
 
   @override
   Future<Result<Page<ApprovalItem>>> approvalQueue({
+    String? kind,
     int limit = 50,
     int offset = 0,
   }) async {
-    final result = await _remote.approvalQueue(limit, offset);
+    final result = await _remote.approvalQueue(kind, limit, offset);
     return result.fold(
       (json) => Ok(OperationsModels.approvals(json)),
       Err.new,
@@ -23,12 +24,111 @@ final class OperationsRepositoryImpl implements OperationsRepository {
   }
 
   @override
-  Future<Result<void>> approve(String kind, String id, {String? note}) =>
-      _remote.approve(kind, id, note);
+  Future<Result<ApprovalReview>> approvalReview(
+    String kind,
+    String id,
+  ) async {
+    final result = await _remote.approvalReview(kind, id);
+    return result.fold((json) => Ok(OperationsModels.review(json)), Err.new);
+  }
 
   @override
-  Future<Result<void>> reject(String kind, String id, {String? note}) =>
-      _remote.reject(kind, id, note);
+  Future<Result<List<ApprovalEvent>>> approvalHistory(
+    String kind,
+    String id,
+  ) async {
+    final result = await _remote.approvalHistory(kind, id);
+    return result.fold((json) => Ok(OperationsModels.history(json)), Err.new);
+  }
+
+  @override
+  Future<Result<ApprovalReview>> approve(
+    String kind,
+    String id, {
+    String? note,
+  }) async {
+    final result = await _remote.approve(kind, id, note?.trim());
+    return result.fold((json) => Ok(OperationsModels.review(json)), Err.new);
+  }
+
+  @override
+  Future<Result<ApprovalReview>> reject(
+    String kind,
+    String id, {
+    String? note,
+  }) async {
+    final result = await _remote.reject(kind, id, note?.trim());
+    return result.fold((json) => Ok(OperationsModels.review(json)), Err.new);
+  }
+
+  JsonMap _bulkBody(List<ApprovalRef> items, String? note) => {
+        'items': [
+          for (final item in items) {'kind': item.kind, 'id': item.id},
+        ],
+        if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+      };
+
+  @override
+  Future<Result<BulkApprovalResult>> bulkApprove(
+    List<ApprovalRef> items, {
+    String? note,
+  }) async {
+    final result = await _remote.bulkApprove(_bulkBody(items, note));
+    return result.fold(
+      (json) => Ok(OperationsModels.bulkResult(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<BulkApprovalResult>> bulkReject(
+    List<ApprovalRef> items, {
+    String? note,
+  }) async {
+    final result = await _remote.bulkReject(_bulkBody(items, note));
+    return result.fold(
+      (json) => Ok(OperationsModels.bulkResult(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<ApprovalReview>> editMessageDraft(
+    String id, {
+    required String body,
+    String? subject,
+  }) async {
+    final result = await _remote.editMessageDraft(id, {
+      'body': body,
+      if (subject != null && subject.trim().isNotEmpty)
+        'subject': subject.trim(),
+    });
+    return result.fold((json) => Ok(OperationsModels.review(json)), Err.new);
+  }
+
+  @override
+  Future<Result<ProposalEditResult>> editProposalDraft(
+    String id, {
+    required String title,
+    required JsonMap content,
+    required String pricingNote,
+  }) async {
+    final result = await _remote.editProposalDraft(id, {
+      'title': title.trim(),
+      'content': content,
+      'pricing_note': pricingNote.trim(),
+    });
+    return result.fold(
+      (json) => Ok(OperationsModels.proposalEdit(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<ApprovalAging>> approvalAging() async {
+    final result = await _remote.approvalAging();
+    return result.fold((json) => Ok(OperationsModels.aging(json)), Err.new);
+  }
 
   @override
   Future<Result<Page<CrmTask>>> tasks({

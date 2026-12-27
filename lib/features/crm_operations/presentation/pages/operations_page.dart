@@ -10,6 +10,7 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_operations/domain/usecases/operations_usecases.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/controllers/operations_controller.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/pages/approval_center_tab.dart';
 
 /// Staff operations hub. Every module renders only with its permission and
 /// calls the real backend; nothing here is a placeholder screen.
@@ -21,7 +22,7 @@ class OperationsPage extends ConsumerWidget {
     final capabilities = ref.watch(capabilitiesProvider);
     final tabs = <(String, Widget)>[
       if (capabilities.has(Perm.approvalsView))
-        ('Approvals', const _ApprovalsTab()),
+        ('Approvals', const ApprovalCenterTab()),
       if (capabilities.has(Perm.tasksView)) ('Tasks', const _TasksTab()),
       if (capabilities.has(Perm.bookingsView))
         ('Bookings', const _AdminBookingsTab()),
@@ -59,135 +60,6 @@ class OperationsPage extends ConsumerWidget {
           ),
         ],
       ),
-    );
-  }
-}
-
-class _ApprovalsTab extends ConsumerWidget {
-  const _ApprovalsTab();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final queue = ref.watch(approvalQueueProvider);
-    final canDecide = ref.watch(capabilitiesProvider).has(Perm.approvalsDecide);
-    return queue.when(
-      data: (page) {
-        if (page.items.isEmpty) {
-          return const EmptyState(
-            icon: Icons.rate_review_outlined,
-            title: 'Approval queue is empty',
-            message: 'Drafts awaiting review will appear here. '
-                'Approving never sends anything by itself.',
-          );
-        }
-        return RefreshIndicator(
-          onRefresh: () async => ref.invalidate(approvalQueueProvider),
-          child: ListView.builder(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-            itemCount: page.items.length,
-            itemBuilder: (context, index) {
-              final item = page.items[index];
-              return Padding(
-                padding: const EdgeInsets.only(bottom: 12),
-                child: PageBody(
-                  child: Card(
-                    child: Padding(
-                      padding: const EdgeInsets.all(18),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  item.businessName,
-                                  style:
-                                      Theme.of(context).textTheme.titleMedium,
-                                ),
-                              ),
-                              StatusChip(status: item.kind),
-                            ],
-                          ),
-                          if (item.excerpt != null) ...[
-                            const SizedBox(height: 8),
-                            Text(item.excerpt!, maxLines: 4),
-                          ],
-                          const SizedBox(height: 8),
-                          Text(Fmt.dateTime(item.createdAt)),
-                          const SizedBox(height: 12),
-                          Wrap(
-                            spacing: 10,
-                            children: [
-                              if (item.leadId != null)
-                                OutlinedButton.icon(
-                                  onPressed: () =>
-                                      context.push('/crm/leads/${item.leadId}'),
-                                  icon: const Icon(Icons.person_outline),
-                                  label: const Text('View lead'),
-                                ),
-                              if (canDecide) ...[
-                                FilledButton.icon(
-                                  onPressed: () => _decide(
-                                    context,
-                                    ref,
-                                    item.kind,
-                                    item.id,
-                                    true,
-                                  ),
-                                  icon: const Icon(Icons.check),
-                                  label: const Text('Approve'),
-                                ),
-                                OutlinedButton.icon(
-                                  onPressed: () => _decide(
-                                    context,
-                                    ref,
-                                    item.kind,
-                                    item.id,
-                                    false,
-                                  ),
-                                  icon: const Icon(Icons.close),
-                                  label: const Text('Reject'),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              );
-            },
-          ),
-        );
-      },
-      loading: () => const SkeletonList(),
-      error: (error, _) => ErrorState(
-        failure: error is Failure ? error : UnknownFailure(error.toString()),
-        onRetry: () => ref.invalidate(approvalQueueProvider),
-      ),
-    );
-  }
-
-  Future<void> _decide(
-    BuildContext context,
-    WidgetRef ref,
-    String kind,
-    String id,
-    bool approve,
-  ) async {
-    final repository = ref.read(operationsRepositoryProvider);
-    final result = approve
-        ? await repository.approve(kind, id)
-        : await repository.reject(kind, id);
-    if (!context.mounted) return;
-    result.fold(
-      (_) {
-        showSnack(context, approve ? 'Approved.' : 'Rejected.');
-        ref.invalidate(approvalQueueProvider);
-      },
-      (failure) => showSnack(context, failure.message),
     );
   }
 }
