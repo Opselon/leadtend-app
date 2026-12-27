@@ -2,7 +2,7 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 
 /// The customer's own billing records (invoices, payments, subscriptions).
 final class Billing {
-  const Billing({
+  Billing({
     required this.invoices,
     required this.payments,
     required this.subscriptions,
@@ -13,7 +13,9 @@ final class Billing {
   final List<JsonRecord> subscriptions;
   final String? customerPortalUrl;
 
-  int get paidTotalMinor => payments
+  // Cached: dashboard/billing widgets read these several times per
+  // build; the fold must not re-run per access.
+  late final int paidTotalMinor = payments
       .where(
         (p) =>
             (p.fields.str('status') ?? '') == 'paid' ||
@@ -22,7 +24,7 @@ final class Billing {
       )
       .fold(0, (sum, p) => sum + (p.fields.integer('amount_minor') ?? 0));
 
-  int get outstandingMinor => invoices
+  late final int outstandingMinor = invoices
       .where((i) {
         final status = i.fields.str('status') ?? '';
         return status != 'paid' && status != 'void' && status != 'cancelled';

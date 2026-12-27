@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
@@ -25,6 +27,22 @@ class BlogPage extends ConsumerStatefulWidget {
 class _BlogPageState extends ConsumerState<BlogPage> {
   String _query = '';
   String? _category;
+  Timer? _debounce;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    super.dispose();
+  }
+
+  // Debounced like directory/leads search (benchmark: ~6,700 dirty
+  // rebuilds for 12 keystrokes before this).
+  void _onSearch(String value) {
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 250), () {
+      if (mounted) setState(() => _query = value);
+    });
+  }
 
   // Memoized derivation (see ServicesPage): category extraction and
   // filtering re-run only when the data or the filter actually changes.
@@ -70,10 +88,7 @@ class _BlogPageState extends ConsumerState<BlogPage> {
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 4, 20, 12),
           child: PageBody(
-            child: SearchField(
-              hint: 'Search articles…',
-              onChanged: (value) => setState(() => _query = value),
-            ),
+            child: SearchField(hint: 'Search articles…', onChanged: _onSearch),
           ),
         ),
         Expanded(
@@ -255,6 +270,7 @@ class _ArticlePageState extends ConsumerState<ArticlePage> {
                       subtitle: article.category,
                     ),
                   ),
+                  const SizedBox(width: 12),
                   IconButton(
                     tooltip: 'Share article',
                     icon: const Icon(Icons.share_outlined),
@@ -382,7 +398,10 @@ class _ArticlePageState extends ConsumerState<ArticlePage> {
                       ),
                     ),
                     if (moreRelated.isNotEmpty) ...[
-                      const SectionHeading(title: 'Related articles'),
+                      const SectionHeading(
+                        title: 'Related articles',
+                        horizontalPadding: 0,
+                      ),
                       for (final item in moreRelated) ...[
                         ArticleCard(article: item, compact: true),
                         const SizedBox(height: 12),
@@ -537,14 +556,23 @@ class _ArticleBody extends StatelessWidget {
 
 /// News & updates: latest blog articles (product news), app releases
 /// from GitHub, What's New for this version, and the public roadmap.
+///
+/// Virtualized slivers with per-section providers: below-fold sections
+/// build only when scrolled to, and one feed landing rebuilds only its
+/// own section (benchmark: 21/21 cards + 1,998 elements built up front
+/// before this).
 class UpdatesPage extends ConsumerWidget {
   const UpdatesPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Each section below watches only its own provider, so one feed
-    // landing does not rebuild the whole page.
     final theme = Theme.of(context);
+    final width = MediaQuery.sizeOf(context).width;
+    final inset = width > 1220 ? (width - 1180) / 2 : 20.0;
+    SliverPadding section(Widget sliver) => SliverPadding(
+      padding: EdgeInsets.symmetric(horizontal: inset),
+      sliver: sliver,
+    );
     return RefreshIndicator(
       onRefresh: () async {
         ref
@@ -552,91 +580,106 @@ class UpdatesPage extends ConsumerWidget {
           ..invalidate(releasesProvider)
           ..invalidate(roadmapProvider);
       },
-      child: ListView(
+      child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
-        children: [
-          const PageHeader(
-            title: 'News & updates',
-            subtitle:
-                'Product news, app releases and what we are '
-                'building next',
+        slivers: [
+          const SliverToBoxAdapter(
+            child: PageHeader(
+              title: 'News & updates',
+              subtitle:
+                  'Product news, app releases and what we are '
+                  'building next',
+            ),
           ),
-          PageBody(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 28),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SectionCard(
-                    title: "What's new in LeadTend ${AppConfig.appVersion}",
-                    subtitle: 'This version of the app',
-                    trailing: const StatusChip(status: 'installed'),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        for (final line in _whatsNewLines)
-                          Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 3),
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Icon(
-                                  Icons.check_circle_outline,
-                                  size: 18,
-                                  color: theme.colorScheme.primary,
-                                ),
-                                const SizedBox(width: 8),
-                                Expanded(child: Text(line)),
-                              ],
-                            ),
+          section(
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.only(top: 4),
+                child: SectionCard(
+                  title: "What's new in LeadTend ${AppConfig.appVersion}",
+                  subtitle: 'This version of the app',
+                  trailing: const StatusChip(status: 'installed'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      for (final line in _whatsNewLines)
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 3),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Icon(
+                                Icons.check_circle_outline,
+                                size: 18,
+                                color: theme.colorScheme.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(child: Text(line)),
+                            ],
                           ),
-                        const SizedBox(height: 10),
-                        Wrap(
-                          spacing: 12,
-                          runSpacing: 12,
-                          children: [
-                            OutlinedButton.icon(
-                              onPressed: () async {
-                                await ref
-                                    .read(exploreRepositoryProvider)
-                                    .markWhatsNewSeen(AppConfig.appVersion);
-                                if (context.mounted) {
-                                  showSnack(context, 'Marked as seen');
-                                }
-                              },
-                              icon: const Icon(Icons.done_all_outlined),
-                              label: const Text('Mark as seen'),
-                            ),
-                            OutlinedButton.icon(
-                              onPressed: () =>
-                                  openExternal(AppConfig.repositoryUrl),
-                              icon: const Icon(Icons.code_outlined),
-                              label: const Text('Open source on GitHub'),
-                            ),
-                          ],
                         ),
-                      ],
-                    ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 12,
+                        children: [
+                          OutlinedButton.icon(
+                            onPressed: () async {
+                              await ref
+                                  .read(exploreRepositoryProvider)
+                                  .markWhatsNewSeen(AppConfig.appVersion);
+                              if (context.mounted) {
+                                showSnack(context, 'Marked as seen');
+                              }
+                            },
+                            icon: const Icon(Icons.done_all_outlined),
+                            label: const Text('Mark as seen'),
+                          ),
+                          OutlinedButton.icon(
+                            onPressed: () =>
+                                openExternal(AppConfig.repositoryUrl),
+                            icon: const Icon(Icons.code_outlined),
+                            label: const Text('Open source on GitHub'),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
-                  const SectionHeading(
-                    title: 'Latest news',
-                    subtitle: 'From the LeadTend blog',
-                  ),
-                  const _NewsSection(),
-                  const SectionHeading(
-                    title: 'App releases',
-                    subtitle: 'Published on GitHub for this open-source app',
-                  ),
-                  const _ReleasesSection(),
-                  const SectionHeading(
-                    title: 'Roadmap',
-                    subtitle: 'Open public issues — no invented dates',
-                  ),
-                  const _RoadmapSection(),
-                ],
+                ),
               ),
             ),
           ),
+          section(
+            const SliverToBoxAdapter(
+              child: SectionHeading(
+                horizontalPadding: 0,
+                title: 'Latest news',
+                subtitle: 'From the LeadTend blog',
+              ),
+            ),
+          ),
+          section(const _NewsSection()),
+          section(
+            const SliverToBoxAdapter(
+              child: SectionHeading(
+                horizontalPadding: 0,
+                title: 'App releases',
+                subtitle: 'Published on GitHub for this open-source app',
+              ),
+            ),
+          ),
+          section(const _ReleasesSection()),
+          section(
+            const SliverToBoxAdapter(
+              child: SectionHeading(
+                horizontalPadding: 0,
+                title: 'Roadmap',
+                subtitle: 'Open public issues — no invented dates',
+              ),
+            ),
+          ),
+          section(const _RoadmapSection()),
+          const SliverToBoxAdapter(child: SizedBox(height: 28)),
         ],
       ),
     );
@@ -650,24 +693,29 @@ class _NewsSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final articles = ref.watch(articlesProvider);
     return articles.when(
-      loading: () => const SkeletonList(rows: 2, shrinkWrap: true),
-      error: (error, _) => ErrorState(
-        failure: _asFailure(error, 'Could not load news.'),
-        onRetry: () => ref.invalidate(articlesProvider),
+      loading: () => const SliverToBoxAdapter(
+        child: SkeletonList(rows: 2, shrinkWrap: true),
+      ),
+      error: (error, _) => SliverToBoxAdapter(
+        child: ErrorState(
+          failure: _asFailure(error, 'Could not load news.'),
+          onRetry: () => ref.invalidate(articlesProvider),
+        ),
       ),
       data: (items) => items.isEmpty
-          ? const EmptyState(
-              icon: Icons.campaign_outlined,
-              title: 'No news yet',
-              message: 'Published updates will appear here.',
+          ? const SliverToBoxAdapter(
+              child: EmptyState(
+                icon: Icons.campaign_outlined,
+                title: 'No news yet',
+                message: 'Published updates will appear here.',
+              ),
             )
-          : Column(
-              children: [
-                for (final article in items.take(3)) ...[
-                  ArticleCard(article: article, compact: true),
-                  const SizedBox(height: 12),
-                ],
-              ],
+          : SliverList.builder(
+              itemCount: items.take(3).length,
+              itemBuilder: (context, index) => Padding(
+                padding: const EdgeInsets.only(bottom: 12),
+                child: ArticleCard(article: items[index], compact: true),
+              ),
             ),
     );
   }
@@ -680,24 +728,33 @@ class _ReleasesSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final releases = ref.watch(releasesProvider);
     return releases.when(
-      loading: () => const SkeletonList(rows: 2, shrinkWrap: true),
-      error: (error, _) => ErrorState(
-        failure: _asFailure(error, 'Could not load releases.'),
-        onRetry: () => ref.invalidate(releasesProvider),
+      loading: () => const SliverToBoxAdapter(
+        child: SkeletonList(rows: 2, shrinkWrap: true),
+      ),
+      error: (error, _) => SliverToBoxAdapter(
+        child: ErrorState(
+          failure: _asFailure(error, 'Could not load releases.'),
+          onRetry: () => ref.invalidate(releasesProvider),
+        ),
       ),
       data: (items) => items.isEmpty
-          ? const EmptyState(
-              icon: Icons.new_releases_outlined,
-              title: 'No published releases yet',
-              message:
-                  'Release notes will appear here when '
-                  'a version is published on GitHub. You are '
-                  'running ${AppConfig.appVersion}.',
+          ? const SliverToBoxAdapter(
+              child: EmptyState(
+                icon: Icons.new_releases_outlined,
+                title: 'No published releases yet',
+                message:
+                    'Release notes will appear here when '
+                    'a version is published on GitHub. You are '
+                    'running ${AppConfig.appVersion}.',
+              ),
             )
-          : Column(
-              children: [
-                for (final release in items.take(5)) ...[
-                  Card(
+          : SliverList.builder(
+              itemCount: items.take(5).length,
+              itemBuilder: (context, index) {
+                final release = items[index];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Card(
                     child: ListTile(
                       leading: const Icon(Icons.new_releases_outlined),
                       title: Text('${release.tag} — ${release.name}'),
@@ -711,9 +768,8 @@ class _ReleasesSection extends ConsumerWidget {
                       onTap: () => openExternal(release.url),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                ],
-              ],
+                );
+              },
             ),
     );
   }
@@ -726,21 +782,30 @@ class _RoadmapSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final roadmap = ref.watch(roadmapProvider);
     return roadmap.when(
-      loading: () => const SkeletonList(rows: 3, shrinkWrap: true),
-      error: (error, _) => ErrorState(
-        failure: _asFailure(error, 'Could not load the roadmap.'),
-        onRetry: () => ref.invalidate(roadmapProvider),
+      loading: () => const SliverToBoxAdapter(
+        child: SkeletonList(rows: 3, shrinkWrap: true),
+      ),
+      error: (error, _) => SliverToBoxAdapter(
+        child: ErrorState(
+          failure: _asFailure(error, 'Could not load the roadmap.'),
+          onRetry: () => ref.invalidate(roadmapProvider),
+        ),
       ),
       data: (items) => items.isEmpty
-          ? const EmptyState(
-              icon: Icons.route_outlined,
-              title: 'Roadmap is clear',
-              message: 'No open public issues right now.',
+          ? const SliverToBoxAdapter(
+              child: EmptyState(
+                icon: Icons.route_outlined,
+                title: 'Roadmap is clear',
+                message: 'No open public issues right now.',
+              ),
             )
-          : Column(
-              children: [
-                for (final item in items.take(12)) ...[
-                  Card(
+          : SliverList.builder(
+              itemCount: items.take(12).length,
+              itemBuilder: (context, index) {
+                final item = items[index];
+                return Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: Card(
                     child: ListTile(
                       leading: CircleAvatar(child: Text('${item.number}')),
                       title: Text(item.title),
@@ -751,18 +816,18 @@ class _RoadmapSection extends ConsumerWidget {
                       onTap: () => openExternal(item.url),
                     ),
                   ),
-                  const SizedBox(height: 12),
-                ],
-              ],
+                );
+              },
             ),
     );
   }
 }
 
 const _whatsNewLines = <String>[
-  'Faster everywhere: long lists now build only what is on screen',
-  'Roomier buttons and cards — bigger tap targets, real spacing',
-  'Modernized design: softer corners, clearer chips and inputs',
-  'Smoother scrolling and article reading progress',
-  'Directory search no longer fires a request per keystroke',
+  'Measured performance: a repeatable benchmark now guards every '
+      'key screen against slowdowns',
+  'Pricing, bookmarks, activity and updates lists build only what '
+      'is on screen',
+  'Search typing no longer rebuilds the whole page per keystroke',
+  'Roomier spacing where actions were still crowded',
 ];

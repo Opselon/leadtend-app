@@ -195,8 +195,8 @@ class _OpportunitiesTabState extends ConsumerState<_OpportunitiesTab> {
           child: Padding(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
             child: Wrap(
-              spacing: 10,
-              runSpacing: 10,
+              spacing: 12,
+              runSpacing: 12,
               children: [
                 ChoiceChip(
                   label: const Text('All statuses'),

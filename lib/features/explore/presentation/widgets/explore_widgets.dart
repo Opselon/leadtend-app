@@ -61,17 +61,29 @@ class SectionHeading extends StatelessWidget {
     this.subtitle,
     this.actionLabel,
     this.onAction,
+    this.horizontalPadding = 20,
   });
   final String title;
   final String? subtitle;
   final String? actionLabel;
   final VoidCallback? onAction;
 
+  /// Page-edge inset. Pass 0 when the heading already sits inside a
+  /// padded container, or the title double-indents past its cards
+  /// (screenshot audit: Updates/Search headings sat 20px deeper than
+  /// the cards below them).
+  final double horizontalPadding;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 22, 12, 10),
+      padding: EdgeInsets.fromLTRB(
+        horizontalPadding,
+        22,
+        horizontalPadding == 0 ? 0 : 12,
+        10,
+      ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [

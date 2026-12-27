@@ -386,10 +386,13 @@ void main() {
     expect(find.text('3 services'), findsOneWidget);
     expect(find.text('Presence (2)'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'seo');
+    // Search is debounced 250 ms (benchmark wave).
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
     expect(find.text('1 of 3 services'), findsOneWidget);
     expect(find.text('Local SEO'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'zzz');
+    await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
     expect(find.text('No matching services'), findsOneWidget);
     await tester.tap(find.text('Clear search & filters'));

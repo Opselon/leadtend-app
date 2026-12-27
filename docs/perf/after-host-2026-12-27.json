@@ -1,0 +1,631 @@
+[
+ {
+  "surface": "explore",
+  "fixture": "real capture: 79 services + 6 articles",
+  "viewport": "390x844@1x",
+  "openCached": {
+   "frames": 1,
+   "wallMs": 159016.1
+  },
+  "openNetworkSim300ms": {
+   "frames": 1,
+   "wallMs": 799.51
+  },
+  "elements": 1704,
+  "cardsBuilt": 7,
+  "tilesBuilt": 0,
+  "scrollPump": {
+   "n": 34,
+   "avgMs": 57.61,
+   "p50Ms": 28.48,
+   "p90Ms": 99.09,
+   "p95Ms": 172.52,
+   "worstMs": 393.4,
+   "pctOver16_7": 61.76,
+   "pctOver33_3": 44.12
+  },
+  "scrollRebuilds": {
+   "total": 285,
+   "firstBuilds": 12,
+   "top": {
+    "AnimatedBuilder": 60,
+    "SizeTransition": 23,
+    "RefreshProgressIndicator": 23,
+    "Material": 23,
+    "_MaterialInterior": 23,
+    "_ShapeBorderPaint": 23,
+    "NotificationListener<LayoutChangedNotification>": 23,
+    "AnimatedDefaultTextStyle": 23
+   }
+  },
+  "frameTimings": {
+   "frames": 0
+  }
+ },
+ {
+  "surface": "services",
+  "fixture": "real capture: 79 services",
+  "viewport": "390x844@1x",
+  "openCached": {
+   "frames": 2,
+   "wallMs": 2137.27
+  },
+  "openNetworkSim300ms": {
+   "frames": 20,
+   "wallMs": 1117.05
+  },
+  "elements": 887,
+  "cardsBuilt": 3,
+  "tilesBuilt": 0,
+  "cardsAfterTyping": 1,
+  "scrollPump": {
+   "n": 34,
+   "avgMs": 70.62,
+   "p50Ms": 85.65,
+   "p90Ms": 116.58,
+   "p95Ms": 174.71,
+   "worstMs": 199.8,
+   "pctOver16_7": 73.53,
+   "pctOver33_3": 64.71
+  },
+  "scrollRebuilds": {
+   "total": 258,
+   "firstBuilds": 808,
+   "top": {
+    "AnimatedBuilder": 46,
+    "SizeTransition": 23,
+    "RefreshProgressIndicator": 23,
+    "Material": 23,
+    "_MaterialInterior": 23,
+    "_ShapeBorderPaint": 23,
+    "NotificationListener<LayoutChangedNotification>": 23,
+    "AnimatedDefaultTextStyle": 23
+   }
+  },
+  "typingPump": {
+   "n": 34,
+   "avgMs": 82.2,
+   "p50Ms": 71.04,
+   "p90Ms": 171.14,
+   "p95Ms": 180.7,
+   "worstMs": 508.16,
+   "pctOver16_7": 55.88,
+   "pctOver33_3": 52.94
+  },
+  "typingRebuilds": {
+   "total": 1188,
+   "firstBuilds": 35,
+   "top": {
+    "SlideTransition": 141,
+    "Builder": 108,
+    "RawGestureDetector": 56,
+    "IconTheme": 52,
+    "IconButtonTheme": 50,
+    "DefaultTextStyle": 42,
+    "Actions": 39,
+    "_ActionsScope": 39
+   }
+  },
+  "frameTimings": {
+   "frames": 0
+  }
+ },
+ {
+  "surface": "pricing",
+  "fixture": "real capture: 79 services",
+  "viewport": "390x844@1x",
+  "openCached": {
+   "frames": 2,
+   "wallMs": 1503.1
+  },
+  "openNetworkSim300ms": {
+   "frames": 20,
+   "wallMs": 537.52
+  },
+  "elements": 1044,
+  "cardsBuilt": 7,
+  "tilesBuilt": 7,
+  "scrollPump": {
+   "n": 34,
+   "avgMs": 60.96,
+   "p50Ms": 81.07,
+   "p90Ms": 124.09,
+   "p95Ms": 124.38,
+   "worstMs": 171.28,
+   "pctOver16_7": 67.65,
+   "pctOver33_3": 64.71
+  },
+  "scrollRebuilds": {
+   "total": 16,
+   "firstBuilds": 2400,
+   "top": {
+    "DefaultTextStyle": 3,
+    "MediaQuery": 2,
+    "Builder": 2,
+    "AppBar": 1,
+    "Material": 1,
+    "AnimatedPhysicalModel": 1,
+    "NotificationListener<LayoutChangedNotification>": 1,
+    "AnimatedDefaultTextStyle": 1
+   }
+  },
+  "frameTimings": {
+   "frames": 0
+  }
+ },
+ {
+  "surface": "blog",
+  "fixture": "synthetic volume: 60 articles (real capture has 6)",
+  "viewport": "390x844@1x",
+  "openCached": {
+   "frames": 2,
+   "wallMs": 517.66
+  },
+  "openNetworkSim300ms": {
+   "frames": 20,
+   "wallMs": 470.17
+  },
+  "elements": 1094,
+  "cardsBuilt": 3,
+  "tilesBuilt": 0,
+  "cardsAfterTyping": 3,
+  "scrollPump": {
+   "n": 34,
+   "avgMs": 33.16,
+   "p50Ms": 27.05,
+   "p90Ms": 86.47,
+   "p95Ms": 89.31,
+   "worstMs": 97.85,
+   "pctOver16_7": 61.76,
+   "pctOver33_3": 35.29
+  },
+  "scrollRebuilds": {
+   "total": 258,
+   "firstBuilds": 1570,
+   "top": {
+    "AnimatedBuilder": 46,
+    "SizeTransition": 23,
+    "RefreshProgressIndicator": 23,
+    "Material": 23,
+    "_MaterialInterior": 23,
+    "_ShapeBorderPaint": 23,
+    "NotificationListener<LayoutChangedNotification>": 23,
+    "AnimatedDefaultTextStyle": 23
+   }
+  },
+  "typingPump": {
+   "n": 32,
+   "avgMs": 31.86,
+   "p50Ms": 16.8,
+   "p90Ms": 83.64,
+   "p95Ms": 85.29,
+   "worstMs": 136.48,
+   "pctOver16_7": 50.0,
+   "pctOver33_3": 34.38
+  },
+  "typingRebuilds": {
+   "total": 1319,
+   "firstBuilds": 35,
+   "top": {
+    "SlideTransition": 136,
+    "Builder": 104,
+    "IconTheme": 56,
+    "RawGestureDetector": 56,
+    "Text": 50,
+    "IconButtonTheme": 46,
+    "DefaultTextStyle": 45,
+    "Actions": 41
+   }
+  },
+  "frameTimings": {
+   "frames": 0
+  }
+ },
+ {
+  "surface": "search",
+  "fixture": "real capture: 79 services + 6 articles + legal docs",
+  "viewport": "390x844@1x",
+  "openCached": {
+   "frames": 2,
+   "wallMs": 724.06
+  },
+  "openNetworkSim300ms": {
+   "frames": 2,
+   "wallMs": 2903.48
+  },
+  "elements": 789,
+  "cardsBuilt": 0,
+  "tilesBuilt": 0,
+  "cardsAfterTyping": 8,
+  "scrollPump": {
+   "n": 34,
+   "avgMs": 9.8,
+   "p50Ms": 0.11,
+   "p90Ms": 16.02,
+   "p95Ms": 72.91,
+   "worstMs": 88.62,
+   "pctOver16_7": 8.82,
+   "pctOver33_3": 8.82
+  },
+  "scrollRebuilds": {
+   "total": 26,
+   "firstBuilds": 0,
+   "top": {
+    "AnimatedBuilder": 13,
+    "StretchEffect": 13
+   }
+  },
+  "typingPump": {
+   "n": 27,
+   "avgMs": 48.35,
+   "p50Ms": 0.21,
+   "p90Ms": 103.79,
+   "p95Ms": 104.86,
+   "worstMs": 693.48,
+   "pctOver16_7": 37.04,
+   "pctOver33_3": 22.22
+  },
+  "typingRebuilds": {
+   "total": 559,
+   "firstBuilds": 398,
+   "top": {
+    "Builder": 62,
+    "IconTheme": 39,
+    "IconButtonTheme": 36,
+    "RawGestureDetector": 26,
+    "AnimatedOpacity": 19,
+    "Text": 19,
+    "_HelperError": 19,
+    "_BorderContainer": 19
+   }
+  },
+  "frameTimings": {
+   "frames": 0
+  }
+ },
+ {
+  "surface": "updates",
+  "fixture": "real articles + synthetic releases/roadmap volume",
+  "viewport": "390x844@1x",
+  "openCached": {
+   "frames": 2,
+   "wallMs": 3901.52
+  },
+  "openNetworkSim300ms": {
+   "frames": 20,
+   "wallMs": 467.07
+  },
+  "elements": 834,
+  "cardsBuilt": 2,
+  "tilesBuilt": 0,
+  "scrollPump": {
+   "n": 34,
+   "avgMs": 34.78,
+   "p50Ms": 3.48,
+   "p90Ms": 84.63,
+   "p95Ms": 120.61,
+   "worstMs": 452.06,
+   "pctOver16_7": 23.53,
+   "pctOver33_3": 14.71
+  },
+  "scrollRebuilds": {
+   "total": 264,
+   "firstBuilds": 803,
+   "top": {
+    "AnimatedBuilder": 60,
+    "SizeTransition": 23,
+    "RefreshProgressIndicator": 23,
+    "Material": 23,
+    "_MaterialInterior": 23,
+    "_ShapeBorderPaint": 23,
+    "NotificationListener<LayoutChangedNotification>": 23,
+    "AnimatedDefaultTextStyle": 23
+   }
+  },
+  "frameTimings": {
+   "frames": 0
+  }
+ },
+ {
+  "surface": "bookmarks",
+  "fixture": "synthetic volume: 60 bookmarks",
+  "viewport": "390x844@1x",
+  "openCached": {
+   "frames": 2,
+   "wallMs": 3809.55
+  },
+  "openNetworkSim300ms": {
+   "frames": 2,
+   "wallMs": 758.07
+  },
+  "elements": 2015,
+  "cardsBuilt": 11,
+  "tilesBuilt": 11,
+  "scrollPump": {
+   "n": 34,
+   "avgMs": 98.92,
+   "p50Ms": 28.91,
+   "p90Ms": 352.14,
+   "p95Ms": 396.67,
+   "worstMs": 433.42,
+   "pctOver16_7": 58.82,
+   "pctOver33_3": 44.12
+  },
+  "scrollRebuilds": {
+   "total": 44,
+   "firstBuilds": 3496,
+   "top": {
+    "AnimatedBuilder": 14,
+    "StretchEffect": 14,
+    "DefaultTextStyle": 3,
+    "MediaQuery": 2,
+    "Builder": 2,
+    "AppBar": 1,
+    "Material": 1,
+    "AnimatedPhysicalModel": 1
+   }
+  },
+  "frameTimings": {
+   "frames": 0
+  }
+ },
+ {
+  "surface": "login",
+  "fixture": "provider options only (no account data)",
+  "viewport": "390x844@1x",
+  "openCached": {
+   "frames": 2,
+   "wallMs": 10069.61
+  },
+  "openNetworkSim300ms": {
+   "frames": 20,
+   "wallMs": 1424.3
+  },
+  "elements": 866,
+  "cardsBuilt": 0,
+  "tilesBuilt": 0,
+  "frameTimings": {
+   "frames": 0
+  }
+ },
+ {
+  "surface": "dashboard",
+  "fixture": "synthetic volume: 40 orders / ~90 timeline milestones",
+  "viewport": "390x844@1x",
+  "openCached": {
+   "frames": 2,
+   "wallMs": 1252.73
+  },
+  "openNetworkSim300ms": {
+   "frames": 20,
+   "wallMs": 1286.35
+  },
+  "elements": 2065,
+  "cardsBuilt": 6,
+  "tilesBuilt": 4,
+  "scrollPump": {
+   "n": 34,
+   "avgMs": 22.65,
+   "p50Ms": 3.62,
+   "p90Ms": 74.54,
+   "p95Ms": 80.28,
+   "worstMs": 101.33,
+   "pctOver16_7": 29.41,
+   "pctOver33_3": 23.53
+  },
+  "scrollRebuilds": {
+   "total": 262,
+   "firstBuilds": 12,
+   "top": {
+    "AnimatedBuilder": 59,
+    "SizeTransition": 23,
+    "RefreshProgressIndicator": 23,
+    "Material": 23,
+    "_MaterialInterior": 23,
+    "_ShapeBorderPaint": 23,
+    "NotificationListener<LayoutChangedNotification>": 23,
+    "AnimatedDefaultTextStyle": 23
+   }
+  },
+  "frameTimings": {
+   "frames": 0
+  }
+ },
+ {
+  "surface": "notifications",
+  "fixture": "synthetic volume: ~90 timeline milestones",
+  "viewport": "390x844@1x",
+  "openCached": {
+   "frames": 2,
+   "wallMs": 681.92
+  },
+  "openNetworkSim300ms": {
+   "frames": 20,
+   "wallMs": 480.04
+  },
+  "elements": 917,
+  "cardsBuilt": 7,
+  "tilesBuilt": 7,
+  "scrollPump": {
+   "n": 34,
+   "avgMs": 88.72,
+   "p50Ms": 94.15,
+   "p90Ms": 193.17,
+   "p95Ms": 195.47,
+   "worstMs": 366.68,
+   "pctOver16_7": 73.53,
+   "pctOver33_3": 64.71
+  },
+  "scrollRebuilds": {
+   "total": 236,
+   "firstBuilds": 2768,
+   "top": {
+    "AnimatedBuilder": 46,
+    "SizeTransition": 23,
+    "RefreshProgressIndicator": 23,
+    "Material": 23,
+    "_MaterialInterior": 23,
+    "_ShapeBorderPaint": 23,
+    "NotificationListener<LayoutChangedNotification>": 23,
+    "AnimatedDefaultTextStyle": 23
+   }
+  },
+  "frameTimings": {
+   "frames": 0
+  }
+ },
+ {
+  "surface": "my-services",
+  "fixture": "synthetic volume: 40 orders + 6 subscriptions",
+  "viewport": "390x844@1x",
+  "openCached": {
+   "frames": 2,
+   "wallMs": 296.46
+  },
+  "openNetworkSim300ms": {
+   "frames": 20,
+   "wallMs": 407.03
+  },
+  "elements": 1099,
+  "cardsBuilt": 8,
+  "tilesBuilt": 8,
+  "scrollPump": {
+   "n": 34,
+   "avgMs": 65.99,
+   "p50Ms": 81.33,
+   "p90Ms": 127.66,
+   "p95Ms": 181.14,
+   "worstMs": 195.33,
+   "pctOver16_7": 70.59,
+   "pctOver33_3": 58.82
+  },
+  "scrollRebuilds": {
+   "total": 258,
+   "firstBuilds": 1668,
+   "top": {
+    "AnimatedBuilder": 57,
+    "SizeTransition": 23,
+    "RefreshProgressIndicator": 23,
+    "Material": 23,
+    "_MaterialInterior": 23,
+    "_ShapeBorderPaint": 23,
+    "NotificationListener<LayoutChangedNotification>": 23,
+    "AnimatedDefaultTextStyle": 23
+   }
+  },
+  "frameTimings": {
+   "frames": 0
+  }
+ },
+ {
+  "surface": "leads",
+  "fixture": "synthetic volume: 100 leads",
+  "viewport": "390x844@1x",
+  "openCached": {
+   "frames": 2,
+   "wallMs": 1903.26
+  },
+  "openNetworkSim300ms": {
+   "frames": 20,
+   "wallMs": 2404.63
+  },
+  "elements": 1291,
+  "cardsBuilt": 5,
+  "tilesBuilt": 5,
+  "scrollPump": {
+   "n": 34,
+   "avgMs": 101.63,
+   "p50Ms": 105.74,
+   "p90Ms": 191.25,
+   "p95Ms": 195.26,
+   "worstMs": 209.79,
+   "pctOver16_7": 73.53,
+   "pctOver33_3": 67.65
+  },
+  "scrollRebuilds": {
+   "total": 236,
+   "firstBuilds": 2157,
+   "top": {
+    "AnimatedBuilder": 46,
+    "SizeTransition": 23,
+    "RefreshProgressIndicator": 23,
+    "Material": 23,
+    "_MaterialInterior": 23,
+    "_ShapeBorderPaint": 23,
+    "NotificationListener<LayoutChangedNotification>": 23,
+    "AnimatedDefaultTextStyle": 23
+   }
+  },
+  "frameTimings": {
+   "frames": 0
+  }
+ },
+ {
+  "surface": "directory",
+  "fixture": "synthetic volume: 100 contacts + 100 accounts",
+  "viewport": "390x844@1x",
+  "openCached": {
+   "frames": 2,
+   "wallMs": 1215.71
+  },
+  "openNetworkSim300ms": {
+   "frames": 20,
+   "wallMs": 777.84
+  },
+  "elements": 1037,
+  "cardsBuilt": 0,
+  "tilesBuilt": 8,
+  "scrollPump": {
+   "n": 34,
+   "avgMs": 91.68,
+   "p50Ms": 106.23,
+   "p90Ms": 196.91,
+   "p95Ms": 198.6,
+   "worstMs": 365.55,
+   "pctOver16_7": 67.65,
+   "pctOver33_3": 61.76
+  },
+  "scrollRebuilds": {
+   "total": 0,
+   "firstBuilds": 2795,
+   "top": {}
+  },
+  "frameTimings": {
+   "frames": 0
+  }
+ },
+ {
+  "surface": "pipeline",
+  "fixture": "synthetic volume: 100 opportunities + 6 stages",
+  "viewport": "390x844@1x",
+  "openCached": {
+   "frames": 2,
+   "wallMs": 1592.59
+  },
+  "openNetworkSim300ms": {
+   "frames": 20,
+   "wallMs": 916.02
+  },
+  "elements": 1322,
+  "cardsBuilt": 0,
+  "tilesBuilt": 8,
+  "scrollPump": {
+   "n": 34,
+   "avgMs": 147.44,
+   "p50Ms": 187.42,
+   "p90Ms": 306.76,
+   "p95Ms": 309.35,
+   "worstMs": 386.96,
+   "pctOver16_7": 70.59,
+   "pctOver33_3": 70.59
+  },
+  "scrollRebuilds": {
+   "total": 0,
+   "firstBuilds": 3696,
+   "top": {}
+  },
+  "frameTimings": {
+   "frames": 0
+  }
+ }
+]
