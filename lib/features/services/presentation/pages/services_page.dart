@@ -72,7 +72,8 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
         ),
         Expanded(
           child: catalog.when(
-            data: (page) {
+            data: (cached) {
+              final page = cached.value;
               final groups = serviceGroups(page.items);
               final counts = serviceGroupCounts(page.items);
               final filtered = sortServices(
@@ -89,6 +90,13 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (cached.isStale) ...[
+                            StaleDataBanner(
+                              fetchedAt: cached.fetchedAt,
+                              onRetry: () => ref.invalidate(catalogProvider),
+                            ),
+                            const SizedBox(height: 14),
+                          ],
                           SingleChildScrollView(
                             scrollDirection: Axis.horizontal,
                             child: Row(

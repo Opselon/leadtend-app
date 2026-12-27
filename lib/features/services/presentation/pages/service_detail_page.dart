@@ -42,7 +42,8 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
     return Scaffold(
       appBar: AppBar(title: const Text('Service plans')),
       body: plansAsync.when(
-        data: (plans) {
+        data: (cached) {
+          final plans = cached.value;
           _tierKey ??=
               plans.tiers
                   .where((t) => t.recommended)
@@ -64,6 +65,15 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                           'Choose a plan. Final pricing is calculated '
                           'by LeadTend on the server — never in the app.',
                     ),
+                    if (cached.isStale) ...[
+                      StaleDataBanner(
+                        fetchedAt: cached.fetchedAt,
+                        onRetry: () => ref.invalidate(
+                          servicePlansProvider(widget.serviceCode),
+                        ),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
                     if (plans.tiers.isEmpty)
                       const EmptyState(
                         icon: Icons.inventory_2_outlined,

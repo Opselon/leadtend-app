@@ -87,8 +87,8 @@ class _PublicSearchPageState extends ConsumerState<PublicSearchPage> {
                   ),
                 ] else ...[
                   catalog.maybeWhen(
-                    data: (page) {
-                      final hits = page.items
+                    data: (cached) {
+                      final hits = cached.value.items
                           .where(
                             (s) =>
                                 matches(s.name) ||
@@ -101,6 +101,13 @@ class _PublicSearchPageState extends ConsumerState<PublicSearchPage> {
                       return Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
+                          if (cached.isStale) ...[
+                            StaleDataBanner(
+                              fetchedAt: cached.fetchedAt,
+                              onRetry: () => ref.invalidate(catalogProvider),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
                           const SectionHeading(title: 'Services'),
                           for (final service in hits)
                             Card(
@@ -278,7 +285,8 @@ class _PricingPageState extends ConsumerState<PricingPage> {
           failure: _asFailure(error, 'Could not load pricing.'),
           onRetry: () => ref.invalidate(catalogProvider),
         ),
-        data: (page) {
+        data: (cached) {
+          final page = cached.value;
           final periods = <String>{
             for (final s in page.items)
               if (s.billingPeriod != null) s.billingPeriod!,
@@ -299,6 +307,13 @@ class _PricingPageState extends ConsumerState<PricingPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (cached.isStale) ...[
+                      StaleDataBanner(
+                        fetchedAt: cached.fetchedAt,
+                        onRetry: () => ref.invalidate(catalogProvider),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
                     Text(
                       'Published starting prices in USD. Final scope and '
                       'price are confirmed in your order and contract — '
@@ -385,8 +400,8 @@ class _ComparePageState extends ConsumerState<ComparePage> {
           failure: _asFailure(error, 'Could not load services.'),
           onRetry: () => ref.invalidate(catalogProvider),
         ),
-        data: (page) {
-          final services = page.items;
+        data: (cached) {
+          final services = cached.value.items;
           _left ??= services.firstOrNull?.code;
           _right ??= services.length > 1 ? services[1].code : _left;
           Widget picker(String? value, ValueChanged<String?> onChanged) {
@@ -433,14 +448,14 @@ class _ComparePageState extends ConsumerState<ComparePage> {
                           const SkeletonList(rows: 2, shrinkWrap: true),
                       error: (error, _) =>
                           Text(_asFailure(error, 'Plans unavailable.').message),
-                      data: (data) => data.tiers.isEmpty
+                      data: (cachedPlans) => cachedPlans.value.tiers.isEmpty
                           ? const Text(
                               'No published tiers — scoped in your order.',
                             )
                           : Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                for (final tier in data.tiers) ...[
+                                for (final tier in cachedPlans.value.tiers) ...[
                                   Row(
                                     children: [
                                       Expanded(
@@ -517,6 +532,13 @@ class _ComparePageState extends ConsumerState<ComparePage> {
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
+                        if (cached.isStale) ...[
+                          StaleDataBanner(
+                            fetchedAt: cached.fetchedAt,
+                            onRetry: () => ref.invalidate(catalogProvider),
+                          ),
+                          const SizedBox(height: 14),
+                        ],
                         if (wide)
                           Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -773,7 +795,8 @@ class IndustriesPage extends ConsumerWidget {
           failure: _asFailure(error, 'Could not load services.'),
           onRetry: () => ref.invalidate(catalogProvider),
         ),
-        data: (page) {
+        data: (cached) {
+          final page = cached.value;
           final groups = serviceGroups(page.items);
           return ListView(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
@@ -782,9 +805,21 @@ class IndustriesPage extends ConsumerWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
+                    if (cached.isStale) ...[
+                      StaleDataBanner(
+                        fetchedAt: cached.fetchedAt,
+                        onRetry: () => ref.invalidate(catalogProvider),
+                      ),
+                      const SizedBox(height: 14),
+                    ],
                     Text(
-                      'Built from the live catalog — every group below is '
-                      'a real set of published services, not a logo wall.',
+                      cached.isStale
+                          ? 'Built from the last-known catalog — every group '
+                                'below is a real set of published services, '
+                                'not a logo wall.'
+                          : 'Built from the live catalog — every group below '
+                                'is a real set of published services, not a '
+                                'logo wall.',
                       style: Theme.of(context).textTheme.bodyMedium?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),

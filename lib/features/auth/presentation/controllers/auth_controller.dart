@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
+import 'package:leadtend_app/core/cache/domain/offline_cache.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/features/auth/domain/entities/session.dart';
@@ -46,13 +47,33 @@ final authProvidersProvider = FutureProvider<AuthProviders>((ref) async {
 });
 
 final class AuthController extends Notifier<AuthState> {
+  /// Keeps the offline-cache account scope in sync with the session.
+  /// Signing in as a different account (or out) wipes every
+  /// account-scoped cache entry first, so one account's last-known
+  /// data can never surface under another (issue #14).
+  void _signedIn(Session session) {
+    ref.read(cacheAccountProvider).accountId = session.user.id;
+    unawaited(
+      ref
+          .read(offlineCacheProvider)
+          .clearOtherAccountScopes(CacheScope.account(session.user.id)),
+    );
+    state = AuthSignedIn(session);
+  }
+
+  void _signedOut({String? message, bool wipeCache = true}) {
+    ref.read(cacheAccountProvider).accountId = null;
+    if (wipeCache) {
+      unawaited(ref.read(offlineCacheProvider).clearAccountScopes());
+    }
+    state = AuthSignedOut(message: message);
+  }
+
   @override
   AuthState build() {
     ref.read(unauthorizedBusProvider).handler = () {
       if (state is AuthSignedIn) {
-        state = const AuthSignedOut(
-          message: 'Your session expired. Please sign in again.',
-        );
+        _signedOut(message: 'Your session expired. Please sign in again.');
       }
     };
     unawaited(restore());
@@ -64,10 +85,13 @@ final class AuthController extends Notifier<AuthState> {
       ref.read(authRepositoryProvider),
     )();
     if (!ref.mounted) return;
-    state = result.fold(
-      AuthSignedIn.new,
-      (failure) => AuthSignedOut(
+    result.fold(
+      _signedIn,
+      (failure) => _signedOut(
         message: failure is UnauthorizedFailure ? null : failure.message,
+        // A 401 means the session is gone: wipe. A network failure may
+        // be transient, so the returning account keeps its cache.
+        wipeCache: failure is UnauthorizedFailure,
       ),
     );
   }
@@ -79,7 +103,7 @@ final class AuthController extends Notifier<AuthState> {
       password,
     );
     return result.fold((session) {
-      state = AuthSignedIn(session);
+      _signedIn(session);
       return null;
     }, (failure) => failure);
   }
@@ -108,14 +132,14 @@ final class AuthController extends Notifier<AuthState> {
         );
     return result.fold((outcome) {
       final session = outcome.session;
-      if (session != null) state = AuthSignedIn(session);
+      if (session != null) _signedIn(session);
       return (outcome: outcome, failure: null);
     }, (failure) => (outcome: null, failure: failure));
   }
 
   Future<void> logout() async {
     await LogoutUseCase(ref.read(authRepositoryProvider))();
-    state = const AuthSignedOut();
+    _signedOut();
   }
 
   Future<Failure?> switchWorkspace(String workspaceId) async {
@@ -123,12 +147,15 @@ final class AuthController extends Notifier<AuthState> {
         .read(authRepositoryProvider)
         .switchWorkspace(workspaceId);
     return result.fold((session) {
-      state = AuthSignedIn(session);
+      // Workspace switch: same user, different workspace data — wipe
+      // account cache so the previous workspace never shows stale.
+      unawaited(ref.read(offlineCacheProvider).clearAccountScopes());
+      _signedIn(session);
       return null;
     }, (failure) => failure);
   }
 
   void signedOutLocally({String? message}) {
-    state = AuthSignedOut(message: message);
+    _signedOut(message: message);
   }
 }

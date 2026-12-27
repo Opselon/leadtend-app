@@ -36,11 +36,20 @@ class NotificationsPage extends ConsumerWidget {
                       : UnknownFailure(error.toString()),
                   onRetry: () => ref.invalidate(customerDashboardProvider),
                 ),
-                data: (data) {
+                data: (cached) {
+                  final data = cached.value;
                   final outstanding = data.billing?.outstandingMinor ?? 0;
                   return Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
+                      if (cached.isStale) ...[
+                        StaleDataBanner(
+                          fetchedAt: cached.fetchedAt,
+                          onRetry: () =>
+                              ref.invalidate(customerDashboardProvider),
+                        ),
+                        const SizedBox(height: 14),
+                      ],
                       if (outstanding > 0)
                         Padding(
                           padding: const EdgeInsets.only(bottom: 12),
