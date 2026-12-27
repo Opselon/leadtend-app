@@ -41,9 +41,10 @@ fi
 
 echo "== Cleartext scan =="
 # Extract printable http:// URLs, drop XML namespace identifiers that are
-# never fetched (Android/W3C/Adobe schema URIs baked into libraries).
+# never fetched (Android/W3C/Adobe schema URIs + ICU unicode.org
+# copyright string baked into libraries).
 URLS="$(grep -r -a -h -o -E 'http://[A-Za-z0-9.-]+\.[A-Za-z]{2,}[A-Za-z0-9/_.-]*' "$WORK/apk/lib" 2>/dev/null | sort -u || true)"
-OFFENDERS="$(printf '%s\n' "$URLS" | grep -v -E '^http://(schemas\.android\.com|www\.w3\.org|ns\.adobe\.com|schemas\.microsoft\.com)(/|$)' | grep -v '^$' || true)"
+OFFENDERS="$(printf '%s\n' "$URLS" | grep -v -E '^http://(schemas\.android\.com|www\.w3\.org|ns\.adobe\.com|schemas\.microsoft\.com)(/|$)|^http://www\.unicode\.org/copyright\.html$' | grep -v '^$' || true)"
 if [ -n "$OFFENDERS" ]; then
   echo "FAIL: cleartext http URLs found in native code:" >&2
   printf '%s\n' "$OFFENDERS" >&2
