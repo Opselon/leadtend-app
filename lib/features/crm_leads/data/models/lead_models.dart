@@ -1,6 +1,9 @@
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/features/crm_leads/domain/entities/lead.dart';
+import 'package:leadtend_app/features/crm_leads/domain/entities/lead_subresources.dart';
 
+/// DTO → entity anti-corruption mappers. Tolerant: unknown fields are
+/// ignored, missing optional fields stay null — never invented.
 abstract final class LeadModels {
   static Lead lead(JsonMap json) {
     final nested = json.nested('lead');
@@ -13,4 +16,65 @@ abstract final class LeadModels {
         limit: json.integer('limit') ?? 0,
         offset: json.integer('offset') ?? 0,
       );
+
+  static LeadBrief brief(JsonMap json) => LeadBrief(json);
+
+  static LeadIntelligence intelligence(JsonMap json) =>
+      LeadIntelligence(JsonRecord(json));
+
+  static List<MessageDraft> drafts(JsonMap json) => json
+      .nestedList('items')
+      .map((item) => MessageDraft(JsonRecord(item)))
+      .toList(growable: false);
+
+  static List<ProposalDraft> proposals(JsonMap json) => json
+      .nestedList('items')
+      .map((item) => ProposalDraft(JsonRecord(item)))
+      .toList(growable: false);
+
+  static NegotiationState negotiation(JsonMap json) =>
+      NegotiationState(JsonRecord(json));
+
+  static List<NegotiationHistoryEntry> negotiationHistory(JsonMap json) => json
+      .nestedList('items')
+      .map((item) => NegotiationHistoryEntry(JsonRecord(item)))
+      .toList(growable: false);
+
+  static List<NegotiationEvent> negotiationEvents(JsonMap json) => json
+      .nestedList('items')
+      .map((item) => NegotiationEvent(JsonRecord(item)))
+      .toList(growable: false);
+
+  static List<LeadTag> tags(JsonMap json) => json
+      .nestedList('items')
+      .map((item) => LeadTag(JsonRecord(item)))
+      .toList(growable: false);
+
+  static List<CompetitorLink> competitors(JsonMap json) => json
+      .nestedList('items')
+      .map((item) => CompetitorLink(JsonRecord(item)))
+      .toList(growable: false);
+
+  /// Service-matches wraps its payload: `{data: {matches: [...], basis}}`.
+  static ServiceMatches serviceMatches(JsonMap json) {
+    final data = json.nested('data');
+    final source = data.isEmpty ? json : data;
+    return ServiceMatches(
+      matches: source
+          .nestedList('matches')
+          .map(ServiceMatch.new)
+          .toList(growable: false),
+      basis: source.str('basis'),
+    );
+  }
+
+  static List<AnalysisPoint> analysisPoints(JsonMap json) => json
+      .nestedList('items')
+      .map((item) => AnalysisPoint(JsonRecord(item)))
+      .toList(growable: false);
+
+  static List<AnalysisJob> analysisJobs(JsonMap json) => json
+      .nestedList('items')
+      .map((item) => AnalysisJob(JsonRecord(item)))
+      .toList(growable: false);
 }

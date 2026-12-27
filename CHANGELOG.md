@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.5.0 — Lead subresources read views (staff CRM)
+
+- Lead detail now shows permission-gated read views for every lead
+  subresource the real backend exposes: brief & next best action,
+  intelligence profile, negotiation state + stage history + events,
+  message drafts, proposal drafts (content, service lines, pricing),
+  deterministic service matches with evidence reasons, analysis points
+  grouped by kind, analysis jobs, competitors/similar businesses, tags.
+- Each section renders (and fetches) only when the session holds the
+  exact backend permission (`intelligence.view`, `negotiation.view`,
+  `ai.drafts.view`, `proposals.view`, `service_matches.view`,
+  `fields.lead.ai.view`, `ai.analysis.view`, `competitors.view`,
+  `tags.view`); customers see none of it. Honest loading/empty/error
+  states with retry; pull-to-refresh covers all sections. Approval
+  never sends — drafts are read-only here.
+- Missing intelligence profile / not-started negotiation (server 404)
+  render as honest empty states, not errors.
+
 ## 0.4.0 — Approval center depth + authenticated E2E proof
 
 - Approval center (staff, permission-gated): queue grouped/filterable by
