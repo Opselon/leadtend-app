@@ -133,7 +133,10 @@ void main() {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [b2bRepositoryProvider.overrideWithValue(fake)],
-        child: MaterialApp(theme: LtTheme.light(), home: const Scaffold(body: B2bPage())),
+        child: MaterialApp(
+          theme: LtTheme.light(),
+          home: const Scaffold(body: B2bPage()),
+        ),
       ),
     );
     await tester.pumpAndSettle();
