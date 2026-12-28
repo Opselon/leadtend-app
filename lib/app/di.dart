@@ -33,6 +33,9 @@ import 'package:leadtend_app/features/crm_dashboard/domain/repositories/crm_dash
 import 'package:leadtend_app/features/crm_directory/data/datasources/directory_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_directory/data/repositories/directory_repository_impl.dart';
 import 'package:leadtend_app/features/crm_directory/domain/repositories/directory_repository.dart';
+import 'package:leadtend_app/features/crm_email_domain_checks/data/datasources/email_domain_checks_remote_datasource.dart';
+import 'package:leadtend_app/features/crm_email_domain_checks/data/repositories/email_domain_checks_repository_impl.dart';
+import 'package:leadtend_app/features/crm_email_domain_checks/domain/repositories/email_domain_checks_repository.dart';
 import 'package:leadtend_app/features/crm_email_templates/data/datasources/email_templates_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_email_templates/data/repositories/email_templates_repository_impl.dart';
 import 'package:leadtend_app/features/crm_email_templates/domain/repositories/email_templates_repository.dart';
@@ -283,6 +286,15 @@ final communicationTemplatesRepositoryProvider =
     Provider<CommunicationTemplatesRepository>(
       (ref) => CommunicationTemplatesRepositoryImpl(
         CommunicationTemplatesRemoteDataSource(ref.watch(apiClientProvider)),
+      ),
+    );
+
+/// Email domain checks (wave 33). No offline cache: staff
+/// domain-check records are never stored on device.
+final emailDomainChecksRepositoryProvider =
+    Provider<EmailDomainChecksRepository>(
+      (ref) => EmailDomainChecksRepositoryImpl(
+        EmailDomainChecksRemoteDataSource(ref.watch(apiClientProvider)),
       ),
     );
 

@@ -155,6 +155,14 @@ final class Capabilities {
   /// create a template.
   bool get hasCommunicationTemplatesAccess =>
       hasAny(const ['templates.view', 'templates.manage']);
+
+  /// Email domain checks: visible with either key; the list
+  /// fetches only with `email_domain_checks.view`,
+  /// record/delete need `email_domain_checks.manage`, and a
+  /// manage-without-view session fetches nothing, sees an
+  /// honest notice and can still record a check.
+  bool get hasEmailDomainChecksAccess =>
+      hasAny(const ['email_domain_checks.view', 'email_domain_checks.manage']);
 }
 
 /// Well-known permission keys used for UI gating. The catalog itself is
@@ -303,6 +311,9 @@ abstract final class Perm {
   // Enrichment jobs (exact backend rbac_guard keys, wave 31).
   static const enrichmentJobsView = 'enrichment_jobs.view';
   static const enrichmentJobsManage = 'enrichment_jobs.manage';
+  // Email domain checks (exact backend rbac_guard keys, wave 33).
+  static const emailDomainChecksView = 'email_domain_checks.view';
+  static const emailDomainChecksManage = 'email_domain_checks.manage';
   static const customerBusinessesView = 'customer.businesses.view';
   static const customerBusinessesManage = 'customer.businesses.manage';
   static const businessVerificationView = 'business.verification.view';
