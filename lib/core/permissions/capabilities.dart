@@ -91,7 +91,14 @@ final class Capabilities {
     'ai.analysis.view',
     'ai.usage.view',
     'analysis_coverage.view',
+    'kpi.view',
+    'usage.view',
   ]);
+
+  /// BI hub (dashboards/reports/KPIs/usage, contract issue #58):
+  /// visible with either view key; each tab gates on its own key
+  /// and write actions additionally need `kpi.manage`.
+  bool get hasBiAccess => hasAny(const ['kpi.view', 'usage.view']);
 
   /// AI center (engine / analysis / usage): visible with any of
   /// its view permissions; each tab/section then gates on its own
@@ -256,6 +263,10 @@ abstract final class Perm {
   static const contentArticlesModerate = 'content.articles.moderate';
   static const contentRssView = 'content.rss.view';
   static const contentRssManage = 'content.rss.manage';
+  // BI / KPI / usage (exact backend rbac_guard keys, PR #126).
+  static const kpiView = 'kpi.view';
+  static const kpiManage = 'kpi.manage';
+  static const usageView = 'usage.view';
   static const customerBusinessesView = 'customer.businesses.view';
   static const customerBusinessesManage = 'customer.businesses.manage';
   static const businessVerificationView = 'business.verification.view';

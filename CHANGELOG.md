@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.29.0 — BI dashboards, reports, KPIs, usage
+
+- Staff BI hub (`/crm/bi`, gated by the real `kpi.view` /
+  `kpi.manage` / `usage.view` permissions; contract issue #58,
+  backend PR #126): KPI values with previous-period delta and
+  target status (missing renders unavailable, never zero),
+  metric catalog with source of truth, KPI library templates
+  (unavailable templates show their reason), create/delete KPI,
+  UTC daily time series with a labelled forecast (insufficient
+  history renders unavailable, never a fabricated projection),
+  saved private/workspace-shared dashboards, reports with manual
+  run, run history including failures, CSV/XLSX export via the
+  share sheet and UTC cron scheduling, and usage analytics
+  (workspace or own scope; untracked dimensions such as storage
+  bytes are named missing, never zero). Until the backend deploy
+  lands the whole section renders an honest not-deployed state.
+  Staff figures are never cached offline.
+
 ## 0.28.0 — prospecting
 
 - Staff Prospecting (`/crm/prospecting`, gated by the real

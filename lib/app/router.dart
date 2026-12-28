@@ -14,6 +14,7 @@ import 'package:leadtend_app/features/bookings/presentation/pages/public_booking
 import 'package:leadtend_app/features/content_business/content_business.dart';
 import 'package:leadtend_app/features/crm_ai/presentation/pages/ai_page.dart';
 import 'package:leadtend_app/features/crm_analytics/presentation/pages/analytics_page.dart';
+import 'package:leadtend_app/features/crm_bi/presentation/pages/bi_page.dart';
 import 'package:leadtend_app/features/crm_dashboard/presentation/pages/crm_dashboard_page.dart';
 import 'package:leadtend_app/features/crm_directory/presentation/pages/directory_detail_pages.dart';
 import 'package:leadtend_app/features/crm_directory/presentation/pages/directory_page.dart';
@@ -189,6 +190,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       if (location == '/crm/intelligence') {
         return guard(Perm.analyticsView, location);
+      }
+      if (location == '/crm/bi') {
+        final caps = capabilities();
+        return caps.hasBiAccess ? null : '/forbidden/${Perm.kpiView}';
       }
       if (location.startsWith('/crm/operations/approvals/')) {
         return guard(Perm.approvalsView, location);
@@ -440,6 +445,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/crm/intelligence',
             builder: (context, state) => const IntelligencePage(),
           ),
+          GoRoute(path: '/crm/bi', builder: (context, state) => const BiPage()),
           GoRoute(
             path: '/crm/operations',
             builder: (context, state) => const OperationsPage(),
