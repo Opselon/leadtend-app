@@ -396,8 +396,7 @@ class _DocumentCreateDialogState extends ConsumerState<_DocumentCreateDialog> {
               : _description.text.trim(),
           'quantity': quantity,
           'unit_price_minor': price,
-          'tax_rate_bps':
-              ((double.tryParse(_taxPercent.text.trim()) ?? 0) * 100).round(),
+          'tax_rate_bps': (taxPercent * 100).round(),
         },
       ],
     });
