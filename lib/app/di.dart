@@ -45,6 +45,9 @@ import 'package:leadtend_app/features/crm_outreach/domain/repositories/outreach_
 import 'package:leadtend_app/features/crm_pipeline/data/datasources/pipeline_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_pipeline/data/repositories/pipeline_repository_impl.dart';
 import 'package:leadtend_app/features/crm_pipeline/domain/repositories/pipeline_repository.dart';
+import 'package:leadtend_app/features/crm_prospecting/data/datasources/prospecting_remote_datasource.dart';
+import 'package:leadtend_app/features/crm_prospecting/data/repositories/prospecting_repository_impl.dart';
+import 'package:leadtend_app/features/crm_prospecting/domain/repositories/prospecting_repository.dart';
 import 'package:leadtend_app/features/customer_workspace/data/datasources/workspace_remote_datasource.dart';
 import 'package:leadtend_app/features/customer_workspace/data/ops_repository.dart';
 import 'package:leadtend_app/features/customer_workspace/data/repositories/customer_workspace_repository_impl.dart';
@@ -224,6 +227,14 @@ final enrichmentRepositoryProvider = Provider<EnrichmentRepository>(
 /// stored on device.
 final aiRepositoryProvider = Provider<AiRepository>(
   (ref) => AiRepositoryImpl(AiRemoteDataSource(ref.watch(apiClientProvider))),
+);
+
+/// Prospecting (wave 28). No offline cache: transient provider
+/// results and staff search history are never stored on device.
+final prospectingRepositoryProvider = Provider<ProspectingRepository>(
+  (ref) => ProspectingRepositoryImpl(
+    ProspectingRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
 );
 
 final pipelineRepositoryProvider = Provider<PipelineRepository>(

@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.28.0 — prospecting
+
+- Staff Prospecting (`/crm/prospecting`, gated by the real
+  `prospecting.search` / `prospecting.save` /
+  `prospecting.history.view` permissions): places-provider status
+  (honest unavailable state when no provider key is configured —
+  no fallback data), business search with keyword/category/city/
+  country and provider pagination, fresh place details, save as
+  lead with optional segment override and notes, and workspace
+  search history with reuse. All 5 backend prospecting operations
+  are wired. Provider results are transient and never cached;
+  only prospects explicitly saved become leads, and the server
+  stays the duplicate authority (409 shown verbatim).
+
 ## 0.27.0 — AI center
 
 - Staff AI center (`/crm/ai`, gated by the real `ai_engine.view` /
