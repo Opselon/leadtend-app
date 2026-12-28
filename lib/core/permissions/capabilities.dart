@@ -61,6 +61,12 @@ final class Capabilities {
   /// customers or by role name.
   bool get hasSupportInbox => has('support.chat.view');
 
+  /// Staff content management (articles/RSS): permission-gated only.
+  bool get hasContentAdmin => has('content.articles.view');
+
+  /// Registered businesses/onboarding for the signed-in account.
+  bool get hasBusinesses => isCustomer || has('customer.businesses.view');
+
   /// True when the session can see any internal CRM module. Derived from
   /// permissions only, never from the role name alone.
   bool get hasCrmAccess => hasAny(const [
@@ -197,4 +203,15 @@ abstract final class Perm {
   static const segmentsExecute = 'segments.execute';
   static const senderProfilesView = 'sender_profiles.view';
   static const senderProfilesManage = 'sender_profiles.manage';
+  // Content engine + business registration (backend ADR 0045).
+  static const contentArticlesView = 'content.articles.view';
+  static const contentArticlesManage = 'content.articles.manage';
+  static const contentArticlesPublish = 'content.articles.publish';
+  static const contentArticlesModerate = 'content.articles.moderate';
+  static const contentRssView = 'content.rss.view';
+  static const contentRssManage = 'content.rss.manage';
+  static const customerBusinessesView = 'customer.businesses.view';
+  static const customerBusinessesManage = 'customer.businesses.manage';
+  static const businessVerificationView = 'business.verification.view';
+  static const businessVerificationManage = 'business.verification.manage';
 }
