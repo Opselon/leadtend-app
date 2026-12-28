@@ -9,7 +9,7 @@ import 'package:leadtend_app/features/customer_workspace/presentation/widgets/wo
 import 'package:material_ui/material_ui.dart';
 
 /// Own contacts/customers/suppliers and sales invoices (ADR
-/// 0049). Receivables summary is server-computed per currency;
+/// 0050). Receivables summary is server-computed per currency;
 /// collection rate renders "—" when nothing is collectable yet
 /// (unavailable is not zero).
 class ContactsInvoicesPage extends ConsumerStatefulWidget {

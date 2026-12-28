@@ -341,7 +341,7 @@ final opsRepositoryProvider = Provider<OpsRepository>(
   (ref) => OpsRepository(ref.watch(apiClientProvider)),
 );
 
-/// Business migration + contacts/invoices (backend ADR 0049).
+/// Business migration + contacts/invoices (backend ADR 0050).
 final migrationRepositoryProvider = Provider<MigrationRepository>(
   (ref) => MigrationRepository(ref.watch(apiClientProvider)),
 );
