@@ -11,6 +11,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_riverpod/misc.dart' show Override;
 import 'package:leadtend_app/app/di.dart';
+import 'package:leadtend_app/core/bookmarks/bookmarks.dart';
 import 'package:leadtend_app/core/cache/domain/offline_cache.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/domain/json_record.dart' as jr;
@@ -44,6 +45,13 @@ import 'package:material_ui/material_ui.dart' hide Page;
 
 import '../golden/real_public_data.dart';
 import 'benchmark_fixtures.dart';
+
+final class _BenchmarkBookmarkStore implements BookmarkStore {
+  @override
+  Future<List<Bookmark>> load() async => benchmarkBookmarks();
+  @override
+  Future<void> save(List<Bookmark> bookmarks) async {}
+}
 
 final class BenchmarkSurface {
   const BenchmarkSurface({
@@ -320,11 +328,7 @@ List<BenchmarkSurface> benchmarkSurfaces() => [
     fixture: 'synthetic volume: 60 bookmarks',
     readyText: 'Benchmark Bookmark 00',
     build: ({required delayed, fontFamily}) => _app(
-      [
-        exploreRepositoryProvider.overrideWithValue(
-          _BenchmarkExploreRepository(),
-        ),
-      ],
+      [bookmarkStoreProvider.overrideWithValue(_BenchmarkBookmarkStore())],
       const BookmarksPage(),
       fontFamily: fontFamily,
     ),

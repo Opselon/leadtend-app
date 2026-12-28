@@ -219,7 +219,7 @@ void main() {
       await tester.tap(find.text('B2B'));
       await tester.pumpAndSettle();
       expect(
-        find.text('RFQs, quotations, proposals, POs, suppliers'),
+        find.text('RFQs, quotations, contracts, POs, suppliers'),
         findsOneWidget,
       );
       await tester.tap(find.text('Comms'));

@@ -657,14 +657,26 @@ class _B2bTab extends ConsumerWidget {
           ),
         ),
         const SizedBox(height: 16),
-        const SectionCard(
-          title: 'RFQs, quotations, proposals, POs, suppliers',
-          child: NoticeBanner(
-            message:
-                'Unavailable: these B2B workflows have no backend '
-                'contract yet (issue #58). They will appear here '
-                'wired to real data — no placeholder documents are '
-                'created or shown.',
+        SectionCard(
+          title: 'RFQs, quotations, contracts, POs, suppliers',
+          subtitle: 'Live B2B commerce for your businesses',
+          child: Column(
+            children: [
+              link(
+                'B2B commerce',
+                'Directory, RFQs, quotations, contracts, '
+                    'purchase orders and supplier relationships',
+                Icons.handshake_outlined,
+                '/my-business/b2b',
+                capabilities.hasB2b,
+              ),
+              if (!capabilities.hasB2b)
+                const NoticeBanner(
+                  message:
+                      'B2B commerce is available to customer '
+                      'accounts with a registered business.',
+                ),
+            ],
           ),
         ),
       ],

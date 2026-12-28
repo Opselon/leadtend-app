@@ -1,7 +1,4 @@
-import 'dart:convert';
-
 import 'package:leadtend_app/core/bookmarks/bookmarks.dart';
-import 'package:leadtend_app/core/domain/bookmark.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/explore/data/datasources/explore_remote_datasource.dart';
 import 'package:leadtend_app/features/explore/domain/entities/explore.dart';

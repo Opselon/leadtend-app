@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:leadtend_app/core/bookmarks/bookmarks.dart';
 import 'package:leadtend_app/core/config/app_config.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
+import 'package:leadtend_app/core/domain/bookmark.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
-import 'package:leadtend_app/core/bookmarks/bookmarks.dart';
-import 'package:leadtend_app/core/domain/bookmark.dart';
 import 'package:leadtend_app/features/explore/presentation/controllers/explore_controller.dart';
 import 'package:leadtend_app/features/explore/presentation/widgets/explore_widgets.dart';
 import 'package:leadtend_app/features/services/services.dart';

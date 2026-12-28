@@ -2,7 +2,6 @@ import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/design_system/motion.dart';
 import 'package:leadtend_app/core/design_system/public_widgets.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
-import 'package:leadtend_app/core/domain/bookmark.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/explore/domain/entities/explore.dart';
 import 'package:material_ui/material_ui.dart';

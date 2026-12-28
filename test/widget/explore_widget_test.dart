@@ -5,7 +5,6 @@ import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/bookmarks/bookmarks.dart';
 import 'package:leadtend_app/core/cache/domain/offline_cache.dart';
-import 'package:leadtend_app/core/domain/bookmark.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
@@ -21,9 +20,6 @@ import 'package:leadtend_app/features/support/domain/repositories/support_reposi
 import 'package:material_ui/material_ui.dart' hide Page;
 
 final class _FakeExplore implements ExploreRepository {
-  _FakeExplore({this.savedBookmarks = const []});
-  final List<Bookmark> savedBookmarks;
-  List<Bookmark>? persistedBookmarks;
   @override
   Future<Result<List<Article>>> articles() async => Ok([
     Article(
@@ -59,11 +55,9 @@ final class _FakeExplore implements ExploreRepository {
     ),
   ]);
   @override
-  Future<List<Bookmark>> bookmarks() async => savedBookmarks;
+  Future<List<Bookmark>> bookmarks() async => const [];
   @override
-  Future<void> saveBookmarks(List<Bookmark> bookmarks) async {
-    persistedBookmarks = bookmarks;
-  }
+  Future<void> saveBookmarks(List<Bookmark> bookmarks) async {}
 
   @override
   Future<List<String>> recentSearches() async => const [];

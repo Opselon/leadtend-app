@@ -7,6 +7,8 @@ import 'package:leadtend_app/core/storage/secure_cookie_store.dart';
 import 'package:leadtend_app/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:leadtend_app/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:leadtend_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:leadtend_app/features/b2b_commerce/data/b2b_datasource.dart';
+import 'package:leadtend_app/features/b2b_commerce/domain/b2b_repository.dart';
 import 'package:leadtend_app/features/billing/data/datasources/billing_remote_datasource.dart';
 import 'package:leadtend_app/features/billing/data/repositories/billing_repository_impl.dart';
 import 'package:leadtend_app/features/billing/domain/repositories/billing_repository.dart';
@@ -341,6 +343,11 @@ final opsRepositoryProvider = Provider<OpsRepository>(
 /// Content engine + business registration (backend ADR 0045).
 final contentBusinessRepositoryProvider = Provider<ContentBusinessRepository>(
   (ref) => ContentBusinessDataSource(ref.watch(apiClientProvider)),
+);
+
+/// Customer B2B commerce (backend ADR 0048, issue #58).
+final b2bRepositoryProvider = Provider<B2bRepository>(
+  (ref) => B2bDataSource(ref.watch(apiClientProvider)),
 );
 
 final customerWorkspaceRepositoryProvider =

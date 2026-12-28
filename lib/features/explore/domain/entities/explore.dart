@@ -4,6 +4,8 @@
 /// (`GET /api/v1/public/articles`); the leadtend.tech RSS feed is a
 /// fallback used only when the API call fails. Nothing here is
 /// invented; empty sources render honest empty states.
+library;
+
 export 'package:leadtend_app/core/domain/bookmark.dart';
 
 final class Article {

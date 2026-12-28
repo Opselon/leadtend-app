@@ -46,6 +46,20 @@
   consumed; everything renders from existing merged/live public and
   customer endpoints or honest unavailable/empty states. No mock
   data, no invented statistics or testimonials.
+## 0.35.0 — B2B commerce (customer)
+
+- Customer B2B commerce (`/my-business/b2b`, issue #58):
+  live stats, supplier directory with verified badges,
+  RFQs, quotations, contracts, purchase orders and
+  supplier relationships from the real
+  `/api/v1/customer/b2b/*` contract (backend ADR 0048,
+  migration 0066), plus the B2B event log. Lifecycle
+  actions (open/close/decline/cancel RFQ, accept/withdraw
+  quotation, accept/complete/dispute/cancel contract,
+  issue/acknowledge/fulfill/cancel PO) confirm first and
+  surface real server errors. The Intelligence B2B tab now
+  links to the live surface instead of an unavailable
+  state. No placeholder documents; empty states are honest.
 
 ## 0.34.0 — sender profiles
 

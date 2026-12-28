@@ -292,6 +292,14 @@ List<ShellDestination> destinationsFor(
         selectedIcon: Icons.storefront,
         section: 'My business',
       ),
+    if (capabilities.hasB2b)
+      const ShellDestination(
+        path: '/my-business/b2b',
+        label: 'B2B commerce',
+        icon: Icons.handshake_outlined,
+        selectedIcon: Icons.handshake,
+        section: 'My business',
+      ),
     if (capabilities.hasContentAdmin)
       const ShellDestination(
         path: '/content-admin',
