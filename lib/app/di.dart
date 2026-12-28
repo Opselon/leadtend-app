@@ -24,6 +24,9 @@ import 'package:leadtend_app/features/crm_analytics/domain/repositories/analytic
 import 'package:leadtend_app/features/crm_bi/data/datasources/bi_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_bi/data/repositories/bi_repository_impl.dart';
 import 'package:leadtend_app/features/crm_bi/domain/repositories/bi_repository.dart';
+import 'package:leadtend_app/features/crm_communication_templates/data/datasources/communication_templates_remote_datasource.dart';
+import 'package:leadtend_app/features/crm_communication_templates/data/repositories/communication_templates_repository_impl.dart';
+import 'package:leadtend_app/features/crm_communication_templates/domain/repositories/communication_templates_repository.dart';
 import 'package:leadtend_app/features/crm_dashboard/data/datasources/crm_dashboard_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_dashboard/data/repositories/crm_dashboard_repository_impl.dart';
 import 'package:leadtend_app/features/crm_dashboard/domain/repositories/crm_dashboard_repository.dart';
@@ -273,6 +276,15 @@ final emailTemplatesRepositoryProvider = Provider<EmailTemplatesRepository>(
     EmailTemplatesRemoteDataSource(ref.watch(apiClientProvider)),
   ),
 );
+
+/// Communication templates (wave 32). No offline cache: staff
+/// templates are never stored on device.
+final communicationTemplatesRepositoryProvider =
+    Provider<CommunicationTemplatesRepository>(
+      (ref) => CommunicationTemplatesRepositoryImpl(
+        CommunicationTemplatesRemoteDataSource(ref.watch(apiClientProvider)),
+      ),
+    );
 
 /// BI/KPI/usage (contract issue #58). No offline cache: staff
 /// figures are never stored on device.

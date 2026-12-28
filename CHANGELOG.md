@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.32.0 — communication templates
+
+- Staff Communication templates
+  (`/crm/communication-templates`, gated by the real
+  `templates.view` / `templates.manage` permissions):
+  record-only message templates by channel (email, WhatsApp,
+  Instagram, Telegram, SMS, other) with a server-side channel
+  filter, honest loaded/total counts, load-more pagination,
+  search over loaded templates, subject or honest "No
+  subject", active/inactive badge and updated date; detail
+  view with selectable body; create with name, channel,
+  optional subject and multiline body (names are unique per
+  workspace). Nothing is sent from here and the backend has
+  no edit/delete operation for these templates, so none is
+  offered. A view-only session is read-only; a
+  manage-without-view session fetches no list, sees an honest
+  notice and can still create a template. Both backend
+  communication-template operations are wired. Staff
+  templates are never cached offline.
+
 ## 0.31.0 — enrichment jobs
 
 - Staff Enrichment jobs (`/crm/enrichment-jobs`, gated by the

@@ -236,6 +236,14 @@ List<ShellDestination> destinationsFor(
         selectedIcon: Icons.markunread_mailbox,
         section: 'CRM',
       ),
+    if (capabilities.hasCommunicationTemplatesAccess)
+      const ShellDestination(
+        path: '/crm/communication-templates',
+        label: 'Communication templates',
+        icon: Icons.forum_outlined,
+        selectedIcon: Icons.forum,
+        section: 'CRM',
+      ),
     if (capabilities.has(Perm.analyticsView))
       const ShellDestination(
         path: '/crm/intelligence',

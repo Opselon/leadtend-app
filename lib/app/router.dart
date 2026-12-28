@@ -15,6 +15,7 @@ import 'package:leadtend_app/features/content_business/content_business.dart';
 import 'package:leadtend_app/features/crm_ai/presentation/pages/ai_page.dart';
 import 'package:leadtend_app/features/crm_analytics/presentation/pages/analytics_page.dart';
 import 'package:leadtend_app/features/crm_bi/presentation/pages/bi_page.dart';
+import 'package:leadtend_app/features/crm_communication_templates/presentation/pages/communication_templates_page.dart';
 import 'package:leadtend_app/features/crm_dashboard/presentation/pages/crm_dashboard_page.dart';
 import 'package:leadtend_app/features/crm_directory/presentation/pages/directory_detail_pages.dart';
 import 'package:leadtend_app/features/crm_directory/presentation/pages/directory_page.dart';
@@ -206,6 +207,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (location == '/crm/email-templates') {
         final caps = capabilities();
         return caps.hasEmailTemplatesAccess
+            ? null
+            : '/forbidden/${Perm.templatesView}';
+      }
+      if (location == '/crm/communication-templates') {
+        final caps = capabilities();
+        return caps.hasCommunicationTemplatesAccess
             ? null
             : '/forbidden/${Perm.templatesView}';
       }
@@ -467,6 +474,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/crm/email-templates',
             builder: (context, state) => const EmailTemplatesPage(),
+          ),
+          GoRoute(
+            path: '/crm/communication-templates',
+            builder: (context, state) => const CommunicationTemplatesPage(),
           ),
           GoRoute(
             path: '/crm/operations',
