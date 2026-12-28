@@ -73,6 +73,7 @@ Widget _harness({required bool light}) {
       enrichmentRepositoryProvider.overrideWithValue(
         _EmptyEnrichmentRepository(),
       ),
+      sessionProvider.overrideWithValue(null),
       capabilitiesProvider.overrideWithValue(
         const Capabilities(
           roleKey: 'staff',

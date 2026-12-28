@@ -2,19 +2,35 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
+import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_enrichment/domain/entities/enrichment.dart';
 
 /// Providers are only watched after the enrichment.view check, and
 /// each tab watches only its own provider, so a session without the
 /// permission fetches nothing and tabs fetch lazily.
-final coverageProvider = FutureProvider<EnrichmentCoverage>((ref) async {
+///
+/// Every provider is keyed to the active workspace: switching
+/// workspace or account rebuilds them, so one tenant's enrichment
+/// data can never render under another. Data providers are also
+/// autoDispose, so leaving the page drops staff data entirely.
+String? _workspaceId(Ref ref) =>
+    ref.watch(sessionProvider.select((s) => s?.workspace.id));
+
+final coverageProvider = FutureProvider.autoDispose<EnrichmentCoverage>((
+  ref,
+) async {
+  _workspaceId(ref);
   final result = await ref.watch(enrichmentRepositoryProvider).coverage();
   return result.fold((coverage) => coverage, (failure) => throw failure);
 });
 
 final class EnrichmentLimitNotifier extends Notifier<int> {
   @override
-  int build() => 50;
+  int build() {
+    _workspaceId(ref);
+    return 50;
+  }
+
   void loadMore() => state += 50;
 }
 
@@ -34,7 +50,11 @@ final decisionMakersProvider = FutureProvider<Page<DecisionMaker>>((ref) async {
 
 final class EdgeTypeNotifier extends Notifier<String?> {
   @override
-  String? build() => null;
+  String? build() {
+    _workspaceId(ref);
+    return null;
+  }
+
   void set(String? type) => state = type;
 }
 
@@ -42,7 +62,10 @@ final edgeTypeProvider = NotifierProvider<EdgeTypeNotifier, String?>(
   EdgeTypeNotifier.new,
 );
 
-final edgesProvider = FutureProvider<Page<RelationshipEdge>>((ref) async {
+final edgesProvider = FutureProvider.autoDispose<Page<RelationshipEdge>>((
+  ref,
+) async {
+  _workspaceId(ref);
   final type = ref.watch(edgeTypeProvider);
   final limit = ref.watch(edgesLimitProvider);
   final result = await ref
@@ -55,7 +78,11 @@ final edgesProvider = FutureProvider<Page<RelationshipEdge>>((ref) async {
 /// lead-id entry). Null = nothing selected, nothing fetched.
 final class AuditLeadIdNotifier extends Notifier<String?> {
   @override
-  String? build() => null;
+  String? build() {
+    _workspaceId(ref);
+    return null;
+  }
+
   void set(String? leadId) => state = leadId;
 }
 
@@ -63,10 +90,11 @@ final auditLeadIdProvider = NotifierProvider<AuditLeadIdNotifier, String?>(
   AuditLeadIdNotifier.new,
 );
 
-final leadAuditProvider = FutureProvider.family<LeadAudit, String>((
+final leadAuditProvider = FutureProvider.autoDispose.family<LeadAudit, String>((
   ref,
   leadId,
 ) async {
+  _workspaceId(ref);
   final result = await ref
       .watch(enrichmentRepositoryProvider)
       .leadAudit(leadId);
@@ -77,7 +105,11 @@ final leadAuditProvider = FutureProvider.family<LeadAudit, String>((
 /// server-reported status and job counts. Never a progress guess.
 final class LastRunNotifier extends Notifier<EnrichmentRun?> {
   @override
-  EnrichmentRun? build() => null;
+  EnrichmentRun? build() {
+    _workspaceId(ref);
+    return null;
+  }
+
   void set(EnrichmentRun run) => state = run;
 }
 
@@ -88,7 +120,11 @@ final lastRunProvider = NotifierProvider<LastRunNotifier, EnrichmentRun?>(
 /// Last edge-generation result this session, shown verbatim.
 final class LastGenerateNotifier extends Notifier<GenerateEdgesResult?> {
   @override
-  GenerateEdgesResult? build() => null;
+  GenerateEdgesResult? build() {
+    _workspaceId(ref);
+    return null;
+  }
+
   void set(GenerateEdgesResult result) => state = result;
 }
 

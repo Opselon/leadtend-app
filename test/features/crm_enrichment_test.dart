@@ -381,6 +381,7 @@ Widget _harness(
     retry: noProviderRetry,
     overrides: [
       enrichmentRepositoryProvider.overrideWithValue(repository),
+      sessionProvider.overrideWithValue(null),
       capabilitiesProvider.overrideWithValue(
         Capabilities(
           roleKey: permissions.isEmpty ? 'customer' : 'staff',
