@@ -67,6 +67,11 @@ final class Capabilities {
   /// Registered businesses/onboarding for the signed-in account.
   bool get hasBusinesses => isCustomer || has('customer.businesses.view');
 
+  /// Customer B2B commerce: same audience as registered
+  /// businesses; the backend scopes every record to the
+  /// caller's businesses and remains the boundary.
+  bool get hasB2b => hasBusinesses || has('customer.b2b.view');
+
   /// True when the session can see any internal CRM module. Derived from
   /// permissions only, never from the role name alone.
   bool get hasCrmAccess => hasAny(const [
@@ -303,6 +308,7 @@ abstract final class Perm {
   static const prospectingHistoryView = 'prospecting.history.view';
   // Content engine + business registration (backend ADR 0045).
   static const contentArticlesView = 'content.articles.view';
+  static const customerB2bView = 'customer.b2b.view';
   static const contentArticlesManage = 'content.articles.manage';
   static const contentArticlesPublish = 'content.articles.publish';
   static const contentArticlesModerate = 'content.articles.moderate';
