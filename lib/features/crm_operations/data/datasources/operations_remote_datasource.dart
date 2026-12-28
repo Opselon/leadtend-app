@@ -86,6 +86,30 @@ final class OperationsRemoteDataSource {
     },
   );
 
+  // Booking administration (wave 35). Guard keys verified against the
+  // backend rbac_guard route table: settings GET bookings.view, PUT
+  // bookings.manage (plus platform-admin server-side), transitions
+  // bookings.manage. Confirm/decline take no body; cancel takes
+  // {reason?}; reschedule takes {slot_start} and the slot must be one
+  // the server currently offers.
+  Future<Result<JsonMap>> bookingSettings() =>
+      _api.getMap('/api/v1/bookings/settings');
+
+  Future<Result<JsonMap>> putBookingSettings(JsonMap body) =>
+      _api.putMap('/api/v1/bookings/settings', body: body);
+
+  Future<Result<JsonMap>> confirmBooking(String id) =>
+      _api.postMap('/api/v1/bookings/$id/confirm');
+
+  Future<Result<JsonMap>> declineBooking(String id) =>
+      _api.postMap('/api/v1/bookings/$id/decline');
+
+  Future<Result<JsonMap>> cancelAdminBooking(String id, JsonMap body) =>
+      _api.postMap('/api/v1/bookings/$id/cancel', body: body);
+
+  Future<Result<JsonMap>> rescheduleAdminBooking(String id, JsonMap body) =>
+      _api.postMap('/api/v1/bookings/$id/reschedule', body: body);
+
   Future<Result<JsonMap>> adminInvoices(int limit, int offset) => _api.getMap(
     '/api/v1/invoices',
     query: {'limit': limit, 'offset': offset},

@@ -274,6 +274,19 @@ final adminBookingsProvider = FutureProvider.autoDispose<Page<Booking>>((
   return page;
 });
 
+/// Booking availability settings; watched only by the bookings tab
+/// (bookings.view), so no fetch happens without the permission.
+final bookingSettingsProvider = FutureProvider.autoDispose<BookingSettings>((
+  ref,
+) async {
+  final result = await ref
+      .watch(operationsRepositoryProvider)
+      .bookingSettings();
+  final settings = result.valueOrNull;
+  if (settings == null) throw result.failureOrNull!;
+  return settings;
+});
+
 final adminInvoicesProvider = FutureProvider.autoDispose<Page<JsonRecord>>((
   ref,
 ) async {

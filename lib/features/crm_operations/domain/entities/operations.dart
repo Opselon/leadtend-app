@@ -341,3 +341,81 @@ final class ServicePriceInput {
   final String? moonpayPaylinkUrl;
   final String? notes;
 }
+
+/// Admin booking availability settings (`BookingSettingsDto`,
+/// `GET/PUT /api/v1/bookings/settings`). `configured=false` clears the
+/// admin settings back to env/unconfigured on the server. Saving also
+/// requires platform-admin server-side; the error surfaces verbatim.
+final class BookingSettings {
+  const BookingSettings({
+    required this.configured,
+    required this.enabled,
+    required this.slotMinutes,
+    required this.bufferMinutes,
+    required this.leadTimeHours,
+    required this.horizonDays,
+    required this.holdMinutes,
+    this.timezone,
+    this.workingHours,
+    this.effectiveSource,
+  });
+
+  final bool configured;
+  final bool enabled;
+  final String? timezone;
+
+  /// e.g. `mon-fri:09:00-17:00;sat:10:00-14:00` (server-parsed).
+  final String? workingHours;
+  final int slotMinutes;
+  final int bufferMinutes;
+  final int leadTimeHours;
+  final int horizonDays;
+  final int holdMinutes;
+
+  /// `admin` | `env` | null — where the live config comes from.
+  final String? effectiveSource;
+
+  /// Exact PUT body keys (BookingSettingsDto). `effective_source` is
+  /// read-only output and is never sent back.
+  JsonMap toPayload() => {
+    'configured': configured,
+    'enabled': enabled,
+    'timezone': configured ? timezone : null,
+    'working_hours': configured ? workingHours : null,
+    'slot_minutes': slotMinutes,
+    'buffer_minutes': bufferMinutes,
+    'lead_time_hours': leadTimeHours,
+    'horizon_days': horizonDays,
+    'hold_minutes': holdMinutes,
+  };
+
+  /// Client mirror of the server `validate_config` ranges, checked
+  /// only when configured (the server skips validation otherwise).
+  /// Returns the first problem, or null. Timezone/working-hours syntax
+  /// is validated by the server; its message surfaces verbatim.
+  String? validate() {
+    if (!configured) return null;
+    if (timezone == null || timezone!.trim().isEmpty) {
+      return 'Timezone is required (IANA name, e.g. Europe/Berlin).';
+    }
+    if (workingHours == null || workingHours!.trim().isEmpty) {
+      return 'Working hours are required (e.g. mon-fri:09:00-17:00).';
+    }
+    if (slotMinutes < 15 || slotMinutes > 240) {
+      return 'slot_minutes must be between 15 and 240';
+    }
+    if (bufferMinutes < 0 || bufferMinutes > 240) {
+      return 'buffer_minutes must be between 0 and 240';
+    }
+    if (leadTimeHours < 0 || leadTimeHours > 720) {
+      return 'lead_time_hours must be between 0 and 720';
+    }
+    if (horizonDays < 1 || horizonDays > 180) {
+      return 'horizon_days must be between 1 and 180';
+    }
+    if (holdMinutes < 5 || holdMinutes > 120) {
+      return 'hold_minutes must be between 5 and 120';
+    }
+    return null;
+  }
+}

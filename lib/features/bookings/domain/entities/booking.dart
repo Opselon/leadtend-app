@@ -14,6 +14,10 @@ final class Booking {
   String? get name => fields.str('name');
   String? get company => fields.str('company');
   String? get message => fields.str('message');
+  String? get email => fields.str('email');
+  String? get emailNotificationStatus =>
+      fields.str('email_notification_status');
+  String? get adminEmailStatus => fields.str('admin_email_status');
   String? get icsUrl => fields.str('ics_url');
   String? get manageUrl => fields.str('manage_url');
   DateTime? get createdAt => record.createdAt;

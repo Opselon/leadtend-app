@@ -83,6 +83,31 @@ abstract interface class OperationsRepository {
     int limit = 50,
     int offset = 0,
   });
+  // --- Booking administration (wave 35) ---------------------------
+  // Settings read: bookings.view. Settings save + transitions:
+  // bookings.manage (settings save also needs platform-admin
+  // server-side). Transitions mirror the server state machine:
+  // pending -> confirmed/declined/cancelled, confirmed -> cancelled;
+  // reschedule only pending/confirmed into a currently offered slot.
+
+  /// `GET /api/v1/bookings/settings` (bookings.view).
+  Future<Result<BookingSettings>> bookingSettings();
+
+  /// `PUT /api/v1/bookings/settings` (bookings.manage).
+  Future<Result<BookingSettings>> saveBookingSettings(BookingSettings settings);
+
+  /// `POST /api/v1/bookings/{id}/confirm` (bookings.manage).
+  Future<Result<Booking>> confirmBooking(String id);
+
+  /// `POST /api/v1/bookings/{id}/decline` (bookings.manage).
+  Future<Result<Booking>> declineBooking(String id);
+
+  /// `POST /api/v1/bookings/{id}/cancel` (bookings.manage).
+  Future<Result<Booking>> cancelAdminBooking(String id, {String? reason});
+
+  /// `POST /api/v1/bookings/{id}/reschedule` (bookings.manage).
+  Future<Result<Booking>> rescheduleAdminBooking(String id, DateTime slotStart);
+
   Future<Result<Page<JsonRecord>>> adminInvoices({
     int limit = 50,
     int offset = 0,

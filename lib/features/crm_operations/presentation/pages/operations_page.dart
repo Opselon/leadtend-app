@@ -10,6 +10,7 @@ import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_operations/domain/usecases/operations_usecases.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/controllers/operations_controller.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/approval_center_tab.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/pages/bookings_admin_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/pricing_admin_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/team_admin_tab.dart';
 import 'package:material_ui/material_ui.dart';
@@ -27,7 +28,7 @@ class OperationsPage extends ConsumerWidget {
         ('Approvals', const ApprovalCenterTab()),
       if (capabilities.has(Perm.tasksView)) ('Tasks', const _TasksTab()),
       if (capabilities.has(Perm.bookingsView))
-        ('Bookings', const _AdminBookingsTab()),
+        ('Bookings', const BookingsAdminTab()),
       if (capabilities.has(Perm.paymentsView))
         ('Invoices', const _AdminInvoicesTab()),
       if (capabilities.hasAny(const [Perm.teamView, Perm.rolesView]))
@@ -252,53 +253,6 @@ class _TasksTab extends ConsumerWidget {
       showSnack(context, 'Task created.');
       ref.invalidate(tasksProvider);
     }, (failure) => showSnack(context, failure.message));
-  }
-}
-
-class _AdminBookingsTab extends ConsumerWidget {
-  const _AdminBookingsTab();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final bookings = ref.watch(adminBookingsProvider);
-    return bookings.when(
-      data: (page) => page.items.isEmpty
-          ? const EmptyState(
-              icon: Icons.event_outlined,
-              title: 'No bookings',
-              message: 'Customer bookings will appear here.',
-            )
-          : ListView.builder(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-              itemCount: page.items.length,
-              itemBuilder: (context, index) {
-                final booking = page.items[index];
-                return Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: PageBody(
-                    child: Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.event_outlined),
-                        title: Text(
-                          booking.name ?? booking.service ?? 'Booking',
-                        ),
-                        subtitle: Text(
-                          '${Fmt.dateTime(booking.slotStart)}'
-                          '${booking.company == null ? '' : ' · ${booking.company}'}',
-                        ),
-                        trailing: StatusChip(status: booking.status),
-                      ),
-                    ),
-                  ),
-                );
-              },
-            ),
-      loading: () => const SkeletonList(),
-      error: (error, _) => ErrorState(
-        failure: error is Failure ? error : UnknownFailure(error.toString()),
-        onRetry: () => ref.invalidate(adminBookingsProvider),
-      ),
-    );
   }
 }
 
