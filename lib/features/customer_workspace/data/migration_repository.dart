@@ -4,7 +4,7 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
 
-/// Business-migration + contacts/invoices endpoints (ADR 0051).
+/// Business-migration + contacts/invoices endpoints (ADR 0052).
 /// Own data only; financial figures are never cached on device.
 /// Import preview writes nothing server-side; commit returns the
 /// same per-row report plus the audit job id.

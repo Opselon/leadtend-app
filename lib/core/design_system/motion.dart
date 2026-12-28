@@ -14,11 +14,25 @@ abstract final class LtMotion {
   static const Curve exit = Curves.easeInCubic;
   static const Curve standard = Curves.easeInOutCubic;
 
-  /// True when the user asked the platform to reduce motion.
+  /// Press feedback: quick settle with a hint of overshoot. Never used
+  /// for layout movement, only transform/opacity micro-interactions.
+  static const Curve press = Curves.easeOutBack;
+
+  /// Per-item delay for staggered entrances (capped in FadeSlideIn).
+  static const Duration stagger = Duration(milliseconds: 45);
+
+  /// True when the user asked the platform to reduce motion. Every
+  /// animated component checks this and renders its final state.
   static bool reduced(BuildContext context) =>
       MediaQuery.disableAnimationsOf(context);
+
+  /// [duration] collapsed to zero under reduced motion.
+  static Duration duration(BuildContext context, Duration duration) =>
+      reduced(context) ? Duration.zero : duration;
 }
 
+/// 4pt spacing scale. Page gutters stay [page] on phone; wide layouts
+/// center content instead of stretching padding.
 abstract final class LtSpacing {
   static const double xs = 4;
   static const double sm = 8;
@@ -26,14 +40,45 @@ abstract final class LtSpacing {
   static const double lg = 16;
   static const double xl = 20;
   static const double xxl = 28;
+  static const double xxxl = 40;
   static const double page = 20;
+  static const double cardPadding = 20;
+  static const double sectionGap = 28;
 }
 
 abstract final class LtRadius {
+  static const double sm = 10;
   static const double control = 14;
   static const double card = 18;
+  static const double lg = 22;
   static const double sheet = 24;
   static const double pill = 999;
+}
+
+/// Elevation steps. Dark graphite surfaces separate by border + tint,
+/// not shadow; light surfaces use one soft step. Values feed
+/// Material elevation and the premium-card shadow helper.
+abstract final class LtElevation {
+  static const double flat = 0;
+  static const double card = 1;
+  static const double raised = 3;
+  static const double overlay = 8;
+}
+
+/// Minimum interactive target (WCAG 2.5.8 / Material). Icon buttons,
+/// chips and tiles pad their hit area to at least this, even when the
+/// visual glyph is smaller.
+abstract final class LtTouch {
+  static const double minTarget = 48;
+  static const double buttonHeight = 52;
+}
+
+/// Layout breakpoints shared by shell and page grids: phone gets the
+/// bottom bar, [rail] the navigation rail, [wide] the sidebar.
+abstract final class LtBreakpoints {
+  static const double rail = 640;
+  static const double wide = 900;
+  static const double contentMax = 1180;
 }
 
 /// Subtle entrance: fade + 12px rise, staggered by [index]. Disabled

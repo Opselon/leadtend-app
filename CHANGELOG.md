@@ -1,9 +1,9 @@
 # Changelog
 
-## 0.38.0 — business migration server import, contacts & invoices
+## 0.39.0 — business migration server import, contacts & invoices
 
 - The migration center now imports for real against the backend
-  contract (ADR 0051): pick contacts/customers/products/inventory/
+  contract (ADR 0052): pick contacts/customers/products/inventory/
   accounting/invoices, download the CSV template, upload CSV or
   XLSX, preview every row (create/update/skip/error with reasons)
   before committing, choose skip-or-update for duplicates
@@ -18,6 +18,48 @@
 - KPI page gains customers/contacts, receivables outstanding,
   collection rate and imported-records cards from the server KPI
   blocks; missing blocks render "—", not zero.
+
+## 0.38.0 — SaaS UI/UX wave, slice B (wave 38)
+
+- Premium KPI presentation everywhere KpiCard renders (customer
+  dashboard, My Business KPIs, billing, CRM/BI): gradient surface,
+  icon chip, tabular figures, and optional real-data affordances —
+  a measured delta chip (direction + good/bad semantics, never
+  color-only), a sparkline drawn only from a real series of two or
+  more points, and a footer slot (profile completion meter). The
+  dashboard order-value card shows the monthly spend sparkline and
+  last-month-vs-previous delta from the customer's own orders;
+  profit shows its real margin, inventory flags real low stock,
+  expenses show their real share of revenue. Absent data stays
+  absent — no invented trends.
+- One card system across customer surfaces: LtListCard (icon chip,
+  title/subtitle, trailing price/status, press feedback, >=56dp
+  row) now backs orders, My Services, billing records, upcoming
+  meetings, activity, support legal documents, pricing rows,
+  releases and roadmap; LtActionTile quick-action grid on the
+  dashboard; My Business hub tiles and booking cards (real
+  calendar date block) are premium cards; outstanding-balance
+  heroes on dashboard/activity.
+- Marketing polish from real catalog data only: service cards with
+  group eyebrow, discount chip, price/period and View-plans
+  affordance; plan tier cards with selected ring, recommended hero
+  wash and a selected-plan price summary; article cards with
+  category/date/reading-time and Read-article affordance; What's
+  New hero on Updates; welcome brand panel and auth scaffold get
+  the emerald hero treatment, submit buttons show progress state
+  in semantics.
+- States: skeleton KPI grid on dashboard/billing/KPI loading (no
+  layout jump), compact empty states inside cards, clear-filters
+  actions on orders, book/support actions on empty bookings, and
+  LtRefresh pull-to-refresh with a semantics label on dashboard,
+  My Business, KPIs, orders, My Services, billing tabs, bookings,
+  support, services, blog/updates, profile and activity.
+- Accessibility: semantics labels on new icon-led actions, delta
+  chips state improving/needs-attention in words, progress meters
+  announce real percents, addon steppers name the addon, profile
+  fields gain icons/autofill/focus order, KPI grid extent is
+  text-scaled so 2x text makes room instead of overflowing
+  (widget-tested).
 
 ## 0.37.0 — customer features, UI/UX & marketing (wave 37)
 

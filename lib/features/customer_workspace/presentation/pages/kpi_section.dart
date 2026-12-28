@@ -22,12 +22,21 @@ class KpiSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final kpis = ref.watch(customerKpisProvider);
     return kpis.when(
-      loading: () => const SectionCard(
-        title: 'Business KPIs',
-        child: SkeletonList(rows: 2, shrinkWrap: true),
+      loading: () => const Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          SectionCard(
+            title: 'Business health',
+            icon: Icons.monitor_heart_outlined,
+            child: SkeletonList(rows: 2, shrinkWrap: true),
+          ),
+          SizedBox(height: 16),
+          SkeletonKpiGrid(),
+        ],
       ),
       error: (error, _) => SectionCard(
         title: 'Business KPIs',
+        icon: Icons.insights_outlined,
         child: WorkspaceUnavailable(
           section: 'KPIs',
           failure: asFailure(error, 'Could not load KPIs.'),
@@ -60,24 +69,48 @@ class _KpiBody extends StatelessWidget {
         label: 'Expenses',
         value: _money(data.expensesMinor),
         icon: Icons.trending_down_outlined,
+        // Real share of revenue, only when both figures exist.
+        delta: (data.revenueMinor ?? 0) > 0 && data.expensesMinor != null
+            ? KpiDelta(
+                label:
+                    '${(data.expensesMinor! / data.revenueMinor! * 100).round()}% of revenue',
+                direction: DeltaDirection.flat,
+              )
+            : null,
         onTap: () => context.push('/my-business/accounting'),
       ),
       KpiCard(
         label: 'Profit',
         value: _money(data.profitMinor),
-        hint: data.profitMarginPercent == null
-            ? null
-            : '${Fmt.percent(data.profitMarginPercent)} margin',
         icon: Icons.savings_outlined,
+        delta: data.profitMarginPercent == null
+            ? null
+            : KpiDelta(
+                label: '${Fmt.percent(data.profitMarginPercent)} margin',
+                direction: data.profitMarginPercent! > 0
+                    ? DeltaDirection.up
+                    : data.profitMarginPercent! < 0
+                    ? DeltaDirection.down
+                    : DeltaDirection.flat,
+              ),
         onTap: () => context.push('/my-business/reports'),
       ),
       KpiCard(
         label: 'Inventory value',
         value: _money(data.inventoryValueMinor),
-        hint: data.itemCount == null
-            ? null
-            : '${data.itemCount} items · ${data.lowStockCount ?? 0} low stock',
+        hint: data.itemCount == null ? null : '${data.itemCount} items',
         icon: Icons.inventory_2_outlined,
+        delta: (data.lowStockCount ?? 0) > 0
+            ? KpiDelta(
+                label: '${data.lowStockCount} low stock',
+                direction: DeltaDirection.down,
+              )
+            : data.itemCount == null
+            ? null
+            : const KpiDelta(
+                label: 'Stock healthy',
+                direction: DeltaDirection.flat,
+              ),
         onTap: () => context.push('/my-business/inventory'),
       ),
       if (!compact) ...[
@@ -154,84 +187,68 @@ class _KpiBody extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionCard(
-          title: 'Business health',
-          subtitle: 'Computed by LeadTend from your own data',
-          trailing: compact
-              ? TextButton(
-                  onPressed: () => context.push('/my-business/kpis'),
-                  child: const Text('All KPIs'),
-                )
-              : null,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        PremiumCard(
+          hero: true,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              CompletionRing(percent: data.healthScore?.round(), size: 92),
-              const SizedBox(width: 16),
-              Expanded(
-                child: data.healthBreakdown.isEmpty
-                    ? Text(
-                        data.healthScore == null
-                            ? 'Your health score appears once your '
-                                  'business data is in.'
-                            : 'Score ${data.healthScore} out of 100.',
-                        style: theme.textTheme.bodyMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
+              SectionHeader(
+                eyebrow: 'Business health',
+                title: data.healthScore == null
+                    ? 'Health score pending'
+                    : 'Score ${data.healthScore!.round()} of 100',
+                subtitle: 'Computed by LeadTend from your own data',
+                trailing: compact
+                    ? TextButton(
+                        onPressed: () => context.push('/my-business/kpis'),
+                        child: const Text('All KPIs'),
                       )
-                    : Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          for (final item in data.healthBreakdown)
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 10),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Expanded(child: Text(item.label)),
-                                      Text(
-                                        item.points == null ||
-                                                item.maxPoints == null
-                                            ? '—'
-                                            : '${_num(item.points!)}/'
-                                                  '${_num(item.maxPoints!)}',
-                                        style: theme.textTheme.bodySmall,
-                                      ),
-                                    ],
-                                  ),
-                                  const SizedBox(height: 4),
-                                  LinearProgressIndicator(
-                                    value:
-                                        (item.points == null ||
-                                            item.maxPoints == null ||
-                                            item.maxPoints == 0)
-                                        ? 0
-                                        : (item.points! / item.maxPoints!)
-                                              .clamp(0, 1)
-                                              .toDouble(),
-                                    minHeight: 8,
-                                    borderRadius: BorderRadius.circular(6),
-                                  ),
-                                  if (item.detail != null)
-                                    Padding(
-                                      padding: const EdgeInsets.only(top: 3),
-                                      child: Text(
-                                        item.detail!,
-                                        style: theme.textTheme.bodySmall
-                                            ?.copyWith(
-                                              color: theme
-                                                  .colorScheme
-                                                  .onSurfaceVariant,
-                                            ),
-                                      ),
-                                    ),
-                                ],
-                              ),
+                    : null,
+              ),
+              const SizedBox(height: 18),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  CompletionRing(percent: data.healthScore?.round(), size: 92),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: data.healthBreakdown.isEmpty
+                        ? Text(
+                            data.healthScore == null
+                                ? 'Your health score appears once your '
+                                      'business data is in.'
+                                : 'Score ${data.healthScore} out of 100.',
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
                             ),
-                        ],
-                      ),
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              for (final item in data.healthBreakdown)
+                                Padding(
+                                  padding: const EdgeInsets.only(bottom: 12),
+                                  child: ProgressMeter(
+                                    label: item.label,
+                                    percent:
+                                        item.points == null ||
+                                            item.maxPoints == null ||
+                                            item.maxPoints == 0
+                                        ? null
+                                        : item.points! / item.maxPoints! * 100,
+                                    trailing:
+                                        item.points == null ||
+                                            item.maxPoints == null
+                                        ? '—'
+                                        : '${_num(item.points!)}/'
+                                              '${_num(item.maxPoints!)} pts',
+                                    caption: item.detail,
+                                  ),
+                                ),
+                            ],
+                          ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -244,6 +261,7 @@ class _KpiBody extends StatelessWidget {
           const SizedBox(height: 16),
           SectionCard(
             title: 'Profile completion',
+            icon: Icons.person_outline,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -285,18 +303,7 @@ class _CompletionRow extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text('$label · ${percent == null ? '—' : '$percent%'}'),
-              const SizedBox(height: 6),
-              LinearProgressIndicator(
-                value: percent == null ? 0 : (percent! / 100).clamp(0, 1),
-                minHeight: 8,
-                borderRadius: BorderRadius.circular(6),
-              ),
-            ],
-          ),
+          child: ProgressMeter(label: label, percent: percent),
         ),
         const SizedBox(width: 12),
         OutlinedButton(
@@ -314,12 +321,13 @@ class KpiPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return RefreshIndicator(
+    return LtRefresh(
       onRefresh: () async => ref.invalidate(customerKpisProvider),
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
           const PageHeader(
+            eyebrow: 'My Business',
             title: 'KPIs & progress',
             subtitle: 'Your business numbers, computed from your own data',
           ),
@@ -378,6 +386,7 @@ class _KpiInsights extends StatelessWidget {
     ];
     return SectionCard(
       title: 'Insights',
+      icon: Icons.lightbulb_outline,
       subtitle: 'Derived from the figures above — tap a KPI card to drill in',
       trailing: IconButton(
         tooltip: 'Share KPI summary',
@@ -399,10 +408,7 @@ class _KpiInsights extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Icon(
-                          icon,
-                          color: Theme.of(context).colorScheme.primary,
-                        ),
+                        IconChip(icon: icon, size: 34),
                         const SizedBox(width: 12),
                         Expanded(child: Text(text)),
                       ],

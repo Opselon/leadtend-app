@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:leadtend_app/core/design_system/motion.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -16,6 +17,12 @@ abstract final class LtColors {
   static const mist600 = Color(0xFF8496A5);
   static const emerald = Color(0xFF10B981);
   static const emeraldDark = Color(0xFF047857);
+  // Emerald text ON an emerald tint (hero eyebrow chip): the base
+  // emerald/emeraldDark on their own 0.14-alpha tint over the hero
+  // wash measure only 3.07:1 (dark) / 3.45:1 (light). These shades
+  // measure >=5.1:1 (dark) / >=4.8:1 (light) on that chip.
+  static const emeraldBright = Color(0xFF6EE7B7);
+  static const emeraldDeep = Color(0xFF065F46);
   static const amber = Color(0xFFF59E0B);
   static const red = Color(0xFFEF4444);
   static const blue = Color(0xFF38BDF8);
@@ -27,9 +34,81 @@ abstract final class LtColors {
   static const redDark = Color(0xFFB91C1C);
   static const blueDark = Color(0xFF0369A1);
   static const violetDark = Color(0xFF6D28D9);
+  // Scaffold backgrounds (also painted behind the transparent
+  // system bars by the app frame).
+  static const paper = Color(0xFFF4F7F5);
+}
+
+/// Gradient surface helpers: the graphite/emerald brand depth used by
+/// hero and premium cards. Colors always derive from the active
+/// [ColorScheme], so light and dark stay readable by construction.
+abstract final class LtSurfaces {
+  /// Hero wash: emerald-tinted top-left settling into the card surface.
+  static LinearGradient hero(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return LinearGradient(
+      colors: [
+        scheme.primary.withValues(
+          alpha: scheme.brightness == Brightness.dark ? 0.36 : 0.20,
+        ),
+        scheme.surface,
+      ],
+      begin: Alignment.topLeft,
+      end: Alignment.bottomRight,
+      stops: const [0, 0.9],
+    );
+  }
+
+  /// Subtle vertical lift for premium cards (barely-there top light).
+  static LinearGradient card(BuildContext context) {
+    final theme = Theme.of(context);
+    final base = theme.cardTheme.color ?? theme.colorScheme.surface;
+    return LinearGradient(
+      colors: [
+        Color.alphaBlend(
+          theme.colorScheme.primary.withValues(alpha: 0.05),
+          base,
+        ),
+        base,
+      ],
+      begin: Alignment.topCenter,
+      end: Alignment.bottomCenter,
+    );
+  }
+
+  /// Soft shadow under a premium card; dark surfaces separate by
+  /// border instead, so this is transparent there.
+  static List<BoxShadow> cardShadow(BuildContext context) {
+    if (Theme.of(context).brightness == Brightness.dark) return const [];
+    return [
+      BoxShadow(
+        color: Colors.black.withValues(alpha: 0.06),
+        blurRadius: 18,
+        offset: const Offset(0, 6),
+      ),
+    ];
+  }
 }
 
 abstract final class LtTheme {
+  /// Edge-to-edge system bars: fully transparent so the app surface
+  /// shows through, with icon brightness flipped against the theme so
+  /// clock/battery/gesture pill stay readable in light and dark.
+  static SystemUiOverlayStyle overlayStyle(Brightness brightness) {
+    final dark = brightness == Brightness.dark;
+    return SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: dark ? Brightness.light : Brightness.dark,
+      statusBarBrightness: dark ? Brightness.dark : Brightness.light,
+      systemNavigationBarColor: Colors.transparent,
+      systemNavigationBarDividerColor: Colors.transparent,
+      systemNavigationBarIconBrightness: dark
+          ? Brightness.light
+          : Brightness.dark,
+      systemNavigationBarContrastEnforced: false,
+    );
+  }
+
   static ThemeData dark() {
     const scheme = ColorScheme.dark(
       primary: LtColors.emerald,
@@ -60,7 +139,7 @@ abstract final class LtTheme {
       outlineVariant: Color(0xFFD5E2DC),
       error: Color(0xFFB91C1C),
     );
-    return _base(scheme, const Color(0xFFF4F7F5));
+    return _base(scheme, LtColors.paper);
   }
 
   static ThemeData _base(ColorScheme scheme, Color background) {
@@ -88,6 +167,9 @@ abstract final class LtTheme {
         scrolledUnderElevation: 0,
         centerTitle: false,
         toolbarHeight: 60,
+        // AppBar pages announce the same edge-to-edge overlay style as
+        // the app frame, so pushing a route never flips bar icons.
+        systemOverlayStyle: overlayStyle(scheme.brightness),
         // Breathing room between trailing icon actions and the edge;
         // adjacent actions themselves are 48dp targets (iconButtonTheme).
         actionsPadding: const EdgeInsets.only(right: 12),
@@ -159,24 +241,54 @@ abstract final class LtTheme {
         ),
       ),
       filledButtonTheme: FilledButtonThemeData(
-        style: FilledButton.styleFrom(
-          minimumSize: const Size(0, 52),
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
+        style:
+            FilledButton.styleFrom(
+              minimumSize: const Size(0, LtTouch.buttonHeight),
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(LtRadius.control),
+              ),
+            ).copyWith(
+              // Windows/keyboard affordances: visible hover + focus
+              // wash, firmer press. Interaction-only, no layout shift.
+              overlayColor: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.pressed)
+                    ? scheme.onPrimary.withValues(alpha: 0.16)
+                    : states.contains(WidgetState.hovered) ||
+                          states.contains(WidgetState.focused)
+                    ? scheme.onPrimary.withValues(alpha: 0.10)
+                    : null,
+              ),
+            ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-          minimumSize: const Size(0, 52),
-          padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
-          side: BorderSide(color: scheme.outline),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
+        style:
+            OutlinedButton.styleFrom(
+              minimumSize: const Size(0, LtTouch.buttonHeight),
+              padding: const EdgeInsets.symmetric(horizontal: 22, vertical: 14),
+              side: BorderSide(color: scheme.outline),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(LtRadius.control),
+              ),
+            ).copyWith(
+              overlayColor: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.pressed)
+                    ? scheme.primary.withValues(alpha: 0.14)
+                    : states.contains(WidgetState.hovered) ||
+                          states.contains(WidgetState.focused)
+                    ? scheme.primary.withValues(alpha: 0.08)
+                    : null,
+              ),
+              side: WidgetStateProperty.resolveWith(
+                (states) => BorderSide(
+                  color: states.contains(WidgetState.focused)
+                      ? scheme.primary
+                      : scheme.outline,
+                  width: states.contains(WidgetState.focused) ? 1.6 : 1,
+                ),
+              ),
+            ),
       ),
       // Chips are primary filter actions: real padding so the visual
       // target is ~40dp tall (tap target padded to 48dp) instead of the
@@ -211,16 +323,49 @@ abstract final class LtTheme {
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: isDark ? LtColors.graphite800 : Colors.white,
         indicatorColor: scheme.primary.withValues(alpha: 0.18),
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(LtRadius.pill),
+        ),
         height: 72,
-        labelTextStyle: const WidgetStatePropertyAll(
-          TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
+        labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) => IconThemeData(
+            size: 24,
+            color: states.contains(WidgetState.selected)
+                ? scheme.primary
+                : scheme.onSurfaceVariant,
+          ),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: states.contains(WidgetState.selected)
+                ? scheme.onSurface
+                : scheme.onSurfaceVariant,
+          ),
         ),
       ),
       navigationRailTheme: NavigationRailThemeData(
         backgroundColor: isDark ? LtColors.graphite800 : Colors.white,
         indicatorColor: scheme.primary.withValues(alpha: 0.18),
+        indicatorShape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(LtRadius.pill),
+        ),
         minWidth: 88,
         labelType: NavigationRailLabelType.all,
+        selectedIconTheme: IconThemeData(color: scheme.primary),
+        unselectedIconTheme: IconThemeData(color: scheme.onSurfaceVariant),
+        selectedLabelTextStyle: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+          color: scheme.onSurface,
+        ),
+        unselectedLabelTextStyle: TextStyle(
+          fontSize: 12.5,
+          fontWeight: FontWeight.w600,
+          color: scheme.onSurfaceVariant,
+        ),
       ),
       dividerTheme: DividerThemeData(
         color: scheme.outlineVariant,
@@ -289,7 +434,21 @@ abstract final class LtTheme {
               : scheme.onSurfaceVariant,
         ),
       ),
+      // Full scale defined (not just the steps in use) so new surfaces
+      // never fall back to Material defaults that clash with the brand.
       textTheme: const TextTheme(
+        displayLarge: TextStyle(
+          fontSize: 48,
+          fontWeight: FontWeight.w800,
+          height: 1.08,
+          letterSpacing: -0.8,
+        ),
+        displayMedium: TextStyle(
+          fontSize: 40,
+          fontWeight: FontWeight.w800,
+          height: 1.1,
+          letterSpacing: -0.6,
+        ),
         displaySmall: TextStyle(
           fontSize: 34,
           fontWeight: FontWeight.w800,

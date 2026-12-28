@@ -452,7 +452,7 @@ final class CustomerKpis {
   final int? ordersSpentMinor;
   final int? bookingsUpcoming;
   final int? bookingsTotal;
-  // Business migration + receivables (ADR 0051); null when the
+  // Business migration + receivables (ADR 0052); null when the
   // server does not send the block yet (renders "—", not zero).
   final int? contactsTotal;
   final int? customersTotal;
