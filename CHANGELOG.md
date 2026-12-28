@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.26.0 — enrichment
+
+- Staff Enrichment (`/crm/enrichment`, gated by the real
+  `enrichment.view` / `enrichment.run` permissions): workspace
+  coverage counts with the server basis verbatim, website-audit job
+  breakdown, latest run with manual refresh by id, decision makers
+  evidenced on lead websites, relationship edges with type filters,
+  per-lead audit (latest success vs latest attempt), whole-workspace
+  run creation and idempotent competitor-edge generation. All 7
+  backend enrichment operations are wired; runs queue jobs that
+  drain asynchronously and the UI never claims an audit completed.
+  The separate enrichment-jobs queue is deliberately not wired.
+  Staff data is never cached offline.
+
 ## 0.25.0 — outreach planner
 
 - Staff Outreach planner (`/crm/outreach`, gated by the real

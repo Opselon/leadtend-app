@@ -16,6 +16,7 @@ import 'package:leadtend_app/features/crm_analytics/presentation/pages/analytics
 import 'package:leadtend_app/features/crm_dashboard/presentation/pages/crm_dashboard_page.dart';
 import 'package:leadtend_app/features/crm_directory/presentation/pages/directory_detail_pages.dart';
 import 'package:leadtend_app/features/crm_directory/presentation/pages/directory_page.dart';
+import 'package:leadtend_app/features/crm_enrichment/presentation/pages/enrichment_page.dart';
 import 'package:leadtend_app/features/crm_growth/presentation/pages/growth_detail_pages.dart';
 import 'package:leadtend_app/features/crm_growth/presentation/pages/growth_page.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/pages/lead_detail_page.dart';
@@ -167,6 +168,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       if (location == '/crm/outreach') {
         return guard(Perm.outreachView, location);
+      }
+      if (location == '/crm/enrichment') {
+        return guard(Perm.enrichmentView, location);
       }
       if (location == '/crm/analytics') {
         return guard(Perm.analyticsView, location);
@@ -406,6 +410,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/crm/outreach',
             builder: (context, state) => const OutreachPage(),
+          ),
+          GoRoute(
+            path: '/crm/enrichment',
+            builder: (context, state) => const EnrichmentPage(),
           ),
           GoRoute(
             path: '/crm/analytics',
