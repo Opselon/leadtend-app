@@ -373,8 +373,9 @@ class _DocumentCreateDialogState extends ConsumerState<_DocumentCreateDialog> {
       setState(() => _error = 'Enter a tax percentage between 0 and 100');
       return;
     }
-    final discount =
-        _discount.text.trim().isEmpty ? 0 : parseMoneyToMinor(_discount.text);
+    final discount = _discount.text.trim().isEmpty
+        ? 0
+        : parseMoneyToMinor(_discount.text);
     if (discount == null) {
       setState(() => _error = 'Enter a valid discount amount');
       return;
@@ -387,8 +388,7 @@ class _DocumentCreateDialogState extends ConsumerState<_DocumentCreateDialog> {
       'party_id': _partyId,
       'kind': _kind,
       'currency': _currency.text.trim().toUpperCase(),
-      if (discount > 0)
-        'discount_minor': discount,
+      if (discount > 0) 'discount_minor': discount,
       'lines': [
         {
           'description': _description.text.trim().isEmpty
