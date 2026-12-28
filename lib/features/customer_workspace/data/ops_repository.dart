@@ -32,8 +32,8 @@ final class OpsRepository {
       query: {
         'limit': limit,
         if (query != null && query.isNotEmpty) 'q': query,
-        if (kind != null) 'kind': kind,
-        if (status != null) 'status': status,
+        'kind': ?kind,
+        'status': ?status,
       },
     );
     return result.map((raw) {

@@ -328,8 +328,9 @@ class _OpsEditorDialogState extends ConsumerState<_OpsEditorDialog> {
     for (final field in widget.config.fields) {
       switch (field.type) {
         case OpsFieldType.select:
-          if (_selects[field.key] != null)
+          if (_selects[field.key] != null) {
             body[field.key] = _selects[field.key];
+          }
         case OpsFieldType.toggle:
           body[field.key] = _toggles[field.key] ?? false;
         case OpsFieldType.money:
@@ -439,6 +440,14 @@ class _OpsEditorDialogState extends ConsumerState<_OpsEditorDialog> {
                             value.trim().isNotEmpty &&
                             parseMoneyToMinor(value) == null) {
                           return 'Enter an amount like 1250.75';
+                        }
+                        if (field.type == OpsFieldType.percent &&
+                            value != null &&
+                            value.trim().isNotEmpty &&
+                            (double.tryParse(value.trim()) == null ||
+                                double.parse(value.trim()) < 0 ||
+                                double.parse(value.trim()) > 100)) {
+                          return 'Enter a percentage between 0 and 100';
                         }
                         if (field.type == OpsFieldType.integer &&
                             value != null &&
@@ -792,13 +801,13 @@ class InventoryDepthPage extends ConsumerWidget {
     return DefaultTabController(
       length: 3,
       child: Scaffold(
-        body: Column(
+        body: const Column(
           children: [
-            const PageHeader(
+            PageHeader(
               title: 'Warehouses & variants',
               subtitle: 'Multi-warehouse stock and SKU variants',
             ),
-            const TabBar(
+            TabBar(
               isScrollable: true,
               tabs: [
                 Tab(text: 'Warehouses'),
@@ -806,7 +815,7 @@ class InventoryDepthPage extends ConsumerWidget {
                 Tab(text: 'Stock levels'),
               ],
             ),
-            const Expanded(
+            Expanded(
               child: TabBarView(
                 children: [
                   OpsResourcePage(config: warehousesConfig, embedded: true),
