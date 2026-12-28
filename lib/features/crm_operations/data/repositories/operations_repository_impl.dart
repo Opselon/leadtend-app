@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
@@ -240,13 +242,103 @@ final class OperationsRepositoryImpl implements OperationsRepository {
   }
 
   @override
-  Future<Result<Page<JsonRecord>>> adminInvoices({
+  Future<Result<Page<AdminInvoice>>> adminInvoices({
     int limit = 50,
     int offset = 0,
   }) async {
     final result = await _remote.adminInvoices(limit, offset);
-    return result.fold((json) => Ok(OperationsModels.records(json)), Err.new);
+    return result.fold((json) {
+      final page = OperationsModels.records(json);
+      return Ok(
+        Page(
+          items: page.items.map(AdminInvoice.new).toList(growable: false),
+          total: page.total,
+          limit: page.limit,
+          offset: page.offset,
+        ),
+      );
+    }, Err.new);
   }
+
+  /// Exact InvoiceInput keys. Optional strings are explicit nulls
+  /// (clears the field server-side); provider ids round-trip
+  /// verbatim so an edit never unlinks checkout.
+  JsonMap _invoiceBody(InvoiceInput input) {
+    String? clean(String? value) =>
+        (value == null || value.trim().isEmpty) ? null : value.trim();
+    return {
+      'number': clean(input.number),
+      'customer_name': input.customerName.trim(),
+      'customer_email': clean(input.customerEmail),
+      'customer_company': clean(input.customerCompany),
+      'customer_address': clean(input.customerAddress),
+      'discount_percent': input.discountPercent,
+      'tax_percent': input.taxPercent,
+      'due_date': clean(input.dueDate),
+      'notes': clean(input.notes),
+      'paddle_price_id': input.paddlePriceId,
+      'moonpay_paylink_id': input.moonpayPaylinkId,
+      'moonpay_paylink_url': input.moonpayPaylinkUrl,
+      'items': [
+        for (final item in input.items)
+          {
+            'description': item.description.trim(),
+            'quantity': item.quantity,
+            'unit_amount_minor': item.unitAmountMinor,
+            'service_code': clean(item.serviceCode),
+          },
+      ],
+    };
+  }
+
+  Result<AdminInvoice> _invoice(Result<JsonMap> result) =>
+      result.fold((json) => Ok(AdminInvoice(JsonRecord(json))), Err.new);
+
+  @override
+  Future<Result<AdminInvoice>> adminInvoice(String id) async =>
+      _invoice(await _remote.adminInvoice(id));
+
+  @override
+  Future<Result<AdminInvoice>> createAdminInvoice(InvoiceInput input) async =>
+      _invoice(await _remote.createAdminInvoice(_invoiceBody(input)));
+
+  @override
+  Future<Result<AdminInvoice>> replaceAdminInvoice(
+    String id,
+    InvoiceInput input,
+  ) async =>
+      _invoice(await _remote.replaceAdminInvoice(id, _invoiceBody(input)));
+
+  @override
+  Future<Result<AdminInvoice>> patchAdminInvoice(
+    String id,
+    InvoiceInput input,
+  ) async => _invoice(await _remote.patchAdminInvoice(id, _invoiceBody(input)));
+
+  @override
+  Future<Result<void>> deleteAdminInvoice(String id) async {
+    final result = await _remote.deleteAdminInvoice(id);
+    return result.fold((_) => const Ok(null), Err.new);
+  }
+
+  @override
+  Future<Result<String>> printAdminInvoice(String id) async {
+    final result = await _remote.printAdminInvoice(id);
+    return result.fold((bytes) => Ok(utf8.decode(bytes)), Err.new);
+  }
+
+  @override
+  Future<Result<InvoiceSendResult>> sendAdminInvoice(String id) async {
+    final result = await _remote.sendAdminInvoice(id);
+    return result.fold((json) => Ok(InvoiceSendResult(json)), Err.new);
+  }
+
+  @override
+  Future<Result<AdminInvoice>> setAdminInvoiceStatus(
+    String id,
+    String status,
+  ) async =>
+      _invoice(await _remote.setAdminInvoiceStatus(id, {'status': status}));
 
   @override
   Future<Result<Page<JsonRecord>>> pricingAdmin({

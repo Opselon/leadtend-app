@@ -287,7 +287,9 @@ final bookingSettingsProvider = FutureProvider.autoDispose<BookingSettings>((
   return settings;
 });
 
-final adminInvoicesProvider = FutureProvider.autoDispose<Page<JsonRecord>>((
+/// Staff invoices; watched only by the invoices tab
+/// (payments.view), so customers trigger zero invoice-admin calls.
+final adminInvoicesProvider = FutureProvider.autoDispose<Page<AdminInvoice>>((
   ref,
 ) async {
   final result = await ref.watch(operationsRepositoryProvider).adminInvoices();
