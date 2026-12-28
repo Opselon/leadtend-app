@@ -14,12 +14,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 /// BI + Market Intelligence + B2B hub (expansion directive).
 ///
-/// Real data only: BI renders the existing /analytics funnel;
-/// market sizing is a user-input calculator labelled as an estimate;
-/// RFQ/quotation/PO/supplier and competitor data have no backend
-/// contract yet (issue #58) and render honest unavailable states —
-/// never placeholder numbers. Saved views/searches are device-only
-/// until a backend contract lands, and say so.
+/// Real data only: this page renders the existing /analytics
+/// funnel (full BI dashboards/reports/KPIs/usage live in
+/// `crm_bi`, contract issue #58); market sizing is a user-input
+/// calculator labelled as an estimate; RFQ/quotation/PO/supplier
+/// and competitor data render honest unavailable states until
+/// their backend contracts deploy — never placeholder numbers.
+/// Saved views/searches here are device-only and say so.
 class IntelligencePage extends ConsumerStatefulWidget {
   const IntelligencePage({super.key});
 
@@ -224,9 +225,11 @@ class _BiTabState extends ConsumerState<_BiTab> {
               ),
               const NoticeBanner(
                 message:
-                    'Time-range and period comparison are unavailable: '
-                    'the analytics API has no time filter yet (issue '
-                    '#58). Nothing here is estimated.',
+                    'Time-range series, period comparison, saved/'
+                    'shared dashboards, reports and KPIs live in '
+                    'the BI section (contract issue #58). This '
+                    'builder stays on the funnel; nothing here is '
+                    'estimated.',
               ),
             ],
           ),

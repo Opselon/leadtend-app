@@ -21,6 +21,9 @@ import 'package:leadtend_app/features/crm_ai/domain/repositories/ai_repository.d
 import 'package:leadtend_app/features/crm_analytics/data/datasources/analytics_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_analytics/data/repositories/analytics_repository_impl.dart';
 import 'package:leadtend_app/features/crm_analytics/domain/repositories/analytics_repository.dart';
+import 'package:leadtend_app/features/crm_bi/data/datasources/bi_remote_datasource.dart';
+import 'package:leadtend_app/features/crm_bi/data/repositories/bi_repository_impl.dart';
+import 'package:leadtend_app/features/crm_bi/domain/repositories/bi_repository.dart';
 import 'package:leadtend_app/features/crm_dashboard/data/datasources/crm_dashboard_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_dashboard/data/repositories/crm_dashboard_repository_impl.dart';
 import 'package:leadtend_app/features/crm_dashboard/domain/repositories/crm_dashboard_repository.dart';
@@ -247,6 +250,12 @@ final analyticsRepositoryProvider = Provider<AnalyticsRepository>(
   (ref) => AnalyticsRepositoryImpl(
     AnalyticsRemoteDataSource(ref.watch(apiClientProvider)),
   ),
+);
+
+/// BI/KPI/usage (contract issue #58). No offline cache: staff
+/// figures are never stored on device.
+final biRepositoryProvider = Provider<BiRepository>(
+  (ref) => BiRepositoryImpl(BiRemoteDataSource(ref.watch(apiClientProvider))),
 );
 
 final operationsRepositoryProvider = Provider<OperationsRepository>(

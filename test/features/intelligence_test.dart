@@ -182,14 +182,14 @@ void main() {
 
     setUp(() => SharedPreferences.setMockInitialValues({}));
 
-    testWidgets('BI tab: builder + honest empty + unavailable notice', (
+    testWidgets('BI tab: builder + honest empty + BI section notice', (
       tester,
     ) async {
       await tester.pumpWidget(harness());
       await tester.pumpAndSettle();
       expect(find.text('Dashboard builder'), findsOneWidget);
       expect(find.text('No data in this view'), findsOneWidget);
-      expect(find.textContaining('unavailable'), findsWidgets);
+      expect(find.textContaining('live in the BI section'), findsOneWidget);
     });
 
     testWidgets('Market tab: TAM validation, then labelled estimate', (

@@ -212,6 +212,14 @@ List<ShellDestination> destinationsFor(
         selectedIcon: Icons.analytics,
         section: 'CRM',
       ),
+    if (capabilities.hasBiAccess)
+      const ShellDestination(
+        path: '/crm/bi',
+        label: 'BI',
+        icon: Icons.dashboard_customize_outlined,
+        selectedIcon: Icons.dashboard_customize,
+        section: 'CRM',
+      ),
     if (capabilities.has(Perm.analyticsView))
       const ShellDestination(
         path: '/crm/intelligence',
