@@ -254,6 +254,9 @@ class _B2bPageState extends ConsumerState<B2bPage> {
     );
   }
 
+  String _money(JsonMap doc, String key) =>
+      Fmt.moneyMinor(doc.integer(key), currency: doc.str('currency'));
+
   Widget _empty(String title, String message, IconData icon) =>
       EmptyState(icon: icon, title: title, message: message);
 
@@ -295,7 +298,7 @@ class _B2bPageState extends ConsumerState<B2bPage> {
                       entry.str('country'),
                     ].whereType<String>().join(', '),
                   if (entry.integer('min_order_minor') != null)
-                    'Min order ${Fmt.moneyMinor(entry.integer('min_order_minor'), currency: entry.str('currency'))}',
+                    'Min order ${_money(entry, 'min_order_minor')}',
                   if (entry.integer('lead_time_days') != null)
                     'Lead time ${entry.integer('lead_time_days')}d',
                 ].join(' · '),
@@ -358,7 +361,7 @@ class _B2bPageState extends ConsumerState<B2bPage> {
                 Fmt.humanize(rfq.str('side')),
                 if (rfq.str('buyer_name') != null) rfq.str('buyer_name')!,
                 if (rfq.integer('budget_minor') != null)
-                  'Budget ${Fmt.moneyMinor(rfq.integer('budget_minor'), currency: rfq.str('currency'))}',
+                  'Budget ${_money(rfq, 'budget_minor')}',
                 '${rfq.integer('invite_count') ?? 0} invited',
                 '${rfq.integer('quotation_count') ?? 0} quotations',
                 if (rfq.date('deadline') != null)
@@ -396,10 +399,7 @@ class _B2bPageState extends ConsumerState<B2bPage> {
                 Fmt.humanize(quote.str('side')),
                 if (quote.str('supplier_name') != null)
                   quote.str('supplier_name')!,
-                Fmt.moneyMinor(
-                  quote.integer('total_minor'),
-                  currency: quote.str('currency'),
-                ),
+                _money(quote, 'total_minor'),
                 if (quote.integer('lead_time_days') != null)
                   'Lead time ${quote.integer('lead_time_days')}d',
                 if (quote.date('valid_until') != null)
@@ -438,10 +438,7 @@ class _B2bPageState extends ConsumerState<B2bPage> {
                   'Buyer ${contract.str('buyer_name')}',
                 if (contract.str('supplier_name') != null)
                   'Supplier ${contract.str('supplier_name')}',
-                Fmt.moneyMinor(
-                  contract.integer('total_minor'),
-                  currency: contract.str('currency'),
-                ),
+                _money(contract, 'total_minor'),
               ],
               actions: const [
                 ('contracts/{id}/accept', 'Accept contract'),
@@ -477,10 +474,7 @@ class _B2bPageState extends ConsumerState<B2bPage> {
                   'Buyer ${po.str('buyer_name')}',
                 if (po.str('supplier_name') != null)
                   'Supplier ${po.str('supplier_name')}',
-                Fmt.moneyMinor(
-                  po.integer('total_minor'),
-                  currency: po.str('currency'),
-                ),
+                _money(po, 'total_minor'),
                 if (po.date('expected_delivery_at') != null)
                   'Delivery ${Fmt.date(po.date('expected_delivery_at'))}',
               ],
