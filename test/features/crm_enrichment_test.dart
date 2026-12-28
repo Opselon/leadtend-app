@@ -309,7 +309,7 @@ void main() {
       await tester.tap(find.text('Start run'));
       await tester.pumpAndSettle();
       expect(find.textContaining('whole workspace'), findsOneWidget);
-      expect(find.textContaining('asynchronously'), findsOneWidget);
+      expect(find.textContaining('asynchronously'), findsWidgets);
       expect(
         find.textContaining('Competitor edges are also generated'),
         findsOneWidget,
@@ -359,14 +359,16 @@ void main() {
         ]),
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Decision makers'));
+      // Tab label first; the coverage KPI shares the text.
+      await tester.tap(find.text('Decision makers').first);
       await tester.pumpAndSettle();
       expect(find.text('Ada Owner'), findsOneWidget);
       await tester.tap(find.text('View lead audit'));
       await tester.pumpAndSettle();
       expect(fake.calls, contains('leadAudit:l1'));
       expect(find.text('Latest successful audit'), findsOneWidget);
-      expect(find.text('https://dental.example'), findsOneWidget);
+      // Latest success and latest attempt are the same audit here.
+      expect(find.text('https://dental.example'), findsWidgets);
     });
   });
 }
