@@ -16,9 +16,109 @@ double textScaledExtent(BuildContext context, double base) {
   return base * (1 + (scale - 1).clamp(0, 2) * 0.8);
 }
 
+/// Micro-interaction wrapper for tappable cards/tiles: a subtle press
+/// scale (0.98) and desktop hover lift (1.01), transform-only so it
+/// never triggers layout or repaint of siblings. It observes pointers
+/// without consuming them — the child's own InkWell/button keeps
+/// semantics, focus and splash. Static under reduced motion.
+class LtPressable extends StatefulWidget {
+  const LtPressable({super.key, required this.child, this.enabled = true});
+  final Widget child;
+  final bool enabled;
+
+  @override
+  State<LtPressable> createState() => _LtPressableState();
+}
+
+class _LtPressableState extends State<LtPressable> {
+  bool _pressed = false;
+  bool _hovered = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = !widget.enabled || LtMotion.reduced(context)
+        ? 1.0
+        : _pressed
+        ? 0.98
+        : _hovered
+        ? 1.01
+        : 1.0;
+    return MouseRegion(
+      onEnter: (_) => setState(() => _hovered = true),
+      onExit: (_) => setState(() {
+        _hovered = false;
+        _pressed = false;
+      }),
+      child: Listener(
+        onPointerDown: (_) => setState(() => _pressed = true),
+        onPointerUp: (_) => setState(() => _pressed = false),
+        onPointerCancel: (_) => setState(() => _pressed = false),
+        child: AnimatedScale(
+          scale: scale,
+          duration: LtMotion.instant,
+          curve: LtMotion.press,
+          child: widget.child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Premium surface card: gradient lift + hairline border + soft light
+/// shadow, optional tap with press feedback. Use for hero/featured
+/// surfaces; plain [Card]/[SectionCard] stay for dense data.
+class PremiumCard extends StatelessWidget {
+  const PremiumCard({
+    super.key,
+    required this.child,
+    this.onTap,
+    this.padding = const EdgeInsets.all(LtSpacing.cardPadding),
+    this.hero = false,
+  });
+  final Widget child;
+  final VoidCallback? onTap;
+  final EdgeInsetsGeometry padding;
+
+  /// Emerald hero wash instead of the subtle card lift.
+  final bool hero;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final radius = BorderRadius.circular(LtRadius.card);
+    // DecoratedBox, not Ink: Ink paints on the nearest Material
+    // ancestor, which on custom-header pages is far above the card
+    // and the gradient silently never appears (golden-verified).
+    final content = DecoratedBox(
+      decoration: BoxDecoration(
+        gradient: hero ? LtSurfaces.hero(context) : LtSurfaces.card(context),
+        borderRadius: radius,
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        boxShadow: LtSurfaces.cardShadow(context),
+      ),
+      child: onTap == null
+          ? Padding(padding: padding, child: child)
+          : Material(
+              type: MaterialType.transparency,
+              child: InkWell(
+                onTap: onTap,
+                borderRadius: radius,
+                child: Padding(padding: padding, child: child),
+              ),
+            ),
+    );
+    return onTap == null ? content : LtPressable(child: content);
+  }
+}
+
 class LtLogo extends StatelessWidget {
-  const LtLogo({super.key, this.height = 36});
+  const LtLogo({super.key, this.height = 36, this.showWordmark = true});
   final double height;
+
+  /// False on narrow headers / large text scales, where the wordmark
+  /// would crowd out actions; the mark alone still reads as LeadTend
+  /// (semantics label unchanged).
+  final bool showWordmark;
 
   @override
   Widget build(BuildContext context) {
@@ -48,15 +148,17 @@ class LtLogo extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(width: 10),
-          Text(
-            'LeadTend',
-            style: TextStyle(
-              fontSize: height * 0.52,
-              fontWeight: FontWeight.w700,
-              letterSpacing: -0.3,
+          if (showWordmark) ...[
+            const SizedBox(width: 10),
+            Text(
+              'LeadTend',
+              style: TextStyle(
+                fontSize: height * 0.52,
+                fontWeight: FontWeight.w700,
+                letterSpacing: -0.3,
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
@@ -191,8 +293,16 @@ class KpiCard extends StatelessWidget {
           Row(
             children: [
               if (icon != null) ...[
-                Icon(icon, size: 18, color: theme.colorScheme.primary),
-                const SizedBox(width: 6),
+                Container(
+                  width: 28,
+                  height: 28,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(LtRadius.sm),
+                  ),
+                  child: Icon(icon, size: 18, color: theme.colorScheme.primary),
+                ),
+                const SizedBox(width: 10),
               ],
               Expanded(
                 child: Text(
@@ -211,10 +321,14 @@ class KpiCard extends StatelessWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           Text(
             value,
-            style: theme.textTheme.headlineSmall,
+            // Tabular figures: KPI values align and never jitter when
+            // a live figure updates digit by digit.
+            style: theme.textTheme.headlineSmall?.copyWith(
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
             overflow: TextOverflow.ellipsis,
           ),
           if (hint != null) ...[
@@ -230,13 +344,14 @@ class KpiCard extends StatelessWidget {
         ],
       ),
     );
+    final card = Card(
+      clipBehavior: Clip.antiAlias,
+      child: onTap == null ? content : InkWell(onTap: onTap, child: content),
+    );
     return Semantics(
       button: onTap != null,
       label: '$label: $value${hint == null ? '' : ', $hint'}',
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: onTap == null ? content : InkWell(onTap: onTap, child: content),
-      ),
+      child: onTap == null ? card : LtPressable(child: card),
     );
   }
 }
@@ -277,23 +392,39 @@ class StatusChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final color = statusColor(context, status);
     return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: color.withValues(alpha: 0.14),
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: BorderRadius.circular(LtRadius.pill),
         border: Border.all(color: color.withValues(alpha: 0.45)),
       ),
-      child: Text(
-        // Labels containing digits (versions, discounts) are shown
-        // verbatim; only snake_case status words are humanized.
-        (status ?? '').contains(RegExp(r'[0-9]'))
-            ? status!
-            : Fmt.humanize(status),
-        style: TextStyle(
-          color: color,
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-        ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // Status dot: state reads at a glance, color is never the
+          // only signal (the label text stays).
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
+          ),
+          const SizedBox(width: 7),
+          Flexible(
+            child: Text(
+              // Labels containing digits (versions, discounts) are shown
+              // verbatim; only snake_case status words are humanized.
+              (status ?? '').contains(RegExp(r'[0-9]'))
+                  ? status!
+                  : Fmt.humanize(status),
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: color,
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -326,13 +457,20 @@ class EmptyState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 72,
-                height: 72,
+                width: 76,
+                height: 76,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                  gradient: LinearGradient(
+                    colors: [
+                      theme.colorScheme.primary.withValues(alpha: 0.20),
+                      theme.colorScheme.primary.withValues(alpha: 0.06),
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                  ),
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: theme.colorScheme.primary.withValues(alpha: 0.3),
+                    color: theme.colorScheme.primary.withValues(alpha: 0.35),
                   ),
                 ),
                 child: Icon(icon, size: 34, color: theme.colorScheme.primary),
@@ -393,14 +531,23 @@ class LoadingState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const CircularProgressIndicator(),
-          const SizedBox(height: 14),
-          Text(label),
-        ],
+    final theme = Theme.of(context);
+    return Semantics(
+      label: label,
+      child: Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const CircularProgressIndicator(),
+            const SizedBox(height: 14),
+            Text(
+              label,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
