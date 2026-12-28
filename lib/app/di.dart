@@ -24,6 +24,9 @@ import 'package:leadtend_app/features/crm_dashboard/domain/repositories/crm_dash
 import 'package:leadtend_app/features/crm_directory/data/datasources/directory_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_directory/data/repositories/directory_repository_impl.dart';
 import 'package:leadtend_app/features/crm_directory/domain/repositories/directory_repository.dart';
+import 'package:leadtend_app/features/crm_enrichment/data/datasources/enrichment_remote_datasource.dart';
+import 'package:leadtend_app/features/crm_enrichment/data/repositories/enrichment_repository_impl.dart';
+import 'package:leadtend_app/features/crm_enrichment/domain/repositories/enrichment_repository.dart';
 import 'package:leadtend_app/features/crm_growth/data/datasources/growth_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_growth/data/repositories/growth_repository_impl.dart';
 import 'package:leadtend_app/features/crm_growth/domain/repositories/growth_repository.dart';
@@ -203,6 +206,14 @@ final growthRepositoryProvider = Provider<GrowthRepository>(
 final outreachRepositoryProvider = Provider<OutreachRepository>(
   (ref) => OutreachRepositoryImpl(
     OutreachRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
+);
+
+/// Enrichment (wave 26). No offline cache: staff audit/decision-maker
+/// data is never stored on device.
+final enrichmentRepositoryProvider = Provider<EnrichmentRepository>(
+  (ref) => EnrichmentRepositoryImpl(
+    EnrichmentRemoteDataSource(ref.watch(apiClientProvider)),
   ),
 );
 

@@ -180,6 +180,14 @@ List<ShellDestination> destinationsFor(
         selectedIcon: Icons.event_note,
         section: 'CRM',
       ),
+    if (capabilities.has(Perm.enrichmentView))
+      const ShellDestination(
+        path: '/crm/enrichment',
+        label: 'Enrichment',
+        icon: Icons.travel_explore_outlined,
+        selectedIcon: Icons.travel_explore,
+        section: 'CRM',
+      ),
     if (capabilities.has(Perm.analyticsView))
       const ShellDestination(
         path: '/crm/analytics',
