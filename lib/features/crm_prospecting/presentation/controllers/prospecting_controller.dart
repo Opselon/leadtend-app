@@ -78,15 +78,24 @@ final class ProspectingSearchState {
 }
 
 final class ProspectingSearchNotifier extends Notifier<ProspectingSearchState> {
+  /// Bumped on every rebuild (workspace/account switch) and every
+  /// new request, so an in-flight response from the previous
+  /// workspace (or a superseded search) is discarded instead of
+  /// repopulating the page with another tenant's results.
+  int _generation = 0;
+
   @override
   ProspectingSearchState build() {
     _workspaceId(ref);
+    _generation++;
     return const ProspectingSearchState();
   }
 
   Future<void> search(ProspectingSearchInput input) async {
+    final generation = ++_generation;
     state = ProspectingSearchState(input: input, loading: true);
     final result = await ref.read(prospectingRepositoryProvider).search(input);
+    if (generation != _generation) return;
     result.fold(
       (page) => state = ProspectingSearchState(
         input: input,
@@ -109,6 +118,7 @@ final class ProspectingSearchNotifier extends Notifier<ProspectingSearchState> {
     final input = current.input;
     final token = current.nextPageToken;
     if (input == null || token == null || current.loading) return;
+    final generation = ++_generation;
     state = ProspectingSearchState(
       input: input,
       results: current.results,
@@ -121,6 +131,7 @@ final class ProspectingSearchNotifier extends Notifier<ProspectingSearchState> {
     final result = await ref
         .read(prospectingRepositoryProvider)
         .search(input.withPageToken(token));
+    if (generation != _generation) return;
     result.fold(
       (page) => state = ProspectingSearchState(
         input: input,

@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/utils/format.dart';
+import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_prospecting/domain/entities/prospecting.dart';
 import 'package:leadtend_app/features/crm_prospecting/presentation/controllers/prospecting_controller.dart';
 import 'package:material_ui/material_ui.dart';
@@ -35,10 +36,13 @@ Future<void> showPlaceDetails(
   required String provider,
   required bool canSave,
 }) async {
+  final workspaceId = ref.read(sessionProvider)?.workspace.id;
   final result = await ref
       .read(prospectingRepositoryProvider)
       .placeDetails(place.placeId);
   if (!context.mounted) return;
+  // Discard a response that started under another workspace.
+  if (ref.read(sessionProvider)?.workspace.id != workspaceId) return;
   result.fold(
     (details) => showDialog<void>(
       context: context,
@@ -116,6 +120,7 @@ class _SaveProspectDialogState extends ConsumerState<_SaveProspectDialog> {
   }
 
   Future<void> _save() async {
+    final workspaceId = ref.read(sessionProvider)?.workspace.id;
     setState(() {
       _saving = true;
       _error = null;
@@ -129,6 +134,12 @@ class _SaveProspectDialogState extends ConsumerState<_SaveProspectDialog> {
           notes: _notes.text,
         );
     if (!mounted) return;
+    if (ref.read(sessionProvider)?.workspace.id != workspaceId) {
+      // Workspace switched mid-save: the lead was created in the
+      // previous workspace; do not mark/snackbar it here.
+      Navigator.of(context).pop();
+      return;
+    }
     result.fold(
       (lead) => Navigator.of(context).pop(lead),
       (failure) => setState(() {

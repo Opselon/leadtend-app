@@ -1,14 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/permissions/capabilities.dart';
+import 'package:leadtend_app/features/auth/domain/entities/session.dart';
 import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
 import 'package:leadtend_app/features/crm_prospecting/data/models/prospecting_models.dart';
 import 'package:leadtend_app/features/crm_prospecting/domain/entities/prospecting.dart';
 import 'package:leadtend_app/features/crm_prospecting/domain/repositories/prospecting_repository.dart';
 import 'package:leadtend_app/features/crm_prospecting/domain/usecases/prospecting_usecases.dart';
+import 'package:leadtend_app/features/crm_prospecting/presentation/controllers/prospecting_controller.dart';
 import 'package:leadtend_app/features/crm_prospecting/presentation/pages/prospecting_page.dart';
 import 'package:material_ui/material_ui.dart' hide Page;
 
@@ -21,6 +25,7 @@ final class _FakeProspectingRepository implements ProspectingRepository {
   bool providerAvailable = true;
   Failure? saveFailure;
   ProspectingSearchInput? lastSearch;
+  Completer<void>? searchGate;
 
   static const place = PlaceSummary(
     placeId: 'place-1',
@@ -52,6 +57,7 @@ final class _FakeProspectingRepository implements ProspectingRepository {
   ) async {
     searchCalls++;
     lastSearch = input;
+    await searchGate?.future;
     return const Ok(
       ProspectingSearchPage(
         results: [place],
@@ -342,4 +348,43 @@ void main() {
     );
     expect(find.text('Saved as lead'), findsNothing);
   });
+
+  test('in-flight search response discarded after workspace switch', () async {
+    Session session(String ws) => Session(
+      user: const AppUser(id: 'u1', email: 'a@b.c', displayName: 'A'),
+      workspace: Workspace(id: ws, name: ws, slug: ws),
+      role: 'admin',
+      roleKey: 'admin',
+      roleName: 'Admin',
+      capabilities: const Capabilities.none(),
+    );
+    final sessionState = NotifierProvider<_SessionNotifier, Session?>(
+      () => _SessionNotifier(session('ws-1')),
+    );
+    final repo = _FakeProspectingRepository()..searchGate = Completer<void>();
+    final container = ProviderContainer(
+      overrides: [
+        prospectingRepositoryProvider.overrideWithValue(repo),
+        sessionProvider.overrideWith((ref) => ref.watch(sessionState)),
+      ],
+    );
+    addTearDown(container.dispose);
+    final pending = container
+        .read(prospectingSearchProvider.notifier)
+        .search(const ProspectingSearchInput(query: 'dentist'));
+    container.read(sessionState.notifier).set(session('ws-2'));
+    repo.searchGate!.complete();
+    await pending;
+    final state = container.read(prospectingSearchProvider);
+    expect(state.results, isEmpty);
+    expect(state.searched, isFalse);
+  });
+}
+
+final class _SessionNotifier extends Notifier<Session?> {
+  _SessionNotifier(this._initial);
+  final Session? _initial;
+  @override
+  Session? build() => _initial;
+  void set(Session? value) => state = value;
 }
