@@ -77,9 +77,8 @@ class _B2bPageState extends ConsumerState<B2bPage> {
       result.fold(b2bItemsOf, (_) => const []);
 
   void _snack(String message) {
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _act(String path, String label) async {
