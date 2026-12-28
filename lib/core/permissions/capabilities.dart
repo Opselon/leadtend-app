@@ -146,6 +146,15 @@ final class Capabilities {
   /// queue a job).
   bool get hasEnrichmentJobsAccess =>
       hasAny(const ['enrichment_jobs.view', 'enrichment_jobs.manage']);
+
+  /// Communication templates: visible with either key (same
+  /// templates.* keys as email templates); the list fetches
+  /// only with `templates.view`, create needs
+  /// `templates.manage`, and a manage-without-view session
+  /// fetches nothing, sees an honest notice and can still
+  /// create a template.
+  bool get hasCommunicationTemplatesAccess =>
+      hasAny(const ['templates.view', 'templates.manage']);
 }
 
 /// Well-known permission keys used for UI gating. The catalog itself is
@@ -287,7 +296,8 @@ abstract final class Perm {
   static const kpiView = 'kpi.view';
   static const kpiManage = 'kpi.manage';
   static const usageView = 'usage.view';
-  // Email templates (exact backend rbac_guard keys, wave 30).
+  // Email + communication templates (exact backend rbac_guard
+  // keys, waves 30 and 32).
   static const templatesView = 'templates.view';
   static const templatesManage = 'templates.manage';
   // Enrichment jobs (exact backend rbac_guard keys, wave 31).
