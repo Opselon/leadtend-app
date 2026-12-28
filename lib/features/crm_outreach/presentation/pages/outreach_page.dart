@@ -63,19 +63,37 @@ class _OutreachPageState extends ConsumerState<OutreachPage> {
                 ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
-                  child: SegmentedButton<int>(
-                    showSelectedIcon: false,
-                    segments: [
-                      for (var i = 0; i < _tabs.length; i++)
-                        ButtonSegment(
-                          value: i,
-                          icon: Icon(_tabs[i].$2),
-                          label: Text(_tabs[i].$1),
+                  // Four segmented labels wrap mid-word on phones
+                  // (golden defect hunt); narrow widths get
+                  // single-line choice chips instead.
+                  child: width < 640
+                      ? Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            for (var i = 0; i < _tabs.length; i++)
+                              ChoiceChip(
+                                avatar: Icon(_tabs[i].$2, size: 18),
+                                label: Text(_tabs[i].$1),
+                                selected: _tab == i,
+                                onSelected: (_) => setState(() => _tab = i),
+                              ),
+                          ],
+                        )
+                      : SegmentedButton<int>(
+                          showSelectedIcon: false,
+                          segments: [
+                            for (var i = 0; i < _tabs.length; i++)
+                              ButtonSegment(
+                                value: i,
+                                icon: Icon(_tabs[i].$2),
+                                label: Text(_tabs[i].$1),
+                              ),
+                          ],
+                          selected: {_tab},
+                          onSelectionChanged: (s) =>
+                              setState(() => _tab = s.first),
                         ),
-                    ],
-                    selected: {_tab},
-                    onSelectionChanged: (s) => setState(() => _tab = s.first),
-                  ),
                 ),
               ],
             ),
