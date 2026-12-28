@@ -418,6 +418,15 @@ final class CustomerKpis {
     this.ordersSpentMinor,
     this.bookingsUpcoming,
     this.bookingsTotal,
+    this.contactsTotal,
+    this.customersTotal,
+    this.suppliersTotal,
+    this.invoicesOutstandingMinor,
+    this.invoicesOverdueCount,
+    this.invoicesOverdueMinor,
+    this.collectionRatePercent,
+    this.importJobs,
+    this.importedRows,
     this.profileCompletionPercent,
     this.businessCompletionPercent,
     this.healthScore,
@@ -443,6 +452,17 @@ final class CustomerKpis {
   final int? ordersSpentMinor;
   final int? bookingsUpcoming;
   final int? bookingsTotal;
+  // Business migration + receivables (ADR 0049); null when the
+  // server does not send the block yet (renders "—", not zero).
+  final int? contactsTotal;
+  final int? customersTotal;
+  final int? suppliersTotal;
+  final int? invoicesOutstandingMinor;
+  final int? invoicesOverdueCount;
+  final int? invoicesOverdueMinor;
+  final double? collectionRatePercent;
+  final int? importJobs;
+  final int? importedRows;
   final int? profileCompletionPercent;
   final int? businessCompletionPercent;
   final num? healthScore;

@@ -270,6 +270,12 @@ abstract final class Perm {
   static const customerInventoryManage = 'customer.inventory.manage';
   static const customerMarketingView = 'customer.marketing.view';
   static const customerMarketingManage = 'customer.marketing.manage';
+  static const customerContactsView = 'customer.contacts.view';
+  static const customerContactsManage = 'customer.contacts.manage';
+  static const customerInvoicesView = 'customer.invoices.view';
+  static const customerInvoicesManage = 'customer.invoices.manage';
+  static const customerMigrationView = 'customer.migration.view';
+  static const customerMigrationManage = 'customer.migration.manage';
   static const customerKpisView = 'customer.kpis.view';
   static const customerSupportView = 'customer.support.view';
   static const customerSupportManage = 'customer.support.manage';

@@ -7,6 +7,8 @@ export 'domain/repositories/customer_workspace_repository.dart';
 export 'presentation/controllers/workspace_controller.dart';
 export 'presentation/pages/accounting_page.dart';
 export 'presentation/pages/business_page.dart';
+export 'presentation/pages/contacts_invoices_page.dart';
+export 'presentation/pages/migration_page.dart';
 export 'presentation/pages/hub_page.dart';
 export 'presentation/pages/inventory_page.dart';
 export 'presentation/pages/kpi_section.dart';

@@ -320,6 +320,9 @@ abstract final class WorkspaceModels {
     final campaigns = row.nested('campaigns');
     final orders = row.nested('orders');
     final bookings = row.nested('bookings');
+    final contacts = row.nested('contacts');
+    final invoices = row.nested('invoices');
+    final migration = row.nested('migration');
     return CustomerKpis(
       currency: row.str('currency') ?? 'USD',
       revenueMinor: row.integer('revenue_minor'),
@@ -341,6 +344,15 @@ abstract final class WorkspaceModels {
       ordersSpentMinor: orders.integer('total_spent_minor'),
       bookingsUpcoming: bookings.integer('upcoming'),
       bookingsTotal: bookings.integer('total'),
+      contactsTotal: contacts.integer('total'),
+      customersTotal: contacts.integer('customers'),
+      suppliersTotal: contacts.integer('suppliers'),
+      invoicesOutstandingMinor: invoices.integer('outstanding_minor'),
+      invoicesOverdueCount: invoices.integer('overdue_count'),
+      invoicesOverdueMinor: invoices.integer('overdue_minor'),
+      collectionRatePercent: invoices.decimal('collection_rate_percent'),
+      importJobs: migration.integer('import_jobs'),
+      importedRows: migration.integer('imported_rows'),
       profileCompletionPercent: row.integer('profile_completion_percent'),
       businessCompletionPercent: row.integer('business_completion_percent'),
       healthScore: row.decimal('health_score'),

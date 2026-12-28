@@ -69,6 +69,7 @@ import 'package:leadtend_app/features/crm_sender_profiles/data/datasources/sende
 import 'package:leadtend_app/features/crm_sender_profiles/data/repositories/sender_profiles_repository_impl.dart';
 import 'package:leadtend_app/features/crm_sender_profiles/domain/repositories/sender_profiles_repository.dart';
 import 'package:leadtend_app/features/customer_workspace/data/datasources/workspace_remote_datasource.dart';
+import 'package:leadtend_app/features/customer_workspace/data/migration_repository.dart';
 import 'package:leadtend_app/features/customer_workspace/data/ops_repository.dart';
 import 'package:leadtend_app/features/customer_workspace/data/repositories/customer_workspace_repository_impl.dart';
 import 'package:leadtend_app/features/customer_workspace/domain/repositories/customer_workspace_repository.dart';
@@ -338,6 +339,11 @@ final exploreRepositoryProvider = Provider<ExploreRepository>(
 /// Business-operations depth repository (ADR 0045).
 final opsRepositoryProvider = Provider<OpsRepository>(
   (ref) => OpsRepository(ref.watch(apiClientProvider)),
+);
+
+/// Business migration + contacts/invoices (backend ADR 0049).
+final migrationRepositoryProvider = Provider<MigrationRepository>(
+  (ref) => MigrationRepository(ref.watch(apiClientProvider)),
 );
 
 /// Content engine + business registration (backend ADR 0045).
