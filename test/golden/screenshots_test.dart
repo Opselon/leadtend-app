@@ -215,10 +215,10 @@ final class _Explore implements ExploreRepository {
 final class _Migration implements MigrationRepository {
   @override
   Future<Result<JsonMap>> entities() async => const Ok({
-        'entities': <Object?>[],
-        'max_file_bytes': 5242880,
-        'max_rows': 10000,
-      });
+    'entities': <Object?>[],
+    'max_file_bytes': 5242880,
+    'max_rows': 10000,
+  });
   @override
   Future<Result<Object?>> jobs({String? entity, int limit = 20}) async =>
       const Ok({'items': <Object?>[], 'total': 0, 'limit': 20, 'offset': 0});
