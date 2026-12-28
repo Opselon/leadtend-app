@@ -127,7 +127,9 @@ void main() {
   testWidgets('documents page shows server totals and balance', (tester) async {
     final adapter = _FakeAdapter();
     await tester.pumpWidget(_app(adapter, const DocumentsPage()));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Invoice INV-0001'), findsOneWidget);
     expect(find.textContaining('balance'), findsOneWidget);
     expect(find.textContaining('115'), findsWidgets);
@@ -137,7 +139,9 @@ void main() {
   testWidgets('documents page degrades honestly on 403', (tester) async {
     final adapter = _FakeAdapter()..status = 403;
     await tester.pumpWidget(_app(adapter, const DocumentsPage()));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('No access'), findsOneWidget);
   });
 
@@ -146,7 +150,9 @@ void main() {
     await tester.pumpWidget(
       _app(adapter, const OpsResourcePage(config: partiesConfig)),
     );
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.text('Acme Retail'), findsOneWidget);
     expect(find.text('Add'), findsOneWidget);
     // Touch target: the FAB is at least 48dp tall.
@@ -159,7 +165,9 @@ void main() {
   ) async {
     final adapter = _FakeAdapter();
     await tester.pumpWidget(_app(adapter, const OpsReportsPage()));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pump(const Duration(milliseconds: 300));
     expect(find.textContaining('net'), findsWidgets);
     await tester.scrollUntilVisible(find.text('Acme Retail'), 200);
     expect(find.text('72'), findsOneWidget);
