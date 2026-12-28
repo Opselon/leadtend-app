@@ -494,10 +494,7 @@ void main() {
       expect(repo.paymentListCalls, 2);
       expect(find.text('Load more payments'), findsNothing);
 
-      await tester.drag(
-        find.byType(Scrollable).first,
-        const Offset(0, 10000),
-      );
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 10000));
       await tester.pumpAndSettle();
       await tester.ensureVisible(find.text('Record payment'));
       await tester.pumpAndSettle();
