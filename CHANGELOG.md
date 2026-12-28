@@ -41,6 +41,21 @@
   without cross-feature presentation imports or dependency cycles;
   the on-device storage key/format are unchanged, so existing
   bookmarks keep loading.
+- KPIs: every KPI card now drills into its source surface
+  (accounting, reports, inventory, marketing, orders, bookings),
+  the full KPI page gains plain-language insights derived only from
+  the server figures (low stock, negative profit, campaigns without
+  leads, active orders/bookings) and a shareable KPI summary that
+  names missing figures unavailable.
+- Business migration center (`/my-business/migration`, hub entry):
+  migrate customers/suppliers, products/inventory and accounting
+  history from a previous system — published CSV templates
+  (copy/share), file pick or paste, on-device parsing with quoted
+  cells, per-line validation errors, unknown-column warnings and a
+  row preview. Honest scope: the server import endpoint does not
+  exist yet (issue #75, filed for the backend contract incl. KPI
+  time-range/targets), so validated files hand off via support chat
+  and the page says nothing was uploaded.
 - Accessibility: quick-action tiles and tappable KPI cards expose
   real button semantics with labels. No new backend contract is
   consumed; everything renders from existing merged/live public and

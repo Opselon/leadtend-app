@@ -27,6 +27,7 @@ import 'package:leadtend_app/features/auth/presentation/pages/register_page.dart
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
 import 'package:leadtend_app/features/bookings/domain/repositories/bookings_repository.dart';
 import 'package:leadtend_app/features/bookings/presentation/pages/public_booking_page.dart';
+import 'package:leadtend_app/features/customer_workspace/presentation/pages/migration_page.dart';
 import 'package:leadtend_app/features/explore/domain/entities/explore.dart';
 import 'package:leadtend_app/features/explore/domain/repositories/explore_repository.dart';
 import 'package:leadtend_app/features/explore/presentation/pages/content_pages.dart';
@@ -224,6 +225,10 @@ Widget _harness(String initial, {bool light = false}) {
       GoRoute(path: '/about', builder: (_, _) => const AboutPage()),
       GoRoute(path: '/search', builder: (_, _) => const PublicSearchPage()),
       GoRoute(path: '/bookmarks', builder: (_, _) => const BookmarksPage()),
+      GoRoute(
+        path: '/migration',
+        builder: (_, _) => const Scaffold(body: MigrationPage()),
+      ),
       ShellRoute(
         builder: (context, state, child) => AppShell(child: child),
         routes: [
@@ -425,6 +430,14 @@ void main() {
       tester,
       '/compare',
       'compare-mobile',
+      size: const Size(430, 1100),
+    );
+  });
+  testWidgets('migration dark mobile', (tester) async {
+    await shot(
+      tester,
+      '/migration',
+      'migration-mobile',
       size: const Size(430, 1100),
     );
   });

@@ -54,11 +54,13 @@ class _KpiBody extends StatelessWidget {
         label: 'Revenue',
         value: _money(data.revenueMinor),
         icon: Icons.trending_up_outlined,
+        onTap: () => context.push('/my-business/accounting'),
       ),
       KpiCard(
         label: 'Expenses',
         value: _money(data.expensesMinor),
         icon: Icons.trending_down_outlined,
+        onTap: () => context.push('/my-business/accounting'),
       ),
       KpiCard(
         label: 'Profit',
@@ -67,6 +69,7 @@ class _KpiBody extends StatelessWidget {
             ? null
             : '${Fmt.percent(data.profitMarginPercent)} margin',
         icon: Icons.savings_outlined,
+        onTap: () => context.push('/my-business/reports'),
       ),
       KpiCard(
         label: 'Inventory value',
@@ -75,6 +78,7 @@ class _KpiBody extends StatelessWidget {
             ? null
             : '${data.itemCount} items · ${data.lowStockCount ?? 0} low stock',
         icon: Icons.inventory_2_outlined,
+        onTap: () => context.push('/my-business/inventory'),
       ),
       if (!compact) ...[
         KpiCard(
@@ -84,6 +88,7 @@ class _KpiBody extends StatelessWidget {
               '${data.campaignsActive ?? 0} active · '
               '${data.campaignsLeads ?? 0} leads',
           icon: Icons.campaign_outlined,
+          onTap: () => context.push('/my-business/marketing'),
         ),
         KpiCard(
           label: 'Campaign ROI',
@@ -92,6 +97,7 @@ class _KpiBody extends StatelessWidget {
               ? 'Cost per lead —'
               : 'Avg cost per lead ${_money(data.campaignsAvgCplMinor)}',
           icon: Icons.percent_outlined,
+          onTap: () => context.push('/my-business/marketing-depth'),
         ),
         KpiCard(
           label: 'Orders',
@@ -100,12 +106,14 @@ class _KpiBody extends StatelessWidget {
               '${data.ordersActive ?? 0} active · '
               '${data.ordersCompleted ?? 0} completed',
           icon: Icons.shopping_bag_outlined,
+          onTap: () => context.push('/my-business/orders'),
         ),
         KpiCard(
           label: 'Bookings',
           value: data.bookingsUpcoming?.toString() ?? '—',
           hint: '${data.bookingsTotal ?? 0} total',
           icon: Icons.event_outlined,
+          onTap: () => context.push('/bookings'),
         ),
       ],
     ];
@@ -198,6 +206,8 @@ class _KpiBody extends StatelessWidget {
         KpiGrid(cards: cards),
         if (!compact) ...[
           const SizedBox(height: 16),
+          _KpiInsights(data: data),
+          const SizedBox(height: 16),
           SectionCard(
             title: 'Profile completion',
             child: Column(
@@ -289,4 +299,103 @@ class KpiPage extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Plain-language insights derived only from the KPI values above,
+/// each labelled with its rule. Missing inputs produce no insight —
+/// never an invented recommendation.
+class _KpiInsights extends StatelessWidget {
+  const _KpiInsights({required this.data});
+  final CustomerKpis data;
+
+  @override
+  Widget build(BuildContext context) {
+    final insights = <(IconData, String)>[
+      if ((data.lowStockCount ?? 0) > 0)
+        (
+          Icons.inventory_2_outlined,
+          '${data.lowStockCount} item(s) at or below low-stock '
+              'threshold — review inventory before they run out.',
+        ),
+      if (data.profitMinor != null && data.profitMinor! < 0)
+        (
+          Icons.trending_down_outlined,
+          'Expenses exceed revenue in the current figures — open '
+              'Reports for the P&L breakdown.',
+        ),
+      if ((data.campaignsActive ?? 0) > 0 && (data.campaignsLeads ?? 0) == 0)
+        (
+          Icons.campaign_outlined,
+          'Active campaigns have produced no recorded leads yet — '
+              'check attribution in Marketing depth.',
+        ),
+      if ((data.ordersActive ?? 0) > 0)
+        (
+          Icons.shopping_bag_outlined,
+          '${data.ordersActive} order(s) still active — follow them '
+              'in Purchase & sales orders.',
+        ),
+      if ((data.bookingsUpcoming ?? 0) > 0)
+        (
+          Icons.event_outlined,
+          '${data.bookingsUpcoming} upcoming booking(s) on the '
+              'calendar.',
+        ),
+    ];
+    return SectionCard(
+      title: 'Insights',
+      subtitle: 'Derived from the figures above — tap a KPI card to drill in',
+      trailing: IconButton(
+        tooltip: 'Share KPI summary',
+        icon: const Icon(Icons.share_outlined),
+        onPressed: () =>
+            shareText(kpiSummaryText(data), subject: 'LeadTend business KPIs'),
+      ),
+      child: insights.isEmpty
+          ? const Text(
+              'No alerts from your current figures. As revenue, stock, '
+              'campaigns and orders move, insights appear here.',
+            )
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                for (final (icon, text) in insights)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 10),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          icon,
+                          color: Theme.of(context).colorScheme.primary,
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(child: Text(text)),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+    );
+  }
+}
+
+/// Shareable KPI summary: exactly the server figures, missing values
+/// named unavailable rather than zero.
+String kpiSummaryText(CustomerKpis data) {
+  String money(int? minor) => Fmt.moneyMinor(minor, currency: data.currency);
+  return [
+    'LeadTend business KPIs',
+    if (data.healthScore != null) 'Health score: ${data.healthScore}/100',
+    'Revenue: ${money(data.revenueMinor)}',
+    'Expenses: ${money(data.expensesMinor)}',
+    'Profit: ${money(data.profitMinor)}'
+        '${data.profitMarginPercent == null ? '' : ' (${Fmt.percent(data.profitMarginPercent)} margin)'}',
+    'Inventory value: ${money(data.inventoryValueMinor)}'
+        '${data.itemCount == null ? '' : ' (${data.itemCount} items, ${data.lowStockCount ?? 0} low stock)'}',
+    'Campaign ROI: ${Fmt.percent(data.campaignsRoiPercent)}',
+    'Orders: ${data.ordersTotal ?? 'unavailable'} '
+        '(${data.ordersActive ?? 0} active)',
+    'Upcoming bookings: ${data.bookingsUpcoming ?? 'unavailable'}',
+  ].join('\n');
 }
