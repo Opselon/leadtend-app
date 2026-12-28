@@ -824,12 +824,10 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'Staff payments, complete: record payments against contracts, '
-      'see the checkout ledger and reprocess unreconciled provider '
-      'events — all from Operations',
-  'Checkout stays honest: the ledger is platform-admin only and '
-      'card checkout remains disabled until a provider is approved '
-      'for LeadTend products',
+  'Staff payments, complete: record payments, see the checkout '
+      'ledger and reprocess unreconciled events from Operations',
+  'Checkout stays honest: platform-admin ledger, card checkout '
+      'disabled until a provider is approved',
   'Migrate your business for real: import contacts, customers, '
       'products, inventory, accounting and invoices from CSV or '
       'XLSX with a row-by-row preview before anything is committed',
