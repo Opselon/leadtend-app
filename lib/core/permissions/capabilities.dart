@@ -85,6 +85,9 @@ final class Capabilities {
     'sender_profiles.view',
     'outreach.view',
     'enrichment.view',
+    'prospecting.search',
+    'prospecting.save',
+    'prospecting.history.view',
     'ai.analysis.view',
     'ai.usage.view',
     'analysis_coverage.view',
@@ -98,6 +101,15 @@ final class Capabilities {
     'ai.analysis.view',
     'ai.usage.view',
     'analysis_coverage.view',
+  ]);
+
+  /// Prospecting (search / save / history): visible with any of
+  /// its three keys; each tab/action then gates on its own exact
+  /// key and fetches nothing without it.
+  bool get hasProspectingAccess => hasAny(const [
+    'prospecting.search',
+    'prospecting.save',
+    'prospecting.history.view',
   ]);
 
   /// Growth hub (contact triage / saved segments / sender profiles):
@@ -232,6 +244,11 @@ abstract final class Perm {
   static const aiEngineRun = 'ai_engine.run';
   static const aiUsageView = 'ai.usage.view';
   static const analysisCoverageView = 'analysis_coverage.view';
+  // Prospecting (exact backend rbac_guard keys, wave 28).
+  // Provider status has no rbac_guard entry.
+  static const prospectingSearch = 'prospecting.search';
+  static const prospectingSave = 'prospecting.save';
+  static const prospectingHistoryView = 'prospecting.history.view';
   // Content engine + business registration (backend ADR 0045).
   static const contentArticlesView = 'content.articles.view';
   static const contentArticlesManage = 'content.articles.manage';

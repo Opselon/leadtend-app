@@ -196,6 +196,14 @@ List<ShellDestination> destinationsFor(
         selectedIcon: Icons.auto_awesome,
         section: 'CRM',
       ),
+    if (capabilities.hasProspectingAccess)
+      const ShellDestination(
+        path: '/crm/prospecting',
+        label: 'Prospecting',
+        icon: Icons.storefront_outlined,
+        selectedIcon: Icons.storefront,
+        section: 'CRM',
+      ),
     if (capabilities.has(Perm.analyticsView))
       const ShellDestination(
         path: '/crm/analytics',
