@@ -1,6 +1,7 @@
-// Business-operations depth (ADR 0045) widget tests with a fake Dio
-// adapter behind the real ApiClient/OpsRepository — never the real
-// API. Fixtures are synthetic test data only.
+// Business-operations depth (ADR 0045) tests. Widget tests use a
+// fake repository (synthetic fixtures only, never the real API);
+// one payload-contract test runs the real OpsRepository over a fake
+// Dio adapter.
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -9,47 +10,58 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
+import 'package:leadtend_app/core/domain/json_record.dart';
+import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
 import 'package:leadtend_app/core/storage/secure_cookie_store.dart';
 import 'package:leadtend_app/features/customer_workspace/customer_workspace.dart';
+import 'package:leadtend_app/features/customer_workspace/data/ops_repository.dart';
 import 'package:material_ui/material_ui.dart';
 
-final class _FakeAdapter implements HttpClientAdapter {
-  final List<String> requests = [];
-  int status = 200;
+final class _FakeOpsRepository extends OpsRepository {
+  _FakeOpsRepository({this.forbidden = false})
+    : super(ApiClient(cookieStore: SecureCookieStore()));
 
-  Object? _bodyFor(String path) {
-    if (path.contains('/ops/documents')) {
-      return {
-        'items': [
-          {
-            'id': 'd1',
-            'kind': 'invoice',
-            'status': 'partially_paid',
-            'number': 'INV-0001',
-            'currency': 'USD',
-            'total_minor': 21500,
-            'paid_minor': 10000,
-            'balance_minor': 11500,
-          },
-        ],
-        'total': 1,
-        'limit': 100,
-        'offset': 0,
-      };
+  final bool forbidden;
+  final List<String> requests = [];
+
+  @override
+  Future<Result<List<JsonMap>>> list(
+    String resource, {
+    String? query,
+    String? kind,
+    String? status,
+    int limit = 100,
+  }) async {
+    requests.add('GET /ops/$resource');
+    if (forbidden) {
+      return const Err(ForbiddenFailure('Forbidden', code: 'forbidden'));
     }
-    if (path.contains('/ops/parties')) {
-      return {
-        'items': [
-          {'id': 'p1', 'kind': 'customer', 'name': 'Acme Retail'},
-        ],
-        'total': 1,
-        'limit': 100,
-        'offset': 0,
-      };
-    }
-    if (path.contains('/ops/reports/financial')) {
-      return {
+    return Ok(switch (resource) {
+      'documents' => [
+        {
+          'id': 'd1',
+          'kind': 'invoice',
+          'status': 'partially_paid',
+          'number': 'INV-0001',
+          'currency': 'USD',
+          'total_minor': 21500,
+          'paid_minor': 10000,
+          'balance_minor': 11500,
+        },
+      ],
+      'parties' => [
+        {'id': 'p1', 'kind': 'customer', 'name': 'Acme Retail'},
+      ],
+      _ => const <JsonMap>[],
+    });
+  }
+
+  @override
+  Future<Result<JsonMap>> report(String path) async {
+    requests.add('GET /ops/$path');
+    if (path.contains('reports/financial')) {
+      return const Ok({
         'currencies': [
           {
             'currency': 'USD',
@@ -61,10 +73,10 @@ final class _FakeAdapter implements HttpClientAdapter {
             'accounts_payable_minor': 0,
           },
         ],
-      };
+      });
     }
-    if (path.contains('/ops/lead-scores')) {
-      return {
+    if (path.contains('lead-scores')) {
+      return const Ok({
         'formula': 'score = engagement + recency + value + completeness',
         'items': [
           {
@@ -78,10 +90,14 @@ final class _FakeAdapter implements HttpClientAdapter {
           },
         ],
         'total': 1,
-      };
+      });
     }
-    return {'items': <Object?>[], 'total': 0, 'limit': 100, 'offset': 0};
+    return const Ok({'items': <Object?>[], 'total': 0});
   }
+}
+
+final class _CaptureAdapter implements HttpClientAdapter {
+  final List<String> requests = [];
 
   @override
   Future<ResponseBody> fetch(
@@ -91,8 +107,8 @@ final class _FakeAdapter implements HttpClientAdapter {
   ) async {
     requests.add('${options.method} ${options.path}');
     return ResponseBody.fromString(
-      jsonEncode(_bodyFor(options.path)),
-      status,
+      jsonEncode({'items': <Object?>[], 'total': 0, 'limit': 100, 'offset': 0}),
+      200,
       headers: {
         Headers.contentTypeHeader: [Headers.jsonContentType],
       },
@@ -103,19 +119,10 @@ final class _FakeAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
-Widget _app(_FakeAdapter adapter, Widget home) {
-  final dio = Dio(
-    BaseOptions(
-      baseUrl: 'https://example.invalid',
-      validateStatus: (_) => true,
-    ),
-  )..httpClientAdapter = adapter;
+Widget _app(_FakeOpsRepository repo, Widget home) {
   return ProviderScope(
-    overrides: [
-      apiClientProvider.overrideWithValue(
-        ApiClient(cookieStore: SecureCookieStore(), dio: dio),
-      ),
-    ],
+    retry: noProviderRetry,
+    overrides: [opsRepositoryProvider.overrideWithValue(repo)],
     child: MaterialApp(
       theme: LtTheme.light(),
       home: Scaffold(body: home),
@@ -124,35 +131,48 @@ Widget _app(_FakeAdapter adapter, Widget home) {
 }
 
 void main() {
+  test('repository hits the ops documents endpoint', () async {
+    final adapter = _CaptureAdapter();
+    final dio = Dio(
+      BaseOptions(
+        baseUrl: 'https://example.invalid',
+        validateStatus: (_) => true,
+      ),
+    )..httpClientAdapter = adapter;
+    final repo = OpsRepository(
+      ApiClient(cookieStore: SecureCookieStore(), dio: dio),
+    );
+    final result = await repo.list('documents', kind: 'invoice');
+    expect(result.valueOrNull, isEmpty);
+    expect(
+      adapter.requests.any((r) => r.contains('/api/v1/customer/ops/documents')),
+      isTrue,
+    );
+  });
+
   testWidgets('documents page shows server totals and balance', (tester) async {
-    final adapter = _FakeAdapter();
-    await tester.pumpWidget(_app(adapter, const DocumentsPage()));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pump(const Duration(milliseconds: 300));
+    final repo = _FakeOpsRepository();
+    await tester.pumpWidget(_app(repo, const DocumentsPage()));
+    await tester.pumpAndSettle();
     expect(find.text('Invoice INV-0001'), findsOneWidget);
     expect(find.textContaining('balance'), findsOneWidget);
     expect(find.textContaining('115'), findsWidgets);
-    expect(adapter.requests.any((r) => r.contains('/ops/documents')), isTrue);
+    expect(repo.requests.any((r) => r.contains('/ops/documents')), isTrue);
   });
 
   testWidgets('documents page degrades honestly on 403', (tester) async {
-    final adapter = _FakeAdapter()..status = 403;
-    await tester.pumpWidget(_app(adapter, const DocumentsPage()));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pump(const Duration(milliseconds: 300));
+    final repo = _FakeOpsRepository(forbidden: true);
+    await tester.pumpWidget(_app(repo, const DocumentsPage()));
+    await tester.pumpAndSettle();
     expect(find.textContaining('No access'), findsOneWidget);
   });
 
   testWidgets('parties page lists parties with add action', (tester) async {
-    final adapter = _FakeAdapter();
+    final repo = _FakeOpsRepository();
     await tester.pumpWidget(
-      _app(adapter, const OpsResourcePage(config: partiesConfig)),
+      _app(repo, const OpsResourcePage(config: partiesConfig)),
     );
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pump(const Duration(milliseconds: 300));
+    await tester.pumpAndSettle();
     expect(find.text('Acme Retail'), findsOneWidget);
     expect(find.text('Add'), findsOneWidget);
     // Touch target: the FAB is at least 48dp tall.
@@ -163,13 +183,12 @@ void main() {
   testWidgets('reports page renders P&L and lead score formula', (
     tester,
   ) async {
-    final adapter = _FakeAdapter();
-    await tester.pumpWidget(_app(adapter, const OpsReportsPage()));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.pump(const Duration(milliseconds: 300));
+    final repo = _FakeOpsRepository();
+    await tester.pumpWidget(_app(repo, const OpsReportsPage()));
+    await tester.pumpAndSettle();
     expect(find.textContaining('net'), findsWidgets);
     await tester.scrollUntilVisible(find.text('Acme Retail'), 200);
+    await tester.pumpAndSettle();
     expect(find.text('72'), findsOneWidget);
     expect(find.textContaining('engagement'), findsWidgets);
   });

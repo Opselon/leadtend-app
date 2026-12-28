@@ -12,7 +12,7 @@ extension _ResultMap<T> on Result<T> {
 /// variants, marketing segments/content/attribution, CRM
 /// customization, reports and lead scores. Own data only; no
 /// on-device cache of financial figures.
-final class OpsRepository {
+class OpsRepository {
   const OpsRepository(this._api);
   final ApiClient _api;
 
