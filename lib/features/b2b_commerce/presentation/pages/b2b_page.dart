@@ -1,0 +1,534 @@
+import 'dart:async';
+
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:leadtend_app/app/di.dart';
+import 'package:leadtend_app/core/design_system/design_system.dart';
+import 'package:leadtend_app/core/domain/json_record.dart';
+import 'package:leadtend_app/core/errors/failure.dart';
+import 'package:leadtend_app/core/utils/format.dart';
+import 'package:leadtend_app/features/b2b_commerce/domain/b2b_repository.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Customer B2B commerce (backend ADR 0048, issue #58): supplier
+/// directory, relationships, RFQs, quotations, contracts and
+/// purchase orders, wired to the real `/customer/b2b/*` contract.
+/// All data is live and participant-scoped server-side; empty and
+/// error states are honest, never placeholder documents.
+class B2bPage extends ConsumerStatefulWidget {
+  const B2bPage({super.key});
+
+  @override
+  ConsumerState<B2bPage> createState() => _B2bPageState();
+}
+
+class _B2bPageState extends ConsumerState<B2bPage> {
+  int _tab = 0;
+  bool _loading = true;
+  Failure? _failure;
+  JsonMap _stats = const {};
+  List<JsonMap> _directory = const [];
+  List<JsonMap> _relationships = const [];
+  List<JsonMap> _rfqs = const [];
+  List<JsonMap> _quotations = const [];
+  List<JsonMap> _contracts = const [];
+  List<JsonMap> _purchaseOrders = const [];
+  List<JsonMap> _events = const [];
+
+  B2bRepository get _repo => ref.read(b2bRepositoryProvider);
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _failure = null;
+    });
+    final results = await Future.wait([
+      _repo.stats(),
+      _repo.directory(),
+      _repo.relationships(),
+      _repo.rfqs(),
+      _repo.quotations(),
+      _repo.contracts(),
+      _repo.purchaseOrders(),
+      _repo.events(),
+    ]);
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      // Stats is the canary: if it fails the whole surface is
+      // unavailable (no business yet, or no access) and we say so.
+      results[0].fold((body) => _stats = body, (failure) => _failure = failure);
+      _directory = _items(results[1]);
+      _relationships = _items(results[2]);
+      _rfqs = _items(results[3]);
+      _quotations = _items(results[4]);
+      _contracts = _items(results[5]);
+      _purchaseOrders = _items(results[6]);
+      _events = _items(results[7]);
+    });
+  }
+
+  List<JsonMap> _items(Result<JsonMap> result) =>
+      result.fold(b2bItemsOf, (_) => const []);
+
+  void _snack(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _act(String path, String label) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(label),
+        content: const Text(
+          'This sends the action to the other business and is '
+          'recorded in the B2B event log.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Confirm'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final result = await _repo.action(path);
+    if (!mounted) return;
+    result.fold((_) {
+      _snack('$label done.');
+      unawaited(_load());
+    }, (failure) => _snack(failure.message));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          const PageHeader(
+            title: 'B2B commerce',
+            subtitle: 'Suppliers, RFQs, quotations, contracts, orders',
+          ),
+          PageBody(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+              child: _body(),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _body() {
+    if (_loading) return const LoadingState(label: 'Loading B2B…');
+    final failure = _failure;
+    if (failure != null) return ErrorState(failure: failure, onRetry: _load);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: SegmentedButton<int>(
+            segments: const [
+              ButtonSegment(value: 0, label: Text('Overview')),
+              ButtonSegment(value: 1, label: Text('Directory')),
+              ButtonSegment(value: 2, label: Text('RFQs')),
+              ButtonSegment(value: 3, label: Text('Quotations')),
+              ButtonSegment(value: 4, label: Text('Contracts')),
+              ButtonSegment(value: 5, label: Text('Purchase orders')),
+              ButtonSegment(value: 6, label: Text('Suppliers')),
+            ],
+            selected: {_tab},
+            onSelectionChanged: (value) => setState(() => _tab = value.first),
+          ),
+        ),
+        const SizedBox(height: 16),
+        switch (_tab) {
+          0 => _overview(),
+          1 => _directoryTab(),
+          2 => _rfqsTab(),
+          3 => _quotationsTab(),
+          4 => _contractsTab(),
+          5 => _purchaseOrdersTab(),
+          _ => _suppliersTab(),
+        },
+      ],
+    );
+  }
+
+  Widget _overview() {
+    String count(String key) => '${_stats.integer(key) ?? 0}';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        KpiGrid(
+          cards: [
+            KpiCard(
+              label: 'Directory businesses',
+              value: count('directory_public_businesses'),
+              icon: Icons.storefront_outlined,
+            ),
+            KpiCard(
+              label: 'Supplier relationships',
+              value: count('relationships'),
+              icon: Icons.handshake_outlined,
+            ),
+            KpiCard(
+              label: 'Open RFQs (buyer)',
+              value: count('rfqs_open_as_buyer'),
+              icon: Icons.request_quote_outlined,
+            ),
+            KpiCard(
+              label: 'RFQ invites pending',
+              value: count('rfq_invites_pending_as_supplier'),
+              icon: Icons.mark_email_unread_outlined,
+            ),
+            KpiCard(
+              label: 'Quotations submitted',
+              value: count('quotations_submitted_as_supplier'),
+              icon: Icons.description_outlined,
+            ),
+            KpiCard(
+              label: 'Active contracts',
+              value: count('contracts_active'),
+              icon: Icons.assignment_turned_in_outlined,
+            ),
+            KpiCard(
+              label: 'Open POs (buyer)',
+              value: count('purchase_orders_open_as_buyer'),
+              icon: Icons.shopping_cart_outlined,
+            ),
+            KpiCard(
+              label: 'Open POs (supplier)',
+              value: count('purchase_orders_open_as_supplier'),
+              icon: Icons.local_shipping_outlined,
+            ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        SectionCard(
+          title: 'Recent activity',
+          subtitle: 'B2B event log for your businesses',
+          child: _events.isEmpty
+              ? const Text(
+                  'No B2B activity yet. Publish your business to '
+                  'the directory or send an RFQ to get started.',
+                )
+              : Column(
+                  children: [
+                    for (final event in _events)
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        leading: const Icon(Icons.history_outlined),
+                        title: Text(
+                          '${Fmt.humanize(event.str('entity_type'))}: '
+                          '${Fmt.humanize(event.str('from_status'))} → '
+                          '${Fmt.humanize(event.str('to_status'))}',
+                        ),
+                        subtitle: Text(
+                          [
+                            Fmt.dateTime(event.date('created_at')),
+                            if (event.str('note') != null) event.str('note')!,
+                          ].join(' · '),
+                        ),
+                      ),
+                  ],
+                ),
+        ),
+      ],
+    );
+  }
+
+  String _money(JsonMap doc, String key) =>
+      Fmt.moneyMinor(doc.integer(key), currency: doc.str('currency'));
+
+  Widget _empty(String title, String message, IconData icon) =>
+      EmptyState(icon: icon, title: title, message: message);
+
+  Widget _directoryTab() {
+    if (_directory.isEmpty) {
+      return _empty(
+        'No directory listings',
+        'No businesses have published a public B2B profile yet.',
+        Icons.storefront_outlined,
+      );
+    }
+    return SectionCard(
+      title: 'Supplier directory',
+      subtitle: 'Businesses open to B2B enquiries',
+      child: Column(
+        children: [
+          for (final entry in _directory)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(
+                child: Text(Fmt.initials(entry.str('name') ?? '?')),
+              ),
+              title: Row(
+                children: [
+                  Flexible(child: Text(entry.str('name') ?? 'Business')),
+                  if (entry.boolean('verified') == true) ...[
+                    const SizedBox(width: 6),
+                    const Icon(Icons.verified_outlined, size: 18),
+                  ],
+                ],
+              ),
+              subtitle: Text(
+                [
+                  if (entry.str('headline') != null) entry.str('headline')!,
+                  if (entry.str('category') != null) entry.str('category')!,
+                  if (entry.str('city') != null || entry.str('country') != null)
+                    [
+                      entry.str('city'),
+                      entry.str('country'),
+                    ].whereType<String>().join(', '),
+                  if (entry.integer('min_order_minor') != null)
+                    'Min order ${_money(entry, 'min_order_minor')}',
+                  if (entry.integer('lead_time_days') != null)
+                    'Lead time ${entry.integer('lead_time_days')}d',
+                ].join(' · '),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _docTile({
+    required JsonMap doc,
+    required String title,
+    required List<String> subtitleParts,
+    required List<(String, String)> actions,
+  }) {
+    final id = doc.str('id');
+    return ListTile(
+      contentPadding: EdgeInsets.zero,
+      title: Text(title),
+      subtitle: Text(subtitleParts.join(' · ')),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          StatusChip(status: doc.str('status')),
+          if (id != null && actions.isNotEmpty)
+            PopupMenuButton<String>(
+              tooltip: 'Actions',
+              onSelected: (path) {
+                final label = actions.firstWhere((a) => a.$1 == path).$2;
+                unawaited(_act(path.replaceAll('{id}', id), label));
+              },
+              itemBuilder: (context) => [
+                for (final action in actions)
+                  PopupMenuItem(value: action.$1, child: Text(action.$2)),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _rfqsTab() {
+    if (_rfqs.isEmpty) {
+      return _empty(
+        'No RFQs',
+        'Requests for quotation you send or receive will appear here.',
+        Icons.request_quote_outlined,
+      );
+    }
+    return SectionCard(
+      title: 'Requests for quotation',
+      child: Column(
+        children: [
+          for (final rfq in _rfqs)
+            _docTile(
+              doc: rfq,
+              title: rfq.str('title') ?? 'RFQ',
+              subtitleParts: [
+                Fmt.humanize(rfq.str('side')),
+                if (rfq.str('buyer_name') != null) rfq.str('buyer_name')!,
+                if (rfq.integer('budget_minor') != null)
+                  'Budget ${_money(rfq, 'budget_minor')}',
+                '${rfq.integer('invite_count') ?? 0} invited',
+                '${rfq.integer('quotation_count') ?? 0} quotations',
+                if (rfq.date('deadline') != null)
+                  'Deadline ${Fmt.date(rfq.date('deadline'))}',
+              ],
+              actions: const [
+                ('rfqs/{id}/open', 'Open RFQ'),
+                ('rfqs/{id}/close', 'Close RFQ'),
+                ('rfqs/{id}/decline', 'Decline invite'),
+                ('rfqs/{id}/cancel', 'Cancel RFQ'),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _quotationsTab() {
+    if (_quotations.isEmpty) {
+      return _empty(
+        'No quotations',
+        'Quotations you submit or receive will appear here.',
+        Icons.description_outlined,
+      );
+    }
+    return SectionCard(
+      title: 'Quotations',
+      child: Column(
+        children: [
+          for (final quote in _quotations)
+            _docTile(
+              doc: quote,
+              title: quote.str('rfq_title') ?? 'Quotation',
+              subtitleParts: [
+                Fmt.humanize(quote.str('side')),
+                if (quote.str('supplier_name') != null)
+                  quote.str('supplier_name')!,
+                _money(quote, 'total_minor'),
+                if (quote.integer('lead_time_days') != null)
+                  'Lead time ${quote.integer('lead_time_days')}d',
+                if (quote.date('valid_until') != null)
+                  'Valid until ${Fmt.date(quote.date('valid_until'))}',
+              ],
+              actions: const [
+                ('quotations/{id}/accept', 'Accept quotation'),
+                ('quotations/{id}/withdraw', 'Withdraw quotation'),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _contractsTab() {
+    if (_contracts.isEmpty) {
+      return _empty(
+        'No contracts',
+        'Accepted quotations become contracts here, with the '
+            'agreed proposal snapshot preserved.',
+        Icons.assignment_turned_in_outlined,
+      );
+    }
+    return SectionCard(
+      title: 'Contracts',
+      child: Column(
+        children: [
+          for (final contract in _contracts)
+            _docTile(
+              doc: contract,
+              title: contract.str('title') ?? 'Contract',
+              subtitleParts: [
+                Fmt.humanize(contract.str('side')),
+                if (contract.str('buyer_name') != null)
+                  'Buyer ${contract.str('buyer_name')}',
+                if (contract.str('supplier_name') != null)
+                  'Supplier ${contract.str('supplier_name')}',
+                _money(contract, 'total_minor'),
+              ],
+              actions: const [
+                ('contracts/{id}/accept', 'Accept contract'),
+                ('contracts/{id}/complete', 'Complete contract'),
+                ('contracts/{id}/dispute', 'Dispute contract'),
+                ('contracts/{id}/cancel', 'Cancel contract'),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _purchaseOrdersTab() {
+    if (_purchaseOrders.isEmpty) {
+      return _empty(
+        'No purchase orders',
+        'Purchase orders issued against contracts will appear here.',
+        Icons.shopping_cart_outlined,
+      );
+    }
+    return SectionCard(
+      title: 'Purchase orders',
+      child: Column(
+        children: [
+          for (final po in _purchaseOrders)
+            _docTile(
+              doc: po,
+              title: po.str('reference') ?? 'Purchase order',
+              subtitleParts: [
+                Fmt.humanize(po.str('side')),
+                if (po.str('buyer_name') != null)
+                  'Buyer ${po.str('buyer_name')}',
+                if (po.str('supplier_name') != null)
+                  'Supplier ${po.str('supplier_name')}',
+                _money(po, 'total_minor'),
+                if (po.date('expected_delivery_at') != null)
+                  'Delivery ${Fmt.date(po.date('expected_delivery_at'))}',
+              ],
+              actions: const [
+                ('purchase-orders/{id}/issue', 'Issue PO'),
+                ('purchase-orders/{id}/acknowledge', 'Acknowledge PO'),
+                ('purchase-orders/{id}/fulfill', 'Fulfill PO'),
+                ('purchase-orders/{id}/cancel', 'Cancel PO'),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _suppliersTab() {
+    if (_relationships.isEmpty) {
+      return _empty(
+        'No supplier relationships',
+        'Qualify suppliers from the directory to build your '
+            'approved supplier list.',
+        Icons.handshake_outlined,
+      );
+    }
+    return SectionCard(
+      title: 'Supplier relationships',
+      child: Column(
+        children: [
+          for (final rel in _relationships)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: CircleAvatar(
+                child: Text(Fmt.initials(rel.str('supplier_name') ?? '?')),
+              ),
+              title: Row(
+                children: [
+                  Flexible(child: Text(rel.str('supplier_name') ?? 'Supplier')),
+                  if (rel.boolean('supplier_verified') == true) ...[
+                    const SizedBox(width: 6),
+                    const Icon(Icons.verified_outlined, size: 18),
+                  ],
+                ],
+              ),
+              subtitle: Text(
+                [
+                  if (rel.integer('qualification_score') != null)
+                    'Qualification ${rel.integer('qualification_score')}/100',
+                  '${rel.integer('note_count') ?? 0} notes',
+                  'Since ${Fmt.date(rel.date('created_at'))}',
+                ].join(' · '),
+              ),
+              trailing: StatusChip(status: rel.str('status')),
+            ),
+        ],
+      ),
+    );
+  }
+}

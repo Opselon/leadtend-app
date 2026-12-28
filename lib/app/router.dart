@@ -8,6 +8,7 @@ import 'package:leadtend_app/features/auth/presentation/pages/invitation_page.da
 import 'package:leadtend_app/features/auth/presentation/pages/login_page.dart';
 import 'package:leadtend_app/features/auth/presentation/pages/password_pages.dart';
 import 'package:leadtend_app/features/auth/presentation/pages/register_page.dart';
+import 'package:leadtend_app/features/b2b_commerce/b2b_commerce.dart';
 import 'package:leadtend_app/features/billing/presentation/pages/billing_page.dart';
 import 'package:leadtend_app/features/bookings/presentation/pages/bookings_page.dart';
 import 'package:leadtend_app/features/bookings/presentation/pages/public_booking_page.dart';
@@ -261,6 +262,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       if (location.startsWith('/content-admin')) {
         return guard(Perm.contentArticlesView, location);
+      }
+      if (location.startsWith('/my-business/b2b')) {
+        final caps = capabilities();
+        return caps.hasB2b ? null : '/forbidden/${Perm.customerB2bView}';
       }
       if (location.startsWith('/my-business/businesses')) {
         final caps = capabilities();
@@ -595,6 +600,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/my-business/businesses',
             builder: (context, state) => const BusinessesPage(),
+          ),
+          GoRoute(
+            path: '/my-business/b2b',
+            builder: (context, state) => const B2bPage(),
           ),
           GoRoute(
             path: '/content-admin',
