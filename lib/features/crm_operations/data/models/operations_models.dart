@@ -65,6 +65,21 @@ abstract final class OperationsModels {
     offset: json.integer('offset') ?? 0,
   );
 
+  static Booking booking(JsonMap json) => Booking(JsonRecord(json));
+
+  static BookingSettings bookingSettings(JsonMap json) => BookingSettings(
+    configured: json.boolean('configured') ?? false,
+    enabled: json.boolean('enabled') ?? false,
+    timezone: json.str('timezone'),
+    workingHours: json.str('working_hours'),
+    slotMinutes: json.integer('slot_minutes') ?? 0,
+    bufferMinutes: json.integer('buffer_minutes') ?? 0,
+    leadTimeHours: json.integer('lead_time_hours') ?? 0,
+    horizonDays: json.integer('horizon_days') ?? 0,
+    holdMinutes: json.integer('hold_minutes') ?? 0,
+    effectiveSource: json.str('effective_source'),
+  );
+
   static List<TeamMember> teamMembers(JsonMap json) => json
       .nestedList('members')
       .map((m) => TeamMember(JsonRecord(m)))

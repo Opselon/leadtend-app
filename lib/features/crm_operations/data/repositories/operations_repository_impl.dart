@@ -185,6 +185,61 @@ final class OperationsRepositoryImpl implements OperationsRepository {
   }
 
   @override
+  Future<Result<BookingSettings>> bookingSettings() async {
+    final result = await _remote.bookingSettings();
+    return result.fold(
+      (json) => Ok(OperationsModels.bookingSettings(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<BookingSettings>> saveBookingSettings(
+    BookingSettings settings,
+  ) async {
+    final result = await _remote.putBookingSettings(settings.toPayload());
+    return result.fold(
+      (json) => Ok(OperationsModels.bookingSettings(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<Booking>> confirmBooking(String id) async {
+    final result = await _remote.confirmBooking(id);
+    return result.fold((json) => Ok(OperationsModels.booking(json)), Err.new);
+  }
+
+  @override
+  Future<Result<Booking>> declineBooking(String id) async {
+    final result = await _remote.declineBooking(id);
+    return result.fold((json) => Ok(OperationsModels.booking(json)), Err.new);
+  }
+
+  @override
+  Future<Result<Booking>> cancelAdminBooking(
+    String id, {
+    String? reason,
+  }) async {
+    final trimmed = reason?.trim();
+    final result = await _remote.cancelAdminBooking(id, {
+      'reason': (trimmed == null || trimmed.isEmpty) ? null : trimmed,
+    });
+    return result.fold((json) => Ok(OperationsModels.booking(json)), Err.new);
+  }
+
+  @override
+  Future<Result<Booking>> rescheduleAdminBooking(
+    String id,
+    DateTime slotStart,
+  ) async {
+    final result = await _remote.rescheduleAdminBooking(id, {
+      'slot_start': slotStart.toUtc().toIso8601String(),
+    });
+    return result.fold((json) => Ok(OperationsModels.booking(json)), Err.new);
+  }
+
+  @override
   Future<Result<Page<JsonRecord>>> adminInvoices({
     int limit = 50,
     int offset = 0,

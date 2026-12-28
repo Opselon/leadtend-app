@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.36.0 — booking administration
+
+- Staff Bookings tab (Operations, gated by the real
+  `bookings.view` / `bookings.manage` permissions) now
+  manages bookings, not just lists them: confirm/decline a
+  pending request, cancel with an optional reason, and
+  reschedule into a slot the server currently offers
+  (fetched from real public availability when the dialog
+  opens) — transitions mirror the server state machine and
+  every action is confirmed before it runs. Visitor/admin
+  email notification outcomes from the server are shown on
+  each booking, never assumed. Search and status filters
+  over loaded bookings.
+- Booking availability settings (`GET/PUT
+  /bookings/settings`): configured/enabled, IANA timezone,
+  working hours, slot/buffer/lead-time/horizon/hold with
+  the server's validation ranges mirrored; turning
+  "Configured" off clears admin settings back to
+  env/unconfigured (warned in the dialog) and the
+  effective source is shown honestly. Saving also needs
+  platform-admin server-side; its error surfaces verbatim.
+  All six remaining backend booking-admin operations are
+  wired. Staff bookings are never cached offline.
+
 ## 0.35.0 — B2B commerce (customer)
 
 - Customer B2B commerce (`/my-business/b2b`, issue #58):
