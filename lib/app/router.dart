@@ -33,6 +33,7 @@ import 'package:leadtend_app/features/crm_outreach/presentation/pages/outreach_p
 import 'package:leadtend_app/features/crm_pipeline/presentation/pages/opportunity_detail_page.dart';
 import 'package:leadtend_app/features/crm_pipeline/presentation/pages/pipeline_page.dart';
 import 'package:leadtend_app/features/crm_prospecting/presentation/pages/prospecting_page.dart';
+import 'package:leadtend_app/features/crm_sender_profiles/presentation/pages/sender_profiles_page.dart';
 import 'package:leadtend_app/features/customer_workspace/customer_workspace.dart';
 import 'package:leadtend_app/features/dashboard/presentation/pages/customer_dashboard_page.dart';
 import 'package:leadtend_app/features/dashboard/presentation/pages/my_services_page.dart';
@@ -222,6 +223,12 @@ final routerProvider = Provider<GoRouter>((ref) {
         return caps.hasEmailDomainChecksAccess
             ? null
             : '/forbidden/${Perm.emailDomainChecksView}';
+      }
+      if (location == '/crm/sender-profiles') {
+        final caps = capabilities();
+        return caps.hasSenderProfilesAccess
+            ? null
+            : '/forbidden/${Perm.senderProfilesView}';
       }
       if (location.startsWith('/crm/operations/approvals/')) {
         return guard(Perm.approvalsView, location);
@@ -489,6 +496,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/crm/email-domain-checks',
             builder: (context, state) => const EmailDomainChecksPage(),
+          ),
+          GoRoute(
+            path: '/crm/sender-profiles',
+            builder: (context, state) => const SenderProfilesPage(),
           ),
           GoRoute(
             path: '/crm/operations',
