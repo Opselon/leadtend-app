@@ -31,21 +31,20 @@ final class _FakeB2b implements B2bRepository {
   });
 
   @override
-  Future<Result<JsonMap>> directory({String? q, String? category}) async =>
-      Ok(
-        _list([
-          {
-            'business_id': 'b1',
-            'name': 'Acme Supply',
-            'verified': true,
-            'category': 'Wholesale',
-            'city': 'Dubai',
-            'country': 'AE',
-            'min_order_minor': 50000,
-            'currency': 'USD',
-          },
-        ]),
-      );
+  Future<Result<JsonMap>> directory({String? q, String? category}) async => Ok(
+    _list([
+      {
+        'business_id': 'b1',
+        'name': 'Acme Supply',
+        'verified': true,
+        'category': 'Wholesale',
+        'city': 'Dubai',
+        'country': 'AE',
+        'min_order_minor': 50000,
+        'currency': 'USD',
+      },
+    ]),
+  );
 
   @override
   Future<Result<JsonMap>> relationships({String? status}) async => Ok(

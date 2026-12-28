@@ -60,6 +60,5 @@ final class B2bDataSource implements B2bRepository {
       _api.getMap('$_base/events', query: {'limit': 50});
 
   @override
-  Future<Result<JsonMap>> action(String path) =>
-      _api.postMap('$_base/$path');
+  Future<Result<JsonMap>> action(String path) => _api.postMap('$_base/$path');
 }

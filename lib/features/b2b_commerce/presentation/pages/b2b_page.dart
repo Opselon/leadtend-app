@@ -62,10 +62,7 @@ class _B2bPageState extends ConsumerState<B2bPage> {
       _loading = false;
       // Stats is the canary: if it fails the whole surface is
       // unavailable (no business yet, or no access) and we say so.
-      results[0].fold(
-        (body) => _stats = body,
-        (failure) => _failure = failure,
-      );
+      results[0].fold((body) => _stats = body, (failure) => _failure = failure);
       _directory = _items(results[1]);
       _relationships = _items(results[2]);
       _rfqs = _items(results[3]);
@@ -157,8 +154,7 @@ class _B2bPageState extends ConsumerState<B2bPage> {
               ButtonSegment(value: 6, label: Text('Suppliers')),
             ],
             selected: {_tab},
-            onSelectionChanged: (value) =>
-                setState(() => _tab = value.first),
+            onSelectionChanged: (value) => setState(() => _tab = value.first),
           ),
         ),
         const SizedBox(height: 16),
@@ -258,11 +254,8 @@ class _B2bPageState extends ConsumerState<B2bPage> {
     );
   }
 
-  Widget _empty(String title, String message, IconData icon) => EmptyState(
-    icon: icon,
-    title: title,
-    message: message,
-  );
+  Widget _empty(String title, String message, IconData icon) =>
+      EmptyState(icon: icon, title: title, message: message);
 
   Widget _directoryTab() {
     if (_directory.isEmpty) {
@@ -480,7 +473,8 @@ class _B2bPageState extends ConsumerState<B2bPage> {
               title: po.str('reference') ?? 'Purchase order',
               subtitleParts: [
                 Fmt.humanize(po.str('side')),
-                if (po.str('buyer_name') != null) 'Buyer ${po.str('buyer_name')}',
+                if (po.str('buyer_name') != null)
+                  'Buyer ${po.str('buyer_name')}',
                 if (po.str('supplier_name') != null)
                   'Supplier ${po.str('supplier_name')}',
                 Fmt.moneyMinor(
@@ -523,9 +517,7 @@ class _B2bPageState extends ConsumerState<B2bPage> {
               ),
               title: Row(
                 children: [
-                  Flexible(
-                    child: Text(rel.str('supplier_name') ?? 'Supplier'),
-                  ),
+                  Flexible(child: Text(rel.str('supplier_name') ?? 'Supplier')),
                   if (rel.boolean('supplier_verified') == true) ...[
                     const SizedBox(width: 6),
                     const Icon(Icons.verified_outlined, size: 18),
