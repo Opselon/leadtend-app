@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.23.0 — business operations depth
+
+- My Business gains Quotes & invoices (quotes/invoices/bills/credit
+  notes, send/accept/convert/void, payments with idempotency keys,
+  receipts, refunds), Purchase & sales orders (confirm/receive/
+  fulfill moving stock), Warehouses & variants (multi-warehouse
+  stock levels), CRM (parties, tasks/reminders, notes/attachments,
+  custom fields, pipeline stages, tags), Marketing depth (segments,
+  content calendar, attribution), Tax rates and Reports (P&L, cash
+  flow, AR/AP, inventory valuation + low-stock alerts, marketing
+  ROI, lead scores with documented formula). All figures are
+  server-computed (`/api/v1/customer/ops/...`, backend ADR 0045);
+  loading/empty/error/permission states are honest, lists are
+  virtualized, touch targets >=48dp. No mock data, no new runtime
+  dependencies, no secrets.
 ## 0.22.0 — BI & Market hub (expansion directive)
 
 - New permission-gated BI & Market hub (`/crm/intelligence`, nav +

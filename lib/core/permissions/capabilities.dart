@@ -54,6 +54,7 @@ final class Capabilities {
         'customer.marketing.view',
         'customer.kpis.view',
         'customer.support.view',
+        'customer.crm.view',
       ]);
 
   /// Staff support-chat inbox: permission-gated only, never shown to
@@ -182,6 +183,8 @@ abstract final class Perm {
   static const customerKpisView = 'customer.kpis.view';
   static const customerSupportView = 'customer.support.view';
   static const customerSupportManage = 'customer.support.manage';
+  static const customerCrmView = 'customer.crm.view';
+  static const customerCrmManage = 'customer.crm.manage';
   // Staff support-chat inbox (wave 19): permission-gated only.
   static const supportChatView = 'support.chat.view';
   static const supportChatManage = 'support.chat.manage';

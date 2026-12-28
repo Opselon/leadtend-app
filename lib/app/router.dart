@@ -461,6 +461,35 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const MarketingPage(),
           ),
           GoRoute(
+            path: '/my-business/documents',
+            builder: (context, state) => const DocumentsPage(),
+          ),
+          GoRoute(
+            path: '/my-business/orders',
+            builder: (context, state) => const TradeOrdersPage(),
+          ),
+          GoRoute(
+            path: '/my-business/warehouses',
+            builder: (context, state) => const InventoryDepthPage(),
+          ),
+          GoRoute(
+            path: '/my-business/crm',
+            builder: (context, state) => const CrmCustomizationPage(),
+          ),
+          GoRoute(
+            path: '/my-business/marketing-depth',
+            builder: (context, state) => const MarketingDepthPage(),
+          ),
+          GoRoute(
+            path: '/my-business/reports',
+            builder: (context, state) => const OpsReportsPage(),
+          ),
+          GoRoute(
+            path: '/my-business/tax-rates',
+            builder: (context, state) =>
+                const OpsResourcePage(config: taxRatesConfig),
+          ),
+          GoRoute(
             path: '/my-business/kpis',
             builder: (context, state) => const KpiPage(),
           ),

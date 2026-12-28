@@ -1,0 +1,87 @@
+import 'package:leadtend_app/core/domain/json_record.dart';
+import 'package:leadtend_app/core/errors/failure.dart';
+import 'package:leadtend_app/core/network/api_client.dart';
+
+extension _ResultMap<T> on Result<T> {
+  Result<R> map<R>(R Function(T value) convert) =>
+      fold((value) => Ok(convert(value)), (failure) => Err(failure));
+}
+
+/// Business-operations depth endpoints (`/customer/ops/...`, ADR
+/// 0045): parties, documents/payments, orders/stock, warehouses,
+/// variants, marketing segments/content/attribution, CRM
+/// customization, reports and lead scores. Own data only; no
+/// on-device cache of financial figures.
+class OpsRepository {
+  const OpsRepository(this._api);
+  final ApiClient _api;
+
+  static const _base = '/api/v1/customer/ops';
+
+  Future<Result<List<JsonMap>>> list(
+    String resource, {
+    String? query,
+    String? kind,
+    String? status,
+    int limit = 100,
+  }) async {
+    final result = await _api.getRaw(
+      '$_base/$resource',
+      query: {
+        'limit': limit,
+        if (query != null && query.isNotEmpty) 'q': query,
+        'kind': ?kind,
+        'status': ?status,
+      },
+    );
+    return result.map((raw) {
+      final map = raw is Map
+          ? raw.cast<String, Object?>()
+          : <String, Object?>{};
+      final items = map['items'];
+      if (items is! List) return <JsonMap>[];
+      return [
+        for (final item in items)
+          if (item is Map) item.cast<String, Object?>(),
+      ];
+    });
+  }
+
+  Future<Result<JsonMap>> create(String resource, JsonMap body) async {
+    final result = await _api.postMap('$_base/$resource', body: body);
+    return result.map(_unwrapItem);
+  }
+
+  Future<Result<JsonMap>> update(
+    String resource,
+    String id,
+    JsonMap body,
+  ) async {
+    final result = await _api.putMap('$_base/$resource/$id', body: body);
+    return result.map(_unwrapItem);
+  }
+
+  Future<Result<void>> delete(String resource, String id) =>
+      _api.deleteVoid('$_base/$resource/$id');
+
+  Future<Result<JsonMap>> get(String resource, String id) async {
+    final result = await _api.getMap('$_base/$resource/$id');
+    return result.map(_unwrapItem);
+  }
+
+  Future<Result<JsonMap>> postAction(String path, JsonMap body) async {
+    final result = await _api.postMap('$_base/$path', body: body);
+    return result.map(_unwrapItem);
+  }
+
+  Future<Result<JsonMap>> report(String path) async {
+    final result = await _api.getMap('$_base/$path');
+    return result.map(_unwrapItem);
+  }
+
+  JsonMap _unwrapItem(JsonMap json) {
+    final item = json['item'];
+    if (item is Map) return item.cast<String, Object?>();
+    return json;
+  }
+}

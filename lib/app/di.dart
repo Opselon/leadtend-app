@@ -35,6 +35,7 @@ import 'package:leadtend_app/features/crm_pipeline/data/datasources/pipeline_rem
 import 'package:leadtend_app/features/crm_pipeline/data/repositories/pipeline_repository_impl.dart';
 import 'package:leadtend_app/features/crm_pipeline/domain/repositories/pipeline_repository.dart';
 import 'package:leadtend_app/features/customer_workspace/data/datasources/workspace_remote_datasource.dart';
+import 'package:leadtend_app/features/customer_workspace/data/ops_repository.dart';
 import 'package:leadtend_app/features/customer_workspace/data/repositories/customer_workspace_repository_impl.dart';
 import 'package:leadtend_app/features/customer_workspace/domain/repositories/customer_workspace_repository.dart';
 import 'package:leadtend_app/features/dashboard/data/repositories/dashboard_repository_impl.dart';
@@ -222,6 +223,11 @@ final exploreRepositoryProvider = Provider<ExploreRepository>(
 
 /// Customer's own business workspace (wave 19). No offline cache:
 /// accounting/inventory/marketing figures are never stored on device.
+/// Business-operations depth repository (ADR 0045).
+final opsRepositoryProvider = Provider<OpsRepository>(
+  (ref) => OpsRepository(ref.watch(apiClientProvider)),
+);
+
 final customerWorkspaceRepositoryProvider =
     Provider<CustomerWorkspaceRepository>(
       (ref) => CustomerWorkspaceRepositoryImpl(
