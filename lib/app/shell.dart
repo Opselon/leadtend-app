@@ -244,6 +244,14 @@ List<ShellDestination> destinationsFor(
         selectedIcon: Icons.forum,
         section: 'CRM',
       ),
+    if (capabilities.hasEmailDomainChecksAccess)
+      const ShellDestination(
+        path: '/crm/email-domain-checks',
+        label: 'Email domain checks',
+        icon: Icons.mark_email_read_outlined,
+        selectedIcon: Icons.mark_email_read,
+        section: 'CRM',
+      ),
     if (capabilities.has(Perm.analyticsView))
       const ShellDestination(
         path: '/crm/intelligence',

@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.33.0 — email domain checks
+
+- Staff Email domain checks (`/crm/email-domain-checks`,
+  gated by the real `email_domain_checks.view` /
+  `email_domain_checks.manage` permissions):
+  operator-recorded SPF/DKIM/DMARC status per sending domain
+  (unknown/configured/missing/failed) with configured x/3,
+  notes, checked/updated dates, search over loaded checks
+  and the server checklist shown verbatim; record/edit is an
+  upsert by domain with full-replace semantics (warned in the
+  dialog), delete asks for confirmation. Statuses are
+  recorded, not live-verified — nothing here changes DNS or
+  sends mail, and the UI says so. A view-only session is
+  read-only; a manage-without-view session fetches no list,
+  sees an honest notice and can still record a check. All
+  three backend email-domain-check operations are wired.
+  Staff domain-check records are never cached offline.
+
 ## 0.32.0 — communication templates
 
 - Staff Communication templates
