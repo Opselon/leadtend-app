@@ -20,7 +20,14 @@ final class SharedPreferencesBookmarkStore implements BookmarkStore {
 
   @override
   Future<List<Bookmark>> load() async {
-    final prefs = await SharedPreferences.getInstance();
+    final SharedPreferences prefs;
+    try {
+      prefs = await SharedPreferences.getInstance();
+    } on Object {
+      // No storage plugin (tests/web embed): bookmarks degrade to an
+      // honest empty list instead of crashing the surface.
+      return const [];
+    }
     final raw = prefs.getStringList(storageKey) ?? const [];
     final bookmarks = <Bookmark>[];
     for (final entry in raw) {

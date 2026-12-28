@@ -48,7 +48,14 @@ class BookmarkButton extends ConsumerWidget {
       tooltip: saved ? 'Remove bookmark' : 'Bookmark',
       icon: Icon(saved ? Icons.bookmark : Icons.bookmark_border),
       onPressed: () async {
-        await ref.read(bookmarksProvider.notifier).toggle(bookmark);
+        try {
+          await ref.read(bookmarksProvider.notifier).toggle(bookmark);
+        } on Object {
+          if (context.mounted) {
+            showSnack(context, 'Could not save bookmark on this device');
+          }
+          return;
+        }
         if (context.mounted) {
           showSnack(context, saved ? 'Bookmark removed' : 'Saved to bookmarks');
         }
