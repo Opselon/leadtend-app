@@ -98,6 +98,12 @@ class MyBusinessPage extends ConsumerWidget {
         '/my-business/migration',
       ),
       (
+        Icons.receipt_long_outlined,
+        'Contacts & invoices',
+        'Customers, suppliers and receivables',
+        '/my-business/contacts-invoices',
+      ),
+      (
         Icons.insights_outlined,
         'KPIs & progress',
         'Health score and business numbers',
