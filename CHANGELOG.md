@@ -3,7 +3,7 @@
 ## 0.38.0 — business migration server import, contacts & invoices
 
 - The migration center now imports for real against the backend
-  contract (ADR 0050): pick contacts/customers/products/inventory/
+  contract (ADR 0051): pick contacts/customers/products/inventory/
   accounting/invoices, download the CSV template, upload CSV or
   XLSX, preview every row (create/update/skip/error with reasons)
   before committing, choose skip-or-update for duplicates

@@ -1,6 +1,6 @@
 import 'package:leadtend_app/core/domain/json_record.dart';
 
-/// Server business-migration contract models (backend ADR 0050):
+/// Server business-migration contract models (backend ADR 0051):
 /// importable entities with template columns and the per-row
 /// preview/commit report. Pure Dart; parsing tolerates missing
 /// fields with honest defaults, never invented values.

@@ -2,7 +2,7 @@
 /// parsing and validation for the data a business brings from its
 /// previous system (parties/contacts, products, accounting entries).
 ///
-/// The server import contract (backend ADR 0050) is the source of
+/// The server import contract (backend ADR 0051) is the source of
 /// truth for preview/commit; these on-device templates remain the
 /// offline fallback and are labelled as such in the UI.
 library;
