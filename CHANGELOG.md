@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.40.0 — staff invoice lifecycle (wave 39)
+
+- The Operations Invoices tab now covers the full staff invoice
+  lifecycle against the backend contract (payments.view reads,
+  payments.manage writes): create a draft with line items, open
+  the detail with items and totals, edit a draft (full replace),
+  patch notes, delete a draft, move status through the server
+  state machine (draft/sent/unpaid/overdue/paid/void, paid and
+  void terminal), send to the customer (rotates the share link,
+  emails when mail is configured, and shows the server-reported
+  email outcome verbatim), and open the printable HTML document
+  exactly as the server produces it — shared as HTML, never
+  dressed up as a PDF.
+- Only drafts can be edited or deleted and order-linked invoices
+  stay locked to their order; the server's refusal is shown
+  verbatim. Card checkout remains disabled until a payment
+  provider is approved for LeadTend products.
+
 ## 0.39.0 — business migration server import, contacts & invoices
 
 - The migration center now imports for real against the backend

@@ -115,6 +115,34 @@ final class OperationsRemoteDataSource {
     query: {'limit': limit, 'offset': offset},
   );
 
+  // Staff invoice lifecycle (wave 39). Guard keys verified against
+  // rbac_guard.rs: reads payments.view, writes payments.manage.
+  Future<Result<JsonMap>> adminInvoice(String id) =>
+      _api.getMap('/api/v1/invoices/$id');
+
+  Future<Result<JsonMap>> createAdminInvoice(JsonMap body) =>
+      _api.postMap('/api/v1/invoices', body: body);
+
+  Future<Result<JsonMap>> replaceAdminInvoice(String id, JsonMap body) =>
+      _api.putMap('/api/v1/invoices/$id', body: body);
+
+  Future<Result<JsonMap>> patchAdminInvoice(String id, JsonMap body) =>
+      _api.patchMap('/api/v1/invoices/$id', body: body);
+
+  Future<Result<void>> deleteAdminInvoice(String id) =>
+      _api.deleteVoid('/api/v1/invoices/$id');
+
+  /// Print is `text/html; charset=utf-8`, fetched as bytes so the
+  /// session cookie and the verbatim error envelope both apply.
+  Future<Result<List<int>>> printAdminInvoice(String id) =>
+      _api.getBytes('/api/v1/invoices/$id/print', accept: 'text/html');
+
+  Future<Result<JsonMap>> sendAdminInvoice(String id) =>
+      _api.postMap('/api/v1/invoices/$id/send');
+
+  Future<Result<JsonMap>> setAdminInvoiceStatus(String id, JsonMap body) =>
+      _api.postMap('/api/v1/invoices/$id/status', body: body);
+
   Future<Result<JsonMap>> pricingAdmin(int limit, int offset) => _api.getMap(
     '/api/v1/service-prices',
     query: {'limit': limit, 'offset': offset},

@@ -108,10 +108,52 @@ abstract interface class OperationsRepository {
   /// `POST /api/v1/bookings/{id}/reschedule` (bookings.manage).
   Future<Result<Booking>> rescheduleAdminBooking(String id, DateTime slotStart);
 
-  Future<Result<Page<JsonRecord>>> adminInvoices({
+  // --- Staff invoices (wave 39) -----------------------------------
+  // Reads payments.view, writes payments.manage (rbac_guard.rs).
+  // PUT/PATCH take the full InvoiceInput and edit drafts only;
+  // DELETE is draft-only; order-linked invoices are refused by the
+  // server and its message surfaces verbatim. Send rotates the
+  // share token; print returns the server HTML document.
+
+  /// `GET /api/v1/invoices` (payments.view).
+  Future<Result<Page<AdminInvoice>>> adminInvoices({
     int limit = 50,
     int offset = 0,
   });
+
+  /// `GET /api/v1/invoices/{id}` (payments.view).
+  Future<Result<AdminInvoice>> adminInvoice(String id);
+
+  /// `POST /api/v1/invoices` (payments.manage), 201.
+  Future<Result<AdminInvoice>> createAdminInvoice(InvoiceInput input);
+
+  /// `PUT /api/v1/invoices/{id}` full replace, draft only
+  /// (payments.manage). The number is ignored server-side.
+  Future<Result<AdminInvoice>> replaceAdminInvoice(
+    String id,
+    InvoiceInput input,
+  );
+
+  /// `PATCH /api/v1/invoices/{id}` (payments.manage). The server
+  /// routes PATCH to the same full-input update as PUT — there is
+  /// no partial body — so callers resend the whole record.
+  Future<Result<AdminInvoice>> patchAdminInvoice(String id, InvoiceInput input);
+
+  /// `DELETE /api/v1/invoices/{id}`, draft only (payments.manage).
+  Future<Result<void>> deleteAdminInvoice(String id);
+
+  /// `GET /api/v1/invoices/{id}/print` (payments.view): the server
+  /// HTML document as text. It is HTML, not a PDF.
+  Future<Result<String>> printAdminInvoice(String id);
+
+  /// `POST /api/v1/invoices/{id}/send` (payments.manage): rotates
+  /// the share token, draft -> sent, emails the customer when SMTP
+  /// is configured; the outcome is reported, never assumed.
+  Future<Result<InvoiceSendResult>> sendAdminInvoice(String id);
+
+  /// `POST /api/v1/invoices/{id}/status` with `{status}`
+  /// (payments.manage); transitions are server-enforced.
+  Future<Result<AdminInvoice>> setAdminInvoiceStatus(String id, String status);
   Future<Result<Page<JsonRecord>>> pricingAdmin({
     int limit = 100,
     int offset = 0,

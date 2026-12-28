@@ -419,11 +419,143 @@ final class FakeOperationsRepository implements OperationsRepository {
     return Ok(next);
   }
 
+  // --- Staff invoices (wave 39) test state -------------------------
+  List<AdminInvoice> invoiceItems = [];
+  Failure? invoiceFailure;
+  String invoiceEmailStatus = 'not_configured';
+  String invoicePrintHtml = '<html><body>Invoice</body></html>';
+  int invoiceListCalls = 0;
+  int invoiceDetailCalls = 0;
+  int invoicePrintCalls = 0;
+  final List<InvoiceInput> createdInvoices = [];
+  final List<(String, InvoiceInput)> replacedInvoices = [];
+  final List<(String, InvoiceInput)> patchedInvoices = [];
+  final List<String> deletedInvoices = [];
+  final List<String> sentInvoices = [];
+  final List<(String, String)> invoiceStatuses = [];
+
+  AdminInvoice _invoiceById(String id) =>
+      invoiceItems.firstWhere((invoice) => invoice.id == id);
+
+  AdminInvoice _withStatus(AdminInvoice invoice, String status) {
+    final next = AdminInvoice(
+      JsonRecord({...invoice.fields, 'status': status}),
+    );
+    final index = invoiceItems.indexWhere((i) => i.id == invoice.id);
+    if (index >= 0) invoiceItems[index] = next;
+    return next;
+  }
+
   @override
-  Future<Result<Page<JsonRecord>>> adminInvoices({
+  Future<Result<Page<AdminInvoice>>> adminInvoices({
     int limit = 50,
     int offset = 0,
-  }) async => const Ok(Page(items: [], total: 0, limit: 50, offset: 0));
+  }) async {
+    invoiceListCalls++;
+    if (invoiceFailure != null) return Err(invoiceFailure!);
+    return Ok(
+      Page(
+        items: invoiceItems,
+        total: invoiceItems.length,
+        limit: limit,
+        offset: offset,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<AdminInvoice>> adminInvoice(String id) async {
+    invoiceDetailCalls++;
+    if (invoiceFailure != null) return Err(invoiceFailure!);
+    return Ok(_invoiceById(id));
+  }
+
+  @override
+  Future<Result<AdminInvoice>> createAdminInvoice(InvoiceInput input) async {
+    if (invoiceFailure != null) return Err(invoiceFailure!);
+    createdInvoices.add(input);
+    final created = AdminInvoice(
+      JsonRecord({
+        'id': 'inv-created-${createdInvoices.length}',
+        'number': input.number ?? 'INV-CREATED',
+        'customer_name': input.customerName,
+        'customer_email': input.customerEmail,
+        'status': 'draft',
+        'total_minor': 0,
+        'items': const [],
+      }),
+    );
+    invoiceItems = [created, ...invoiceItems];
+    return Ok(created);
+  }
+
+  @override
+  Future<Result<AdminInvoice>> replaceAdminInvoice(
+    String id,
+    InvoiceInput input,
+  ) async {
+    if (invoiceFailure != null) return Err(invoiceFailure!);
+    replacedInvoices.add((id, input));
+    return Ok(_invoiceById(id));
+  }
+
+  @override
+  Future<Result<AdminInvoice>> patchAdminInvoice(
+    String id,
+    InvoiceInput input,
+  ) async {
+    if (invoiceFailure != null) return Err(invoiceFailure!);
+    patchedInvoices.add((id, input));
+    final next = AdminInvoice(
+      JsonRecord({..._invoiceById(id).fields, 'notes': input.notes}),
+    );
+    final index = invoiceItems.indexWhere((i) => i.id == id);
+    if (index >= 0) invoiceItems[index] = next;
+    return Ok(next);
+  }
+
+  @override
+  Future<Result<void>> deleteAdminInvoice(String id) async {
+    if (invoiceFailure != null) return Err(invoiceFailure!);
+    deletedInvoices.add(id);
+    invoiceItems = [
+      for (final i in invoiceItems)
+        if (i.id != id) i,
+    ];
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<String>> printAdminInvoice(String id) async {
+    invoicePrintCalls++;
+    if (invoiceFailure != null) return Err(invoiceFailure!);
+    return Ok(invoicePrintHtml);
+  }
+
+  @override
+  Future<Result<InvoiceSendResult>> sendAdminInvoice(String id) async {
+    if (invoiceFailure != null) return Err(invoiceFailure!);
+    sentInvoices.add(id);
+    final invoice = _invoiceById(id);
+    final next = invoice.isDraft ? _withStatus(invoice, 'sent') : invoice;
+    return Ok(
+      InvoiceSendResult({
+        'invoice': next.fields,
+        'shareable_url': 'https://leadtend.tech/invoice/test-token',
+        'email_status': invoiceEmailStatus,
+      }),
+    );
+  }
+
+  @override
+  Future<Result<AdminInvoice>> setAdminInvoiceStatus(
+    String id,
+    String status,
+  ) async {
+    if (invoiceFailure != null) return Err(invoiceFailure!);
+    invoiceStatuses.add((id, status));
+    return Ok(_withStatus(_invoiceById(id), status));
+  }
 
   List<JsonRecord> priceItems = [];
   int priceCalls = 0;

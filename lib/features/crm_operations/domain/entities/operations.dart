@@ -419,3 +419,177 @@ final class BookingSettings {
     return null;
   }
 }
+
+// --- Staff invoices (wave 39) ---------------------------------------
+// Backend contract (pricing_invoices.rs + rbac_guard.rs): reads need
+// payments.view, writes payments.manage. PUT and PATCH both take the
+// full InvoiceInput and both only edit drafts (order-linked invoices
+// are refused server-side); DELETE is draft-only too. Status moves
+// follow invoice_transition_allowed; paid/void are terminal through
+// the generic endpoint. Send rotates the share token, moves draft ->
+// sent and reports {invoice, shareable_url, email_status}; print
+// returns a text/html document, never a PDF.
+
+/// One staff invoice row/detail (`sales.invoices` + line items).
+final class AdminInvoice {
+  const AdminInvoice(this.record);
+  final JsonRecord record;
+  JsonMap get fields => record.fields;
+  String get id => record.id;
+  String? get number => fields.str('number');
+  String? get customerName => fields.str('customer_name');
+  String? get customerEmail => fields.str('customer_email');
+  String? get customerCompany => fields.str('customer_company');
+  String? get customerAddress => fields.str('customer_address');
+  String? get currency => fields.str('currency');
+  String? get status => fields.str('status');
+  int? get subtotalMinor => fields.integer('subtotal_minor');
+  int get discountPercent => fields.integer('discount_percent') ?? 0;
+  int get taxPercent => fields.integer('tax_percent') ?? 0;
+  int? get totalMinor => fields.integer('total_minor');
+  String? get issueDate => fields.str('issue_date');
+  String? get dueDate => fields.str('due_date');
+  DateTime? get paidAt => fields.date('paid_at');
+  DateTime? get sentAt => fields.date('sent_at');
+  String? get notes => fields.str('notes');
+  String? get paddlePriceId => fields.str('paddle_price_id');
+  String? get moonpayPaylinkId => fields.str('moonpay_paylink_id');
+  String? get moonpayPaylinkUrl => fields.str('moonpay_paylink_url');
+  DateTime? get createdAt => record.createdAt;
+  List<JsonMap> get items => fields.nestedList('items');
+
+  bool get isDraft => status == 'draft';
+  bool get isVoid => status == 'void';
+
+  /// Full-input snapshot of this invoice, used to resend the exact
+  /// record on PATCH (the server accepts no partial body) and to
+  /// prefill the edit form. Provider ids round-trip verbatim so an
+  /// edit never silently unlinks checkout.
+  InvoiceInput toInput({String? notes}) => InvoiceInput(
+    number: number,
+    customerName: customerName ?? '',
+    customerEmail: customerEmail,
+    customerCompany: customerCompany,
+    customerAddress: customerAddress,
+    discountPercent: discountPercent,
+    taxPercent: taxPercent,
+    dueDate: dueDate,
+    notes: notes ?? this.notes,
+    paddlePriceId: paddlePriceId,
+    moonpayPaylinkId: moonpayPaylinkId,
+    moonpayPaylinkUrl: moonpayPaylinkUrl,
+    items: [
+      for (final item in items)
+        InvoiceLineInput(
+          description: item.str('description') ?? '',
+          quantity: item.decimal('quantity') ?? 1,
+          unitAmountMinor: item.integer('unit_amount_minor') ?? 0,
+          serviceCode: item.str('service_code'),
+        ),
+    ],
+  );
+}
+
+/// One line of InvoiceInput.items (1-100 server-side).
+final class InvoiceLineInput {
+  const InvoiceLineInput({
+    required this.description,
+    this.quantity = 1,
+    required this.unitAmountMinor,
+    this.serviceCode,
+  });
+  final String description;
+
+  /// At most 2 decimals (stored numeric(12,2) server-side).
+  final double quantity;
+  final int unitAmountMinor;
+  final String? serviceCode;
+}
+
+/// Full InvoiceInput body shared by create/PUT/PATCH. The invoice
+/// number is honored on create only; updates ignore it server-side.
+final class InvoiceInput {
+  const InvoiceInput({
+    this.number,
+    required this.customerName,
+    this.customerEmail,
+    this.customerCompany,
+    this.customerAddress,
+    this.discountPercent = 0,
+    this.taxPercent = 0,
+    this.dueDate,
+    this.notes,
+    this.paddlePriceId,
+    this.moonpayPaylinkId,
+    this.moonpayPaylinkUrl,
+    required this.items,
+  });
+  final String? number;
+  final String customerName;
+  final String? customerEmail;
+  final String? customerCompany;
+  final String? customerAddress;
+  final int discountPercent;
+  final int taxPercent;
+
+  /// `YYYY-MM-DD` or null.
+  final String? dueDate;
+  final String? notes;
+  final String? paddlePriceId;
+  final String? moonpayPaylinkId;
+  final String? moonpayPaylinkUrl;
+  final List<InvoiceLineInput> items;
+
+  /// Client mirror of the server validation, only to avoid obviously
+  /// invalid submissions; the server message still surfaces verbatim.
+  String? validate() {
+    if (customerName.trim().isEmpty) return 'Customer name is required.';
+    if (items.isEmpty || items.length > 100) {
+      return 'Add between 1 and 100 line items.';
+    }
+    if (discountPercent < 0 ||
+        discountPercent > 100 ||
+        taxPercent < 0 ||
+        taxPercent > 100) {
+      return 'Discount and tax percent must be 0-100.';
+    }
+    for (final item in items) {
+      if (item.description.trim().isEmpty) {
+        return 'Every line item needs a description.';
+      }
+      if (item.quantity <= 0 || item.unitAmountMinor < 0) {
+        return 'Line quantity must be positive and amount non-negative.';
+      }
+    }
+    final due = dueDate?.trim();
+    if (due != null &&
+        due.isNotEmpty &&
+        !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(due)) {
+      return 'Due date must be YYYY-MM-DD.';
+    }
+    return null;
+  }
+}
+
+/// Result of `POST /invoices/{id}/send`: the updated invoice, the
+/// freshly rotated share link (shown once, never cached) and the
+/// server-reported email outcome (`sent`, `not_configured`,
+/// `no_customer_email`, `failed`, ...).
+final class InvoiceSendResult {
+  const InvoiceSendResult(this.fields);
+  final JsonMap fields;
+  AdminInvoice get invoice =>
+      AdminInvoice(JsonRecord(fields.nested('invoice')));
+  String? get shareableUrl => fields.str('shareable_url');
+  String? get emailStatus => fields.str('email_status');
+}
+
+/// Legal next statuses, mirroring `invoice_transition_allowed`
+/// exactly (same-status is a server no-op and is not offered).
+List<String> allowedInvoiceStatuses(String? from) => switch (from) {
+  'draft' => const ['sent', 'unpaid', 'paid', 'void'],
+  'sent' => const ['unpaid', 'overdue', 'paid', 'void'],
+  'unpaid' => const ['sent', 'overdue', 'paid', 'void'],
+  'overdue' => const ['sent', 'unpaid', 'paid', 'void'],
+  _ => const [],
+};

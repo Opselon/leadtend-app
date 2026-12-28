@@ -11,6 +11,7 @@ import 'package:leadtend_app/features/crm_operations/domain/usecases/operations_
 import 'package:leadtend_app/features/crm_operations/presentation/controllers/operations_controller.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/approval_center_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/bookings_admin_tab.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/pages/invoices_admin_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/pricing_admin_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/team_admin_tab.dart';
 import 'package:material_ui/material_ui.dart';
@@ -30,7 +31,7 @@ class OperationsPage extends ConsumerWidget {
       if (capabilities.has(Perm.bookingsView))
         ('Bookings', const BookingsAdminTab()),
       if (capabilities.has(Perm.paymentsView))
-        ('Invoices', const _AdminInvoicesTab()),
+        ('Invoices', const InvoicesAdminTab()),
       if (capabilities.hasAny(const [Perm.teamView, Perm.rolesView]))
         ('Team', const TeamAdminTab()),
       if (capabilities.has(Perm.pricingView))
@@ -253,32 +254,6 @@ class _TasksTab extends ConsumerWidget {
       showSnack(context, 'Task created.');
       ref.invalidate(tasksProvider);
     }, (failure) => showSnack(context, failure.message));
-  }
-}
-
-class _AdminInvoicesTab extends ConsumerWidget {
-  const _AdminInvoicesTab();
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final invoices = ref.watch(adminInvoicesProvider);
-    return invoices.when(
-      data: (page) => _RecordCards(
-        records: page.items,
-        emptyTitle: 'No invoices',
-        titleOf: (r) =>
-            'Invoice ${r.fields.str('number') ?? ''} · '
-            '${r.fields.str('customer_name') ?? ''}',
-        subtitleOf: (r) =>
-            '${Fmt.moneyMinor(r.fields.integer('total_minor'), currency: r.fields.str('currency'))}'
-            ' · ${Fmt.date(r.createdAt)}',
-      ),
-      loading: () => const SkeletonList(),
-      error: (error, _) => ErrorState(
-        failure: error is Failure ? error : UnknownFailure(error.toString()),
-        onRetry: () => ref.invalidate(adminInvoicesProvider),
-      ),
-    );
   }
 }
 
