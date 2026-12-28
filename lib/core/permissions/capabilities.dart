@@ -163,6 +163,14 @@ final class Capabilities {
   /// honest notice and can still record a check.
   bool get hasEmailDomainChecksAccess =>
       hasAny(const ['email_domain_checks.view', 'email_domain_checks.manage']);
+
+  /// Sender profiles: visible with either key; the list
+  /// fetches only with `sender_profiles.view`,
+  /// create/update/delete need `sender_profiles.manage`, and
+  /// a manage-without-view session fetches nothing, sees an
+  /// honest notice and can still create a profile.
+  bool get hasSenderProfilesAccess =>
+      hasAny(const ['sender_profiles.view', 'sender_profiles.manage']);
 }
 
 /// Well-known permission keys used for UI gating. The catalog itself is

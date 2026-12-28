@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.34.0 — sender profiles
+
+- Staff Sender profiles (`/crm/sender-profiles`, gated by
+  the real `sender_profiles.view` /
+  `sender_profiles.manage` permissions): display-identity
+  profiles per channel (WhatsApp, Instagram, email) with a
+  server-side channel filter, search over loaded profiles,
+  default/active badges, profile URL, signature and
+  created/updated dates; create/edit/delete with
+  confirmation, edit is a full replace (warned in the
+  dialog). Display identity only — never credentials — and
+  nothing here sends a message, and the UI says so. A
+  view-only session is read-only; a manage-without-view
+  session fetches no list, sees an honest notice and can
+  still create a profile. All four backend sender-profile
+  operations are wired. Staff sender profiles are never
+  cached offline.
+
 ## 0.33.0 — email domain checks
 
 - Staff Email domain checks (`/crm/email-domain-checks`,

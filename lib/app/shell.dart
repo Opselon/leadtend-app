@@ -212,6 +212,14 @@ List<ShellDestination> destinationsFor(
         selectedIcon: Icons.storefront,
         section: 'CRM',
       ),
+    if (capabilities.hasSenderProfilesAccess)
+      const ShellDestination(
+        path: '/crm/sender-profiles',
+        label: 'Sender profiles',
+        icon: Icons.badge_outlined,
+        selectedIcon: Icons.badge,
+        section: 'CRM',
+      ),
     if (capabilities.has(Perm.analyticsView))
       const ShellDestination(
         path: '/crm/analytics',

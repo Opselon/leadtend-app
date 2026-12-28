@@ -63,6 +63,9 @@ import 'package:leadtend_app/features/crm_pipeline/domain/repositories/pipeline_
 import 'package:leadtend_app/features/crm_prospecting/data/datasources/prospecting_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_prospecting/data/repositories/prospecting_repository_impl.dart';
 import 'package:leadtend_app/features/crm_prospecting/domain/repositories/prospecting_repository.dart';
+import 'package:leadtend_app/features/crm_sender_profiles/data/datasources/sender_profiles_remote_datasource.dart';
+import 'package:leadtend_app/features/crm_sender_profiles/data/repositories/sender_profiles_repository_impl.dart';
+import 'package:leadtend_app/features/crm_sender_profiles/domain/repositories/sender_profiles_repository.dart';
 import 'package:leadtend_app/features/customer_workspace/data/datasources/workspace_remote_datasource.dart';
 import 'package:leadtend_app/features/customer_workspace/data/ops_repository.dart';
 import 'package:leadtend_app/features/customer_workspace/data/repositories/customer_workspace_repository_impl.dart';
@@ -297,6 +300,14 @@ final emailDomainChecksRepositoryProvider =
         EmailDomainChecksRemoteDataSource(ref.watch(apiClientProvider)),
       ),
     );
+
+/// Sender profiles (wave 34). No offline cache: staff
+/// display identities are never stored on device.
+final senderProfilesRepositoryProvider = Provider<SenderProfilesRepository>(
+  (ref) => SenderProfilesRepositoryImpl(
+    SenderProfilesRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
+);
 
 /// BI/KPI/usage (contract issue #58). No offline cache: staff
 /// figures are never stored on device.
