@@ -43,7 +43,12 @@ void main() {
             'matched_by': null,
             'errors': ['name is required'],
           },
-          {'row': 1, 'action': 'create', 'matched_by': null, 'errors': <String>[]},
+          {
+            'row': 1,
+            'action': 'create',
+            'matched_by': null,
+            'errors': <String>[],
+          },
         ],
         'rows_truncated': false,
       });
