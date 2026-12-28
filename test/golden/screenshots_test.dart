@@ -27,6 +27,7 @@ import 'package:leadtend_app/features/auth/presentation/pages/register_page.dart
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
 import 'package:leadtend_app/features/bookings/domain/repositories/bookings_repository.dart';
 import 'package:leadtend_app/features/bookings/presentation/pages/public_booking_page.dart';
+import 'package:leadtend_app/features/customer_workspace/data/migration_repository.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/pages/migration_page.dart';
 import 'package:leadtend_app/features/explore/domain/entities/explore.dart';
 import 'package:leadtend_app/features/explore/domain/repositories/explore_repository.dart';
@@ -208,6 +209,24 @@ final class _Explore implements ExploreRepository {
   Future<void> markWhatsNewSeen(String version) async {}
 }
 
+/// Honest empty migration state for goldens: no entities loaded
+/// from a server in tests, so the wizard shows its real empty
+/// entity list rather than invented rows.
+final class _Migration implements MigrationRepository {
+  @override
+  Future<Result<JsonMap>> entities() async => const Ok({
+    'entities': <Object?>[],
+    'max_file_bytes': 5242880,
+    'max_rows': 10000,
+  });
+  @override
+  Future<Result<Object?>> jobs({String? entity, int limit = 20}) async =>
+      const Ok({'items': <Object?>[], 'total': 0, 'limit': 20, 'offset': 0});
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError(invocation.memberName.toString());
+}
+
 Widget _harness(String initial, {bool light = false}) {
   final router = GoRouter(
     initialLocation: initial,
@@ -258,6 +277,7 @@ Widget _harness(String initial, {bool light = false}) {
       bookingsRepositoryProvider.overrideWithValue(_Bookings()),
       settingsRepositoryProvider.overrideWithValue(_Settings()),
       exploreRepositoryProvider.overrideWithValue(_Explore()),
+      migrationRepositoryProvider.overrideWithValue(_Migration()),
     ],
     child: MaterialApp.router(
       // Roboto is loaded in setUpAll; applying it as the family keeps

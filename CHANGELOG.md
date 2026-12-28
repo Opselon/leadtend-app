@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.39.0 — business migration server import, contacts & invoices
+
+- The migration center now imports for real against the backend
+  contract (ADR 0052): pick contacts/customers/products/inventory/
+  accounting/invoices, download the CSV template, upload CSV or
+  XLSX, preview every row (create/update/skip/error with reasons)
+  before committing, choose skip-or-update for duplicates
+  (re-importing the same file is idempotent), export current data
+  back to CSV, and see the audit history of past imports. When the
+  backend is unreachable the page says so honestly instead of
+  claiming an import happened.
+- New Contacts & invoices section: your own contacts, customers and
+  suppliers, sales invoices with draft/issued/paid/overdue states,
+  and a receivables summary (outstanding, overdue, paid, collection
+  rate — "—" when nothing is collectable yet, never a fake zero).
+- KPI page gains customers/contacts, receivables outstanding,
+  collection rate and imported-records cards from the server KPI
+  blocks; missing blocks render "—", not zero.
+
 ## 0.38.0 — SaaS UI/UX wave, slice B (wave 38)
 
 - Premium KPI presentation everywhere KpiCard renders (customer

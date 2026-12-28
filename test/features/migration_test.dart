@@ -1,6 +1,11 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
+import 'package:leadtend_app/core/domain/json_record.dart';
+import 'package:leadtend_app/core/errors/failure.dart';
+import 'package:leadtend_app/features/customer_workspace/data/migration_repository.dart';
 import 'package:leadtend_app/features/customer_workspace/domain/entities/workspace.dart';
 import 'package:leadtend_app/features/customer_workspace/domain/migration.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/pages/kpi_section.dart';
@@ -62,7 +67,9 @@ void main() {
     expect(text, contains('Orders: unavailable'));
   });
 
-  testWidgets('migration page validates pasted CSV end-to-end', (tester) async {
+  testWidgets('migration wizard loads server entities and history', (
+    tester,
+  ) async {
     final router = GoRouter(
       routes: [
         GoRoute(
@@ -72,27 +79,42 @@ void main() {
       ],
     );
     await tester.pumpWidget(
-      MaterialApp.router(theme: LtTheme.dark(), routerConfig: router),
+      ProviderScope(
+        overrides: [
+          migrationRepositoryProvider.overrideWithValue(_FakeMigration()),
+        ],
+        child: MaterialApp.router(theme: LtTheme.dark(), routerConfig: router),
+      ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Migrate your business'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Validate & preview'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    await tester.enterText(
-      find.byType(TextField),
-      'name,type,email\nAcme,customer,hello@acme.example\n',
-    );
-    await tester.tap(find.text('Validate & preview'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.textContaining('1 valid'),
-      300,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.textContaining('1 valid'), findsOneWidget);
-    expect(find.text('Server import not live yet'), findsOneWidget);
+    expect(find.text('Bring your business over'), findsOneWidget);
+    expect(find.text('Contacts (2)'), findsOneWidget);
+    expect(find.textContaining('Columns: name, email'), findsOneWidget);
   });
+}
+
+final class _FakeMigration implements MigrationRepository {
+  @override
+  Future<Result<JsonMap>> entities() async => const Ok({
+    'entities': [
+      {
+        'entity': 'contacts',
+        'label': 'Contacts',
+        'columns': ['name', 'email'],
+        'required_columns': ['name'],
+        'dedup': 'external_ref, else email',
+        'current_rows': 2,
+      },
+    ],
+    'max_file_bytes': 5242880,
+    'max_rows': 10000,
+  });
+
+  @override
+  Future<Result<Object?>> jobs({String? entity, int limit = 20}) async =>
+      const Ok({'items': <Object?>[], 'total': 0, 'limit': 20, 'offset': 0});
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError(invocation.memberName.toString());
 }

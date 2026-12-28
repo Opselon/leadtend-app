@@ -824,12 +824,14 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Migrate your business for real: import contacts, customers, '
+      'products, inventory, accounting and invoices from CSV or '
+      'XLSX with a row-by-row preview before anything is committed',
+  'New Contacts & invoices section with receivables summary — '
+      'outstanding, overdue, paid and collection rate from your '
+      'own records',
   'SaaS-grade refresh: premium KPI cards with real trend lines and '
       'measured deltas on your dashboard and business KPIs',
   'Orders, services, billing, bookings and support now share one '
       'card system with clearer prices and status',
-  'Catalog and plan cards redesigned — published prices, discounts '
-      'and the selected plan are easier to compare',
-  'Loading skeletons, empty states and pull-to-refresh are '
-      'consistent across customer screens',
 ];

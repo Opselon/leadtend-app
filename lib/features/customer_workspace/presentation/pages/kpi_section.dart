@@ -142,6 +142,40 @@ class _KpiBody extends StatelessWidget {
           onTap: () => context.push('/my-business/orders'),
         ),
         KpiCard(
+          label: 'Customers',
+          value: data.customersTotal?.toString() ?? '—',
+          hint: data.contactsTotal == null
+              ? null
+              : '${data.contactsTotal} contacts · '
+                    '${data.suppliersTotal ?? 0} suppliers',
+          icon: Icons.people_outline,
+        ),
+        KpiCard(
+          label: 'Receivables outstanding',
+          value: _money(data.invoicesOutstandingMinor),
+          hint: data.invoicesOverdueCount == null
+              ? null
+              : '${data.invoicesOverdueCount} overdue · '
+                    '${_money(data.invoicesOverdueMinor)}',
+          icon: Icons.receipt_long_outlined,
+        ),
+        KpiCard(
+          label: 'Collection rate',
+          value: Fmt.percent(data.collectionRatePercent),
+          hint: data.collectionRatePercent == null
+              ? 'Nothing collectable yet'
+              : 'Paid of paid + outstanding',
+          icon: Icons.percent_outlined,
+        ),
+        KpiCard(
+          label: 'Imported records',
+          value: data.importedRows?.toString() ?? '—',
+          hint: data.importJobs == null
+              ? null
+              : '${data.importJobs} import jobs',
+          icon: Icons.upload_file_outlined,
+        ),
+        KpiCard(
           label: 'Bookings',
           value: data.bookingsUpcoming?.toString() ?? '—',
           hint: '${data.bookingsTotal ?? 0} total',
