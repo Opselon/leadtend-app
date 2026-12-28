@@ -763,9 +763,7 @@ class _OrderCreateDialogState extends ConsumerState<_OrderCreateDialog> {
                 decoration: InputDecoration(labelText: label),
                 items: [
                   if (optional)
-                    const DropdownMenuItem<String>(
-                      child: Text('None'),
-                    ),
+                    const DropdownMenuItem<String>(child: Text('None')),
                   for (final row in rows)
                     DropdownMenuItem(
                       value: row.str('id'),
