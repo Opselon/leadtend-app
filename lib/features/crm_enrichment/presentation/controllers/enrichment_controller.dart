@@ -40,7 +40,10 @@ final edgesLimitProvider = NotifierProvider<EnrichmentLimitNotifier, int>(
   EnrichmentLimitNotifier.new,
 );
 
-final decisionMakersProvider = FutureProvider<Page<DecisionMaker>>((ref) async {
+final decisionMakersProvider = FutureProvider.autoDispose<Page<DecisionMaker>>((
+  ref,
+) async {
+  _workspaceId(ref);
   final limit = ref.watch(decisionMakersLimitProvider);
   final result = await ref
       .watch(enrichmentRepositoryProvider)
