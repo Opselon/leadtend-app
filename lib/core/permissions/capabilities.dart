@@ -83,6 +83,7 @@ final class Capabilities {
     'contact_submissions.view',
     'segments.view',
     'sender_profiles.view',
+    'outreach.view',
   ]);
 
   /// Growth hub (contact triage / saved segments / sender profiles):
@@ -203,6 +204,10 @@ abstract final class Perm {
   static const segmentsExecute = 'segments.execute';
   static const senderProfilesView = 'sender_profiles.view';
   static const senderProfilesManage = 'sender_profiles.manage';
+  // Outreach planner (exact backend rbac_guard keys, wave 25).
+  // Planning never sends.
+  static const outreachView = 'outreach.view';
+  static const outreachManage = 'outreach.manage';
   // Content engine + business registration (backend ADR 0045).
   static const contentArticlesView = 'content.articles.view';
   static const contentArticlesManage = 'content.articles.manage';

@@ -22,6 +22,7 @@ import 'package:leadtend_app/features/crm_leads/presentation/pages/lead_detail_p
 import 'package:leadtend_app/features/crm_leads/presentation/pages/leads_page.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/approval_detail_page.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/operations_page.dart';
+import 'package:leadtend_app/features/crm_outreach/presentation/pages/outreach_page.dart';
 import 'package:leadtend_app/features/crm_pipeline/presentation/pages/opportunity_detail_page.dart';
 import 'package:leadtend_app/features/crm_pipeline/presentation/pages/pipeline_page.dart';
 import 'package:leadtend_app/features/customer_workspace/customer_workspace.dart';
@@ -163,6 +164,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         return caps.hasGrowthAccess
             ? null
             : '/forbidden/${Perm.contactSubmissionsView}';
+      }
+      if (location == '/crm/outreach') {
+        return guard(Perm.outreachView, location);
       }
       if (location == '/crm/analytics') {
         return guard(Perm.analyticsView, location);
@@ -398,6 +402,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/crm/growth/segments/:id',
             builder: (context, state) =>
                 SegmentDetailPage(segmentId: state.pathParameters['id'] ?? ''),
+          ),
+          GoRoute(
+            path: '/crm/outreach',
+            builder: (context, state) => const OutreachPage(),
           ),
           GoRoute(
             path: '/crm/analytics',
