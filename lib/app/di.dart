@@ -15,6 +15,9 @@ import 'package:leadtend_app/features/bookings/data/repositories/bookings_reposi
 import 'package:leadtend_app/features/bookings/domain/repositories/bookings_repository.dart';
 import 'package:leadtend_app/features/content_business/data/content_business_datasource.dart';
 import 'package:leadtend_app/features/content_business/domain/content_business_repository.dart';
+import 'package:leadtend_app/features/crm_ai/data/datasources/ai_remote_datasource.dart';
+import 'package:leadtend_app/features/crm_ai/data/repositories/ai_repository_impl.dart';
+import 'package:leadtend_app/features/crm_ai/domain/repositories/ai_repository.dart';
 import 'package:leadtend_app/features/crm_analytics/data/datasources/analytics_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_analytics/data/repositories/analytics_repository_impl.dart';
 import 'package:leadtend_app/features/crm_analytics/domain/repositories/analytics_repository.dart';
@@ -215,6 +218,12 @@ final enrichmentRepositoryProvider = Provider<EnrichmentRepository>(
   (ref) => EnrichmentRepositoryImpl(
     EnrichmentRemoteDataSource(ref.watch(apiClientProvider)),
   ),
+);
+
+/// AI center (wave 27). No offline cache: staff AI data is never
+/// stored on device.
+final aiRepositoryProvider = Provider<AiRepository>(
+  (ref) => AiRepositoryImpl(AiRemoteDataSource(ref.watch(apiClientProvider))),
 );
 
 final pipelineRepositoryProvider = Provider<PipelineRepository>(

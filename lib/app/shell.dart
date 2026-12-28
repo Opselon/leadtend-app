@@ -188,6 +188,14 @@ List<ShellDestination> destinationsFor(
         selectedIcon: Icons.travel_explore,
         section: 'CRM',
       ),
+    if (capabilities.hasAiAccess)
+      const ShellDestination(
+        path: '/crm/ai',
+        label: 'AI',
+        icon: Icons.auto_awesome_outlined,
+        selectedIcon: Icons.auto_awesome,
+        section: 'CRM',
+      ),
     if (capabilities.has(Perm.analyticsView))
       const ShellDestination(
         path: '/crm/analytics',
