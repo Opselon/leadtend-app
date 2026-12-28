@@ -20,6 +20,7 @@ import 'package:leadtend_app/features/crm_directory/presentation/pages/directory
 import 'package:leadtend_app/features/crm_directory/presentation/pages/directory_page.dart';
 import 'package:leadtend_app/features/crm_email_templates/presentation/pages/email_templates_page.dart';
 import 'package:leadtend_app/features/crm_enrichment/presentation/pages/enrichment_page.dart';
+import 'package:leadtend_app/features/crm_enrichment_jobs/presentation/pages/enrichment_jobs_page.dart';
 import 'package:leadtend_app/features/crm_growth/presentation/pages/growth_detail_pages.dart';
 import 'package:leadtend_app/features/crm_growth/presentation/pages/growth_page.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/pages/lead_detail_page.dart';
@@ -175,6 +176,12 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       if (location == '/crm/enrichment') {
         return guard(Perm.enrichmentView, location);
+      }
+      if (location == '/crm/enrichment-jobs') {
+        final caps = capabilities();
+        return caps.hasEnrichmentJobsAccess
+            ? null
+            : '/forbidden/${Perm.enrichmentJobsView}';
       }
       if (location == '/crm/ai') {
         final caps = capabilities();
@@ -438,6 +445,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/crm/enrichment',
             builder: (context, state) => const EnrichmentPage(),
+          ),
+          GoRoute(
+            path: '/crm/enrichment-jobs',
+            builder: (context, state) => const EnrichmentJobsPage(),
           ),
           GoRoute(path: '/crm/ai', builder: (context, state) => const AiPage()),
           GoRoute(

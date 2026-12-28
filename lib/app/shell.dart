@@ -188,6 +188,14 @@ List<ShellDestination> destinationsFor(
         selectedIcon: Icons.travel_explore,
         section: 'CRM',
       ),
+    if (capabilities.hasEnrichmentJobsAccess)
+      const ShellDestination(
+        path: '/crm/enrichment-jobs',
+        label: 'Enrichment jobs',
+        icon: Icons.queue_outlined,
+        selectedIcon: Icons.queue,
+        section: 'CRM',
+      ),
     if (capabilities.hasAiAccess)
       const ShellDestination(
         path: '/crm/ai',

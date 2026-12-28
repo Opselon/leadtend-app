@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.31.0 — enrichment jobs
+
+- Staff Enrichment jobs (`/crm/enrichment-jobs`, gated by the
+  real `enrichment_jobs.view` / `enrichment_jobs.manage`
+  permissions): the durable enrichment/verification queue with
+  server-side status filter and honest totals, load-more
+  pagination, search over loaded jobs, business name, kind,
+  priority, attempts and last error; queue a job for a lead by
+  UUID with kind and priority (one in-flight job per kind/lead
+  is enforced by the server); update status and last error
+  (only changed fields are sent — the server cannot clear a
+  stored error, and setting `running` increments attempts).
+  A view-only session is read-only; a manage-without-view
+  session fetches no list, sees an honest notice and can still
+  queue a job. All 3 backend enrichment-jobs operations are
+  wired. Staff queue data is never cached offline.
+
 ## 0.30.0 — email templates
 
 - Staff Email templates (`/crm/email-templates`, gated by the

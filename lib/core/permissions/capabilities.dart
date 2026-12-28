@@ -95,6 +95,8 @@ final class Capabilities {
     'usage.view',
     'templates.view',
     'templates.manage',
+    'enrichment_jobs.view',
+    'enrichment_jobs.manage',
   ]);
 
   /// BI hub (dashboards/reports/KPIs/usage, contract issue #58):
@@ -136,6 +138,14 @@ final class Capabilities {
   /// an honest notice and fetches nothing.
   bool get hasEmailTemplatesAccess =>
       hasAny(const ['templates.view', 'templates.manage']);
+
+  /// Enrichment jobs: visible with either key; the queue list
+  /// fetches only with `enrichment_jobs.view`, queue/patch need
+  /// `enrichment_jobs.manage`, and a manage-without-view session
+  /// fetches nothing and sees an honest notice (it can still
+  /// queue a job).
+  bool get hasEnrichmentJobsAccess =>
+      hasAny(const ['enrichment_jobs.view', 'enrichment_jobs.manage']);
 }
 
 /// Well-known permission keys used for UI gating. The catalog itself is
@@ -280,6 +290,9 @@ abstract final class Perm {
   // Email templates (exact backend rbac_guard keys, wave 30).
   static const templatesView = 'templates.view';
   static const templatesManage = 'templates.manage';
+  // Enrichment jobs (exact backend rbac_guard keys, wave 31).
+  static const enrichmentJobsView = 'enrichment_jobs.view';
+  static const enrichmentJobsManage = 'enrichment_jobs.manage';
   static const customerBusinessesView = 'customer.businesses.view';
   static const customerBusinessesManage = 'customer.businesses.manage';
   static const businessVerificationView = 'business.verification.view';
