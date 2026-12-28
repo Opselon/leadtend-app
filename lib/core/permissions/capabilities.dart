@@ -214,6 +214,8 @@ abstract final class Perm {
   static const ordersManage = 'orders.manage';
   static const paymentsView = 'payments.view';
   static const paymentsManage = 'payments.manage';
+  static const contractsView = 'contracts.view';
+  static const contractsManage = 'contracts.manage';
   static const pricingView = 'pricing.view';
   static const pricingManage = 'pricing.manage';
   static const bookingsView = 'bookings.view';

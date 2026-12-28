@@ -359,3 +359,40 @@ final pricingRangesProvider = FutureProvider.autoDispose<List<PricingRange>>((
   if (value == null) throw result.failureOrNull!;
   return value;
 });
+
+/// Recorded staff payments, keyed by status filter ('' = all).
+/// Watched only by the payments tab's recorded segment
+/// (payments.view), so other segments/customers fetch nothing.
+final adminPaymentsProvider = FutureProvider.autoDispose
+    .family<Page<AdminPayment>, String>((ref, status) async {
+      final result = await ref
+          .watch(operationsRepositoryProvider)
+          .adminPayments(status: status.isEmpty ? null : status);
+      final value = result.valueOrNull;
+      if (value == null) throw result.failureOrNull!;
+      return value;
+    });
+
+/// Checkout ledger (payments.view + platform admin server-side).
+/// Watched only when that segment is selected; a 403 for
+/// non-platform staff surfaces as the honest error state.
+final checkoutLedgerProvider = FutureProvider.autoDispose<CheckoutLedger>((
+  ref,
+) async {
+  final result = await ref.watch(operationsRepositoryProvider).checkoutLedger();
+  final value = result.valueOrNull;
+  if (value == null) throw result.failureOrNull!;
+  return value;
+});
+
+/// Unreconciled webhook events (payments.view + platform admin).
+/// Watched only when that segment is selected.
+final unreconciledEventsProvider =
+    FutureProvider.autoDispose<Page<UnreconciledEvent>>((ref) async {
+      final result = await ref
+          .watch(operationsRepositoryProvider)
+          .unreconciledEvents();
+      final value = result.valueOrNull;
+      if (value == null) throw result.failureOrNull!;
+      return value;
+    });

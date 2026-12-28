@@ -154,6 +154,52 @@ abstract interface class OperationsRepository {
   /// `POST /api/v1/invoices/{id}/status` with `{status}`
   /// (payments.manage); transitions are server-enforced.
   Future<Result<AdminInvoice>> setAdminInvoiceStatus(String id, String status);
+  // --- Staff payments (wave 40) ------------------------------------
+  // Recorded payments: payments.view reads, payments.manage writes.
+  // Checkout ledger / unreconciled / reprocess additionally require
+  // platform-admin server-side; non-platform staff get 403 and the
+  // error surfaces verbatim. Contracts list is contracts.view and
+  // is only the record-payment picker this wave.
+
+  /// `GET /api/v1/payments` (payments.view).
+  Future<Result<Page<AdminPayment>>> adminPayments({
+    String? status,
+    String? leadId,
+    String? accountId,
+    int limit = 50,
+    int offset = 0,
+  });
+
+  /// `POST /api/v1/payments` (payments.manage), 201 `{data: row}`.
+  Future<Result<AdminPayment>> recordAdminPayment(PaymentInput input);
+
+  /// `GET /api/v1/contracts` (contracts.view) — picker only.
+  Future<Result<Page<AdminContract>>> adminContracts({
+    String? status,
+    int limit = 50,
+    int offset = 0,
+  });
+
+  /// `GET /api/v1/payments/checkout` (payments.view + platform admin).
+  Future<Result<CheckoutLedger>> checkoutLedger({
+    int limit = 50,
+    int offset = 0,
+  });
+
+  /// `GET /api/v1/payments/checkout/unreconciled`
+  /// (payments.view + platform admin).
+  Future<Result<Page<UnreconciledEvent>>> unreconciledEvents({
+    int limit = 50,
+    int offset = 0,
+  });
+
+  /// `POST .../unreconciled/{provider}/{event_id}/reprocess`, no
+  /// body (payments.manage + platform admin). Idempotent server-side.
+  Future<Result<ReprocessResult>> reprocessUnreconciled(
+    String provider,
+    String eventId,
+  );
+
   Future<Result<Page<JsonRecord>>> pricingAdmin({
     int limit = 100,
     int offset = 0,

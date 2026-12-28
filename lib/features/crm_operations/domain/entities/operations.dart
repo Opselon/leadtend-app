@@ -593,3 +593,171 @@ List<String> allowedInvoiceStatuses(String? from) => switch (from) {
   'overdue' => const ['sent', 'unpaid', 'paid', 'void'],
   _ => const [],
 };
+
+// --- Staff payments + contracts picker (wave 40) ---------------------
+// Backend contract (wave6.rs + payments.rs + rbac_guard.rs):
+// recorded payments read payments.view / write payments.manage;
+// the checkout ledger + unreconciled events additionally require
+// platform-admin server-side, so non-platform staff honestly get
+// 403 there. Contracts list (contracts.view) is only the picker
+// for recording a payment this wave; create/patch is next wave.
+
+abstract final class PaymentStatus {
+  static const recorded = 'recorded';
+  static const pending = 'pending';
+  static const failed = 'failed';
+  static const refunded = 'refunded';
+  static const known = [recorded, pending, failed, refunded];
+}
+
+/// One `sales.payments` row. `amount_usd` is whole USD.
+final class AdminPayment {
+  const AdminPayment(this.record);
+  final JsonRecord record;
+  JsonMap get fields => record.fields;
+  String get id => record.id;
+  String? get contractId => fields.str('contract_id');
+  String? get opportunityId => fields.str('opportunity_id');
+  int? get amountUsd => fields.integer('amount_usd');
+  String? get status => fields.str('status');
+  DateTime? get paidAt => fields.date('paid_at');
+  String? get method => fields.str('method');
+  String? get reference => fields.str('reference');
+  String? get notes => fields.str('notes');
+  DateTime? get createdAt => record.createdAt;
+}
+
+/// CreatePaymentRequest body. Null optionals are omitted on the
+/// wire so server defaults apply (status recorded, paid_at now).
+final class PaymentInput {
+  const PaymentInput({
+    required this.contractId,
+    required this.amountUsd,
+    this.opportunityId,
+    this.status,
+    this.paidAt,
+    this.method,
+    this.reference,
+    this.notes,
+  });
+  final String contractId;
+
+  /// Whole USD, must be > 0 (server-validated).
+  final int amountUsd;
+  final String? opportunityId;
+
+  /// recorded|pending|failed|refunded; null = server default.
+  final String? status;
+  final DateTime? paidAt;
+  final String? method;
+  final String? reference;
+  final String? notes;
+
+  String? validate() {
+    if (contractId.trim().isEmpty) return 'Pick a contract.';
+    if (amountUsd <= 0) return 'Amount must be greater than 0 USD.';
+    if (status != null && !PaymentStatus.known.contains(status)) {
+      return 'Status must be recorded, pending, failed or refunded.';
+    }
+    return null;
+  }
+}
+
+/// One `sales.contracts` row (migration 0009 columns), shown only
+/// in the record-payment picker this wave.
+final class AdminContract {
+  const AdminContract(this.record);
+  final JsonRecord record;
+  JsonMap get fields => record.fields;
+  String get id => record.id;
+  String? get title => fields.str('title');
+  String? get status => fields.str('status');
+  int? get contractValueUsd => fields.integer('contract_value_usd');
+  String? get leadId => fields.str('lead_id');
+  String? get accountId => fields.str('account_id');
+  String? get opportunityId => fields.str('opportunity_id');
+  String? get serviceCode => fields.str('service_code');
+  String? get pricingModel => fields.str('pricing_model');
+  String? get startsOn => fields.str('starts_on');
+  String? get endsOn => fields.str('ends_on');
+}
+
+/// One platform checkout payment (Paddle/MoonPay ledger row).
+/// Amounts are minor units in [currency].
+final class CheckoutPayment {
+  const CheckoutPayment(this.fields);
+  final JsonMap fields;
+  String? get provider => fields.str('provider');
+  String? get providerPaymentId => fields.str('provider_payment_id');
+  String? get planKey => fields.str('plan_key');
+  String? get status => fields.str('status');
+  int? get amountMinor => fields.integer('amount_minor');
+  int? get refundedMinor => fields.integer('refunded_minor');
+  String? get currency => fields.str('currency');
+  String? get buyerEmail => fields.str('buyer_email');
+  String? get orderId => fields.str('order_id');
+  String? get invoiceId => fields.str('invoice_id');
+  DateTime? get reconciledAt => fields.date('reconciled_at');
+  String? get reconciliationNote => fields.str('reconciliation_note');
+  DateTime? get createdAt => fields.date('created_at');
+}
+
+final class CheckoutSubscription {
+  const CheckoutSubscription(this.fields);
+  final JsonMap fields;
+  String? get provider => fields.str('provider');
+  String? get providerSubscriptionId => fields.str('provider_subscription_id');
+  String? get planKey => fields.str('plan_key');
+  String? get status => fields.str('status');
+  String? get buyerEmail => fields.str('buyer_email');
+  DateTime? get currentPeriodStart => fields.date('current_period_start');
+  DateTime? get currentPeriodEnd => fields.date('current_period_end');
+  DateTime? get nextBilledAt => fields.date('next_billed_at');
+  DateTime? get cancelAt => fields.date('cancel_at');
+  String? get orderId => fields.str('order_id');
+  DateTime? get createdAt => fields.date('created_at');
+}
+
+/// `GET /api/v1/payments/checkout` (payments.view + platform admin).
+final class CheckoutLedger {
+  const CheckoutLedger(this.fields);
+  final JsonMap fields;
+  List<CheckoutPayment> get payments => fields
+      .nestedList('payments')
+      .map(CheckoutPayment.new)
+      .toList(growable: false);
+  List<CheckoutSubscription> get subscriptions => fields
+      .nestedList('subscriptions')
+      .map(CheckoutSubscription.new)
+      .toList(growable: false);
+  int get unreconciledCount => fields.integer('unreconciled_count') ?? 0;
+  int get total => fields.integer('total') ?? 0;
+}
+
+/// One pending/unreconciled provider webhook event. The payload
+/// stays server-side; reprocess replays it there.
+final class UnreconciledEvent {
+  const UnreconciledEvent(this.fields);
+  final JsonMap fields;
+  String? get provider => fields.str('provider');
+  String? get eventId => fields.str('event_id');
+  String? get eventType => fields.str('event_type');
+  String? get reconciliationStatus => fields.str('reconciliation_status');
+  String? get processingNote => fields.str('processing_note');
+  DateTime? get occurredAt => fields.date('occurred_at');
+  DateTime? get receivedAt => fields.date('received_at');
+  DateTime? get processedAt => fields.date('processed_at');
+  int? get reprocessCount => fields.integer('reprocess_count');
+  DateTime? get lastReprocessedAt => fields.date('last_reprocessed_at');
+}
+
+/// Reprocess outcome; [reconciliation] is the server note verbatim.
+final class ReprocessResult {
+  const ReprocessResult(this.fields);
+  final JsonMap fields;
+  bool get ok => fields.boolean('ok') ?? false;
+  String? get provider => fields.str('provider');
+  String? get eventId => fields.str('event_id');
+  String? get reconciliation => fields.str('reconciliation');
+  String? get status => fields.str('status');
+}

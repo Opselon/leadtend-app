@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.41.0 — staff payments lifecycle (wave 40)
+
+- New Operations Payments tab (payments.view; writes need
+  payments.manage) with three lazy segments. Recorded payments:
+  list with status filter and record a payment against a contract
+  picked from the real contracts list (contracts.view; without it
+  the tab says so and loads nothing). Checkout ledger: provider
+  payments, subscriptions and the unreconciled count.
+  Unreconciled: pending provider webhook events with confirmed,
+  idempotent reprocess showing the server note verbatim.
+- The checkout ledger and unreconciled segments are
+  platform-admin only on the server; other staff see the server's
+  refusal verbatim instead of a hidden tab. Card checkout remains
+  disabled until a provider is approved for LeadTend products —
+  recording a payment never charges anyone. Contract create/edit
+  arrives in the next wave; this wave only reads contracts for
+  the picker.
+
 ## 0.40.0 — staff invoice lifecycle (wave 39)
 
 - The Operations Invoices tab now covers the full staff invoice
