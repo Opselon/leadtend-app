@@ -2,11 +2,9 @@
 /// parsing and validation for the data a business brings from its
 /// previous system (parties/contacts, products, accounting entries).
 ///
-/// This is deliberately client-side and honest: the server import
-/// endpoint does not exist yet (issue #75), so the app validates and
-/// previews the file locally and says so — it never pretends rows
-/// were imported. When the backend contract lands, the same parsed
-/// rows feed the import job.
+/// The server import contract (backend ADR 0050) is the source of
+/// truth for preview/commit; these on-device templates remain the
+/// offline fallback and are labelled as such in the UI.
 library;
 
 /// One importable entity kind with its published CSV template.

@@ -6,7 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
-import 'package:leadtend_app/features/customer_workspace/data/migration_repository.dart';
+import 'package:leadtend_app/features/customer_workspace/domain/entities/migration_models.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/widgets/workspace_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';

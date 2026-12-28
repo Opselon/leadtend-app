@@ -1,6 +1,7 @@
 // Public API of the `customer_workspace` bounded context (the
 // customer's own business profile, accounting, inventory, marketing
 // and KPIs). Cross-feature code imports this barrel only.
+export 'domain/entities/migration_models.dart';
 export 'domain/entities/workspace.dart';
 export 'domain/migration.dart';
 export 'domain/repositories/customer_workspace_repository.dart';

@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:leadtend_app/features/customer_workspace/data/migration_repository.dart';
+import 'package:leadtend_app/features/customer_workspace/domain/entities/migration_models.dart';
 
 void main() {
   group('MigrationEntity', () {
