@@ -176,7 +176,12 @@ class _ExploreHero extends StatelessWidget {
                     Icon(
                       Icons.explore_outlined,
                       size: 14,
-                      color: theme.colorScheme.primary,
+                      // Text/icon on the emerald tint need the
+                      // high-contrast emerald shade, not primary
+                      // (3.07:1 dark / 3.45:1 light on this chip).
+                      color: theme.brightness == Brightness.dark
+                          ? LtColors.emeraldBright
+                          : LtColors.emeraldDeep,
                     ),
                     const SizedBox(width: 6),
                     Flexible(
@@ -184,7 +189,9 @@ class _ExploreHero extends StatelessWidget {
                         'No account needed to explore',
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.primary,
+                          color: theme.brightness == Brightness.dark
+                              ? LtColors.emeraldBright
+                              : LtColors.emeraldDeep,
                         ),
                       ),
                     ),

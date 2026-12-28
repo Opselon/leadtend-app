@@ -65,39 +65,67 @@ class SupportPage extends ConsumerWidget {
                     index: 1,
                     child: PremiumCard(
                       hero: true,
-                      child: Row(
-                        children: [
-                          const IconChip(icon: Icons.forum_outlined, size: 46),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Online support chat',
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .titleMedium,
+                      // Icon + copy + labelled button do not fit one
+                      // row on a phone (or at large text scales): the
+                      // button drops below the copy, full width,
+                      // instead of overflowing the card.
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final theme = Theme.of(context);
+                          final scale = MediaQuery.textScalerOf(context)
+                              .scale(1);
+                          final heading = Row(
+                            children: [
+                              const IconChip(
+                                icon: Icons.forum_outlined,
+                                size: 46,
+                              ),
+                              const SizedBox(width: 14),
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Online support chat',
+                                      style: theme.textTheme.titleMedium,
+                                    ),
+                                    Text(
+                                      'Message the LeadTend team in the app',
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                            color: theme
+                                                .colorScheme
+                                                .onSurfaceVariant,
+                                          ),
+                                    ),
+                                  ],
                                 ),
-                                Text(
-                                  'Message the LeadTend team in the app',
-                                  style: Theme.of(context).textTheme.bodySmall
-                                      ?.copyWith(
-                                        color: Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant,
-                                      ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          FilledButton.icon(
+                              ),
+                            ],
+                          );
+                          final button = FilledButton.icon(
                             onPressed: () => context.push('/support/chat'),
                             icon: const Icon(Icons.forum_outlined),
                             label: const Text('Open support chat'),
-                          ),
-                        ],
+                          );
+                          if (constraints.maxWidth >= 520 * scale) {
+                            return Row(
+                              children: [
+                                Expanded(child: heading),
+                                const SizedBox(width: 12),
+                                button,
+                              ],
+                            );
+                          }
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              heading,
+                              const SizedBox(height: 14),
+                              button,
+                            ],
+                          );
+                        },
                       ),
                     ),
                   ),

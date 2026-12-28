@@ -35,6 +35,14 @@ class _LtPressableState extends State<LtPressable> {
   bool _pressed = false;
   bool _hovered = false;
 
+  /// Pointer/hover callbacks can still be dispatched while the widget
+  /// is being unmounted (e.g. a tap that navigates away, then the
+  /// pointer-up lands on the disposed state) — never setState then.
+  void _update(VoidCallback change) {
+    if (!mounted) return;
+    setState(change);
+  }
+
   @override
   Widget build(BuildContext context) {
     final scale = !widget.enabled || LtMotion.reduced(context)
@@ -45,15 +53,15 @@ class _LtPressableState extends State<LtPressable> {
         ? 1.01
         : 1.0;
     return MouseRegion(
-      onEnter: (_) => setState(() => _hovered = true),
-      onExit: (_) => setState(() {
+      onEnter: (_) => _update(() => _hovered = true),
+      onExit: (_) => _update(() {
         _hovered = false;
         _pressed = false;
       }),
       child: Listener(
-        onPointerDown: (_) => setState(() => _pressed = true),
-        onPointerUp: (_) => setState(() => _pressed = false),
-        onPointerCancel: (_) => setState(() => _pressed = false),
+        onPointerDown: (_) => _update(() => _pressed = true),
+        onPointerUp: (_) => _update(() => _pressed = false),
+        onPointerCancel: (_) => _update(() => _pressed = false),
         child: AnimatedScale(
           scale: scale,
           duration: LtMotion.instant,

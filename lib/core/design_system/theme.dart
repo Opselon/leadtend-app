@@ -17,6 +17,12 @@ abstract final class LtColors {
   static const mist600 = Color(0xFF8496A5);
   static const emerald = Color(0xFF10B981);
   static const emeraldDark = Color(0xFF047857);
+  // Emerald text ON an emerald tint (hero eyebrow chip): the base
+  // emerald/emeraldDark on their own 0.14-alpha tint over the hero
+  // wash measure only 3.07:1 (dark) / 3.45:1 (light). These shades
+  // measure >=5.1:1 (dark) / >=4.8:1 (light) on that chip.
+  static const emeraldBright = Color(0xFF6EE7B7);
+  static const emeraldDeep = Color(0xFF065F46);
   static const amber = Color(0xFFF59E0B);
   static const red = Color(0xFFEF4444);
   static const blue = Color(0xFF38BDF8);
