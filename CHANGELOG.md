@@ -2,12 +2,12 @@
 
 ## 0.24.0 — content admin, RSS, businesses
 
-- Staff Content hub (`/crm/content`, permission-gated): article
+- Staff Content hub `/content-admin`, permission-gated): article
   management (draft/scheduled/published/archived, featured,
   categories/tags/SEO), moderation queue, RSS feed registration
   with real first-poll outcome, ingestion history, dead-letter
   re-enable; business verification queue with document review.
-- Customer My businesses (`/my-businesses`): register/edit multiple
+- Customer My businesses (`/my-business/businesses`): register/edit multiple
   businesses, onboarding progress, team invitations/members,
   secure document upload (PDF/PNG/JPEG), verification submission
   and event history. All data from the backend content/business
