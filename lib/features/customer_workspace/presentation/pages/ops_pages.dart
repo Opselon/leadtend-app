@@ -798,10 +798,10 @@ class InventoryDepthPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return DefaultTabController(
+    return const DefaultTabController(
       length: 3,
       child: Scaffold(
-        body: const Column(
+        body: Column(
           children: [
             PageHeader(
               title: 'Warehouses & variants',
