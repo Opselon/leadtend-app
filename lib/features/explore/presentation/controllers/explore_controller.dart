@@ -51,34 +51,6 @@ final healthProvider = FutureProvider.autoDispose<List<HealthProbe>>((
   return value;
 });
 
-/// Local bookmarks (services + articles). Works signed-out; never synced.
-final bookmarksProvider = NotifierProvider<BookmarksController, List<Bookmark>>(
-  BookmarksController.new,
-);
-
-final class BookmarksController extends Notifier<List<Bookmark>> {
-  @override
-  List<Bookmark> build() {
-    unawaited(_load());
-    return const [];
-  }
-
-  Future<void> _load() async {
-    final loaded = await ref.read(exploreRepositoryProvider).bookmarks();
-    if (!ref.mounted) return;
-    state = loaded;
-  }
-
-  bool contains(String key) => state.any((b) => b.key == key);
-
-  Future<void> toggle(Bookmark bookmark) async {
-    state = contains(bookmark.key)
-        ? state.where((b) => b.key != bookmark.key).toList()
-        : [bookmark, ...state];
-    await ref.read(exploreRepositoryProvider).saveBookmarks(state);
-  }
-}
-
 final recentSearchesProvider =
     NotifierProvider<RecentSearchesController, List<String>>(
       RecentSearchesController.new,

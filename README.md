@@ -19,6 +19,8 @@ all connected to [leadtend.tech](https://leadtend.tech).
   <img src="docs/screenshots/services-mobile.png" width="240" alt="LeadTend services catalog">
   <img src="docs/screenshots/login-mobile.png" width="240" alt="LeadTend sign-in">
   <img src="docs/screenshots/support-mobile.png" width="240" alt="LeadTend support">
+  <img src="docs/screenshots/pricing-mobile.png" width="240" alt="LeadTend pricing">
+  <img src="docs/screenshots/about-mobile.png" width="240" alt="About LeadTend">
 </p>
 
 *Explore, blog, services, sign-in and support — light and dark themes,

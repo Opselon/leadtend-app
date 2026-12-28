@@ -219,6 +219,11 @@ Widget _harness(String initial, {bool light = false}) {
         builder: (_, _) => const ForgotPasswordPage(),
       ),
       GoRoute(path: '/legal/:key', builder: (_, _) => const Scaffold()),
+      GoRoute(path: '/pricing', builder: (_, _) => const PricingPage()),
+      GoRoute(path: '/compare', builder: (_, _) => const ComparePage()),
+      GoRoute(path: '/about', builder: (_, _) => const AboutPage()),
+      GoRoute(path: '/search', builder: (_, _) => const PublicSearchPage()),
+      GoRoute(path: '/bookmarks', builder: (_, _) => const BookmarksPage()),
       ShellRoute(
         builder: (context, state, child) => AppShell(child: child),
         routes: [
@@ -383,5 +388,44 @@ void main() {
   });
   testWidgets('more dark mobile', (tester) async {
     await shot(tester, '/more', 'more-mobile', size: const Size(430, 1100));
+  });
+  testWidgets('pricing dark mobile (real catalog)', (tester) async {
+    await shot(
+      tester,
+      '/pricing',
+      'pricing-mobile',
+      size: const Size(430, 1100),
+    );
+  });
+  testWidgets('pricing light desktop (real catalog)', (tester) async {
+    await shot(
+      tester,
+      '/pricing',
+      'pricing-desktop-light',
+      size: const Size(1280, 900),
+      light: true,
+    );
+  });
+  testWidgets('about dark mobile (socials)', (tester) async {
+    await shot(tester, '/about', 'about-mobile', size: const Size(430, 1100));
+  });
+  testWidgets('search dark mobile (suggested)', (tester) async {
+    await shot(tester, '/search', 'search-mobile', size: const Size(430, 1100));
+  });
+  testWidgets('bookmarks dark mobile (honest empty)', (tester) async {
+    await shot(
+      tester,
+      '/bookmarks',
+      'bookmarks-mobile',
+      size: const Size(430, 1100),
+    );
+  });
+  testWidgets('compare dark mobile (real catalog)', (tester) async {
+    await shot(
+      tester,
+      '/compare',
+      'compare-mobile',
+      size: const Size(430, 1100),
+    );
   });
 }

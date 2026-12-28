@@ -4,6 +4,7 @@ import 'package:leadtend_app/core/config/app_config.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
+import 'package:leadtend_app/core/domain/bookmark.dart';
 import 'package:leadtend_app/features/explore/presentation/controllers/explore_controller.dart';
 import 'package:leadtend_app/features/explore/presentation/widgets/explore_widgets.dart';
 import 'package:leadtend_app/features/services/services.dart';
@@ -69,6 +70,16 @@ class ExploreHomePage extends ConsumerWidget {
             ),
           ),
           section(const _UpdatesStrip()),
+          section(
+            SectionHeading(
+              title: 'How LeadTend works',
+              subtitle: 'Discover, plan, execute, report',
+              actionLabel: 'Full guide',
+              onAction: () => context.push('/how-it-works'),
+            ),
+          ),
+          section(const _HowItWorksStrip()),
+          section(const _ExploreFooter()),
         ],
       ),
     );
@@ -285,7 +296,7 @@ class _FeaturedServices extends ConsumerWidget {
               ),
             ),
           SizedBox(
-            height: 168,
+            height: 196,
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -304,18 +315,42 @@ class _FeaturedServices extends ConsumerWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (service.group != null)
-                              StatusChip(status: service.group),
-                            const SizedBox(height: 8),
+                            Row(
+                              children: [
+                                if (service.group != null)
+                                  StatusChip(status: service.group),
+                                const Spacer(),
+                                BookmarkButton(
+                                  bookmark: Bookmark(
+                                    kind: 'service',
+                                    id: service.code,
+                                    title: service.name,
+                                    route: '/services/${service.code}',
+                                    subtitle: service.priceLabel,
+                                  ),
+                                ),
+                              ],
+                            ),
                             Text(
                               service.name,
                               style: theme.textTheme.titleSmall,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                             ),
+                            if (service.tagline != null) ...[
+                              const SizedBox(height: 4),
+                              Text(
+                                service.tagline!,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ],
                             const Spacer(),
                             Text(
-                              service.priceLabel ?? '',
+                              service.priceLabel ?? 'See plans',
                               style: theme.textTheme.titleMedium?.copyWith(
                                 color: theme.colorScheme.primary,
                               ),
@@ -386,7 +421,7 @@ class _UpdatesStrip extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final releases = ref.watch(releasesProvider);
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
       child: Card(
         child: ListTile(
           leading: const Icon(Icons.new_releases_outlined),
@@ -406,6 +441,133 @@ class _UpdatesStrip extends ConsumerWidget {
           trailing: const Icon(Icons.chevron_right),
           onTap: () => context.go('/updates'),
         ),
+      ),
+    );
+  }
+}
+
+/// Three-step summary of the published process; the full five-step
+/// guide lives on /how-it-works. No outcome claims.
+class _HowItWorksStrip extends StatelessWidget {
+  const _HowItWorksStrip();
+
+  static const _steps = <(IconData, String, String)>[
+    (
+      Icons.search_outlined,
+      '1. Discover',
+      'Browse real services and starting prices — no account needed.',
+    ),
+    (
+      Icons.route_outlined,
+      '2. Plan & order',
+      'Pick a plan, read the agreement, and confirm scope before payment.',
+    ),
+    (
+      Icons.insights_outlined,
+      '3. Follow the work',
+      'Services, invoices, bookings and milestones stay in your account.',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final cards = [
+            for (final (icon, title, body) in _steps)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(icon, color: Theme.of(context).colorScheme.primary),
+                      const SizedBox(height: 10),
+                      Text(
+                        title,
+                        style: Theme.of(context).textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        body,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ];
+          if (constraints.maxWidth < 700) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                for (var i = 0; i < cards.length; i++) ...[
+                  if (i > 0) const SizedBox(height: 12),
+                  cards[i],
+                ],
+              ],
+            );
+          }
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              for (var i = 0; i < cards.length; i++) ...[
+                if (i > 0) const SizedBox(width: 12),
+                Expanded(child: cards[i]),
+              ],
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Conversion + social footer: official @leadtendtech profiles and the
+/// two honest next steps (book a call, contact support).
+class _ExploreFooter extends StatelessWidget {
+  const _ExploreFooter();
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const LeadTendSocialsCard(),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              FilledButton.icon(
+                onPressed: () => context.go('/book'),
+                icon: const Icon(Icons.event_outlined),
+                label: const Text('Book a call'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => context.go('/support'),
+                icon: const Icon(Icons.support_agent_outlined),
+                label: const Text('Contact support'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => context.push('/industries'),
+                icon: const Icon(Icons.business_outlined),
+                label: const Text('Industries'),
+              ),
+              OutlinedButton.icon(
+                onPressed: () => context.push('/about'),
+                icon: const Icon(Icons.info_outline),
+                label: const Text('About LeadTend'),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

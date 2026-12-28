@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:leadtend_app/core/bookmarks/bookmarks.dart';
+import 'package:leadtend_app/core/domain/bookmark.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/explore/data/datasources/explore_remote_datasource.dart';
 import 'package:leadtend_app/features/explore/domain/entities/explore.dart';
@@ -10,7 +12,6 @@ final class ExploreRepositoryImpl implements ExploreRepository {
   ExploreRepositoryImpl(this._remote);
   final ExploreRemoteDataSource _remote;
 
-  static const _bookmarksKey = 'explore.bookmarks.v1';
   static const _searchesKey = 'explore.recentSearches.v1';
   static const _whatsNewKey = 'explore.whatsNewSeenVersion';
 
@@ -37,29 +38,15 @@ final class ExploreRepositoryImpl implements ExploreRepository {
   @override
   Future<Result<List<HealthProbe>>> health() => _remote.health();
 
+  // Bookmarks live in core/bookmarks (shared with services/customer
+  // surfaces); this port delegates to the same device-local store.
   @override
-  Future<List<Bookmark>> bookmarks() async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getStringList(_bookmarksKey) ?? const [];
-    return [
-      for (final entry in raw)
-        if (Bookmark.fromJson(
-              (jsonDecode(entry) as Map).cast<String, Object?>(),
-            ) !=
-            null)
-          Bookmark.fromJson(
-            (jsonDecode(entry) as Map).cast<String, Object?>(),
-          )!,
-    ];
-  }
+  Future<List<Bookmark>> bookmarks() =>
+      const SharedPreferencesBookmarkStore().load();
 
   @override
-  Future<void> saveBookmarks(List<Bookmark> bookmarks) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList(_bookmarksKey, [
-      for (final b in bookmarks) jsonEncode(b.toJson()),
-    ]);
-  }
+  Future<void> saveBookmarks(List<Bookmark> bookmarks) =>
+      const SharedPreferencesBookmarkStore().save(bookmarks);
 
   @override
   Future<List<String>> recentSearches() async {

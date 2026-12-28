@@ -1,58 +1,13 @@
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/design_system/motion.dart';
+import 'package:leadtend_app/core/design_system/public_widgets.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
+import 'package:leadtend_app/core/domain/bookmark.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/explore/domain/entities/explore.dart';
-import 'package:leadtend_app/features/explore/presentation/controllers/explore_controller.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
-/// Seam over the platform share sheet (share_plus 12 API), injectable in
-/// tests so share invocation is verified without a native dialog.
-typedef ShareInvoker = Future<ShareResult> Function(ShareParams params);
-
-/// Opens the native share sheet for [text] via share_plus 12
-/// (`SharePlus.instance.share`). Returns the platform [ShareResult] —
-/// including [ShareResultStatus.unavailable] on platforms with no share
-/// dialog — instead of pretending the share happened.
-Future<ShareResult> shareText(
-  String text, {
-  String? subject,
-  ShareInvoker? share,
-}) {
-  final invoke = share ?? SharePlus.instance.share;
-  return invoke(ShareParams(text: text, subject: subject));
-}
-
-Future<void> openExternal(String url) async {
-  await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
-}
-
-class BookmarkButton extends ConsumerWidget {
-  const BookmarkButton({super.key, required this.bookmark});
-  final Bookmark bookmark;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final saved = ref.watch(
-      bookmarksProvider.select(
-        (list) => list.any((b) => b.key == bookmark.key),
-      ),
-    );
-    return IconButton(
-      tooltip: saved ? 'Remove bookmark' : 'Bookmark',
-      icon: Icon(saved ? Icons.bookmark : Icons.bookmark_border),
-      onPressed: () async {
-        await ref.read(bookmarksProvider.notifier).toggle(bookmark);
-        if (context.mounted) {
-          showSnack(context, saved ? 'Bookmark removed' : 'Saved to bookmarks');
-        }
-      },
-    );
-  }
-}
+export 'package:leadtend_app/core/design_system/public_widgets.dart';
 
 class SectionHeading extends StatelessWidget {
   const SectionHeading({
@@ -164,18 +119,24 @@ class ArticleCard extends StatelessWidget {
               const SizedBox(height: 10),
               Row(
                 children: [
-                  Icon(
-                    Icons.schedule_outlined,
-                    size: 16,
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    'Quick read',
-                    style: theme.textTheme.bodySmall?.copyWith(
+                  // Only the server-published reading time is shown;
+                  // an excerpt-derived guess would be an invented
+                  // figure, so RSS rows simply omit it.
+                  if (article.readingMinutesValue != null &&
+                      article.readingMinutesValue! > 0) ...[
+                    Icon(
+                      Icons.schedule_outlined,
+                      size: 16,
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
-                  ),
+                    const SizedBox(width: 4),
+                    Text(
+                      '${article.readingMinutesValue} min read',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
                   const Spacer(),
                   BookmarkButton(
                     bookmark: Bookmark(
@@ -213,42 +174,46 @@ class QuickTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.12),
-                  borderRadius: BorderRadius.circular(LtRadius.control),
-                ),
-                child: Icon(icon, color: theme.colorScheme.primary, size: 21),
-              ),
-              const SizedBox(height: 10),
-              Text(
-                label,
-                style: theme.textTheme.titleSmall,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              if (hint != null)
-                Text(
-                  hint!,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+    return Semantics(
+      button: true,
+      label: hint == null ? label : '$label. $hint',
+      child: Card(
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                    borderRadius: BorderRadius.circular(LtRadius.control),
                   ),
-                  maxLines: 2,
+                  child: Icon(icon, color: theme.colorScheme.primary, size: 21),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  label,
+                  style: theme.textTheme.titleSmall,
+                  maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-            ],
+                if (hint != null)
+                  Text(
+                    hint!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+              ],
+            ),
           ),
         ),
       ),

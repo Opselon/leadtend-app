@@ -1,12 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
+import 'package:leadtend_app/core/config/app_config.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
+import 'package:leadtend_app/core/domain/bookmark.dart';
 import 'package:leadtend_app/features/orders/orders.dart';
 import 'package:leadtend_app/features/services/domain/entities/service.dart';
 import 'package:leadtend_app/features/services/presentation/controllers/services_controller.dart';
@@ -40,7 +42,40 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
     final capabilities = ref.watch(capabilitiesProvider);
     final canOrder = session != null && capabilities.has(Perm.ordersCreate);
     return Scaffold(
-      appBar: AppBar(title: const Text('Service plans')),
+      appBar: AppBar(
+        title: const Text('Service plans'),
+        actions: [
+          plansAsync.maybeWhen(
+            data: (cached) {
+              final name =
+                  cached.value.tiers.firstOrNull?.fields.str('service_name') ??
+                  Fmt.humanize(widget.serviceCode);
+              return Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  BookmarkButton(
+                    bookmark: Bookmark(
+                      kind: 'service',
+                      id: widget.serviceCode,
+                      title: name,
+                      route: '/services/${widget.serviceCode}',
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Share service',
+                    icon: const Icon(Icons.share_outlined),
+                    onPressed: () => shareText(
+                      '$name — LeadTend\n${AppConfig.websiteUrl}',
+                      subject: name,
+                    ),
+                  ),
+                ],
+              );
+            },
+            orElse: () => const SizedBox.shrink(),
+          ),
+        ],
+      ),
       body: plansAsync.when(
         data: (cached) {
           final plans = cached.value;
@@ -266,6 +301,33 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                           ),
                         ],
                       ),
+                    const SizedBox(height: 20),
+                    Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: () => context.push('/compare'),
+                          icon: const Icon(Icons.compare_arrows_outlined),
+                          label: const Text('Compare services'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => context.push('/pricing'),
+                          icon: const Icon(Icons.price_change_outlined),
+                          label: const Text('All pricing'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => context.push('/faq'),
+                          icon: const Icon(Icons.help_outline),
+                          label: const Text('Help & FAQ'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: () => context.go('/support'),
+                          icon: const Icon(Icons.support_agent_outlined),
+                          label: const Text('Ask support'),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
