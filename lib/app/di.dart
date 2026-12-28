@@ -36,6 +36,9 @@ import 'package:leadtend_app/features/crm_email_templates/domain/repositories/em
 import 'package:leadtend_app/features/crm_enrichment/data/datasources/enrichment_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_enrichment/data/repositories/enrichment_repository_impl.dart';
 import 'package:leadtend_app/features/crm_enrichment/domain/repositories/enrichment_repository.dart';
+import 'package:leadtend_app/features/crm_enrichment_jobs/data/datasources/enrichment_jobs_remote_datasource.dart';
+import 'package:leadtend_app/features/crm_enrichment_jobs/data/repositories/enrichment_jobs_repository_impl.dart';
+import 'package:leadtend_app/features/crm_enrichment_jobs/domain/repositories/enrichment_jobs_repository.dart';
 import 'package:leadtend_app/features/crm_growth/data/datasources/growth_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_growth/data/repositories/growth_repository_impl.dart';
 import 'package:leadtend_app/features/crm_growth/domain/repositories/growth_repository.dart';
@@ -226,6 +229,14 @@ final outreachRepositoryProvider = Provider<OutreachRepository>(
 final enrichmentRepositoryProvider = Provider<EnrichmentRepository>(
   (ref) => EnrichmentRepositoryImpl(
     EnrichmentRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
+);
+
+/// Enrichment jobs (wave 31). No offline cache: staff queue data
+/// is never stored on device.
+final enrichmentJobsRepositoryProvider = Provider<EnrichmentJobsRepository>(
+  (ref) => EnrichmentJobsRepositoryImpl(
+    EnrichmentJobsRemoteDataSource(ref.watch(apiClientProvider)),
   ),
 );
 
