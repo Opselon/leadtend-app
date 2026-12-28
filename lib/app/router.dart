@@ -12,6 +12,7 @@ import 'package:leadtend_app/features/billing/presentation/pages/billing_page.da
 import 'package:leadtend_app/features/bookings/presentation/pages/bookings_page.dart';
 import 'package:leadtend_app/features/bookings/presentation/pages/public_booking_page.dart';
 import 'package:leadtend_app/features/content_business/content_business.dart';
+import 'package:leadtend_app/features/crm_ai/presentation/pages/ai_page.dart';
 import 'package:leadtend_app/features/crm_analytics/presentation/pages/analytics_page.dart';
 import 'package:leadtend_app/features/crm_dashboard/presentation/pages/crm_dashboard_page.dart';
 import 'package:leadtend_app/features/crm_directory/presentation/pages/directory_detail_pages.dart';
@@ -171,6 +172,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       }
       if (location == '/crm/enrichment') {
         return guard(Perm.enrichmentView, location);
+      }
+      if (location == '/crm/ai') {
+        final caps = capabilities();
+        return caps.hasAiAccess ? null : '/forbidden/${Perm.aiEngineView}';
       }
       if (location == '/crm/analytics') {
         return guard(Perm.analyticsView, location);
@@ -415,6 +420,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/crm/enrichment',
             builder: (context, state) => const EnrichmentPage(),
           ),
+          GoRoute(path: '/crm/ai', builder: (context, state) => const AiPage()),
           GoRoute(
             path: '/crm/analytics',
             builder: (context, state) => const AnalyticsPage(),

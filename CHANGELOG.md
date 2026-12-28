@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.27.0 — AI center
+
+- Staff AI center (`/crm/ai`, gated by the real `ai_engine.view` /
+  `ai_engine.decide` / `ai_engine.run`, `ai.analysis.view` /
+  `ai.analysis.run`, `ai.usage.view` and `analysis_coverage.view`
+  permissions): AI Engine status and recent activity, suggestion
+  queue with approve/reject, run history with manual trigger,
+  lead-analysis coverage and batches with start/detail, provider
+  status, AI center approval queue and usage events. All 14
+  backend AI operations are wired (only engine status was
+  referenced before, from Operations). Approving a suggestion
+  applies internal effects only — lead status when the transition
+  is still valid, plus an internal follow-up task — and never
+  sends anything. Token/cost figures show exactly what the
+  provider reported; unreported stays "Not reported", never zero.
+  Staff data is never cached offline.
+
 ## 0.26.0 — enrichment
 
 - Staff Enrichment (`/crm/enrichment`, gated by the real

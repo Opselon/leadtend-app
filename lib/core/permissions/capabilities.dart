@@ -85,6 +85,19 @@ final class Capabilities {
     'sender_profiles.view',
     'outreach.view',
     'enrichment.view',
+    'ai.analysis.view',
+    'ai.usage.view',
+    'analysis_coverage.view',
+  ]);
+
+  /// AI center (engine / analysis / usage): visible with any of
+  /// its view permissions; each tab/section then gates on its own
+  /// exact key and fetches nothing without it.
+  bool get hasAiAccess => hasAny(const [
+    'ai_engine.view',
+    'ai.analysis.view',
+    'ai.usage.view',
+    'analysis_coverage.view',
   ]);
 
   /// Growth hub (contact triage / saved segments / sender profiles):
@@ -212,6 +225,13 @@ abstract final class Perm {
   // Enrichment (exact backend rbac_guard keys, wave 26).
   static const enrichmentView = 'enrichment.view';
   static const enrichmentRun = 'enrichment.run';
+  // AI center (exact backend rbac_guard keys, wave 27).
+  // aiEngineView/aiAnalysisView/aiAnalysisRun above; approval
+  // never sends anything externally.
+  static const aiEngineDecide = 'ai_engine.decide';
+  static const aiEngineRun = 'ai_engine.run';
+  static const aiUsageView = 'ai.usage.view';
+  static const analysisCoverageView = 'analysis_coverage.view';
   // Content engine + business registration (backend ADR 0045).
   static const contentArticlesView = 'content.articles.view';
   static const contentArticlesManage = 'content.articles.manage';
