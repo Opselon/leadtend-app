@@ -1,5 +1,66 @@
 # Changelog
 
+## 0.37.0 — customer features, UI/UX & marketing (wave 37)
+
+- Direction change (2026-12-28): customer-facing features, UI/UX and
+  marketing ahead of further staff API slices. Public Explore now
+  ends with a three-step How-it-works strip, the official
+  @leadtendtech social card (Instagram/Facebook/X) and book/support/
+  industries/about conversion actions; featured service cards show
+  the real tagline, a bookmark toggle and an honest "See plans"
+  instead of a blank price. About gains the same social card plus
+  services/how-it-works/FAQ/support links; FAQ gains book-a-call and
+  how-it-works actions.
+- Public search is complete end-to-end: explicit loading, error
+  (with retry) and no-results states (never a blank page), a live
+  result count, recent/suggested chips that fill the field, and
+  recent-search recording from every result kind. "Popular right
+  now" was an invented claim and is now "Suggested searches";
+  likewise the dashboard's "Popular starting points" is now labelled
+  by its real rule (catalog services not yet ordered), and article
+  cards show only the server-published reading time instead of an
+  invented "Quick read".
+- Bookmarks: All/Services/Articles filters with real counts, share
+  the saved list, and remove-all behind a confirmation. Pricing
+  gains debounced search over name/tagline/group with an honest
+  empty state and per-row bookmark toggles. Compare gains swap
+  sides, share comparison and a same-service-on-both-sides notice.
+  Compare also no longer crashes on phones (Expanded inside an
+  unbounded Column threw a layout assertion at mobile width —
+  caught by the new compare golden). Industries no longer silently truncates a group at eight — the
+  remainder is counted and linked to the full catalog.
+- Service catalog cards and the service detail app bar gain bookmark
+  toggles; service detail also gains share and compare/pricing/FAQ/
+  support next steps. Customer dashboard KPI cards drill down to
+  orders/billing/profile when the session holds those permissions
+  (plain read-only figures otherwise — no fake affordance), and
+  quick actions gain permission-gated Bookings, Billing and Profile.
+- Architecture: bookmarks, share and the social card moved to core
+  (`core/bookmarks`, `core/domain/bookmark`, design-system public
+  widgets) so explore/services/support/customer surfaces share them
+  without cross-feature presentation imports or dependency cycles;
+  the on-device storage key/format are unchanged, so existing
+  bookmarks keep loading.
+- KPIs: every KPI card now drills into its source surface
+  (accounting, reports, inventory, marketing, orders, bookings),
+  the full KPI page gains plain-language insights derived only from
+  the server figures (low stock, negative profit, campaigns without
+  leads, active orders/bookings) and a shareable KPI summary that
+  names missing figures unavailable.
+- Business migration center (`/my-business/migration`, hub entry):
+  migrate customers/suppliers, products/inventory and accounting
+  history from a previous system — published CSV templates
+  (copy/share), file pick or paste, on-device parsing with quoted
+  cells, per-line validation errors, unknown-column warnings and a
+  row preview. Honest scope: the server import endpoint does not
+  exist yet (issue #75, filed for the backend contract incl. KPI
+  time-range/targets), so validated files hand off via support chat
+  and the page says nothing was uploaded.
+- Accessibility: quick-action tiles and tappable KPI cards expose
+  real button semantics with labels. No new backend contract is
+  consumed; everything renders from existing merged/live public and
+  customer endpoints or honest unavailable/empty states. No mock
+  data, no invented statistics or testimonials.
 ## 0.36.0 — booking administration
 
 - Staff Bookings tab (Operations, gated by the real

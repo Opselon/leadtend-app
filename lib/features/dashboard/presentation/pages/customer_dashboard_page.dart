@@ -4,6 +4,7 @@ import 'package:leadtend_app/core/design_system/charts.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
+import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/customer_workspace/customer_workspace.dart';
@@ -20,6 +21,7 @@ class CustomerDashboardPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
+    final capabilities = ref.watch(capabilitiesProvider);
     final dashboard = ref.watch(customerDashboardProvider);
     final width = MediaQuery.sizeOf(context).width;
     final inset = width > 1220 ? (width - 1180) / 2 : 20.0;
@@ -96,12 +98,18 @@ class CustomerDashboardPage extends ConsumerWidget {
                         value: '${analytics.totalOrders}',
                         hint: '${analytics.openOrders} open',
                         icon: Icons.shopping_bag_outlined,
+                        onTap: capabilities.has(Perm.ordersView)
+                            ? () => context.go('/orders')
+                            : null,
                       ),
                       KpiCard(
                         label: 'Paid',
                         value: Fmt.moneyMinor(analytics.paidSpendMinor),
                         hint: '${analytics.paidOrders} paid orders',
                         icon: Icons.payments_outlined,
+                        onTap: capabilities.has(Perm.customerBillingView)
+                            ? () => context.go('/billing')
+                            : null,
                       ),
                       KpiCard(
                         label: 'Order value',
@@ -118,6 +126,9 @@ class CustomerDashboardPage extends ConsumerWidget {
                             ? 'Ready to order'
                             : 'Complete to order',
                         icon: Icons.person_outline,
+                        onTap: capabilities.has(Perm.customerProfileView)
+                            ? () => context.go('/profile')
+                            : null,
                       ),
                     ],
                   ),
@@ -170,6 +181,25 @@ class CustomerDashboardPage extends ConsumerWidget {
                         icon: const Icon(Icons.forum_outlined),
                         label: const Text('Support chat'),
                       ),
+                      if (capabilities.has(Perm.customerBookingsView) ||
+                          capabilities.has(Perm.bookingsView))
+                        OutlinedButton.icon(
+                          onPressed: () => context.go('/bookings'),
+                          icon: const Icon(Icons.event_outlined),
+                          label: const Text('Bookings'),
+                        ),
+                      if (capabilities.has(Perm.customerBillingView))
+                        OutlinedButton.icon(
+                          onPressed: () => context.go('/billing'),
+                          icon: const Icon(Icons.receipt_long_outlined),
+                          label: const Text('Billing'),
+                        ),
+                      if (capabilities.has(Perm.customerProfileView))
+                        OutlinedButton.icon(
+                          onPressed: () => context.go('/profile'),
+                          icon: const Icon(Icons.person_outline),
+                          label: const Text('Profile'),
+                        ),
                       OutlinedButton.icon(
                         onPressed: () => context.go('/explore'),
                         icon: const Icon(Icons.explore_outlined),
@@ -371,7 +401,7 @@ class _Recommendations extends ConsumerWidget {
         return SectionCard(
           title: 'Recommended next',
           subtitle: ownedCodes.isEmpty
-              ? 'Popular starting points from the published catalog'
+              ? 'Starting points from the published catalog — not yet ordered'
               : 'From the catalog — services you have not ordered yet',
           child: Column(
             children: [
@@ -380,7 +410,7 @@ class _Recommendations extends ConsumerWidget {
                   contentPadding: EdgeInsets.zero,
                   leading: const Icon(Icons.storefront_outlined),
                   title: Text(service.name),
-                  subtitle: Text(service.priceLabel ?? ''),
+                  subtitle: Text(service.priceLabel ?? 'See plans'),
                   trailing: const Icon(Icons.chevron_right),
                   onTap: () => context.push('/services/${service.code}'),
                 ),

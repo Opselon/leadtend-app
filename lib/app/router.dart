@@ -610,6 +610,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const ContentAdminPage(),
           ),
           GoRoute(
+            path: '/my-business/migration',
+            builder: (context, state) => const MigrationPage(),
+          ),
+          GoRoute(
             path: '/my-business/kpis',
             builder: (context, state) => const KpiPage(),
           ),

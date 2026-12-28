@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
+import 'package:leadtend_app/core/domain/bookmark.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/services/domain/entities/service.dart';
@@ -355,6 +356,15 @@ class ServiceCard extends StatelessWidget {
                     ),
                     if ((service.discountPercent ?? 0) > 0)
                       StatusChip(status: '-${service.discountPercent}%'),
+                    BookmarkButton(
+                      bookmark: Bookmark(
+                        kind: 'service',
+                        id: service.code,
+                        title: service.name,
+                        route: '/services/${service.code}',
+                        subtitle: service.priceLabel,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 10),

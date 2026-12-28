@@ -92,6 +92,12 @@ class MyBusinessPage extends ConsumerWidget {
         '/my-business/tax-rates',
       ),
       (
+        Icons.cloud_upload_outlined,
+        'Migrate your business',
+        'Import customers, products, accounting',
+        '/my-business/migration',
+      ),
+      (
         Icons.insights_outlined,
         'KPIs & progress',
         'Health score and business numbers',

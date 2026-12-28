@@ -8,7 +8,6 @@ import 'package:leadtend_app/features/support/domain/entities/support.dart';
 import 'package:leadtend_app/features/support/domain/usecases/support_usecases.dart';
 import 'package:leadtend_app/features/support/presentation/controllers/support_controller.dart';
 import 'package:leadtend_app/features/support/presentation/widgets/contact_form.dart';
-import 'package:leadtend_app/features/support/presentation/widgets/social_links.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
