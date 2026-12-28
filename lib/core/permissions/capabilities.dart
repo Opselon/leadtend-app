@@ -93,6 +93,8 @@ final class Capabilities {
     'analysis_coverage.view',
     'kpi.view',
     'usage.view',
+    'templates.view',
+    'templates.manage',
   ]);
 
   /// BI hub (dashboards/reports/KPIs/usage, contract issue #58):
@@ -126,6 +128,14 @@ final class Capabilities {
     'segments.view',
     'sender_profiles.view',
   ]);
+
+  /// Email templates: visible with either key (mirroring
+  /// prospecting's save-only pattern); the list itself fetches
+  /// only with `templates.view`, write actions additionally need
+  /// `templates.manage`, and a manage-without-view session sees
+  /// an honest notice and fetches nothing.
+  bool get hasEmailTemplatesAccess =>
+      hasAny(const ['templates.view', 'templates.manage']);
 }
 
 /// Well-known permission keys used for UI gating. The catalog itself is
@@ -267,6 +277,9 @@ abstract final class Perm {
   static const kpiView = 'kpi.view';
   static const kpiManage = 'kpi.manage';
   static const usageView = 'usage.view';
+  // Email templates (exact backend rbac_guard keys, wave 30).
+  static const templatesView = 'templates.view';
+  static const templatesManage = 'templates.manage';
   static const customerBusinessesView = 'customer.businesses.view';
   static const customerBusinessesManage = 'customer.businesses.manage';
   static const businessVerificationView = 'business.verification.view';
