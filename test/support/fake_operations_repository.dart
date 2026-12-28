@@ -322,7 +322,102 @@ final class FakeOperationsRepository implements OperationsRepository {
     String? status,
     int limit = 50,
     int offset = 0,
-  }) async => const Ok(Page(items: [], total: 0, limit: 50, offset: 0));
+  }) async {
+    adminBookingsCalls++;
+    return Ok(
+      Page(
+        items: bookingItems,
+        total: bookingItems.length,
+        limit: limit,
+        offset: offset,
+      ),
+    );
+  }
+
+  List<Booking> bookingItems = [];
+  BookingSettings bookingSettingsValue = const BookingSettings(
+    configured: false,
+    enabled: true,
+    slotMinutes: 30,
+    bufferMinutes: 0,
+    leadTimeHours: 24,
+    horizonDays: 30,
+    holdMinutes: 15,
+  );
+  int bookingSettingsCalls = 0;
+  int adminBookingsCalls = 0;
+  final List<BookingSettings> savedBookingSettings = [];
+  final List<String> bookingTransitions = [];
+  final List<(String, String?)> bookingCancels = [];
+  final List<(String, DateTime)> bookingReschedules = [];
+  Failure? bookingActionFailure;
+
+  Booking _transitioned(String id, String status) {
+    bookingTransitions.add('$status:$id');
+    if (bookingActionFailure != null) throw bookingActionFailure!;
+    final index = bookingItems.indexWhere((b) => b.id == id);
+    final old = bookingItems[index];
+    final next = Booking(JsonRecord({...old.fields, 'status': status}));
+    bookingItems[index] = next;
+    return next;
+  }
+
+  @override
+  Future<Result<BookingSettings>> bookingSettings() async {
+    bookingSettingsCalls++;
+    return Ok(bookingSettingsValue);
+  }
+
+  @override
+  Future<Result<BookingSettings>> saveBookingSettings(
+    BookingSettings settings,
+  ) async {
+    if (bookingActionFailure != null) return Err(bookingActionFailure!);
+    savedBookingSettings.add(settings);
+    bookingSettingsValue = settings;
+    return Ok(settings);
+  }
+
+  @override
+  Future<Result<Booking>> confirmBooking(String id) async {
+    if (bookingActionFailure != null) return Err(bookingActionFailure!);
+    return Ok(_transitioned(id, 'confirmed'));
+  }
+
+  @override
+  Future<Result<Booking>> declineBooking(String id) async {
+    if (bookingActionFailure != null) return Err(bookingActionFailure!);
+    return Ok(_transitioned(id, 'declined'));
+  }
+
+  @override
+  Future<Result<Booking>> cancelAdminBooking(
+    String id, {
+    String? reason,
+  }) async {
+    if (bookingActionFailure != null) return Err(bookingActionFailure!);
+    bookingCancels.add((id, reason));
+    return Ok(_transitioned(id, 'cancelled'));
+  }
+
+  @override
+  Future<Result<Booking>> rescheduleAdminBooking(
+    String id,
+    DateTime slotStart,
+  ) async {
+    if (bookingActionFailure != null) return Err(bookingActionFailure!);
+    bookingReschedules.add((id, slotStart));
+    final index = bookingItems.indexWhere((b) => b.id == id);
+    final old = bookingItems[index];
+    final next = Booking(
+      JsonRecord({
+        ...old.fields,
+        'slot_start': slotStart.toUtc().toIso8601String(),
+      }),
+    );
+    bookingItems[index] = next;
+    return Ok(next);
+  }
 
   @override
   Future<Result<Page<JsonRecord>>> adminInvoices({
