@@ -387,7 +387,8 @@ class _DocumentCreateDialogState extends ConsumerState<_DocumentCreateDialog> {
       'party_id': _partyId,
       'kind': _kind,
       'currency': _currency.text.trim().toUpperCase(),
-      if (discount > 0) 'discount_minor': discount,
+      if (discount > 0)
+        'discount_minor': discount,
       'lines': [
         {
           'description': _description.text.trim().isEmpty
