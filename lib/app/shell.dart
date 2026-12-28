@@ -172,6 +172,14 @@ List<ShellDestination> destinationsFor(
         selectedIcon: Icons.trending_up,
         section: 'CRM',
       ),
+    if (capabilities.has(Perm.outreachView))
+      const ShellDestination(
+        path: '/crm/outreach',
+        label: 'Outreach',
+        icon: Icons.event_note_outlined,
+        selectedIcon: Icons.event_note,
+        section: 'CRM',
+      ),
     if (capabilities.has(Perm.analyticsView))
       const ShellDestination(
         path: '/crm/analytics',

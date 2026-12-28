@@ -33,6 +33,9 @@ import 'package:leadtend_app/features/crm_leads/domain/repositories/leads_reposi
 import 'package:leadtend_app/features/crm_operations/data/datasources/operations_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_operations/data/repositories/operations_repository_impl.dart';
 import 'package:leadtend_app/features/crm_operations/domain/repositories/operations_repository.dart';
+import 'package:leadtend_app/features/crm_outreach/data/datasources/outreach_remote_datasource.dart';
+import 'package:leadtend_app/features/crm_outreach/data/repositories/outreach_repository_impl.dart';
+import 'package:leadtend_app/features/crm_outreach/domain/repositories/outreach_repository.dart';
 import 'package:leadtend_app/features/crm_pipeline/data/datasources/pipeline_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_pipeline/data/repositories/pipeline_repository_impl.dart';
 import 'package:leadtend_app/features/crm_pipeline/domain/repositories/pipeline_repository.dart';
@@ -192,6 +195,14 @@ final directoryRepositoryProvider = Provider<DirectoryRepository>(
 final growthRepositoryProvider = Provider<GrowthRepository>(
   (ref) => GrowthRepositoryImpl(
     GrowthRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
+);
+
+/// Outreach planner (wave 25). No offline cache: staff planning
+/// data is never stored on device.
+final outreachRepositoryProvider = Provider<OutreachRepository>(
+  (ref) => OutreachRepositoryImpl(
+    OutreachRemoteDataSource(ref.watch(apiClientProvider)),
   ),
 );
 

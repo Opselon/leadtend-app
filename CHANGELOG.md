@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.25.0 — outreach planner
+
+- Staff Outreach planner (`/crm/outreach`, gated by the real
+  `outreach.view` / `outreach.manage` permissions): planned queue
+  with status filters and done/skip/cancel, first-batch candidates
+  with server reasons and draft readiness, suppressions per channel
+  or all channels, and planning settings (daily cap 3/4, lead-local
+  business-hours window). All 9 backend outreach operations are
+  wired; planning never sends — there is no send action. Staff data
+  is never cached offline.
+
 ## 0.24.0 — content admin, RSS, businesses
 
 - Staff Content hub `/content-admin`, permission-gated): article
