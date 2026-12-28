@@ -187,11 +187,11 @@ jobs:
           set -euo pipefail
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" release-assets/* --clobber
-            gh release edit "$TAG" --notes-file release-notes.md --prerelease
+            gh release edit "$TAG" --notes-file release-notes.md --prerelease=false --latest
           else
             gh release create "$TAG" release-assets/* \
               --title "LeadTend App ${TAG}" \
               --notes-file release-notes.md \
-              --prerelease \
+              --latest \
               --verify-tag
           fi
