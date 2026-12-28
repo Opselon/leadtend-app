@@ -8,10 +8,10 @@ import 'package:leadtend_app/features/auth/presentation/pages/invitation_page.da
 import 'package:leadtend_app/features/auth/presentation/pages/login_page.dart';
 import 'package:leadtend_app/features/auth/presentation/pages/password_pages.dart';
 import 'package:leadtend_app/features/auth/presentation/pages/register_page.dart';
+import 'package:leadtend_app/features/b2b_commerce/b2b_commerce.dart';
 import 'package:leadtend_app/features/billing/presentation/pages/billing_page.dart';
 import 'package:leadtend_app/features/bookings/presentation/pages/bookings_page.dart';
 import 'package:leadtend_app/features/bookings/presentation/pages/public_booking_page.dart';
-import 'package:leadtend_app/features/b2b_commerce/b2b_commerce.dart';
 import 'package:leadtend_app/features/content_business/content_business.dart';
 import 'package:leadtend_app/features/crm_ai/presentation/pages/ai_page.dart';
 import 'package:leadtend_app/features/crm_analytics/presentation/pages/analytics_page.dart';
