@@ -30,6 +30,9 @@ import 'package:leadtend_app/features/crm_dashboard/domain/repositories/crm_dash
 import 'package:leadtend_app/features/crm_directory/data/datasources/directory_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_directory/data/repositories/directory_repository_impl.dart';
 import 'package:leadtend_app/features/crm_directory/domain/repositories/directory_repository.dart';
+import 'package:leadtend_app/features/crm_email_templates/data/datasources/email_templates_remote_datasource.dart';
+import 'package:leadtend_app/features/crm_email_templates/data/repositories/email_templates_repository_impl.dart';
+import 'package:leadtend_app/features/crm_email_templates/domain/repositories/email_templates_repository.dart';
 import 'package:leadtend_app/features/crm_enrichment/data/datasources/enrichment_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_enrichment/data/repositories/enrichment_repository_impl.dart';
 import 'package:leadtend_app/features/crm_enrichment/domain/repositories/enrichment_repository.dart';
@@ -249,6 +252,14 @@ final pipelineRepositoryProvider = Provider<PipelineRepository>(
 final analyticsRepositoryProvider = Provider<AnalyticsRepository>(
   (ref) => AnalyticsRepositoryImpl(
     AnalyticsRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
+);
+
+/// Email templates (wave 30). No offline cache: staff templates
+/// are never stored on device.
+final emailTemplatesRepositoryProvider = Provider<EmailTemplatesRepository>(
+  (ref) => EmailTemplatesRepositoryImpl(
+    EmailTemplatesRemoteDataSource(ref.watch(apiClientProvider)),
   ),
 );
 

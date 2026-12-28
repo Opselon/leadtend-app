@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.30.0 — email templates
+
+- Staff Email templates (`/crm/email-templates`, gated by the
+  real `templates.view` / `templates.manage` permissions): list
+  with client-side search and active/inactive filter over the
+  loaded templates (counts labelled honestly), subject or honest
+  "No subject", active/inactive badge, server-extracted variable
+  chips and updated date; detail view with selectable body;
+  create/edit with name, optional subject, multiline body and
+  active switch (the full-replace update always sends
+  `is_active` explicitly, so an inactive template is never
+  silently reactivated, and an empty subject clears the stored
+  one); delete with confirmation. A view-only session sees a
+  read-only list; a manage-without-view session fetches nothing
+  and sees an honest notice. All 4 backend email-template
+  operations are wired. Staff templates are never cached
+  offline.
+
 ## 0.29.0 — BI dashboards, reports, KPIs, usage
 
 - Staff BI hub (`/crm/bi`, gated by the real `kpi.view` /

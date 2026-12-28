@@ -220,6 +220,14 @@ List<ShellDestination> destinationsFor(
         selectedIcon: Icons.dashboard_customize,
         section: 'CRM',
       ),
+    if (capabilities.hasEmailTemplatesAccess)
+      const ShellDestination(
+        path: '/crm/email-templates',
+        label: 'Email templates',
+        icon: Icons.markunread_mailbox_outlined,
+        selectedIcon: Icons.markunread_mailbox,
+        section: 'CRM',
+      ),
     if (capabilities.has(Perm.analyticsView))
       const ShellDestination(
         path: '/crm/intelligence',
