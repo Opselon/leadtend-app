@@ -358,7 +358,7 @@ class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
       showSnack(context, result.failureOrNull!.message);
       return;
     }
-    _reload();
+    await _reload();
   }
 
   Future<void> _deleteInvoice(JsonMap invoice) async {
@@ -372,7 +372,7 @@ class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
       showSnack(context, result.failureOrNull!.message);
       return;
     }
-    _reload();
+    await _reload();
   }
 
   Future<void> _addContact() async {
@@ -449,7 +449,7 @@ class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
       showSnack(context, result.failureOrNull!.message);
       return;
     }
-    _reload();
+    await _reload();
   }
 
   Future<void> _addInvoice() async {
@@ -534,6 +534,6 @@ class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
       showSnack(context, result.failureOrNull!.message);
       return;
     }
-    _reload();
+    await _reload();
   }
 }
