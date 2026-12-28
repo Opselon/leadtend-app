@@ -595,7 +595,12 @@ final class FakeOperationsRepository implements OperationsRepository {
         if (status == null || payment.status == status) payment,
     ];
     return Ok(
-      Page(items: items, total: items.length, limit: limit, offset: offset),
+      Page(
+        items: items.skip(offset).take(limit).toList(),
+        total: items.length,
+        limit: limit,
+        offset: offset,
+      ),
     );
   }
 
@@ -629,7 +634,7 @@ final class FakeOperationsRepository implements OperationsRepository {
     if (paymentFailure != null) return Err(paymentFailure!);
     return Ok(
       Page(
-        items: contractItems,
+        items: contractItems.skip(offset).take(limit).toList(),
         total: contractItems.length,
         limit: limit,
         offset: offset,

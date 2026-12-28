@@ -446,6 +446,72 @@ void main() {
       expect(find.text('Failed'), findsWidgets);
     });
 
+    testWidgets('load more reaches payments and contracts past page 1', (
+      tester,
+    ) async {
+      final repo = FakeOperationsRepository()
+        ..paymentItems = [
+          for (var i = 0; i < 55; i++)
+            AdminPayment(
+              JsonRecord({
+                ..._paymentJson,
+                'id': 'pay-$i',
+                'amount_usd': 1000 + i,
+              }),
+            ),
+        ]
+        ..contractItems = [
+          for (var i = 0; i < 55; i++)
+            AdminContract(
+              JsonRecord({
+                ..._contractJson,
+                'id': 'contract-$i',
+                'title': 'Contract $i',
+              }),
+            ),
+        ];
+      await tester.pumpWidget(
+        _harness(
+          repo,
+          permissions: const [
+            Perm.paymentsView,
+            Perm.paymentsManage,
+            Perm.contractsView,
+          ],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Load more payments'),
+        400,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.textContaining('Showing 50 of 55'), findsOneWidget);
+      await tester.ensureVisible(find.text('Load more payments'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Load more payments'));
+      await tester.pumpAndSettle();
+      expect(repo.paymentListCalls, 2);
+      expect(find.text('Load more payments'), findsNothing);
+
+      await tester.drag(
+        find.byType(Scrollable).first,
+        const Offset(0, 10000),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Record payment'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Record payment'));
+      await tester.pumpAndSettle();
+      expect(repo.contractListCalls, 1);
+      await tester.ensureVisible(find.textContaining('Load more contracts'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.textContaining('Load more contracts'));
+      await tester.pumpAndSettle();
+      expect(repo.contractListCalls, 2);
+      expect(find.textContaining('Load more contracts'), findsNothing);
+    });
+
     testWidgets(
       'manage without contracts.view: honest note, zero contract fetch',
       (tester) async {

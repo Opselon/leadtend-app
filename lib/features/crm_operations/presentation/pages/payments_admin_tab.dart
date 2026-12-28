@@ -82,6 +82,35 @@ class _RecordedSegment extends ConsumerStatefulWidget {
 class _RecordedSegmentState extends ConsumerState<_RecordedSegment> {
   String? _statusFilter;
 
+  /// Pages beyond the first, appended by "Load more" (review fix:
+  /// history beyond 50 payments must stay reachable).
+  List<AdminPayment> _extra = const [];
+  int _total = 0;
+  bool _loadingMore = false;
+  String? _loadMoreError;
+
+  Future<void> _loadMore(int loaded) async {
+    setState(() {
+      _loadingMore = true;
+      _loadMoreError = null;
+    });
+    final result = await ref
+        .read(operationsRepositoryProvider)
+        .adminPayments(status: _statusFilter, offset: loaded);
+    if (!mounted) return;
+    result.fold(
+      (page) => setState(() {
+        _extra = [..._extra, ...page.items];
+        _total = page.total;
+        _loadingMore = false;
+      }),
+      (failure) => setState(() {
+        _loadingMore = false;
+        _loadMoreError = failure.message;
+      }),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final capabilities = ref.watch(capabilitiesProvider);
@@ -89,8 +118,13 @@ class _RecordedSegmentState extends ConsumerState<_RecordedSegment> {
     final canPickContracts = capabilities.has(Perm.contractsView);
     final payments = ref.watch(adminPaymentsProvider(_statusFilter ?? ''));
     return RefreshIndicator(
-      onRefresh: () async =>
-          ref.invalidate(adminPaymentsProvider(_statusFilter ?? '')),
+      onRefresh: () async {
+        setState(() {
+          _extra = const [];
+          _loadMoreError = null;
+        });
+        ref.invalidate(adminPaymentsProvider(_statusFilter ?? ''));
+      },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
         children: [
@@ -140,8 +174,11 @@ class _RecordedSegmentState extends ConsumerState<_RecordedSegment> {
                           status == null ? 'All' : Fmt.humanize(status),
                         ),
                         selected: _statusFilter == status,
-                        onSelected: (_) =>
-                            setState(() => _statusFilter = status),
+                        onSelected: (_) => setState(() {
+                          _statusFilter = status;
+                          _extra = const [];
+                          _loadMoreError = null;
+                        }),
                       ),
                   ],
                 ),
@@ -158,18 +195,34 @@ class _RecordedSegmentState extends ConsumerState<_RecordedSegment> {
                             'will appear here.',
                       );
                     }
+                    final items = [...page.items, ..._extra];
+                    final total = _extra.isEmpty ? page.total : _total;
                     return Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        for (final payment in page.items) ...[
+                        for (final payment in items) ...[
                           _PaymentCard(payment: payment),
                           const SizedBox(height: 10),
                         ],
-                        if (page.hasMore)
+                        if (items.length < total) ...[
                           Text(
-                            'Showing ${page.items.length} of '
-                            '${page.total} payments.',
+                            'Showing ${items.length} of $total '
+                            'payments.',
                           ),
+                          const SizedBox(height: 8),
+                          OutlinedButton(
+                            onPressed: _loadingMore
+                                ? null
+                                : () => _loadMore(items.length),
+                            child: Text(
+                              _loadingMore ? 'Loading…' : 'Load more payments',
+                            ),
+                          ),
+                        ],
+                        if (_loadMoreError != null) ...[
+                          const SizedBox(height: 8),
+                          NoticeBanner(message: _loadMoreError!, isError: true),
+                        ],
                       ],
                     );
                   },
@@ -256,6 +309,8 @@ class _RecordPaymentDialogState extends ConsumerState<_RecordPaymentDialog> {
   final _reference = TextEditingController();
   final _notes = TextEditingController();
   List<AdminContract>? _contracts;
+  int _contractsTotal = 0;
+  bool _loadingMoreContracts = false;
   Failure? _contractsFailure;
   String? _contractId;
   String _status = PaymentStatus.recorded;
@@ -286,9 +341,32 @@ class _RecordPaymentDialogState extends ConsumerState<_RecordPaymentDialog> {
     result.fold(
       (page) => setState(() {
         _contracts = page.items;
+        _contractsTotal = page.total;
         _contractsFailure = null;
       }),
       (failure) => setState(() => _contractsFailure = failure),
+    );
+  }
+
+  /// Review fix: contracts beyond the first page (50) must stay
+  /// selectable, so the picker can append further pages.
+  Future<void> _loadMoreContracts() async {
+    final loaded = _contracts?.length ?? 0;
+    setState(() => _loadingMoreContracts = true);
+    final result = await ref
+        .read(operationsRepositoryProvider)
+        .adminContracts(offset: loaded);
+    if (!mounted) return;
+    result.fold(
+      (page) => setState(() {
+        _contracts = [...?_contracts, ...page.items];
+        _contractsTotal = page.total;
+        _loadingMoreContracts = false;
+      }),
+      (failure) => setState(() {
+        _loadingMoreContracts = false;
+        _error = failure.message;
+      }),
     );
   }
 
@@ -389,6 +467,18 @@ class _RecordPaymentDialogState extends ConsumerState<_RecordPaymentDialog> {
                       ? null
                       : (value) => setState(() => _contractId = value),
                 ),
+              if (contracts != null && contracts.length < _contractsTotal) ...[
+                const SizedBox(height: 8),
+                OutlinedButton(
+                  onPressed: _loadingMoreContracts ? null : _loadMoreContracts,
+                  child: Text(
+                    _loadingMoreContracts
+                        ? 'Loading…'
+                        : 'Load more contracts '
+                              '(${contracts.length} of $_contractsTotal)',
+                  ),
+                ),
+              ],
               const SizedBox(height: 12),
               AdminIntField(
                 controller: _amount,
