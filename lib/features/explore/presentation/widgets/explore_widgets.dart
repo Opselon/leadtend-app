@@ -87,81 +87,98 @@ class ArticleCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return LtPressable(
-      child: Card(
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: () => context.push('/blog/${article.slug}'),
-          child: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+    return Semantics(
+      button: true,
+      label: '${article.title}. Read article.',
+      explicitChildNodes: true,
+      child: PremiumCard(
+        padding: const EdgeInsets.all(16),
+        onTap: () => context.push('/blog/${article.slug}'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    if (article.category != null)
-                      StatusChip(status: article.category),
-                    const Spacer(),
-                    Text(
-                      Fmt.date(article.publishedAt),
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
+                if (article.category != null)
+                  StatusChip(status: article.category),
+                const Spacer(),
+                Icon(
+                  Icons.calendar_today_outlined,
+                  size: 14,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-                const SizedBox(height: 10),
+                const SizedBox(width: 5),
                 Text(
-                  article.title,
-                  style: theme.textTheme.titleMedium,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  article.description,
-                  style: theme.textTheme.bodyMedium?.copyWith(
+                  Fmt.date(article.publishedAt),
+                  style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
-                  maxLines: compact ? 2 : 3,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    // Only the server-published reading time is shown;
-                    // an excerpt-derived guess would be an invented
-                    // figure, so RSS rows simply omit it.
-                    if (article.readingMinutesValue != null &&
-                        article.readingMinutesValue! > 0) ...[
-                      Icon(
-                        Icons.schedule_outlined,
-                        size: 16,
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      const SizedBox(width: 4),
-                      Text(
-                        '${article.readingMinutesValue} min read',
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                    const Spacer(),
-                    BookmarkButton(
-                      bookmark: Bookmark(
-                        kind: 'article',
-                        id: article.slug,
-                        title: article.title,
-                        route: '/blog/${article.slug}',
-                        subtitle: article.category,
-                      ),
-                    ),
-                  ],
                 ),
               ],
             ),
-          ),
+            const SizedBox(height: 10),
+            Text(
+              article.title,
+              style: theme.textTheme.titleMedium,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              article.description,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+              maxLines: compact ? 2 : 3,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                // Only the server-published reading time is shown;
+                // an excerpt-derived guess would be an invented
+                // figure, so RSS rows simply omit it.
+                if (article.readingMinutesValue != null &&
+                    article.readingMinutesValue! > 0) ...[
+                  Icon(
+                    Icons.schedule_outlined,
+                    size: 16,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${article.readingMinutesValue} min read',
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: 14),
+                ],
+                Text(
+                  'Read article',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+                Icon(
+                  Icons.arrow_forward,
+                  size: 16,
+                  color: theme.colorScheme.primary,
+                ),
+                const Spacer(),
+                BookmarkButton(
+                  bookmark: Bookmark(
+                    kind: 'article',
+                    id: article.slug,
+                    title: article.title,
+                    route: '/blog/${article.slug}',
+                    subtitle: article.category,
+                  ),
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );
@@ -188,50 +205,32 @@ class QuickTile extends StatelessWidget {
     return Semantics(
       button: true,
       label: hint == null ? label : '$label. $hint',
-      child: LtPressable(
-        child: Card(
-          clipBehavior: Clip.antiAlias,
-          child: InkWell(
-            onTap: onTap,
-            child: Padding(
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primary.withValues(alpha: 0.12),
-                      borderRadius: BorderRadius.circular(LtRadius.control),
-                    ),
-                    child: Icon(
-                      icon,
-                      color: theme.colorScheme.primary,
-                      size: 21,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Text(
-                    label,
-                    style: theme.textTheme.titleSmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if (hint != null)
-                    Text(
-                      hint!,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                ],
-              ),
+      explicitChildNodes: true,
+      child: PremiumCard(
+        padding: const EdgeInsets.all(14),
+        onTap: onTap,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            IconChip(icon: icon, size: 40),
+            const SizedBox(height: 10),
+            Text(
+              label,
+              style: theme.textTheme.titleSmall,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
             ),
-          ),
+            if (hint != null)
+              Text(
+                hint!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+          ],
         ),
       ),
     );

@@ -21,7 +21,7 @@ class SupportPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final channels = ref.watch(supportChannelsProvider);
     final legal = ref.watch(legalDocumentsProvider);
-    return RefreshIndicator(
+    return LtRefresh(
       onRefresh: () async {
         ref.invalidate(supportChannelsProvider);
         ref.invalidate(legalDocumentsProvider);
@@ -31,6 +31,7 @@ class SupportPage extends ConsumerWidget {
         padding: const EdgeInsets.only(bottom: 28),
         children: [
           const PageHeader(
+            eyebrow: 'Help & legal',
             title: 'Support',
             subtitle: 'Official LeadTend channels and legal documents',
           ),
@@ -62,13 +63,35 @@ class SupportPage extends ConsumerWidget {
                   const SizedBox(height: 16),
                   FadeSlideIn(
                     index: 1,
-                    child: SectionCard(
-                      title: 'Online support chat',
-                      subtitle: 'Message the LeadTend team in the app',
-                      child: Wrap(
-                        spacing: 12,
-                        runSpacing: 12,
+                    child: PremiumCard(
+                      hero: true,
+                      child: Row(
                         children: [
+                          const IconChip(icon: Icons.forum_outlined, size: 46),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Online support chat',
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .titleMedium,
+                                ),
+                                Text(
+                                  'Message the LeadTend team in the app',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
                           FilledButton.icon(
                             onPressed: () => context.push('/support/chat'),
                             icon: const Icon(Icons.forum_outlined),
@@ -87,6 +110,7 @@ class SupportPage extends ConsumerWidget {
                     index: 4,
                     child: SectionCard(
                       title: 'Legal documents',
+                      icon: Icons.description_outlined,
                       subtitle: 'Published verbatim by LeadTend',
                       child: legal.when(
                         data: (data) => Column(
@@ -95,17 +119,17 @@ class SupportPage extends ConsumerWidget {
                             StatusChip(status: 'Version ${data.version}'),
                             const SizedBox(height: 8),
                             for (final document in data.documents)
-                              ListTile(
-                                contentPadding: EdgeInsets.zero,
-                                leading: const Icon(Icons.description_outlined),
-                                title: Text(document.title),
-                                subtitle: Text(
-                                  'Version ${document.version ?? '—'}'
-                                  '${document.mandatory ? ' · Required' : ''}',
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 10),
+                                child: LtListCard(
+                                  icon: Icons.description_outlined,
+                                  title: document.title,
+                                  subtitle:
+                                      'Version ${document.version ?? '—'}'
+                                      '${document.mandatory ? ' · Required' : ''}',
+                                  onTap: () =>
+                                      context.push('/legal/${document.key}'),
                                 ),
-                                trailing: const Icon(Icons.chevron_right),
-                                onTap: () =>
-                                    context.push('/legal/${document.key}'),
                               ),
                           ],
                         ),
@@ -284,26 +308,51 @@ class _ChannelTile extends StatelessWidget {
     }
 
     final actionable = channel.route != null || channel.uri != null;
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      leading: Container(
-        width: 42,
-        height: 42,
-        decoration: BoxDecoration(
-          color: theme.colorScheme.primary.withValues(alpha: 0.12),
-          borderRadius: BorderRadius.circular(LtRadius.control),
-        ),
-        child: Icon(channel.icon, color: theme.colorScheme.primary, size: 21),
-      ),
-      title: Text(channel.label),
-      subtitle: Text(channel.value!, overflow: TextOverflow.ellipsis),
-      trailing: actionable
-          ? Icon(
+    final row = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 56),
+      child: Row(
+        children: [
+          IconChip(icon: channel.icon),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(channel.label, style: theme.textTheme.titleSmall),
+                Text(
+                  channel.value!,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (actionable)
+            Icon(
               channel.route != null ? Icons.chevron_right : Icons.open_in_new,
               size: 19,
-            )
-          : null,
-      onTap: actionable ? open : null,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+        ],
+      ),
+    );
+    if (!actionable) return row;
+    return Semantics(
+      button: true,
+      label: '${channel.label}: ${channel.value}',
+      child: LtPressable(
+        child: Material(
+          type: MaterialType.transparency,
+          child: InkWell(
+            onTap: open,
+            borderRadius: BorderRadius.circular(LtRadius.control),
+            child: row,
+          ),
+        ),
+      ),
     );
   }
 }

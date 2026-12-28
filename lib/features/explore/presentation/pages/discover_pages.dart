@@ -654,46 +654,39 @@ class _PricingPageState extends ConsumerState<PricingPage> {
                       final service = items[index];
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 12),
-                        child: Card(
-                          child: ListTile(
-                            title: Text(service.name),
-                            subtitle: Text(
-                              [
-                                if (service.group != null)
-                                  Fmt.humanize(service.group),
-                                Fmt.humanize(service.billingPeriod),
-                              ].join(' · '),
-                            ),
-                            trailing: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                ConstrainedBox(
-                                  constraints: const BoxConstraints(
-                                    maxWidth: 120,
-                                  ),
-                                  child: Text(
-                                    service.priceLabel ?? 'See plans',
-                                    textAlign: TextAlign.end,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: theme.textTheme.titleSmall?.copyWith(
-                                      color: theme.colorScheme.primary,
-                                    ),
-                                  ),
+                        child: LtListCard(
+                          icon: Icons.design_services_outlined,
+                          title: service.name,
+                          subtitle: [
+                            if (service.group != null)
+                              Fmt.humanize(service.group),
+                            Fmt.humanize(service.billingPeriod),
+                          ].join(' · '),
+                          showChevron: false,
+                          trailing: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              // Flexible: the price ellipsizes before
+                              // the bookmark target is squeezed out
+                              // on narrow phones.
+                              Flexible(
+                                child: PriceText(
+                                  amount: service.priceLabel ?? 'See plans',
                                 ),
-                                BookmarkButton(
-                                  bookmark: Bookmark(
-                                    kind: 'service',
-                                    id: service.code,
-                                    title: service.name,
-                                    route: '/services/${service.code}',
-                                    subtitle: service.priceLabel,
-                                  ),
+                              ),
+                              BookmarkButton(
+                                bookmark: Bookmark(
+                                  kind: 'service',
+                                  id: service.code,
+                                  title: service.name,
+                                  route: '/services/${service.code}',
+                                  subtitle: service.priceLabel,
                                 ),
-                              ],
-                            ),
-                            onTap: () =>
-                                context.push('/services/${service.code}'),
+                              ),
+                            ],
                           ),
+                          onTap: () =>
+                              context.push('/services/${service.code}'),
                         ),
                       );
                     },

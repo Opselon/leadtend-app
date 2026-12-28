@@ -52,6 +52,7 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
     return Column(
       children: [
         const PageHeader(
+          eyebrow: 'Customer home',
           title: 'Purchases',
           subtitle: 'Your orders, agreements and payment status',
         ),
@@ -83,7 +84,7 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
               final (:statuses, :filtered) = _derive(page.items);
               // Virtualized: header sliver + lazy order cards
               // (previously every order card was built up front).
-              return RefreshIndicator(
+              return LtRefresh(
                 onRefresh: () async => ref.invalidate(ordersProvider),
                 child: CustomScrollView(
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -125,7 +126,23 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
                                     ],
                                   ),
                                 ),
-                              const SizedBox(height: 16),
+                              const SizedBox(height: 14),
+                              Semantics(
+                                liveRegion: true,
+                                child: Text(
+                                  filtered.length == page.items.length
+                                      ? '${page.items.length} orders'
+                                      : '${filtered.length} of '
+                                            '${page.items.length} orders',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
+                                ),
+                              ),
+                              const SizedBox(height: 12),
                             ],
                           ),
                         ),
@@ -154,7 +171,18 @@ class _OrdersPageState extends ConsumerState<OrdersPage> {
                                       ),
                                       label: const Text('Browse services'),
                                     )
-                                  : null,
+                                  : OutlinedButton.icon(
+                                      onPressed: () => setState(() {
+                                        _query = '';
+                                        _status = null;
+                                      }),
+                                      icon: const Icon(
+                                        Icons.filter_alt_off_outlined,
+                                      ),
+                                      label: const Text(
+                                        'Clear search & filters',
+                                      ),
+                                    ),
                             ),
                           ),
                         ),
@@ -195,41 +223,26 @@ class OrderCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Card(
-      child: ListTile(
-        key: Key('order-${order.id}'),
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 10,
-        ),
-        leading: CircleAvatar(
-          backgroundColor: theme.colorScheme.primary.withValues(alpha: 0.15),
-          child: Icon(
-            Icons.shopping_bag_outlined,
-            color: theme.colorScheme.primary,
-          ),
-        ),
-        title: Text(order.serviceName),
-        subtitle: Text(
+    return LtListCard(
+      key: Key('order-${order.id}'),
+      icon: Icons.shopping_bag_outlined,
+      title: order.serviceName,
+      subtitle:
           '${Fmt.humanize(order.tierKey)} plan · '
           '${Fmt.date(order.createdAt)}'
           '${order.paymentStatus == null ? '' : ' · Payment ${Fmt.humanize(order.paymentStatus)}'}',
-        ),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Text(
-              Fmt.moneyMinor(order.totalMinor, currency: order.currency),
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 4),
-            StatusChip(status: order.status),
-          ],
-        ),
-        onTap: () => context.push('/orders/${order.id}'),
+      trailing: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          PriceText(
+            amount: Fmt.moneyMinor(order.totalMinor, currency: order.currency),
+          ),
+          const SizedBox(height: 4),
+          StatusChip(status: order.status),
+        ],
       ),
+      onTap: () => context.push('/orders/${order.id}'),
     );
   }
 }

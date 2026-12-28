@@ -82,6 +82,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     return Column(
       children: [
         const PageHeader(
+          eyebrow: 'Account',
           title: 'Profile',
           subtitle: 'Your business details for orders and billing',
         ),
@@ -89,7 +90,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
           child: profileAsync.when(
             data: (profile) {
               _seed(profile);
-              return RefreshIndicator(
+              return LtRefresh(
                 onRefresh: () async {
                   _seeded = false;
                   ref.invalidate(profileProvider);
@@ -108,6 +109,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                           children: [
                             SectionCard(
                               title: session?.user.displayName ?? 'Account',
+                              icon: Icons.badge_outlined,
                               subtitle: profile.email,
                               trailing: StatusChip(
                                 status: profile.readyToOrder
@@ -117,15 +119,13 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  LinearProgressIndicator(
-                                    value: profile.completionPercent / 100,
-                                    minHeight: 10,
-                                    borderRadius: BorderRadius.circular(8),
-                                  ),
-                                  const SizedBox(height: 10),
-                                  Text(
-                                    '${profile.completionPercent}% complete'
-                                    '${profile.missingEssentialFields.isEmpty ? '' : ' · Missing: ${profile.missingEssentialFields.map(Fmt.humanize).join(', ')}'}',
+                                  ProgressMeter(
+                                    label: 'Profile completion',
+                                    percent: profile.completionPercent,
+                                    caption:
+                                        profile.missingEssentialFields.isEmpty
+                                        ? 'All essential fields are complete.'
+                                        : 'Missing: ${profile.missingEssentialFields.map(Fmt.humanize).join(', ')}',
                                   ),
                                   const SizedBox(height: 12),
                                   DetailRows(
@@ -152,6 +152,9 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                             const SizedBox(height: 16),
                             SectionCard(
                               title: 'Business details',
+                              icon: Icons.business_outlined,
+                              subtitle:
+                                  'Used on orders, agreements and invoices',
                               child: LayoutBuilder(
                                 builder: (context, constraints) {
                                   final twoColumns =
@@ -227,7 +230,10 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                 ),
               );
             },
-            loading: () => const LoadingState(),
+            loading: () => const Padding(
+              padding: EdgeInsets.fromLTRB(20, 8, 20, 28),
+              child: PageBody(child: SkeletonList(rows: 4, shrinkWrap: true)),
+            ),
             error: (error, _) => ErrorState(
               failure: error is Failure
                   ? error
@@ -246,10 +252,25 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
     TextInputType? keyboard,
     String? Function(String?)? validator,
   }) {
+    final (icon, autofill) = switch (key) {
+      'full_name' => (Icons.person_outline, AutofillHints.name),
+      'business_name' => (
+        Icons.business_outlined,
+        AutofillHints.organizationName,
+      ),
+      'job_title' => (Icons.work_outline, AutofillHints.jobTitle),
+      'phone' => (Icons.phone_outlined, AutofillHints.telephoneNumber),
+      'website' => (Icons.language_outlined, AutofillHints.url),
+      'city' => (Icons.location_city_outlined, AutofillHints.addressCity),
+      'country' => (Icons.public_outlined, AutofillHints.countryName),
+      _ => (Icons.home_outlined, AutofillHints.streetAddressLine1),
+    };
     return TextFormField(
       controller: _controllers[key],
       keyboardType: keyboard,
-      decoration: InputDecoration(labelText: label),
+      autofillHints: [autofill],
+      textInputAction: TextInputAction.next,
+      decoration: InputDecoration(labelText: label, prefixIcon: Icon(icon)),
       validator: validator,
     );
   }

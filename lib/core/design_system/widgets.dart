@@ -1,3 +1,4 @@
+import 'package:leadtend_app/core/design_system/charts.dart';
 import 'package:leadtend_app/core/design_system/motion.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
@@ -171,10 +172,15 @@ class PageHeader extends StatelessWidget {
     required this.title,
     this.subtitle,
     this.actions = const [],
+    this.eyebrow,
   });
   final String title;
   final String? subtitle;
   final List<Widget> actions;
+
+  /// Optional small caps kicker above the title (section identity,
+  /// e.g. "Customer home"). Null keeps the classic header unchanged.
+  final String? eyebrow;
 
   @override
   Widget build(BuildContext context) {
@@ -188,6 +194,17 @@ class PageHeader extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                if (eyebrow != null) ...[
+                  Text(
+                    eyebrow!.toUpperCase(),
+                    style: theme.textTheme.labelSmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                ],
                 Text(title, style: theme.textTheme.headlineSmall),
                 if (subtitle != null) ...[
                   const SizedBox(height: 4),
@@ -218,11 +235,15 @@ class SectionCard extends StatelessWidget {
     this.subtitle,
     this.trailing,
     required this.child,
+    this.icon,
   });
   final String title;
   final String? subtitle;
   final Widget? trailing;
   final Widget child;
+
+  /// Optional leading icon chip; null keeps the classic text header.
+  final IconData? icon;
 
   @override
   Widget build(BuildContext context) {
@@ -235,6 +256,10 @@ class SectionCard extends StatelessWidget {
           children: [
             Row(
               children: [
+                if (icon != null) ...[
+                  IconChip(icon: icon!, size: 38),
+                  const SizedBox(width: 12),
+                ],
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -262,6 +287,98 @@ class SectionCard extends StatelessWidget {
   }
 }
 
+/// Direction of a real measured change. Callers compute it from data
+/// they already hold (last month vs the month before, margin sign,
+/// low-stock count) — never from a guess or a target.
+enum DeltaDirection { up, down, flat }
+
+/// A real delta shown on a KPI card: [label] is the measured change
+/// in words/figures ("+12% vs last month"), [direction] its sign and
+/// [goodWhenUp] whether up is good for this metric (revenue) or bad
+/// (expenses, outstanding balance). Color follows good/bad, the
+/// arrow follows direction, and semantics state both — color is
+/// never the only signal.
+final class KpiDelta {
+  const KpiDelta({
+    required this.label,
+    required this.direction,
+    this.goodWhenUp = true,
+  });
+  final String label;
+  final DeltaDirection direction;
+  final bool goodWhenUp;
+
+  bool get isGood =>
+      direction == DeltaDirection.flat ||
+      (direction == DeltaDirection.up) == goodWhenUp;
+}
+
+/// Small pill rendering a [KpiDelta] (also usable standalone, e.g. a
+/// low-stock warning beside a figure).
+class DeltaChip extends StatelessWidget {
+  const DeltaChip({super.key, required this.delta});
+  final KpiDelta delta;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final dark = scheme.brightness == Brightness.dark;
+    final flat = delta.direction == DeltaDirection.flat;
+    final color = flat
+        ? scheme.onSurfaceVariant
+        : delta.isGood
+        ? (dark ? LtColors.emerald : LtColors.emeraldDark)
+        : (dark ? LtColors.red : LtColors.redDark);
+    final icon = switch (delta.direction) {
+      DeltaDirection.up => Icons.arrow_upward,
+      DeltaDirection.down => Icons.arrow_downward,
+      DeltaDirection.flat => Icons.remove,
+    };
+    return Semantics(
+      label:
+          '${delta.label}'
+          '${flat
+              ? ''
+              : delta.isGood
+              ? ', improving'
+              : ', needs attention'}',
+      child: ExcludeSemantics(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: color.withValues(alpha: 0.14),
+            borderRadius: BorderRadius.circular(LtRadius.pill),
+            border: Border.all(color: color.withValues(alpha: 0.45)),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 13, color: color),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  delta.label,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: color,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Premium KPI card: gradient surface, icon chip, tabular value and
+/// an optional real [delta], [sparkline] series or [footer] (e.g. a
+/// completion meter). Everything optional renders only when the
+/// caller holds real data for it — an absent delta stays absent.
 class KpiCard extends StatelessWidget {
   const KpiCard({
     super.key,
@@ -270,6 +387,10 @@ class KpiCard extends StatelessWidget {
     this.hint,
     this.icon,
     this.onTap,
+    this.delta,
+    this.sparkline,
+    this.sparklineLabel,
+    this.footer,
   });
   final String label;
   final String value;
@@ -281,82 +402,127 @@ class KpiCard extends StatelessWidget {
   /// read-only figure (never a fake affordance).
   final VoidCallback? onTap;
 
+  /// Measured change, computed by the caller from real data.
+  final KpiDelta? delta;
+
+  /// Real series for the trend line (needs >= 2 points to render).
+  final List<double>? sparkline;
+
+  /// Words for the series, e.g. "Monthly order value, last 6 months".
+  final String? sparklineLabel;
+
+  /// Extra real-data row pinned to the card foot (progress meter…).
+  final Widget? footer;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final hasSparkline = (sparkline?.length ?? 0) >= 2;
     final content = Padding(
       padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          // In a fixed-extent grid the foot row pins to the bottom so
+          // plain and rich cards align; standalone the card hugs its
+          // content instead of stretching.
+          final bounded = constraints.maxHeight.isFinite;
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: bounded ? MainAxisSize.max : MainAxisSize.min,
             children: [
-              if (icon != null) ...[
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    color: theme.colorScheme.primary.withValues(alpha: 0.12),
-                    borderRadius: BorderRadius.circular(LtRadius.sm),
+              Row(
+                children: [
+                  if (icon != null) ...[
+                    IconChip(icon: icon!, size: 30),
+                    const SizedBox(width: 10),
+                  ],
+                  Expanded(
+                    child: Text(
+                      label,
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        letterSpacing: 0.2,
+                      ),
+                      overflow: TextOverflow.ellipsis,
+                    ),
                   ),
-                  child: Icon(icon, size: 18, color: theme.colorScheme.primary),
+                  if (onTap != null)
+                    Icon(
+                      Icons.chevron_right,
+                      size: 18,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                value,
+                // Tabular figures: KPI values align and never jitter
+                // when a live figure updates digit by digit.
+                style: theme.textTheme.headlineSmall?.copyWith(
+                  fontFeatures: const [FontFeature.tabularFigures()],
                 ),
-                const SizedBox(width: 10),
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (hasSparkline) ...[
+                const SizedBox(height: 8),
+                Sparkline(
+                  values: sparkline!,
+                  semanticLabel: sparklineLabel ?? '$label trend',
+                  height: 30,
+                ),
               ],
-              Expanded(
-                child: Text(
-                  label,
-                  style: theme.textTheme.labelMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                  overflow: TextOverflow.ellipsis,
+              if (bounded) const Spacer(),
+              if (delta != null || hint != null) ...[
+                const SizedBox(height: 8),
+                Row(
+                  children: [
+                    if (delta != null) ...[
+                      Flexible(child: DeltaChip(delta: delta!)),
+                      if (hint != null) const SizedBox(width: 8),
+                    ],
+                    if (hint != null)
+                      Expanded(
+                        child: Text(
+                          hint!,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
                 ),
-              ),
-              if (onTap != null)
-                Icon(
-                  Icons.chevron_right,
-                  size: 18,
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+              ],
+              if (footer != null) ...[const SizedBox(height: 10), footer!],
             ],
-          ),
-          const SizedBox(height: 10),
-          Text(
-            value,
-            // Tabular figures: KPI values align and never jitter when
-            // a live figure updates digit by digit.
-            style: theme.textTheme.headlineSmall?.copyWith(
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
-            overflow: TextOverflow.ellipsis,
-          ),
-          if (hint != null) ...[
-            const SizedBox(height: 2),
-            Text(
-              hint!,
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              overflow: TextOverflow.ellipsis,
-            ),
-          ],
-        ],
+          );
+        },
       ),
     );
-    final card = Card(
-      clipBehavior: Clip.antiAlias,
-      child: onTap == null ? content : InkWell(onTap: onTap, child: content),
+    final card = PremiumCard(
+      padding: EdgeInsets.zero,
+      onTap: onTap,
+      child: content,
     );
     return Semantics(
       button: onTap != null,
-      label: '$label: $value${hint == null ? '' : ', $hint'}',
-      child: onTap == null ? card : LtPressable(child: card),
+      label:
+          '$label: $value'
+          '${delta == null ? '' : ', ${delta!.label}'}'
+          '${hint == null ? '' : ', $hint'}'
+          '${hasSparkline ? '. ${sparklineLabel ?? '$label trend'}' : ''}',
+      // Children excluded: the composed label above is the one
+      // announcement, not label + every inner text merged.
+      child: ExcludeSemantics(child: card),
     );
   }
 }
 
-/// Responsive KPI band: 2 columns on phone, 4 on desktop.
+/// Responsive KPI band: 2 columns on phone, 4 on desktop. Fixed
+/// text-scaled extent (not aspect ratio) so rich cards with a
+/// sparkline/footer and plain cards share one aligned row height
+/// and 2x text makes room instead of overflowing.
 class KpiGrid extends StatelessWidget {
   const KpiGrid({super.key, required this.cards});
   final List<Widget> cards;
@@ -370,14 +536,20 @@ class KpiGrid extends StatelessWidget {
             : constraints.maxWidth >= 560
             ? 3
             : 2;
-        return GridView.count(
-          crossAxisCount: columns,
+        return GridView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
-          mainAxisSpacing: 12,
-          crossAxisSpacing: 12,
-          childAspectRatio: constraints.maxWidth >= 560 ? 1.9 : 1.45,
-          children: cards,
+          gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+            crossAxisCount: columns,
+            mainAxisSpacing: 12,
+            crossAxisSpacing: 12,
+            mainAxisExtent: textScaledExtent(
+              context,
+              constraints.maxWidth >= 560 ? 176 : 172,
+            ),
+          ),
+          itemCount: cards.length,
+          itemBuilder: (_, i) => cards[i],
         );
       },
     );
@@ -438,12 +610,17 @@ class EmptyState extends StatelessWidget {
     required this.message,
     this.action,
     this.secondaryAction,
+    this.compact = false,
   });
   final IconData icon;
   final String title;
   final String message;
   final Widget? action;
   final Widget? secondaryAction;
+
+  /// True inside a card/section, where the full-page ring + padding
+  /// would dwarf the surrounding content.
+  final bool compact;
 
   @override
   Widget build(BuildContext context) {
@@ -452,13 +629,13 @@ class EmptyState extends StatelessWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 460),
         child: Padding(
-          padding: const EdgeInsets.all(32),
+          padding: EdgeInsets.all(compact ? 20 : 32),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Container(
-                width: 76,
-                height: 76,
+                width: compact ? 58 : 76,
+                height: compact ? 58 : 76,
                 decoration: BoxDecoration(
                   gradient: LinearGradient(
                     colors: [
@@ -473,13 +650,19 @@ class EmptyState extends StatelessWidget {
                     color: theme.colorScheme.primary.withValues(alpha: 0.35),
                   ),
                 ),
-                child: Icon(icon, size: 34, color: theme.colorScheme.primary),
+                child: Icon(
+                  icon,
+                  size: compact ? 27 : 34,
+                  color: theme.colorScheme.primary,
+                ),
               ),
-              const SizedBox(height: 18),
+              SizedBox(height: compact ? 14 : 18),
               Text(
                 title,
                 textAlign: TextAlign.center,
-                style: theme.textTheme.titleLarge,
+                style: compact
+                    ? theme.textTheme.titleMedium
+                    : theme.textTheme.titleLarge,
               ),
               const SizedBox(height: 8),
               Text(
@@ -684,7 +867,7 @@ class SkeletonCardGrid extends StatelessWidget {
                 crossAxisCount: columns,
                 mainAxisSpacing: 14,
                 crossAxisSpacing: 14,
-                mainAxisExtent: textScaledExtent(context, 214),
+                mainAxisExtent: textScaledExtent(context, 228),
               ),
               itemCount: cards,
               itemBuilder: (_, _) => const Padding(
@@ -893,25 +1076,35 @@ class DetailRows extends StatelessWidget {
     final theme = Theme.of(context);
     return Column(
       children: [
-        for (final (label, value) in visible)
+        for (var i = 0; i < visible.length; i++) ...[
+          if (i > 0)
+            Divider(height: 1, color: theme.colorScheme.outlineVariant),
           Padding(
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            padding: const EdgeInsets.symmetric(vertical: 9),
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 SizedBox(
                   width: 150,
                   child: Text(
-                    label,
+                    visible[i].$1,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
                 ),
-                Expanded(child: SelectableText(value!)),
+                Expanded(
+                  child: SelectableText(
+                    visible[i].$2!,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
               ],
             ),
           ),
+        ],
       ],
     );
   }
@@ -1020,6 +1213,463 @@ class StaleDataBanner extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Gradient icon chip: the one leading-icon treatment for KPI cards,
+/// list cards, hub tiles and section headers, so every surface scans
+/// as the same product. Decorative — the adjacent label carries the
+/// meaning for assistive tech.
+class IconChip extends StatelessWidget {
+  const IconChip({super.key, required this.icon, this.size = 42, this.color});
+  final IconData icon;
+  final double size;
+
+  /// Accent override (status-colored rows); defaults to brand primary.
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    final accent = color ?? Theme.of(context).colorScheme.primary;
+    return ExcludeSemantics(
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [
+              accent.withValues(alpha: 0.22),
+              accent.withValues(alpha: 0.08),
+            ],
+          ),
+          borderRadius: BorderRadius.circular(size * 0.32),
+          border: Border.all(color: accent.withValues(alpha: 0.30)),
+        ),
+        child: Icon(icon, color: accent, size: size * 0.52),
+      ),
+    );
+  }
+}
+
+/// Section heading outside a card: emerald accent tick, title,
+/// optional subtitle and trailing action. The rhythm unit between
+/// card groups on dashboard/hub/list pages.
+class SectionHeader extends StatelessWidget {
+  const SectionHeader({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.trailing,
+    this.eyebrow,
+  });
+  final String title;
+  final String? subtitle;
+  final Widget? trailing;
+
+  /// Optional small-caps kicker above the title.
+  final String? eyebrow;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 4,
+          height: eyebrow == null ? 26 : 38,
+          margin: const EdgeInsets.only(right: 12, top: 2),
+          decoration: BoxDecoration(
+            color: theme.colorScheme.primary,
+            borderRadius: BorderRadius.circular(LtRadius.pill),
+          ),
+        ),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (eyebrow != null)
+                Text(
+                  eyebrow!.toUpperCase(),
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w800,
+                    letterSpacing: 1.2,
+                  ),
+                ),
+              Text(title, style: theme.textTheme.titleLarge),
+              if (subtitle != null)
+                Text(
+                  subtitle!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
+        ),
+        ?trailing,
+      ],
+    );
+  }
+}
+
+/// Premium tappable list row card: icon chip, title, subtitle and a
+/// trailing slot (status chip, price, date) with press feedback.
+/// One row treatment for orders, services, billing, bookings,
+/// support channels, releases and recommendations. Minimum height
+/// keeps the whole row a comfortable >=48dp target at any text size.
+class LtListCard extends StatelessWidget {
+  const LtListCard({
+    super.key,
+    required this.title,
+    this.subtitle,
+    this.icon,
+    this.iconColor,
+    this.trailing,
+    this.onTap,
+    this.semanticLabel,
+    this.showChevron = true,
+  });
+  final String title;
+  final String? subtitle;
+  final IconData? icon;
+  final Color? iconColor;
+  final Widget? trailing;
+  final VoidCallback? onTap;
+
+  /// Overrides the composed "title. subtitle" button label.
+  final String? semanticLabel;
+
+  /// Chevron only when [onTap] is set; hide it when [trailing]
+  /// already carries the affordance (external-link icon, price).
+  final bool showChevron;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final row = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 56),
+      child: Row(
+        children: [
+          if (icon != null) ...[
+            IconChip(icon: icon!, color: iconColor),
+            const SizedBox(width: 14),
+          ],
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  title,
+                  style: theme.textTheme.titleSmall,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+                if (subtitle != null && subtitle!.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle!,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          if (trailing != null) ...[
+            const SizedBox(width: 12),
+            // Flexible so a wide status chip / price column shrinks
+            // (its text ellipsizes) instead of overflowing the row
+            // at large text scales.
+            Flexible(
+              child: Align(alignment: Alignment.centerRight, child: trailing),
+            ),
+          ],
+          if (onTap != null && showChevron) ...[
+            const SizedBox(width: 6),
+            Icon(
+              Icons.chevron_right,
+              size: 20,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ],
+        ],
+      ),
+    );
+    final card = PremiumCard(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      onTap: onTap,
+      child: row,
+    );
+    if (onTap == null) return card;
+    return Semantics(
+      button: true,
+      label: semanticLabel ?? (subtitle == null ? title : '$title. $subtitle'),
+      explicitChildNodes: true,
+      child: card,
+    );
+  }
+}
+
+/// Quick-action tile for dashboard/hub grids: icon chip, label and a
+/// one-line hint. A real button with press feedback; the grid cell
+/// extent is the caller's (text-scaled) choice.
+class LtActionTile extends StatelessWidget {
+  const LtActionTile({
+    super.key,
+    required this.icon,
+    required this.label,
+    required this.onTap,
+    this.hint,
+  });
+  final IconData icon;
+  final String label;
+  final String? hint;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Semantics(
+      button: true,
+      label: hint == null ? label : '$label. $hint',
+      child: ExcludeSemantics(
+        child: PremiumCard(
+          padding: const EdgeInsets.all(14),
+          onTap: onTap,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              IconChip(icon: icon, size: 38),
+              const SizedBox(height: 10),
+              Text(
+                label,
+                style: theme.textTheme.titleSmall,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (hint != null)
+                Text(
+                  hint!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Price presentation: tabular amount with an optional muted period
+/// or qualifier ("per month", "from"). The amount string is exactly
+/// what the backend published / the formatter produced — this widget
+/// only styles it, it never computes a price.
+class PriceText extends StatelessWidget {
+  const PriceText({
+    super.key,
+    required this.amount,
+    this.period,
+    this.large = false,
+  });
+  final String amount;
+  final String? period;
+  final bool large;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final amountStyle =
+        (large ? theme.textTheme.headlineSmall : theme.textTheme.titleMedium)
+            ?.copyWith(
+              color: theme.colorScheme.primary,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            );
+    if (period == null || period!.isEmpty) {
+      return Text(amount, style: amountStyle, overflow: TextOverflow.ellipsis);
+    }
+    return RichText(
+      overflow: TextOverflow.ellipsis,
+      text: TextSpan(
+        style: amountStyle,
+        children: [
+          TextSpan(text: amount),
+          TextSpan(
+            text: '  $period',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// Labeled progress meter with tabular percent: profile/business
+/// completion and health-score breakdown rows. [percent] is the real
+/// server figure; null renders an honest em dash and an empty track,
+/// never a guessed fill.
+class ProgressMeter extends StatelessWidget {
+  const ProgressMeter({
+    super.key,
+    required this.label,
+    required this.percent,
+    this.caption,
+    this.trailing,
+  });
+  final String label;
+  final num? percent;
+  final String? caption;
+
+  /// Optional end-of-row figure (e.g. "8/10 points") replacing the %.
+  final String? trailing;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final value = percent == null
+        ? 0.0
+        : (percent! / 100).clamp(0.0, 1.0).toDouble();
+    return Semantics(
+      label:
+          '$label: ${percent == null ? 'unknown' : '${percent!.round()} percent'}'
+          '${caption == null ? '' : '. $caption'}',
+      child: ExcludeSemantics(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    label,
+                    style: theme.textTheme.bodyMedium,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Text(
+                  trailing ?? (percent == null ? '—' : '${percent!.round()}%'),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            LinearProgressIndicator(
+              value: value,
+              minHeight: 8,
+              borderRadius: BorderRadius.circular(LtRadius.pill),
+              backgroundColor: theme.colorScheme.surfaceContainerHighest,
+            ),
+            if (caption != null) ...[
+              const SizedBox(height: 4),
+              Text(
+                caption!,
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Skeleton KPI band matching [KpiGrid] geometry, so the dashboard
+/// does not jump when figures land. Honest loading only.
+class SkeletonKpiGrid extends StatelessWidget {
+  const SkeletonKpiGrid({super.key, this.cards = 4});
+  final int cards;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      label: 'Loading',
+      child: Shimmer(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth >= 900
+                ? 4
+                : constraints.maxWidth >= 560
+                ? 3
+                : 2;
+            return GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                crossAxisCount: columns,
+                mainAxisSpacing: 12,
+                crossAxisSpacing: 12,
+                mainAxisExtent: textScaledExtent(
+                  context,
+                  constraints.maxWidth >= 560 ? 176 : 172,
+                ),
+              ),
+              itemCount: cards,
+              itemBuilder: (_, _) => const Padding(
+                padding: EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        SkeletonBox(height: 30, width: 30, radius: 10),
+                        SizedBox(width: 10),
+                        SkeletonBox(height: 14, width: 80),
+                      ],
+                    ),
+                    SizedBox(height: 14),
+                    SkeletonBox(height: 26, width: 110),
+                    Spacer(),
+                    SkeletonBox(height: 14, width: 90),
+                  ],
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+/// Pull-to-refresh with the brand treatment and an explicit
+/// semantics label, so every list page offers the same affordance
+/// (and screen-reader users hear what the gesture does).
+class LtRefresh extends StatelessWidget {
+  const LtRefresh({super.key, required this.onRefresh, required this.child});
+  final Future<void> Function() onRefresh;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return RefreshIndicator(
+      onRefresh: onRefresh,
+      color: scheme.primary,
+      backgroundColor: scheme.surface,
+      displacement: 28,
+      semanticsLabel: 'Pull to refresh',
+      child: child,
     );
   }
 }

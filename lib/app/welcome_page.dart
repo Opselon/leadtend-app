@@ -126,6 +126,18 @@ class _BrandPanel extends StatelessWidget {
         FadeSlideIn(
           index: 1,
           child: Text(
+            'LEADTEND FOR SMALL BUSINESS',
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: scheme.primary,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.2,
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        FadeSlideIn(
+          index: 1,
+          child: Text(
             'Business growth,\ntended.',
             style: theme.textTheme.displaySmall,
           ),
@@ -148,15 +160,7 @@ class _BrandPanel extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  decoration: BoxDecoration(
-                    color: scheme.primary.withValues(alpha: 0.13),
-                    borderRadius: BorderRadius.circular(LtRadius.control),
-                  ),
-                  child: Icon(values[i].$1, color: scheme.primary, size: 23),
-                ),
+                IconChip(icon: values[i].$1, size: 46),
                 const SizedBox(width: 14),
                 Expanded(
                   child: Column(
@@ -180,7 +184,13 @@ class _BrandPanel extends StatelessWidget {
         ],
       ],
     );
-    if (!wide) return content;
+    if (!wide) {
+      return PremiumCard(
+        hero: true,
+        padding: const EdgeInsets.all(24),
+        child: content,
+      );
+    }
     return Container(
       decoration: BoxDecoration(
         gradient: LinearGradient(

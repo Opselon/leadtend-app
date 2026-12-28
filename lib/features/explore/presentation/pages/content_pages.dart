@@ -80,6 +80,7 @@ class _BlogPageState extends ConsumerState<BlogPage> {
     return Column(
       children: [
         const PageHeader(
+          eyebrow: 'Guides & insights',
           title: 'Blog',
           subtitle:
               'Practical guides on websites, local SEO, booking, '
@@ -573,7 +574,7 @@ class UpdatesPage extends ConsumerWidget {
       padding: EdgeInsets.symmetric(horizontal: inset),
       sliver: sliver,
     );
-    return RefreshIndicator(
+    return LtRefresh(
       onRefresh: () async {
         ref
           ..invalidate(articlesProvider)
@@ -585,6 +586,7 @@ class UpdatesPage extends ConsumerWidget {
         slivers: [
           const SliverToBoxAdapter(
             child: PageHeader(
+              eyebrow: 'Product',
               title: 'News & updates',
               subtitle:
                   'Product news, app releases and what we are '
@@ -595,13 +597,17 @@ class UpdatesPage extends ConsumerWidget {
             SliverToBoxAdapter(
               child: Padding(
                 padding: const EdgeInsets.only(top: 4),
-                child: SectionCard(
-                  title: "What's new in LeadTend ${AppConfig.appVersion}",
-                  subtitle: 'This version of the app',
-                  trailing: const StatusChip(status: 'installed'),
+                child: PremiumCard(
+                  hero: true,
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      const SectionHeader(
+                        eyebrow: 'This version of the app',
+                        title: "What's new in LeadTend ${AppConfig.appVersion}",
+                        trailing: StatusChip(status: 'installed'),
+                      ),
+                      const SizedBox(height: 14),
                       for (final line in _whatsNewLines)
                         Padding(
                           padding: const EdgeInsets.symmetric(vertical: 3),
@@ -754,19 +760,16 @@ class _ReleasesSection extends ConsumerWidget {
                 final release = items[index];
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: Card(
-                    child: ListTile(
-                      leading: const Icon(Icons.new_releases_outlined),
-                      title: Text('${release.tag} — ${release.name}'),
-                      subtitle: Text(
-                        [
-                          Fmt.date(release.publishedAt),
-                          if (release.prerelease) 'pre-release',
-                        ].join(' · '),
-                      ),
-                      trailing: const Icon(Icons.open_in_new),
-                      onTap: () => openExternal(release.url),
-                    ),
+                  child: LtListCard(
+                    icon: Icons.new_releases_outlined,
+                    title: '${release.tag} — ${release.name}',
+                    subtitle: [
+                      Fmt.date(release.publishedAt),
+                      if (release.prerelease) 'pre-release',
+                    ].join(' · '),
+                    showChevron: false,
+                    trailing: const Icon(Icons.open_in_new, size: 19),
+                    onTap: () => openExternal(release.url),
                   ),
                 );
               },
@@ -805,16 +808,13 @@ class _RoadmapSection extends ConsumerWidget {
                 final item = items[index];
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 12),
-                  child: Card(
-                    child: ListTile(
-                      leading: CircleAvatar(child: Text('${item.number}')),
-                      title: Text(item.title),
-                      subtitle: item.labels.isEmpty
-                          ? null
-                          : Text(item.labels.join(' · ')),
-                      trailing: const Icon(Icons.open_in_new),
-                      onTap: () => openExternal(item.url),
-                    ),
+                  child: LtListCard(
+                    icon: Icons.route_outlined,
+                    title: item.title,
+                    subtitle: ['#${item.number}', ...item.labels].join(' · '),
+                    showChevron: false,
+                    trailing: const Icon(Icons.open_in_new, size: 19),
+                    onTap: () => openExternal(item.url),
                   ),
                 );
               },
@@ -824,10 +824,12 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'Measured performance: a repeatable benchmark now guards every '
-      'key screen against slowdowns',
-  'Pricing, bookmarks, activity and updates lists build only what '
-      'is on screen',
-  'Search typing no longer rebuilds the whole page per keystroke',
-  'Roomier spacing where actions were still crowded',
+  'SaaS-grade refresh: premium KPI cards with real trend lines and '
+      'measured deltas on your dashboard and business KPIs',
+  'Orders, services, billing, bookings and support now share one '
+      'card system with clearer prices and status',
+  'Catalog and plan cards redesigned — published prices, discounts '
+      'and the selected plan are easier to compare',
+  'Loading skeletons, empty states and pull-to-refresh are '
+      'consistent across customer screens',
 ];

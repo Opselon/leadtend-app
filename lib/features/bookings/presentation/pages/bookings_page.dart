@@ -4,7 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/config/app_config.dart';
-import 'package:leadtend_app/core/design_system/widgets.dart';
+import 'package:leadtend_app/core/design_system/design_system.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
@@ -24,6 +24,7 @@ class BookingsPage extends ConsumerWidget {
     return Column(
       children: [
         PageHeader(
+          eyebrow: 'Customer home',
           title: 'Bookings',
           subtitle: 'Your meetings with the LeadTend team',
           actions: [
@@ -43,20 +44,42 @@ class BookingsPage extends ConsumerWidget {
               : Padding(
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
                   child: PageBody(
-                    child: Card(
-                      child: ListTile(
-                        leading: const Icon(Icons.info_outline),
-                        title: const Text('Online booking is not open yet'),
-                        subtitle: Text(
-                          data.reason ??
-                              'Real availability will appear here when '
-                                  'booking opens. You can still contact '
-                                  'support to arrange a meeting.',
-                        ),
-                        trailing: TextButton(
-                          onPressed: () => context.go('/support'),
-                          child: const Text('Support'),
-                        ),
+                    child: PremiumCard(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const IconChip(icon: Icons.info_outline),
+                          const SizedBox(width: 14),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Online booking is not open yet',
+                                  style: Theme.of(context).textTheme.titleSmall,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  data.reason ??
+                                      'Real availability will appear here '
+                                          'when booking opens. You can still '
+                                          'contact support to arrange a '
+                                          'meeting.',
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => context.go('/support'),
+                            child: const Text('Support'),
+                          ),
+                        ],
                       ),
                     ),
                   ),
@@ -69,10 +92,23 @@ class BookingsPage extends ConsumerWidget {
             data: (cached) {
               final page = cached.value;
               if (page.items.isEmpty && !cached.isStale) {
-                return const EmptyState(
+                return EmptyState(
                   icon: Icons.event_outlined,
                   title: 'No bookings yet',
                   message: 'Meetings you book with LeadTend will appear here.',
+                  action: FilledButton.icon(
+                    onPressed: () => launchUrl(
+                      Uri.parse('${AppConfig.apiBaseUrl}/book'),
+                      mode: LaunchMode.externalApplication,
+                    ),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Book a meeting'),
+                  ),
+                  secondaryAction: OutlinedButton.icon(
+                    onPressed: () => context.go('/support'),
+                    icon: const Icon(Icons.support_agent_outlined),
+                    label: const Text('Contact support'),
+                  ),
                 );
               }
               final sorted = [...page.items]
@@ -81,7 +117,7 @@ class BookingsPage extends ConsumerWidget {
                     a.slotStart ?? DateTime(0),
                   ),
                 );
-              return RefreshIndicator(
+              return LtRefresh(
                 onRefresh: () async => ref.invalidate(myBookingsProvider),
                 child: ListView.builder(
                   physics: const AlwaysScrollableScrollPhysics(),
@@ -128,64 +164,131 @@ class _BookingCard extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(18),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                const Icon(Icons.event_outlined),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    booking.service ?? 'Consultation',
-                    style: Theme.of(context).textTheme.titleMedium,
+    final theme = Theme.of(context);
+    final start = booking.slotStart;
+    return PremiumCard(
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              // Real calendar block from the booked slot; omitted
+              // entirely when the server sent no start time.
+              if (start != null) ...[
+                Container(
+                  width: 52,
+                  padding: const EdgeInsets.symmetric(vertical: 7),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                      colors: [
+                        theme.colorScheme.primary.withValues(alpha: 0.22),
+                        theme.colorScheme.primary.withValues(alpha: 0.08),
+                      ],
+                    ),
+                    borderRadius: BorderRadius.circular(LtRadius.control),
+                    border: Border.all(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.30),
+                    ),
+                  ),
+                  child: Column(
+                    children: [
+                      Text(
+                        '${start.day}',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      Text(
+                        _monthShort(start.month),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          letterSpacing: 0.8,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                StatusChip(status: booking.status),
+                const SizedBox(width: 14),
+              ] else ...[
+                const IconChip(icon: Icons.event_outlined, size: 46),
+                const SizedBox(width: 14),
               ],
-            ),
-            const SizedBox(height: 10),
-            Text(
-              '${Fmt.dateTime(booking.slotStart)}'
-              '${booking.slotEnd == null ? '' : ' – ${Fmt.dateTime(booking.slotEnd)}'}'
-              '${booking.timezone == null ? '' : ' (${booking.timezone})'}',
-            ),
-            if (booking.message != null) ...[
-              const SizedBox(height: 6),
-              Text(booking.message!),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      booking.service ?? 'Consultation',
+                      style: theme.textTheme.titleMedium,
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      '${Fmt.dateTime(booking.slotStart)}'
+                      '${booking.slotEnd == null ? '' : ' – ${Fmt.dateTime(booking.slotEnd)}'}'
+                      '${booking.timezone == null ? '' : ' (${booking.timezone})'}',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 10),
+              StatusChip(status: booking.status),
             ],
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: () => _addToCalendar(context, ref),
-                  icon: const Icon(Icons.calendar_month_outlined),
-                  label: const Text('Add to calendar'),
-                ),
-                if (booking.canManage) ...[
-                  OutlinedButton.icon(
-                    onPressed: () => _reschedule(context, ref),
-                    icon: const Icon(Icons.schedule_outlined),
-                    label: const Text('Reschedule'),
-                  ),
-                  OutlinedButton.icon(
-                    onPressed: () => _cancel(context, ref),
-                    icon: const Icon(Icons.cancel_outlined),
-                    label: const Text('Cancel'),
-                  ),
-                ],
-              ],
-            ),
+          ),
+          if (booking.message != null) ...[
+            const SizedBox(height: 10),
+            Text(booking.message!),
           ],
-        ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              OutlinedButton.icon(
+                onPressed: () => _addToCalendar(context, ref),
+                icon: const Icon(Icons.calendar_month_outlined),
+                label: const Text('Add to calendar'),
+              ),
+              if (booking.canManage) ...[
+                OutlinedButton.icon(
+                  onPressed: () => _reschedule(context, ref),
+                  icon: const Icon(Icons.schedule_outlined),
+                  label: const Text('Reschedule'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () => _cancel(context, ref),
+                  icon: const Icon(Icons.cancel_outlined),
+                  label: const Text('Cancel'),
+                ),
+              ],
+            ],
+          ),
+        ],
       ),
     );
   }
+
+  static String _monthShort(int month) => const [
+    'JAN',
+    'FEB',
+    'MAR',
+    'APR',
+    'MAY',
+    'JUN',
+    'JUL',
+    'AUG',
+    'SEP',
+    'OCT',
+    'NOV',
+    'DEC',
+  ][month - 1];
 
   /// Downloads the server-generated .ics with the session cookie (the
   /// own-bookings list carries no ics_url) and hands the file to the

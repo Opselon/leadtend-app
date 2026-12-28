@@ -28,14 +28,35 @@ class AuthScaffold extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
-        const FadeSlideIn(child: Center(child: LtLogo(height: 50))),
+        FadeSlideIn(
+          child: Center(
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    theme.colorScheme.primary.withValues(alpha: 0.20),
+                    theme.colorScheme.primary.withValues(alpha: 0.05),
+                  ],
+                ),
+                borderRadius: BorderRadius.circular(LtRadius.lg),
+                border: Border.all(
+                  color: theme.colorScheme.primary.withValues(alpha: 0.30),
+                ),
+              ),
+              child: const LtLogo(height: 46, showWordmark: false),
+            ),
+          ),
+        ),
         const SizedBox(height: 22),
         FadeSlideIn(
           index: 1,
           child: Text(
             title,
             textAlign: TextAlign.center,
-            style: theme.textTheme.headlineSmall,
+            style: theme.textTheme.headlineMedium,
           ),
         ),
         const SizedBox(height: 8),
@@ -65,11 +86,10 @@ class AuthScaffold extends StatelessWidget {
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 460),
                   child: wide
-                      ? Card(
-                          child: Padding(
-                            padding: const EdgeInsets.all(32),
-                            child: form,
-                          ),
+                      ? PremiumCard(
+                          hero: true,
+                          padding: const EdgeInsets.all(32),
+                          child: form,
                         )
                       : form,
                 ),
@@ -189,22 +209,21 @@ class AuthSubmitButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FilledButton(
-      onPressed: busy ? null : onPressed,
-      child: busy
-          ? Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                ),
-                const SizedBox(width: 10),
-                Text(label),
-              ],
-            )
-          : Text(label),
+    return Semantics(
+      button: true,
+      label: busy ? '$label, working' : label,
+      child: FilledButton.icon(
+        onPressed: busy ? null : onPressed,
+        iconAlignment: IconAlignment.end,
+        icon: busy
+            ? const SizedBox(
+                width: 18,
+                height: 18,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.arrow_forward, size: 19),
+        label: Text(label),
+      ),
     );
   }
 }
