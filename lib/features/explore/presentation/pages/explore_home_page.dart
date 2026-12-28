@@ -158,45 +158,9 @@ class _ExploreHero extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.14),
-                  borderRadius: BorderRadius.circular(LtRadius.pill),
-                  border: Border.all(
-                    color: theme.colorScheme.primary.withValues(alpha: 0.4),
-                  ),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.explore_outlined,
-                      size: 14,
-                      // Text/icon on the emerald tint need the
-                      // high-contrast emerald shade, not primary
-                      // (3.07:1 dark / 3.45:1 light on this chip).
-                      color: theme.brightness == Brightness.dark
-                          ? LtColors.emeraldBright
-                          : LtColors.emeraldDeep,
-                    ),
-                    const SizedBox(width: 6),
-                    Flexible(
-                      child: Text(
-                        'No account needed to explore',
-                        overflow: TextOverflow.ellipsis,
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.brightness == Brightness.dark
-                              ? LtColors.emeraldBright
-                              : LtColors.emeraldDeep,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              const LtEyebrowChip(
+                icon: Icons.explore_outlined,
+                label: 'No account needed to explore',
               ),
               const SizedBox(height: 14),
               Text(

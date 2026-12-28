@@ -17,6 +17,47 @@ double textScaledExtent(BuildContext context, double base) {
   return base * (1 + (scale - 1).clamp(0, 2) * 0.8);
 }
 
+/// Small hero eyebrow chip. Text/icon use the high-contrast emerald
+/// shade for the brightness (primary on its own tint is only
+/// 3.07:1 dark / 3.45:1 light; these tokens pass 4.5:1 both ways).
+class LtEyebrowChip extends StatelessWidget {
+  const LtEyebrowChip({super.key, required this.icon, required this.label});
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final foreground = theme.brightness == Brightness.dark
+        ? LtColors.emeraldBright
+        : LtColors.emeraldDeep;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.primary.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(LtRadius.pill),
+        border: Border.all(
+          color: theme.colorScheme.primary.withValues(alpha: 0.4),
+        ),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 14, color: foreground),
+          const SizedBox(width: 6),
+          Flexible(
+            child: Text(
+              label,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.labelMedium?.copyWith(color: foreground),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// Micro-interaction wrapper for tappable cards/tiles: a subtle press
 /// scale (0.98) and desktop hover lift (1.01), transform-only so it
 /// never triggers layout or repaint of siblings. It observes pointers
