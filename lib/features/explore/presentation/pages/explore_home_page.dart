@@ -92,25 +92,46 @@ class _ExploreHeader extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final session = ref.watch(sessionProvider);
+    // Top inset is reserved centrally by LtAppFrame (status bar /
+    // notch); this padding is purely visual breathing room.
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
       child: Row(
         children: [
-          const LtLogo(height: 34),
+          // Narrow phone or large accessibility text: mark only, so
+          // the header row never overflows into the actions.
+          LtLogo(
+            height: 34,
+            showWordmark:
+                MediaQuery.sizeOf(context).width >= 380 &&
+                MediaQuery.textScalerOf(context).scale(1) <= 1.15,
+          ),
           const Spacer(),
-          IconButton(
+          IconButton.filledTonal(
             tooltip: 'Search',
+            style: IconButton.styleFrom(
+              backgroundColor: Theme.of(context)
+                  .colorScheme
+                  .surfaceContainerHighest,
+              foregroundColor: Theme.of(context).colorScheme.onSurface,
+            ),
             icon: const Icon(Icons.search),
             onPressed: () => context.push('/search'),
           ),
-          const SizedBox(width: 12),
-          IconButton(
+          const SizedBox(width: 10),
+          IconButton.filledTonal(
             tooltip: 'Bookmarks',
+            style: IconButton.styleFrom(
+              backgroundColor: Theme.of(context)
+                  .colorScheme
+                  .surfaceContainerHighest,
+              foregroundColor: Theme.of(context).colorScheme.onSurface,
+            ),
             icon: const Icon(Icons.bookmark_border),
             onPressed: () => context.push('/bookmarks'),
           ),
           if (session == null) ...[
-            const SizedBox(width: 12),
+            const SizedBox(width: 10),
             FilledButton(
               onPressed: () => context.go('/login'),
               child: const Text('Sign in'),
@@ -131,62 +152,55 @@ class _ExploreHero extends StatelessWidget {
     return FadeSlideIn(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
-        child: Card(
-          clipBehavior: Clip.antiAlias,
-          child: Container(
-            decoration: BoxDecoration(
-              gradient: LinearGradient(
-                colors: [
-                  theme.colorScheme.primary.withValues(alpha: 0.22),
-                  theme.colorScheme.surface,
-                ],
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
+        child: PremiumCard(
+          hero: true,
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const LtEyebrowChip(
+                icon: Icons.explore_outlined,
+                label: 'No account needed to explore',
               ),
-            ),
-            padding: const EdgeInsets.all(22),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'Digital services & lead management '
-                  'for international SMBs',
-                  style: theme.textTheme.headlineSmall,
+              const SizedBox(height: 14),
+              Text(
+                'Digital services & lead management '
+                'for international SMBs',
+                style: theme.textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                'Websites, local SEO, booking, CRM and '
+                'automation that turn local demand into a '
+                'managed pipeline. Browse everything below '
+                'without an account.',
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Websites, local SEO, booking, CRM and '
-                  'automation that turn local demand into a '
-                  'managed pipeline. Browse everything below '
-                  'without an account.',
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
+              ),
+              const SizedBox(height: 16),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  FilledButton.icon(
+                    onPressed: () => context.go('/services'),
+                    icon: const Icon(Icons.storefront_outlined),
+                    label: const Text('Explore services'),
                   ),
-                ),
-                const SizedBox(height: 16),
-                Wrap(
-                  spacing: 12,
-                  runSpacing: 12,
-                  children: [
-                    FilledButton.icon(
-                      onPressed: () => context.go('/services'),
-                      icon: const Icon(Icons.storefront_outlined),
-                      label: const Text('Explore services'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => context.go('/book'),
-                      icon: const Icon(Icons.event_outlined),
-                      label: const Text('Book a call'),
-                    ),
-                    OutlinedButton.icon(
-                      onPressed: () => context.push('/how-it-works'),
-                      icon: const Icon(Icons.route_outlined),
-                      label: const Text('How it works'),
-                    ),
-                  ],
-                ),
-              ],
-            ),
+                  OutlinedButton.icon(
+                    onPressed: () => context.go('/book'),
+                    icon: const Icon(Icons.event_outlined),
+                    label: const Text('Book a call'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: () => context.push('/how-it-works'),
+                    icon: const Icon(Icons.route_outlined),
+                    label: const Text('How it works'),
+                  ),
+                ],
+              ),
+            ],
           ),
         ),
       ),
@@ -306,58 +320,53 @@ class _FeaturedServices extends ConsumerWidget {
                 final service = cached.value.items[index];
                 return SizedBox(
                   width: 260,
-                  child: Card(
-                    clipBehavior: Clip.antiAlias,
-                    child: InkWell(
-                      onTap: () => context.push('/services/${service.code}'),
-                      child: Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
+                  child: PremiumCard(
+                    onTap: () => context.push('/services/${service.code}'),
+                    padding: const EdgeInsets.all(16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
                           children: [
-                            Row(
-                              children: [
-                                if (service.group != null)
-                                  StatusChip(status: service.group),
-                                const Spacer(),
-                                BookmarkButton(
-                                  bookmark: Bookmark(
-                                    kind: 'service',
-                                    id: service.code,
-                                    title: service.name,
-                                    route: '/services/${service.code}',
-                                    subtitle: service.priceLabel,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            Text(
-                              service.name,
-                              style: theme.textTheme.titleSmall,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                            if (service.tagline != null) ...[
-                              const SizedBox(height: 4),
-                              Text(
-                                service.tagline!,
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.colorScheme.onSurfaceVariant,
-                                ),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                              ),
-                            ],
+                            if (service.group != null)
+                              StatusChip(status: service.group),
                             const Spacer(),
-                            Text(
-                              service.priceLabel ?? 'See plans',
-                              style: theme.textTheme.titleMedium?.copyWith(
-                                color: theme.colorScheme.primary,
+                            BookmarkButton(
+                              bookmark: Bookmark(
+                                kind: 'service',
+                                id: service.code,
+                                title: service.name,
+                                route: '/services/${service.code}',
+                                subtitle: service.priceLabel,
                               ),
                             ),
                           ],
                         ),
-                      ),
+                        Text(
+                          service.name,
+                          style: theme.textTheme.titleSmall,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                        if (service.tagline != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            service.tagline!,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                        const Spacer(),
+                        Text(
+                          service.priceLabel ?? 'See plans',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 );

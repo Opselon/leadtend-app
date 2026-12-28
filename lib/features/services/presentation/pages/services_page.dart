@@ -89,6 +89,7 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
     return Column(
       children: [
         const PageHeader(
+          eyebrow: 'Catalog',
           title: 'Services',
           subtitle:
               'Published LeadTend services and starting prices — '
@@ -130,7 +131,7 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
                   : contentWidth >= 640
                   ? 2
                   : 1;
-              return RefreshIndicator(
+              return LtRefresh(
                 onRefresh: () async => ref.invalidate(catalogProvider),
                 // Virtualized: only visible service cards are built.
                 // (Previously a shrinkWrap grid inside a ListView built
@@ -222,7 +223,7 @@ class _ServicesPageState extends ConsumerState<ServicesPage> {
                                 crossAxisCount: columns,
                                 mainAxisSpacing: 14,
                                 crossAxisSpacing: 14,
-                                mainAxisExtent: textScaledExtent(context, 214),
+                                mainAxisExtent: textScaledExtent(context, 228),
                               ),
                           itemCount: filtered.length,
                           itemBuilder: (context, index) {
@@ -328,85 +329,84 @@ class ServiceCard extends StatelessWidget {
     return Semantics(
       button: true,
       label: '${service.name}. $price. View plans.',
-      child: Card(
-        child: InkWell(
-          borderRadius: BorderRadius.circular(LtRadius.card),
-          hoverColor: theme.colorScheme.primary.withValues(alpha: 0.05),
-          onTap: () => context.push('/services/${service.code}'),
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      explicitChildNodes: true,
+      child: PremiumCard(
+        padding: const EdgeInsets.all(18),
+        onTap: () => context.push('/services/${service.code}'),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
               children: [
-                Row(
-                  children: [
-                    Icon(
-                      Icons.design_services_outlined,
-                      color: theme.colorScheme.primary,
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        Fmt.humanize(service.group),
-                        style: theme.textTheme.labelMedium?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if ((service.discountPercent ?? 0) > 0)
-                      StatusChip(status: '-${service.discountPercent}%'),
-                    BookmarkButton(
-                      bookmark: Bookmark(
-                        kind: 'service',
-                        id: service.code,
-                        title: service.name,
-                        route: '/services/${service.code}',
-                        subtitle: service.priceLabel,
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                Text(
-                  service.name,
-                  style: theme.textTheme.titleMedium,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                const SizedBox(height: 6),
+                const IconChip(icon: Icons.design_services_outlined, size: 36),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    service.tagline ?? '',
-                    style: theme.textTheme.bodySmall?.copyWith(
+                    Fmt.humanize(service.group).toUpperCase(),
+                    style: theme.textTheme.labelSmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
+                      fontWeight: FontWeight.w800,
+                      letterSpacing: 0.9,
                     ),
-                    maxLines: 3,
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        price,
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: theme.colorScheme.primary,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    if (service.priceLabel == null)
-                      Text(
-                        Fmt.humanize(service.billingPeriod),
-                        style: theme.textTheme.bodySmall,
-                      ),
-                    const Icon(Icons.chevron_right),
-                  ],
+                if ((service.discountPercent ?? 0) > 0)
+                  StatusChip(status: '-${service.discountPercent}%'),
+                BookmarkButton(
+                  bookmark: Bookmark(
+                    kind: 'service',
+                    id: service.code,
+                    title: service.name,
+                    route: '/services/${service.code}',
+                    subtitle: service.priceLabel,
+                  ),
                 ),
               ],
             ),
-          ),
+            const SizedBox(height: 12),
+            Text(
+              service.name,
+              style: theme.textTheme.titleMedium,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 6),
+            Expanded(
+              child: Text(
+                service.tagline ?? '',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            const Divider(height: 22),
+            Row(
+              children: [
+                Expanded(
+                  child: PriceText(
+                    amount: price,
+                    period: service.priceLabel == null
+                        ? Fmt.humanize(service.billingPeriod)
+                        : null,
+                  ),
+                ),
+                Text(
+                  'View plans',
+                  style: theme.textTheme.labelLarge?.copyWith(
+                    color: theme.colorScheme.primary,
+                  ),
+                ),
+                Icon(
+                  Icons.arrow_forward,
+                  size: 17,
+                  color: theme.colorScheme.primary,
+                ),
+              ],
+            ),
+          ],
         ),
       ),
     );

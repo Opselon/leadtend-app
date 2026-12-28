@@ -134,7 +134,10 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                                   crossAxisCount: columns,
                                   mainAxisSpacing: 14,
                                   crossAxisSpacing: 14,
-                                  mainAxisExtent: 300,
+                                  mainAxisExtent: textScaledExtent(
+                                    context,
+                                    322,
+                                  ),
                                 ),
                             itemCount: plans.tiers.length,
                             itemBuilder: (context, index) {
@@ -153,6 +156,7 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                       const SizedBox(height: 20),
                       SectionCard(
                         title: 'Add-ons',
+                        icon: Icons.add_circle_outline,
                         subtitle: 'Optional extras; server pricing applies',
                         child: Column(
                           children: [
@@ -177,6 +181,7 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                       const SizedBox(height: 16),
                       SectionCard(
                         title: 'Customize',
+                        icon: Icons.tune_outlined,
                         child: Column(
                           children: [
                             for (final field in plans.customizationFields)
@@ -219,12 +224,71 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                       const SizedBox(height: 16),
                       SectionCard(
                         title: 'Requirements',
+                        icon: Icons.edit_note_outlined,
                         child: TextField(
                           controller: _requirements,
                           maxLines: 4,
                           decoration: const InputDecoration(
                             hintText: 'Goals, timeline, links, anything we should know…',
                           ),
+                        ),
+                      ),
+                    ],
+                    if (plans.tiers.isNotEmpty && _tierKey != null) ...[
+                      const SizedBox(height: 20),
+                      PremiumCard(
+                        hero: true,
+                        child: Row(
+                          children: [
+                            const IconChip(
+                              icon: Icons.workspace_premium_outlined,
+                              size: 44,
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    'Selected plan',
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelMedium
+                                        ?.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                        ),
+                                  ),
+                                  Text(
+                                    plans.tiers
+                                            .where((t) => t.tierKey == _tierKey)
+                                            .firstOrNull
+                                            ?.name ??
+                                        Fmt.humanize(_tierKey),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium,
+                                  ),
+                                ],
+                              ),
+                            ),
+                            PriceText(
+                              amount: Fmt.moneyUsd(
+                                plans.tiers
+                                    .where((t) => t.tierKey == _tierKey)
+                                    .firstOrNull
+                                    ?.priceUsd,
+                              ),
+                              period: Fmt.humanize(
+                                plans.tiers
+                                    .where((t) => t.tierKey == _tierKey)
+                                    .firstOrNull
+                                    ?.billingPeriod,
+                              ),
+                              large: true,
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -393,6 +457,7 @@ class _TierCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     return Semantics(
       button: true,
       selected: selected,
@@ -400,81 +465,105 @@ class _TierCard extends StatelessWidget {
           '${tier.name} plan, ${Fmt.moneyUsd(tier.priceUsd)} '
           '${Fmt.humanize(tier.billingPeriod)}'
           '${tier.recommended ? ', recommended' : ''}',
-      child: Card(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
-          side: BorderSide(
-            color: selected
-                ? theme.colorScheme.primary
-                : theme.colorScheme.outlineVariant,
-            width: selected ? 2 : 1,
+      child: LtPressable(
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: tier.recommended || selected
+                ? LtSurfaces.hero(context)
+                : LtSurfaces.card(context),
+            borderRadius: BorderRadius.circular(LtRadius.card),
+            border: Border.all(
+              color: selected ? scheme.primary : scheme.outlineVariant,
+              width: selected ? 2 : 1,
+            ),
+            boxShadow: LtSurfaces.cardShadow(context),
           ),
-        ),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: onTap,
-          child: Padding(
-            padding: const EdgeInsets.all(18),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
+          child: Material(
+            type: MaterialType.transparency,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(LtRadius.card),
+              onTap: onTap,
+              child: Padding(
+                padding: const EdgeInsets.all(18),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: Text(tier.name, style: theme.textTheme.titleLarge),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            tier.name,
+                            style: theme.textTheme.titleLarge,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (tier.recommended)
+                          const StatusChip(status: 'Recommended'),
+                        const SizedBox(width: 6),
+                        Icon(
+                          selected
+                              ? Icons.check_circle
+                              : Icons.radio_button_unchecked,
+                          color: selected
+                              ? scheme.primary
+                              : scheme.onSurfaceVariant,
+                        ),
+                      ],
                     ),
-                    if (tier.recommended)
-                      const StatusChip(status: 'Recommended'),
-                    Icon(
-                      selected
-                          ? Icons.radio_button_checked
-                          : Icons.radio_button_unchecked,
-                      color: theme.colorScheme.primary,
+                    if (tier.tagline != null) ...[
+                      const SizedBox(height: 4),
+                      Text(
+                        tier.tagline!,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    PriceText(
+                      amount: Fmt.moneyUsd(tier.priceUsd),
+                      period: Fmt.humanize(tier.billingPeriod),
+                      large: true,
+                    ),
+                    const Divider(height: 26),
+                    Expanded(
+                      child: ListView(
+                        physics: const NeverScrollableScrollPhysics(),
+                        children: [
+                          for (final feature in tier.features)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 7),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Icon(
+                                    Icons.check_circle_outline,
+                                    size: 17,
+                                    color: scheme.primary,
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(child: Text(feature)),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      selected ? 'Selected plan' : 'Tap to select',
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: selected
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
-                if (tier.tagline != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    tier.tagline!,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 12),
-                Text(
-                  Fmt.moneyUsd(tier.priceUsd),
-                  style: theme.textTheme.headlineSmall?.copyWith(
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
-                Text(Fmt.humanize(tier.billingPeriod)),
-                const SizedBox(height: 12),
-                Expanded(
-                  child: ListView(
-                    physics: const NeverScrollableScrollPhysics(),
-                    children: [
-                      for (final feature in tier.features)
-                        Padding(
-                          padding: const EdgeInsets.only(bottom: 6),
-                          child: Row(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Icon(
-                                Icons.check_circle_outline,
-                                size: 17,
-                                color: theme.colorScheme.primary,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(child: Text(feature)),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -497,42 +586,71 @@ class _AddonTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final isQuantity = addon.inputType == 'quantity';
-    return ListTile(
-      contentPadding: EdgeInsets.zero,
-      title: Text(addon.title),
-      subtitle: Text(
-        [
-          if (addon.description != null) addon.description!,
-          if (addon.minPriceUsd != null)
-            'From ${Fmt.moneyUsd(addon.minPriceUsd)}',
-        ].join(' · '),
-      ),
-      trailing: readOnly
-          ? null
-          : isQuantity
-          ? Row(
-              mainAxisSize: MainAxisSize.min,
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Row(
+        children: [
+          IconChip(
+            icon: Icons.add_circle_outline,
+            size: 38,
+            color: quantity > 0 ? null : theme.colorScheme.onSurfaceVariant,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                IconButton(
-                  tooltip: 'Decrease',
-                  onPressed: quantity > 0
-                      ? () => onChanged(quantity - 1)
-                      : null,
-                  icon: const Icon(Icons.remove_circle_outline),
-                ),
-                Text('$quantity'),
-                IconButton(
-                  tooltip: 'Increase',
-                  onPressed: () => onChanged(quantity + 1),
-                  icon: const Icon(Icons.add_circle_outline),
+                Text(addon.title, style: theme.textTheme.titleSmall),
+                Text(
+                  [
+                    if (addon.description != null) addon.description!,
+                    if (addon.minPriceUsd != null)
+                      'From ${Fmt.moneyUsd(addon.minPriceUsd)}',
+                  ].join(' · '),
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
               ],
-            )
-          : Switch(
-              value: quantity > 0,
-              onChanged: (value) => onChanged(value ? 1 : 0),
             ),
+          ),
+          const SizedBox(width: 10),
+          if (!readOnly)
+            isQuantity
+                ? Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      IconButton(
+                        tooltip: 'Decrease ${addon.title} quantity',
+                        onPressed: quantity > 0
+                            ? () => onChanged(quantity - 1)
+                            : null,
+                        icon: const Icon(Icons.remove_circle_outline),
+                      ),
+                      Semantics(
+                        label: '${addon.title} quantity',
+                        child: Text(
+                          '$quantity',
+                          style: theme.textTheme.titleSmall?.copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'Increase ${addon.title} quantity',
+                        onPressed: () => onChanged(quantity + 1),
+                        icon: const Icon(Icons.add_circle_outline),
+                      ),
+                    ],
+                  )
+                : Switch(
+                    value: quantity > 0,
+                    onChanged: (value) => onChanged(value ? 1 : 0),
+                  ),
+        ],
+      ),
     );
   }
 }

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/app/router.dart';
@@ -75,6 +76,14 @@ class _LeadTendAppState extends ConsumerState<LeadTendApp>
       AppThemeMode.light => ThemeMode.light,
       AppThemeMode.system => ThemeMode.system,
     };
+    // The builder context sits above MaterialApp's theme, so resolve
+    // brightness from settings + platform instead of Theme.of(context)
+    // (which would report the fallback light theme in dark mode).
+    final brightness = switch (themeMode) {
+      ThemeMode.dark => Brightness.dark,
+      ThemeMode.light => Brightness.light,
+      ThemeMode.system => MediaQuery.platformBrightnessOf(context),
+    };
     return MaterialApp.router(
       title: AppConfig.appName,
       debugShowCheckedModeBanner: false,
@@ -88,13 +97,16 @@ class _LeadTendAppState extends ConsumerState<LeadTendApp>
               .copyWith(textScaler: TextScaler.linear(settings.textScale)),
           child: child ?? const SizedBox.shrink(),
         );
-        if (!_locked) return scaled;
+        final framed = LtAppFrame(brightness: brightness, child: scaled);
+        if (!_locked) return framed;
         return Stack(
           children: [
-            scaled,
+            framed,
             Positioned.fill(
               child: Material(
-                color: Theme.of(context).scaffoldBackgroundColor,
+                color: brightness == Brightness.dark
+                    ? LtColors.graphite900
+                    : LtColors.paper,
                 child: SafeArea(
                   child: Center(
                     child: Column(
@@ -129,6 +141,43 @@ class _LeadTendAppState extends ConsumerState<LeadTendApp>
           ],
         );
       },
+    );
+  }
+}
+
+/// Edge-to-edge app frame, applied once in MaterialApp's builder so
+/// EVERY route, dialog and bottom sheet inherits it — no screen can
+/// forget an inset again (the Explore header once sat under the
+/// Android status bar because custom headers had no SafeArea).
+///
+/// - [AnnotatedRegion] keeps status/navigation bar icons readable
+///   against the active theme over fully transparent bars.
+/// - [SafeArea] reserves top + side insets (status bar, notch,
+///   landscape cutout) and strips them from MediaQuery below, so
+///   AppBar pages do not double-pad: AppBar reads the stripped
+///   padding and adds nothing.
+/// - Bottom is deliberately NOT reserved here: NavigationBar and
+///   bottom sheets own the gesture-bar inset (they pad themselves),
+///   and reserving it here would lift sheets off the screen edge and
+///   double-pad the chat composer. Keyboard viewInsets are untouched.
+class LtAppFrame extends StatelessWidget {
+  const LtAppFrame({super.key, required this.brightness, required this.child});
+  final Brightness brightness;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final background = brightness == Brightness.dark
+        ? LtColors.graphite900
+        : LtColors.paper;
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: LtTheme.overlayStyle(brightness),
+      // Paint the scaffold background behind the transparent bars so
+      // the reserved inset area matches the page, light and dark.
+      child: ColoredBox(
+        color: background,
+        child: SafeArea(bottom: false, child: child),
+      ),
     );
   }
 }

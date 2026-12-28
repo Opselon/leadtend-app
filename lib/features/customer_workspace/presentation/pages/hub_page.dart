@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
+import 'package:leadtend_app/features/customer_workspace/presentation/controllers/workspace_controller.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/pages/kpi_section.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -110,105 +111,105 @@ class MyBusinessPage extends ConsumerWidget {
         '/support/chat',
       ),
     ];
-    return ListView(
-      physics: const AlwaysScrollableScrollPhysics(),
-      children: [
-        const PageHeader(
-          title: 'My Business',
-          subtitle: 'Your own CRM: profile, money, stock and marketing',
-        ),
-        PageBody(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                LayoutBuilder(
-                  builder: (context, constraints) {
-                    final columns = constraints.maxWidth >= 900
-                        ? 3
-                        : constraints.maxWidth >= 600
-                        ? 2
-                        : 1;
-                    return GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: columns,
-                        mainAxisSpacing: 12,
-                        crossAxisSpacing: 12,
-                        mainAxisExtent: textScaledExtent(context, 104),
-                      ),
-                      itemCount: sections.length,
-                      itemBuilder: (context, i) {
-                        final (icon, label, hint, route) = sections[i];
-                        final theme = Theme.of(context);
-                        return Card(
-                          clipBehavior: Clip.antiAlias,
-                          child: InkWell(
+    return LtRefresh(
+      onRefresh: () async => ref.invalidate(customerKpisProvider),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        children: [
+          const PageHeader(
+            eyebrow: 'Customer workspace',
+            title: 'My Business',
+            subtitle: 'Your own CRM: profile, money, stock and marketing',
+          ),
+          PageBody(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const SectionHeader(
+                    title: 'Workspace',
+                    subtitle: 'Every part of your business, one tap away',
+                  ),
+                  const SizedBox(height: 14),
+                  LayoutBuilder(
+                    builder: (context, constraints) {
+                      final columns = constraints.maxWidth >= 900
+                          ? 3
+                          : constraints.maxWidth >= 600
+                          ? 2
+                          : 1;
+                      return GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: columns,
+                          mainAxisSpacing: 12,
+                          crossAxisSpacing: 12,
+                          mainAxisExtent: textScaledExtent(context, 112),
+                        ),
+                        itemCount: sections.length,
+                        itemBuilder: (context, i) {
+                          final (icon, label, hint, route) = sections[i];
+                          final theme = Theme.of(context);
+                          return PremiumCard(
+                            padding: const EdgeInsets.all(16),
                             onTap: () => context.push(route),
-                            child: Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 44,
-                                    height: 44,
-                                    decoration: BoxDecoration(
-                                      color: theme.colorScheme.primary
-                                          .withValues(alpha: 0.12),
-                                      borderRadius: BorderRadius.circular(
-                                        LtRadius.control,
+                            child: Row(
+                              children: [
+                                IconChip(icon: icon, size: 46),
+                                const SizedBox(width: 14),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    mainAxisAlignment: MainAxisAlignment.center,
+                                    children: [
+                                      Text(
+                                        label,
+                                        style: theme.textTheme.titleSmall,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                       ),
-                                    ),
-                                    child: Icon(
-                                      icon,
-                                      color: theme.colorScheme.primary,
-                                    ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        hint,
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                              color: theme
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
+                                            ),
+                                        maxLines: 2,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
                                   ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      mainAxisAlignment:
-                                          MainAxisAlignment.center,
-                                      children: [
-                                        Text(
-                                          label,
-                                          style: theme.textTheme.titleSmall,
-                                        ),
-                                        Text(
-                                          hint,
-                                          style: theme.textTheme.bodySmall
-                                              ?.copyWith(
-                                                color: theme
-                                                    .colorScheme
-                                                    .onSurfaceVariant,
-                                              ),
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const Icon(Icons.chevron_right),
-                                ],
-                              ),
+                                ),
+                                Icon(
+                                  Icons.chevron_right,
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ],
                             ),
-                          ),
-                        );
-                      },
-                    );
-                  },
-                ),
-                const SizedBox(height: 16),
-                const KpiSection(compact: true),
-              ],
+                          );
+                        },
+                      );
+                    },
+                  ),
+                  const SizedBox(height: 24),
+                  const SectionHeader(
+                    title: 'Business KPIs',
+                    subtitle: 'Health, money, stock and marketing at a glance',
+                  ),
+                  const SizedBox(height: 14),
+                  const KpiSection(compact: true),
+                ],
+              ),
             ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 }

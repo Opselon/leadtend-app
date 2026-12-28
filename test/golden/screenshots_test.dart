@@ -371,6 +371,15 @@ void main() {
       size: const Size(430, 1100),
     );
   });
+  testWidgets('explore light mobile (real catalog + blog)', (tester) async {
+    await shot(
+      tester,
+      '/explore',
+      'explore-mobile-light',
+      size: const Size(430, 1100),
+      light: true,
+    );
+  });
   testWidgets('explore light desktop', (tester) async {
     await shot(
       tester,

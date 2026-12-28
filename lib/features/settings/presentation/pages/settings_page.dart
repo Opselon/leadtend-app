@@ -40,6 +40,7 @@ class SettingsPage extends ConsumerWidget {
       padding: const EdgeInsets.only(bottom: 28),
       children: [
         const PageHeader(
+          eyebrow: 'Account',
           title: 'Settings',
           subtitle: 'Appearance, security and about',
         ),
@@ -75,6 +76,7 @@ class SettingsPage extends ConsumerWidget {
                 ],
                 SectionCard(
                   title: 'Appearance',
+                  icon: Icons.palette_outlined,
                   child: SegmentedButton<AppThemeMode>(
                     segments: const [
                       ButtonSegment(
@@ -102,6 +104,7 @@ class SettingsPage extends ConsumerWidget {
                 const SizedBox(height: 16),
                 SectionCard(
                   title: 'Security',
+                  icon: Icons.shield_outlined,
                   child: Column(
                     children: [
                       SwitchListTile(
@@ -118,14 +121,20 @@ class SettingsPage extends ConsumerWidget {
                       const Divider(),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.password_outlined),
+                        leading: const IconChip(
+                          icon: Icons.password_outlined,
+                          size: 38,
+                        ),
                         title: const Text('Change password'),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => _changePassword(context, ref),
                       ),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.devices_outlined),
+                        leading: const IconChip(
+                          icon: Icons.devices_outlined,
+                          size: 38,
+                        ),
                         title: const Text('Active sessions'),
                         subtitle: const Text(
                           'Review and revoke signed-in sessions',
@@ -135,7 +144,10 @@ class SettingsPage extends ConsumerWidget {
                       ),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.logout_outlined),
+                        leading: const IconChip(
+                          icon: Icons.logout_outlined,
+                          size: 38,
+                        ),
                         title: const Text('Sign out everywhere'),
                         subtitle: const Text(
                           'Revoke every session on all devices',
@@ -161,6 +173,7 @@ class SettingsPage extends ConsumerWidget {
                 const SizedBox(height: 16),
                 SectionCard(
                   title: 'Accessibility',
+                  icon: Icons.accessibility_new_outlined,
                   subtitle: 'Text size applies across the whole app',
                   child: SegmentedButton<double>(
                     segments: const [
@@ -178,9 +191,13 @@ class SettingsPage extends ConsumerWidget {
                 const SizedBox(height: 16),
                 SectionCard(
                   title: 'Notifications',
+                  icon: Icons.notifications_outlined,
                   child: ListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.notifications_outlined),
+                    leading: const IconChip(
+                      icon: Icons.notifications_outlined,
+                      size: 38,
+                    ),
                     title: const Text('Activity updates'),
                     subtitle: const Text(
                       'Order, invoice and booking updates appear in '
@@ -195,6 +212,7 @@ class SettingsPage extends ConsumerWidget {
                 const SizedBox(height: 16),
                 SectionCard(
                   title: 'About LeadTend',
+                  icon: Icons.info_outline,
                   child: Column(
                     children: [
                       const Align(
@@ -212,7 +230,10 @@ class SettingsPage extends ConsumerWidget {
                       const SizedBox(height: 8),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.waving_hand_outlined),
+                        leading: const IconChip(
+                          icon: Icons.waving_hand_outlined,
+                          size: 38,
+                        ),
                         title: const Text('Welcome tour'),
                         subtitle: const Text(
                           'See the first-run introduction again',
@@ -222,7 +243,10 @@ class SettingsPage extends ConsumerWidget {
                       ),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.code_outlined),
+                        leading: const IconChip(
+                          icon: Icons.code_outlined,
+                          size: 38,
+                        ),
                         title: const Text('Source code on GitHub'),
                         subtitle: const Text(AppConfig.repositoryUrl),
                         trailing: const Icon(Icons.open_in_new),
@@ -233,7 +257,10 @@ class SettingsPage extends ConsumerWidget {
                       ),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.language_outlined),
+                        leading: const IconChip(
+                          icon: Icons.language_outlined,
+                          size: 38,
+                        ),
                         title: const Text('LeadTend website'),
                         subtitle: const Text(AppConfig.websiteUrl),
                         trailing: const Icon(Icons.open_in_new),
@@ -244,7 +271,10 @@ class SettingsPage extends ConsumerWidget {
                       ),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.description_outlined),
+                        leading: const IconChip(
+                          icon: Icons.description_outlined,
+                          size: 38,
+                        ),
                         title: const Text('Open-source licenses'),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => showLicensePage(
@@ -255,7 +285,10 @@ class SettingsPage extends ConsumerWidget {
                       ),
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        leading: const Icon(Icons.support_agent_outlined),
+                        leading: const IconChip(
+                          icon: Icons.support_agent_outlined,
+                          size: 38,
+                        ),
                         title: const Text('Support & legal'),
                         trailing: const Icon(Icons.chevron_right),
                         onTap: () => context.go('/support'),

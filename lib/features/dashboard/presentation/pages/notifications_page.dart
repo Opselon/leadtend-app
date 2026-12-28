@@ -22,13 +22,14 @@ class NotificationsPage extends ConsumerWidget {
     final dashboard = ref.watch(customerDashboardProvider);
     final width = MediaQuery.sizeOf(context).width;
     final inset = width > 1220 ? (width - 1180) / 2 : 20.0;
-    return RefreshIndicator(
+    return LtRefresh(
       onRefresh: () async => ref.invalidate(customerDashboardProvider),
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
         slivers: [
           const SliverToBoxAdapter(
             child: PageHeader(
+              eyebrow: 'Customer home',
               title: 'Activity',
               subtitle: 'Updates from your orders, invoices and bookings',
             ),
@@ -77,39 +78,52 @@ class NotificationsPage extends ConsumerWidget {
                         if (outstanding > 0)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 12),
-                            child: Card(
-                              child: ListTile(
-                                leading: const Icon(
-                                  Icons.receipt_long_outlined,
-                                ),
-                                title: Text(
-                                  'Outstanding balance '
-                                  '${Fmt.moneyMinor(outstanding)}',
-                                ),
-                                subtitle: const Text(
-                                  'Review your invoices in Billing.',
-                                ),
-                                trailing: const Icon(Icons.chevron_right),
-                                onTap: () => context.go('/billing'),
+                            child: PremiumCard(
+                              hero: true,
+                              onTap: () => context.go('/billing'),
+                              child: Row(
+                                children: [
+                                  const IconChip(
+                                    icon: Icons.receipt_long_outlined,
+                                    size: 46,
+                                  ),
+                                  const SizedBox(width: 14),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          'Outstanding balance',
+                                          style: Theme.of(context)
+                                              .textTheme
+                                              .labelMedium,
+                                        ),
+                                        PriceText(
+                                          amount: Fmt.moneyMinor(outstanding),
+                                          period:
+                                              'Review your invoices in Billing',
+                                          large: true,
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  const Icon(Icons.chevron_right),
+                                ],
                               ),
                             ),
                           ),
                         if (upcoming.isNotEmpty)
                           Padding(
                             padding: const EdgeInsets.only(bottom: 12),
-                            child: Card(
-                              child: ListTile(
-                                leading: const Icon(Icons.event_outlined),
-                                title: Text(
+                            child: LtListCard(
+                              icon: Icons.event_outlined,
+                              title:
                                   'Next meeting '
                                   '${Fmt.dateTime(upcoming.first.slotStart)}',
-                                ),
-                                subtitle: Text(
+                              subtitle:
                                   upcoming.first.service ?? 'Consultation',
-                                ),
-                                trailing: const Icon(Icons.chevron_right),
-                                onTap: () => context.go('/bookings'),
-                              ),
+                              onTap: () => context.go('/bookings'),
                             ),
                           ),
                       ],
@@ -138,26 +152,22 @@ class NotificationsPage extends ConsumerWidget {
                         final milestone = data.timeline[index];
                         return Padding(
                           padding: const EdgeInsets.only(bottom: 12),
-                          child: Card(
-                            child: ListTile(
-                              leading: CircleAvatar(
-                                child: Icon(switch (milestone.kind) {
-                                  'booking' => Icons.event_outlined,
-                                  'invoice' => Icons.receipt_long_outlined,
-                                  'payment' => Icons.payments_outlined,
-                                  'profile' => Icons.person_outline,
-                                  _ => Icons.shopping_bag_outlined,
-                                }, size: 18),
-                              ),
-                              title: Text(milestone.title),
-                              subtitle: Text(
+                          child: LtListCard(
+                            icon: switch (milestone.kind) {
+                              'booking' => Icons.event_outlined,
+                              'invoice' => Icons.receipt_long_outlined,
+                              'payment' => Icons.payments_outlined,
+                              'profile' => Icons.person_outline,
+                              _ => Icons.shopping_bag_outlined,
+                            },
+                            title: milestone.title,
+                            subtitle:
                                 '${milestone.detail} · '
                                 '${Fmt.dateTime(milestone.at)}',
-                              ),
-                              trailing: milestone.status == null
-                                  ? null
-                                  : StatusChip(status: milestone.status),
-                            ),
+                            showChevron: false,
+                            trailing: milestone.status == null
+                                ? null
+                                : StatusChip(status: milestone.status),
                           ),
                         );
                       },

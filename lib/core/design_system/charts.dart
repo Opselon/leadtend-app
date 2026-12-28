@@ -51,6 +51,7 @@ class DonutChart extends StatelessWidget {
     if (total <= 0) {
       return const Text('No data yet.');
     }
+    final theme = Theme.of(context);
     return Semantics(
       label: slices.map((s) => '${s.label} ${s.value.toInt()}').join(', '),
       child: Row(
@@ -62,9 +63,22 @@ class DonutChart extends StatelessWidget {
               child: CustomPaint(
                 painter: _DonutPainter(slices, total, palette),
                 child: Center(
-                  child: Text(
-                    '${total.toInt()}',
-                    style: Theme.of(context).textTheme.titleLarge,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        '${total.toInt()}',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontFeatures: const [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                      Text(
+                        'total',
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -100,6 +114,9 @@ class DonutChart extends StatelessWidget {
                         Text(
                           '${slices[i].value.toInt()} '
                           '(${(slices[i].value / total * 100).toStringAsFixed(0)}%)',
+                          style: theme.textTheme.bodyMedium?.copyWith(
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
                         ),
                       ],
                     ),
@@ -126,7 +143,9 @@ class _DonutPainter extends CustomPainter {
     final paint = Paint()
       ..style = PaintingStyle.stroke
       ..strokeWidth = stroke
-      ..strokeCap = StrokeCap.butt;
+      // Rounded segment ends read as one premium ring; the small
+      // sweep gap below keeps adjacent slices distinguishable.
+      ..strokeCap = StrokeCap.round;
     var start = -math.pi / 2;
     for (var i = 0; i < slices.length; i++) {
       final sweep = slices[i].value / total * math.pi * 2;
@@ -185,49 +204,76 @@ class BarChart extends StatelessWidget {
       label: points.map((p) => '${p.label} ${p.value}').join(', '),
       child: SizedBox(
         height: height,
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+        child: Column(
           children: [
-            for (final point in points)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: [
-                      Text(
-                        valueFormatter?.call(point.value) ??
-                            point.value.toInt().toString(),
-                        style: theme.textTheme.labelSmall,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      const SizedBox(height: 4),
-                      Container(
-                        height: math.max(
-                          4,
-                          (height - 52) * (point.value / maxValue),
+            Expanded(
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  for (final point in points)
+                    Expanded(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 3),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.end,
+                          children: [
+                            Text(
+                              valueFormatter?.call(point.value) ??
+                                  point.value.toInt().toString(),
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                                // The peak month is the one figure a
+                                // reader scans for; weight it, never
+                                // recolor the data into a claim.
+                                fontWeight: point.value == maxValue
+                                    ? FontWeight.w700
+                                    : null,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                            const SizedBox(height: 4),
+                            Container(
+                              height: math.max(
+                                4,
+                                (height - 56) * (point.value / maxValue),
+                              ),
+                              decoration: BoxDecoration(
+                                gradient: LinearGradient(
+                                  begin: Alignment.topCenter,
+                                  end: Alignment.bottomCenter,
+                                  colors: [
+                                    theme.colorScheme.primary,
+                                    theme.colorScheme.primary.withValues(
+                                      alpha: point.value == maxValue
+                                          ? 0.55
+                                          : 0.35,
+                                    ),
+                                  ],
+                                ),
+                                borderRadius: const BorderRadius.vertical(
+                                  top: Radius.circular(6),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              point.label,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
                         ),
-                        decoration: BoxDecoration(
-                          color: theme.colorScheme.primary.withValues(
-                            alpha: 0.85,
-                          ),
-                          borderRadius: const BorderRadius.vertical(
-                            top: Radius.circular(6),
-                          ),
-                        ),
                       ),
-                      const SizedBox(height: 6),
-                      Text(
-                        point.label,
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ],
-                  ),
-                ),
+                    ),
+                ],
               ),
+            ),
+            // Hairline baseline anchors the bars to their axis.
+            Container(height: 1, color: theme.colorScheme.outlineVariant),
           ],
         ),
       ),
@@ -244,41 +290,158 @@ class RankedBars extends StatelessWidget {
   Widget build(BuildContext context) {
     if (slices.isEmpty) return const Text('No data yet.');
     final maxValue = slices.map((s) => s.value).reduce(math.max);
+    final total = slices.fold<double>(0, (sum, s) => sum + s.value);
     final theme = Theme.of(context);
     final palette = _palette(context);
-    return Column(
-      children: [
-        for (var i = 0; i < slices.length; i++)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 5),
-            child: Row(
-              children: [
-                SizedBox(
-                  width: 130,
-                  child: Text(
-                    slices[i].label,
-                    overflow: TextOverflow.ellipsis,
-                    style: theme.textTheme.bodySmall,
-                  ),
-                ),
-                Expanded(
-                  child: ClipRRect(
-                    borderRadius: BorderRadius.circular(6),
-                    child: LinearProgressIndicator(
-                      value: maxValue == 0 ? 0 : slices[i].value / maxValue,
-                      minHeight: 14,
-                      backgroundColor:
-                          theme.colorScheme.surfaceContainerHighest,
-                      color: slices[i].color ?? palette[i % palette.length],
+    return Semantics(
+      label: slices.map((s) => '${s.label} ${s.value.toInt()}').join(', '),
+      child: Column(
+        children: [
+          for (var i = 0; i < slices.length; i++)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 130,
+                    child: Text(
+                      slices[i].label,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall,
                     ),
                   ),
-                ),
-                const SizedBox(width: 10),
-                Text('${slices[i].value.toInt()}'),
-              ],
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: LinearProgressIndicator(
+                        value: maxValue == 0 ? 0 : slices[i].value / maxValue,
+                        minHeight: 14,
+                        backgroundColor:
+                            theme.colorScheme.surfaceContainerHighest,
+                        color: slices[i].color ?? palette[i % palette.length],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Text(
+                    total <= 0
+                        ? '${slices[i].value.toInt()}'
+                        : '${slices[i].value.toInt()} '
+                              '(${(slices[i].value / total * 100).toStringAsFixed(0)}%)',
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
+  }
+}
+
+/// Compact trend line for a KPI card, drawn only from a real series
+/// the caller already holds (e.g. monthly spend). Fewer than two
+/// points renders nothing — a single figure is not a trend, and the
+/// card must not imply one. The area wash + end dot keep the latest
+/// value findable at card size; [semanticLabel] states the series in
+/// words for assistive tech (the painter itself is decorative).
+class Sparkline extends StatelessWidget {
+  const Sparkline({
+    super.key,
+    required this.values,
+    required this.semanticLabel,
+    this.height = 36,
+    this.color,
+  });
+  final List<double> values;
+  final String semanticLabel;
+  final double height;
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) {
+    if (values.length < 2) return const SizedBox.shrink();
+    final line = color ?? Theme.of(context).colorScheme.primary;
+    return Semantics(
+      label: semanticLabel,
+      child: ExcludeSemantics(
+        child: SizedBox(
+          height: height,
+          width: double.infinity,
+          child: RepaintBoundary(
+            child: CustomPaint(painter: _SparklinePainter(values, line)),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SparklinePainter extends CustomPainter {
+  _SparklinePainter(this.values, this.color);
+  final List<double> values;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final minValue = values.reduce(math.min);
+    final maxValue = values.reduce(math.max);
+    final range = maxValue - minValue;
+    // Flat series: a centered line, not a fake slope. Padding keeps
+    // the stroke and end dot inside the card at the extremes.
+    const pad = 3.0;
+    final usableHeight = size.height - pad * 2;
+    Offset pointAt(int i) {
+      final x = size.width * i / (values.length - 1);
+      final t = range == 0 ? 0.5 : (values[i] - minValue) / range;
+      return Offset(x, pad + usableHeight * (1 - t));
+    }
+
+    final points = [for (var i = 0; i < values.length; i++) pointAt(i)];
+    final linePath = Path()..moveTo(points.first.dx, points.first.dy);
+    for (final point in points.skip(1)) {
+      linePath.lineTo(point.dx, point.dy);
+    }
+    final areaPath = Path.from(linePath)
+      ..lineTo(size.width, size.height)
+      ..lineTo(0, size.height)
+      ..close();
+    canvas.drawPath(
+      areaPath,
+      Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [
+            color.withValues(alpha: 0.28),
+            color.withValues(alpha: 0.02),
+          ],
+        ).createShader(Offset.zero & size),
+    );
+    canvas.drawPath(
+      linePath,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2
+        ..strokeCap = StrokeCap.round
+        ..strokeJoin = StrokeJoin.round
+        ..color = color,
+    );
+    // Latest value marker: filled dot with a surface-colored ring so
+    // it stays legible where the line meets the area wash.
+    canvas.drawCircle(points.last, 3.5, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_SparklinePainter old) {
+    if (old.color != color || old.values.length != values.length) {
+      return true;
+    }
+    for (var i = 0; i < values.length; i++) {
+      if (old.values[i] != values[i]) return true;
+    }
+    return false;
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:leadtend_app/core/design_system/motion.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
@@ -392,8 +393,8 @@ class AppShell extends ConsumerWidget {
     final location = GoRouterState.of(context).matchedLocation;
     final selected = _selectedIndex(destinations, location);
     final width = MediaQuery.sizeOf(context).width;
-    final wide = width >= 900;
-    final rail = width >= 640 && !wide;
+    final wide = width >= LtBreakpoints.wide;
+    final rail = width >= LtBreakpoints.rail && !wide;
 
     if (wide) {
       return _DestinationShortcuts(
@@ -463,18 +464,20 @@ class AppShell extends ConsumerWidget {
     if (destinations.length <= 4) {
       return Scaffold(
         body: child,
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: selected,
-          onDestinationSelected: (index) =>
-              context.go(destinations[index].path),
-          destinations: [
-            for (final destination in destinations)
-              NavigationDestination(
-                icon: Icon(destination.icon),
-                selectedIcon: Icon(destination.selectedIcon),
-                label: destination.label,
-              ),
-          ],
+        bottomNavigationBar: _NavBarFrame(
+          child: NavigationBar(
+            selectedIndex: selected,
+            onDestinationSelected: (index) =>
+                context.go(destinations[index].path),
+            destinations: [
+              for (final destination in destinations)
+                NavigationDestination(
+                  icon: Icon(destination.icon),
+                  selectedIcon: Icon(destination.selectedIcon),
+                  label: destination.label,
+                ),
+            ],
+          ),
         ),
       );
     }
@@ -482,28 +485,30 @@ class AppShell extends ConsumerWidget {
     final primarySelected = selected < primary.length ? selected : 4;
     return Scaffold(
       body: child,
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: primarySelected,
-        onDestinationSelected: (index) {
-          if (index < primary.length) {
-            context.go(primary[index].path);
-          } else {
-            _showMore(context, destinations, selected);
-          }
-        },
-        destinations: [
-          for (final destination in primary)
-            NavigationDestination(
-              icon: Icon(destination.icon),
-              selectedIcon: Icon(destination.selectedIcon),
-              label: destination.label,
+      bottomNavigationBar: _NavBarFrame(
+        child: NavigationBar(
+          selectedIndex: primarySelected,
+          onDestinationSelected: (index) {
+            if (index < primary.length) {
+              context.go(primary[index].path);
+            } else {
+              _showMore(context, destinations, selected);
+            }
+          },
+          destinations: [
+            for (final destination in primary)
+              NavigationDestination(
+                icon: Icon(destination.icon),
+                selectedIcon: Icon(destination.selectedIcon),
+                label: destination.label,
+              ),
+            const NavigationDestination(
+              icon: Icon(Icons.more_horiz_outlined),
+              selectedIcon: Icon(Icons.more_horiz),
+              label: 'More',
             ),
-          const NavigationDestination(
-            icon: Icon(Icons.more_horiz_outlined),
-            selectedIcon: Icon(Icons.more_horiz),
-            label: 'More',
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -517,9 +522,17 @@ class AppShell extends ConsumerWidget {
       context: context,
       showDragHandle: true,
       builder: (sheetContext) => SafeArea(
+        top: false,
         child: ListView(
           shrinkWrap: true,
           children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+              child: Text(
+                'All sections',
+                style: Theme.of(sheetContext).textTheme.titleMedium,
+              ),
+            ),
             for (var i = 0; i < destinations.length; i++)
               ListTile(
                 leading: Icon(
@@ -604,7 +617,14 @@ class _Sidebar extends StatelessWidget {
                       ],
                       ListTile(
                         shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(LtRadius.control),
+                        ),
+                        minTileHeight: LtTouch.minTarget,
+                        hoverColor: theme.colorScheme.primary.withValues(
+                          alpha: 0.06,
+                        ),
+                        focusColor: theme.colorScheme.primary.withValues(
+                          alpha: 0.12,
                         ),
                         selected: i == selected,
                         selectedTileColor: theme.colorScheme.primary.withValues(
@@ -614,6 +634,9 @@ class _Sidebar extends StatelessWidget {
                           i == selected
                               ? destinations[i].selectedIcon
                               : destinations[i].icon,
+                          color: i == selected
+                              ? theme.colorScheme.primary
+                              : theme.colorScheme.onSurfaceVariant,
                         ),
                         title: Text(destinations[i].label),
                         onTap: () => onSelect(i),
@@ -748,6 +771,26 @@ class _DestinationShortcuts extends StatelessWidget {
         },
       },
       child: Focus(autofocus: true, child: child),
+    );
+  }
+}
+
+/// Hairline above the phone navigation bar so it separates from
+/// scrolling content in both themes. The bar itself still owns the
+/// gesture-bar bottom inset (the app frame does not reserve it).
+class _NavBarFrame extends StatelessWidget {
+  const _NavBarFrame({required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        border: Border(
+          top: BorderSide(color: Theme.of(context).colorScheme.outlineVariant),
+        ),
+      ),
+      child: child,
     );
   }
 }

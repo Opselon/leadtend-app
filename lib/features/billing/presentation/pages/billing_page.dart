@@ -19,6 +19,7 @@ class BillingPage extends ConsumerWidget {
       child: Column(
         children: [
           const PageHeader(
+            eyebrow: 'Customer home',
             title: 'Billing',
             subtitle: 'Invoices, payments and subscriptions',
           ),
@@ -41,21 +42,41 @@ class BillingPage extends ConsumerWidget {
                         KpiCard(
                           label: 'Paid total',
                           value: Fmt.moneyMinor(cached.value.paidTotalMinor),
+                          hint:
+                              '${cached.value.payments.length} '
+                              '${cached.value.payments.length == 1 ? 'payment' : 'payments'} recorded',
                           icon: Icons.payments_outlined,
                         ),
                         KpiCard(
                           label: 'Outstanding',
                           value: Fmt.moneyMinor(cached.value.outstandingMinor),
+                          hint: cached.value.outstandingMinor > 0
+                              ? 'Invoices awaiting payment'
+                              : 'Nothing outstanding',
                           icon: Icons.receipt_long_outlined,
+                          delta: cached.value.outstandingMinor > 0
+                              ? const KpiDelta(
+                                  label: 'Action needed',
+                                  direction: DeltaDirection.down,
+                                )
+                              : const KpiDelta(
+                                  label: 'All settled',
+                                  direction: DeltaDirection.flat,
+                                ),
                         ),
                         KpiCard(
                           label: 'Invoices',
                           value: '${cached.value.invoices.length}',
+                          hint:
+                              '${cached.value.invoices.where((r) => (r.status ?? '').toLowerCase() == 'paid').length} paid',
                           icon: Icons.description_outlined,
                         ),
                         KpiCard(
                           label: 'Subscriptions',
                           value: '${cached.value.subscriptions.length}',
+                          hint: cached.value.subscriptions.isEmpty
+                              ? 'No recurring plans'
+                              : 'Recurring plans',
                           icon: Icons.autorenew_outlined,
                         ),
                       ],
@@ -64,7 +85,10 @@ class BillingPage extends ConsumerWidget {
                 ),
               ),
             ),
-            loading: () => const SizedBox.shrink(),
+            loading: () => const Padding(
+              padding: EdgeInsets.fromLTRB(20, 4, 20, 8),
+              child: PageBody(child: SkeletonKpiGrid()),
+            ),
             error: (_, _) => const SizedBox.shrink(),
           ),
           const TabBar(
@@ -79,6 +103,8 @@ class BillingPage extends ConsumerWidget {
               data: (cached) => TabBarView(
                 children: [
                   _RecordList(
+                    icon: Icons.description_outlined,
+                    onRefresh: () async => ref.invalidate(billingProvider),
                     records: cached.value.invoices,
                     emptyTitle: 'No invoices yet',
                     emptyMessage: 'Invoices for your orders will appear here.',
@@ -94,6 +120,8 @@ class BillingPage extends ConsumerWidget {
                     portalUrl: cached.value.customerPortalUrl,
                   ),
                   _RecordList(
+                    icon: Icons.payments_outlined,
+                    onRefresh: () async => ref.invalidate(billingProvider),
                     records: cached.value.payments,
                     emptyTitle: 'No payments yet',
                     emptyMessage: 'Completed payments will appear here.',
@@ -106,6 +134,8 @@ class BillingPage extends ConsumerWidget {
                     subtitleOf: (r) => Fmt.dateTime(r.createdAt),
                   ),
                   _RecordList(
+                    icon: Icons.autorenew_outlined,
+                    onRefresh: () async => ref.invalidate(billingProvider),
                     records: cached.value.subscriptions,
                     emptyTitle: 'No subscriptions',
                     emptyMessage:
@@ -142,6 +172,8 @@ class BillingPage extends ConsumerWidget {
 
 class _RecordList extends StatelessWidget {
   const _RecordList({
+    required this.icon,
+    required this.onRefresh,
     required this.records,
     required this.emptyTitle,
     required this.emptyMessage,
@@ -150,6 +182,8 @@ class _RecordList extends StatelessWidget {
     required this.subtitleOf,
     this.portalUrl,
   });
+  final IconData icon;
+  final Future<void> Function() onRefresh;
   final List<JsonRecord> records;
   final String emptyTitle;
   final String emptyMessage;
@@ -161,58 +195,67 @@ class _RecordList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (records.isEmpty) {
-      return EmptyState(
-        icon: Icons.receipt_long_outlined,
-        title: emptyTitle,
-        message: emptyMessage,
+      // Scrollable even when empty so pull-to-refresh still works.
+      return LtRefresh(
+        onRefresh: onRefresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: [
+            EmptyState(
+              icon: icon,
+              title: emptyTitle,
+              message: emptyMessage,
+              compact: true,
+            ),
+          ],
+        ),
       );
     }
-    return ListView.builder(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
-      itemCount: records.length + (portalUrl == null ? 0 : 1),
-      itemBuilder: (context, index) {
-        if (portalUrl != null && index == records.length) {
-          return Padding(
-            padding: const EdgeInsets.only(top: 8),
-            child: OutlinedButton.icon(
-              onPressed: () => launchUrl(
-                Uri.parse(_absolute(portalUrl!)),
-                mode: LaunchMode.externalApplication,
-              ),
-              icon: const Icon(Icons.open_in_new),
-              label: const Text('Open billing portal'),
-            ),
-          );
-        }
-        final record = records[index];
-        return Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: PageBody(
-            child: Card(
-              child: ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 8,
+    return LtRefresh(
+      onRefresh: onRefresh,
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+        itemCount: records.length + (portalUrl == null ? 0 : 1),
+        itemBuilder: (context, index) {
+          if (portalUrl != null && index == records.length) {
+            return Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: PageBody(
+                child: OutlinedButton.icon(
+                  onPressed: () => launchUrl(
+                    Uri.parse(_absolute(portalUrl!)),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  icon: const Icon(Icons.open_in_new),
+                  label: const Text('Open billing portal'),
                 ),
-                title: Text(titleOf(record)),
-                subtitle: Text(subtitleOf(record)),
+              ),
+            );
+          }
+          final record = records[index];
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: PageBody(
+              child: LtListCard(
+                icon: icon,
+                title: titleOf(record),
+                subtitle: subtitleOf(record),
+                showChevron: false,
                 trailing: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(
-                      amountOf(record),
-                      style: Theme.of(context).textTheme.titleMedium,
-                    ),
+                    PriceText(amount: amountOf(record)),
                     const SizedBox(height: 4),
                     StatusChip(status: record.status),
                   ],
                 ),
               ),
             ),
-          ),
-        );
-      },
+          );
+        },
+      ),
     );
   }
 
