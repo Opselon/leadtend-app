@@ -289,6 +289,61 @@ void main() {
       expect(find.textContaining('Dispatch pass: 2 claimed'), findsOneWidget);
     });
 
+    testWidgets('mail.manage alone: dispatch surface, zero fetches', (
+      tester,
+    ) async {
+      final fake = _fake();
+      await tester.pumpWidget(_harness(fake, const [Perm.mailManage]));
+      await tester.pumpAndSettle();
+      expect(find.text('Mail'), findsOneWidget);
+      expect(find.text('Dispatch now'), findsOneWidget);
+      expect(find.textContaining('cannot view'), findsOneWidget);
+      expect(fake.mailCalls, 0);
+      await tester.tap(find.text('Dispatch now'));
+      await tester.pumpAndSettle();
+      expect(fake.dispatchCalls, 1);
+      expect(fake.mailCalls, 0);
+    });
+
+    testWidgets('load more appends the next offset page', (tester) async {
+      final fake = _fake();
+      fake.mailPage = MailOutboxPage(
+        items: fake.mailPage.items,
+        total: 3,
+        limit: 30,
+        offset: 0,
+        summary: fake.mailPage.summary,
+      );
+      fake.mailMorePage = const MailOutboxPage(
+        items: [
+          MailOutboxItem({
+            'id': 'm-3',
+            'kind': 'booking',
+            'recipient_email': 'third@example.com',
+            'subject': 'Booking confirmed',
+            'status': 'queued',
+            'attempts': 0,
+            'max_attempts': 5,
+            'created_at': '2026-12-28T09:00:00Z',
+          }),
+        ],
+        total: 3,
+        limit: 30,
+        offset: 2,
+        summary: MailOutboxSummary({}),
+      );
+      await tester.pumpWidget(_harness(fake, const [Perm.mailView]));
+      await tester.pumpAndSettle();
+      expect(find.text('Showing 2 of 3'), findsOneWidget);
+      await tester.ensureVisible(find.text('Load more'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Load more'));
+      await tester.pumpAndSettle();
+      expect(fake.mailOffsets, [0, 2]);
+      expect(find.text('Booking confirmed'), findsOneWidget);
+      expect(find.text('Load more'), findsNothing);
+    });
+
     testWidgets('retry only on retryable rows, requeues via server', (
       tester,
     ) async {

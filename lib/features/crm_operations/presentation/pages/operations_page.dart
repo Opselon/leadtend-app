@@ -54,7 +54,8 @@ class OperationsPage extends ConsumerWidget {
         ('Pricing', const PricingAdminTab()),
       if (capabilities.has(Perm.aiEngineView))
         ('AI engine', const _AiEngineTab()),
-      if (capabilities.has(Perm.mailView)) ('Mail', const MailAdminTab()),
+      if (capabilities.hasAny(const [Perm.mailView, Perm.mailManage]))
+        ('Mail', const MailAdminTab()),
       if (capabilities.has(Perm.auditLogsView)) ('Audit', const _AuditTab()),
     ];
     if (tabs.isEmpty) {

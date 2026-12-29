@@ -28,6 +28,12 @@ class _MailAdminTabState extends ConsumerState<MailAdminTab> {
   String _status = '';
   bool _busy = false;
 
+  /// Pages beyond the first, appended by Load more (offset
+  /// pagination against the server total). Reset on filter
+  /// change and pull-to-refresh.
+  List<MailOutboxItem> _extraItems = const [];
+  bool _loadingMore = false;
+
   static const _filters = <(String, String)>[
     ('', 'All'),
     ('queued', 'Queued'),
@@ -42,6 +48,35 @@ class _MailAdminTabState extends ConsumerState<MailAdminTab> {
   Widget build(BuildContext context) {
     final capabilities = ref.watch(capabilitiesProvider);
     final canManage = capabilities.has(Perm.mailManage);
+    if (!capabilities.has(Perm.mailView)) {
+      // mail.manage without mail.view: dispatch only. The ledger
+      // (recipient PII) is never fetched without mail.view.
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
+        child: PageBody(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const NoticeBanner(
+                message:
+                    'Your role can dispatch due mail but cannot view '
+                    'the delivery ledger (mail.view). No recipient '
+                    'data is loaded.',
+              ),
+              const SizedBox(height: 14),
+              Align(
+                alignment: Alignment.centerRight,
+                child: FilledButton.icon(
+                  onPressed: _busy ? null : _dispatch,
+                  icon: const Icon(Icons.send_outlined),
+                  label: const Text('Dispatch now'),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
     final page = ref.watch(mailOutboxProvider(_status));
     return Column(
       children: [
@@ -93,8 +128,10 @@ class _MailAdminTabState extends ConsumerState<MailAdminTab> {
               onRetry: () => ref.invalidate(mailOutboxProvider(_status)),
             ),
             data: (data) => RefreshIndicator(
-              onRefresh: () async =>
-                  ref.invalidate(mailOutboxProvider(_status)),
+              onRefresh: () async {
+                setState(() => _extraItems = const []);
+                ref.invalidate(mailOutboxProvider(_status));
+              },
               child: ListView(
                 padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
                 children: [
@@ -113,7 +150,7 @@ class _MailAdminTabState extends ConsumerState<MailAdminTab> {
                                 'will appear here.',
                           )
                         else
-                          for (final item in data.items)
+                          for (final item in [...data.items, ..._extraItems])
                             Padding(
                               padding: const EdgeInsets.only(bottom: 10),
                               child: _MailTile(
@@ -123,14 +160,26 @@ class _MailAdminTabState extends ConsumerState<MailAdminTab> {
                                 onRetry: () => _retry(item),
                               ),
                             ),
-                        if (data.hasMore)
+                        if (data.items.length + _extraItems.length < data.total)
                           Padding(
                             padding: const EdgeInsets.only(top: 4),
-                            child: Text(
-                              'Showing ${data.items.length} of '
-                              '${data.total} — narrow the status filter '
-                              'to see older mail.',
-                              textAlign: TextAlign.center,
+                            child: Column(
+                              children: [
+                                Text(
+                                  'Showing '
+                                  '${data.items.length + _extraItems.length} '
+                                  'of ${data.total}',
+                                  textAlign: TextAlign.center,
+                                ),
+                                const SizedBox(height: 6),
+                                OutlinedButton.icon(
+                                  onPressed: _loadingMore
+                                      ? null
+                                      : () => _loadMore(data),
+                                  icon: const Icon(Icons.expand_more_outlined),
+                                  label: const Text('Load more'),
+                                ),
+                              ],
                             ),
                           ),
                       ],
@@ -142,6 +191,28 @@ class _MailAdminTabState extends ConsumerState<MailAdminTab> {
           ),
         ),
       ],
+    );
+  }
+
+  Future<void> _loadMore(MailOutboxPage first) async {
+    setState(() => _loadingMore = true);
+    final offset = first.items.length + _extraItems.length;
+    final result = await ref
+        .read(operationsRepositoryProvider)
+        .mailOutbox(status: _status.isEmpty ? null : _status, offset: offset);
+    if (!mounted) return;
+    setState(() => _loadingMore = false);
+    result.fold(
+      (page) => setState(() {
+        final seen = {
+          for (final item in [...first.items, ..._extraItems]) item.id,
+        };
+        _extraItems = [
+          ..._extraItems,
+          ...page.items.where((item) => !seen.contains(item.id)),
+        ];
+      }),
+      (failure) => _snack(failure.message),
     );
   }
 

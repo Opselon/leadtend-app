@@ -1369,6 +1369,8 @@ final class FakeOperationsRepository implements OperationsRepository {
     }),
   );
   int mailCalls = 0;
+  final List<int> mailOffsets = [];
+  MailOutboxPage? mailMorePage;
   int dispatchCalls = 0;
   final List<String> retryIds = [];
   int stepUpCalls = 0;
@@ -1384,7 +1386,9 @@ final class FakeOperationsRepository implements OperationsRepository {
     int offset = 0,
   }) async {
     mailCalls++;
+    mailOffsets.add(offset);
     if (writeFailure != null) return Err(writeFailure!);
+    if (offset > 0 && mailMorePage != null) return Ok(mailMorePage!);
     return Ok(mailPage);
   }
 
