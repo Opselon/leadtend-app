@@ -37,6 +37,13 @@ final class _EmptyDirectoryRepository implements DirectoryRepository {
   }) async => const Ok(Page(items: [], total: 0, limit: 50, offset: 0));
 
   @override
+  Future<Result<Page<DirectoryAccount>>> accountsByRelationship({
+    required String relationshipType,
+    int limit = 50,
+    int offset = 0,
+  }) async => const Ok(Page(items: [], total: 0, limit: 50, offset: 0));
+
+  @override
   dynamic noSuchMethod(Invocation invocation) =>
       throw UnimplementedError('${invocation.memberName}');
 }
@@ -113,6 +120,46 @@ void main() {
       light: true,
     );
   });
+  Future<void> relationshipShot(
+    WidgetTester tester,
+    String name, {
+    required Size size,
+    required bool light,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_harness(light: light));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Accounts'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(ChoiceChip, 'Partner'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: '$name layout exception');
+    expect(find.text('No partner accounts'), findsOneWidget);
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/$name.png'),
+    );
+  }
+
+  testWidgets('directory relationship empty light mobile', (tester) async {
+    await relationshipShot(
+      tester,
+      'directory-relationship-mobile-light',
+      size: const Size(430, 932),
+      light: true,
+    );
+  });
+  testWidgets('directory relationship empty dark desktop', (tester) async {
+    await relationshipShot(
+      tester,
+      'directory-relationship-desktop',
+      size: const Size(1280, 820),
+      light: false,
+    );
+  });
+
   testWidgets('directory empty dark desktop', (tester) async {
     await shot(
       tester,

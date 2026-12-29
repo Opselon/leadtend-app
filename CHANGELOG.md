@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.47.0 — account relationships + coverage enqueue (wave 46)
+
+- Accounts tab gains relationship filter chips (All, Prospect,
+  Customer, Partner, Vendor, Competitor, Other) wiring
+  GET /accounts/by-relationship (accounts.view) with load-more
+  pagination; the account detail gains a Relationship section
+  wiring PATCH /accounts/{id}/relationship (accounts.update).
+  The plain account response does not carry the relationship
+  type, so the detail says "not reported" instead of guessing
+  until the server reports one. Search stays on the All view
+  because the filtered endpoint has no search parameter.
+- AI Analysis tab gains an "Enqueue missing/stale" action wiring
+  POST /analysis-coverage/enqueue (analysis_coverage.manage,
+  idempotent sweep), reporting the server's exact inserted and
+  requeued counts; it works without the coverage view permission.
+  Customers and sessions without these permissions see and fetch
+  nothing extra.
+
 ## 0.46.0 — staff lead bulk actions (wave 45)
 
 - New multi-select mode on the Leads page wiring 3 previously

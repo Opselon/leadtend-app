@@ -36,6 +36,7 @@ abstract final class DirectoryModels {
     notes: json.str('notes'),
     contactCount: json.integer('contact_count'),
     opportunityCount: json.integer('opportunity_count'),
+    relationshipType: json.str('relationship_type'),
     createdAt: json.date('created_at'),
     updatedAt: json.date('updated_at'),
   );
@@ -80,6 +81,11 @@ abstract final class DirectoryModels {
       'country_code': draft.countryCode!.trim().toUpperCase(),
     if (draft.notes != null && draft.notes!.trim().isNotEmpty)
       'notes': draft.notes!.trim(),
+  };
+
+  /// Exact PatchRelationshipRequest fields.
+  static JsonMap relationshipBody(String relationshipType) => {
+    'relationship_type': relationshipType,
   };
 
   /// Exact CreateContactPointRequest fields.

@@ -72,4 +72,10 @@ final class AiRemoteDataSource {
 
   Future<Result<JsonMap>> startAnalysisBatch(JsonMap body) =>
       _api.postMap('/api/v1/ai/analysis/batches', body: body);
+
+  /// Coverage enqueue sweep now (analysis_coverage.manage).
+  Future<Result<JsonMap>> enqueueCoverage() => _api.postMap(
+    '/api/v1/analysis-coverage/enqueue',
+    body: const <String, Object?>{},
+  );
 }

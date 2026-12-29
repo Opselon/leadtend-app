@@ -28,6 +28,9 @@ String contactSubtitle(DirectoryContact contact) {
 
 String accountSubtitle(DirectoryAccount account) {
   final parts = <String>[
+    if (account.relationshipType != null)
+      account.relationshipType![0].toUpperCase() +
+          account.relationshipType!.substring(1),
     if (account.industry != null) account.industry!,
     if (account.city != null) account.city!,
     if (account.countryCode != null) account.countryCode!,

@@ -28,6 +28,20 @@ abstract interface class DirectoryRepository {
   Future<Result<DirectoryAccount>> updateAccount(String id, AccountDraft draft);
   Future<Result<void>> deleteAccount(String id);
 
+  /// Relationship-filtered accounts (accounts.view), paginated.
+  Future<Result<Page<DirectoryAccount>>> accountsByRelationship({
+    required String relationshipType,
+    int limit = 50,
+    int offset = 0,
+  });
+
+  /// Sets relationship_type (accounts.update); returns the account
+  /// exactly as the server reports it after the change.
+  Future<Result<DirectoryAccount>> setAccountRelationship(
+    String id,
+    String relationshipType,
+  );
+
   Future<Result<List<DirectoryContactPoint>>> contactPoints(
     DirectoryTarget target,
     String ownerId,

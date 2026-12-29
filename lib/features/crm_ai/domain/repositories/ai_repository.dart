@@ -49,6 +49,10 @@ abstract interface class AiRepository {
   /// Enqueues an analysis batch (202). Already-analyzed leads are
   /// skipped unless [force]; in-flight leads are always skipped.
   /// Server defaults: limit 50 (max 500), concurrency 2 (max 8).
+  /// Runs the coverage enqueue sweep now (missing + changed/stale
+  /// leads; idempotent, analysis_coverage.manage).
+  Future<Result<CoverageEnqueueResult>> enqueueCoverage();
+
   Future<Result<AnalysisBatch>> startAnalysisBatch({
     int? batchLimit,
     int? concurrencyCap,

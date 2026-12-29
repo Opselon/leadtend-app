@@ -96,6 +96,7 @@ final class Capabilities {
     'ai.analysis.view',
     'ai.usage.view',
     'analysis_coverage.view',
+    'analysis_coverage.manage',
     'kpi.view',
     'usage.view',
     'templates.view',
@@ -120,6 +121,7 @@ final class Capabilities {
     'ai.analysis.view',
     'ai.usage.view',
     'analysis_coverage.view',
+    'analysis_coverage.manage',
   ]);
 
   /// Prospecting (search / save / history): visible with any of

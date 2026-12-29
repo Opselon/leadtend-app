@@ -39,6 +39,7 @@ final class DirectoryAccount {
     this.notes,
     this.contactCount,
     this.opportunityCount,
+    this.relationshipType,
     this.createdAt,
     this.updatedAt,
   });
@@ -51,6 +52,12 @@ final class DirectoryAccount {
   final String? notes;
   final int? contactCount;
   final int? opportunityCount;
+
+  /// Backend relationship_type (prospect/customer/partner/vendor/
+  /// competitor/other). Present on the by-relationship list and the
+  /// relationship PATCH response; the plain account DTO does not
+  /// carry it, so it stays null there — never guessed.
+  final String? relationshipType;
   final DateTime? createdAt;
   final DateTime? updatedAt;
 }
@@ -136,6 +143,17 @@ final class ContactPointDraft {
   final bool isPrimary;
   final bool doNotContact;
 }
+
+/// Exact relationship_type enum (backend RELATIONSHIP_TYPES +
+/// PatchRelationshipRequest description).
+const accountRelationshipTypes = <String>[
+  'prospect',
+  'customer',
+  'partner',
+  'vendor',
+  'competitor',
+  'other',
+];
 
 /// Which aggregate a contact point hangs off.
 enum DirectoryTarget { contact, account }
