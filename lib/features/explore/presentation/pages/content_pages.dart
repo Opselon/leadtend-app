@@ -824,6 +824,9 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Mail delivery ledger for platform admins: delivery summary, '
+      'status filter, dispatch and retry behind mail permissions '
+      'with step-up confirmation',
   'Activity is now your real notification inbox: unread badge, '
       'All/Unread filter, mark read and mark all read',
   'CRM depth: contact decision maker, opportunity forecast and '
@@ -832,6 +835,4 @@ const _whatsNewLines = <String>[
       'check quote text against approved pricing ranges, and '
       'browse the services catalog — each behind its own '
       'permission',
-  'Printable proposal view on the lead page, and staff can '
-      'delete an analysis point with confirmation',
 ];

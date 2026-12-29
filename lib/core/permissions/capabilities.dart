@@ -110,6 +110,7 @@ final class Capabilities {
     'tags.manage',
     'media.view',
     'media.manage',
+    'mail.view',
   ]);
 
   /// BI hub (dashboards/reports/KPIs/usage, contract issue #58):
@@ -415,4 +416,10 @@ abstract final class Perm {
   static const customerBusinessesManage = 'customer.businesses.manage';
   static const businessVerificationView = 'business.verification.view';
   static const businessVerificationManage = 'business.verification.manage';
+  // Mail delivery ledger (wave 55, exact rbac_guard keys):
+  // GET /mail-outbox mail.view; dispatch/retry mail.manage.
+  // Both additionally require the platform workspace and the
+  // mutations a fresh step-up, enforced server-side.
+  static const mailView = 'mail.view';
+  static const mailManage = 'mail.manage';
 }

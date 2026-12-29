@@ -392,4 +392,30 @@ final class OperationsRemoteDataSource {
       _api.postMap('/api/v1/pricing-config/check', body: body);
 
   Future<Result<JsonMap>> servicesCatalog() => _api.getMap('/api/v1/services');
+
+  // Mail delivery ledger (wave 55). Guard keys verified against
+  // rbac_guard.rs: GET mail.view, dispatch/retry mail.manage;
+  // handler additionally requires the platform workspace and
+  // middleware a fresh step-up for both mutations. Responses
+  // are flat (verified in mail_delivery.rs, no envelope).
+  Future<Result<JsonMap>> mailOutbox(String? status, int limit, int offset) =>
+      _api.getMap(
+        '/api/v1/mail-outbox',
+        query: {
+          if (status != null && status.isNotEmpty) 'status': status,
+          'limit': limit,
+          'offset': offset,
+        },
+      );
+
+  Future<Result<JsonMap>> dispatchMail() =>
+      _api.postMap('/api/v1/mail-outbox/dispatch');
+
+  Future<Result<JsonMap>> retryMail(String id) =>
+      _api.postMap('/api/v1/mail-outbox/$id/retry');
+
+  /// Step-up re-authentication (ADR 0041): password OR TOTP
+  /// code; refreshes the session's step-up window server-side.
+  Future<Result<JsonMap>> stepUp(JsonMap body) =>
+      _api.postMap('/api/v1/auth/step-up', body: body);
 }

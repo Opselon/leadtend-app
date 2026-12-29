@@ -469,3 +469,17 @@ final servicesCatalogProvider =
       if (value == null) throw result.failureOrNull!;
       return value;
     });
+
+/// Mail delivery ledger page, keyed by status filter ('' = all).
+/// Watched only by the mail tab, which renders only with
+/// `mail.view`; a customer or staff session without that key
+/// fetches nothing. Live-only, never cached (recipient PII).
+final mailOutboxProvider = FutureProvider.autoDispose
+    .family<MailOutboxPage, String>((ref, status) async {
+      final result = await ref
+          .watch(operationsRepositoryProvider)
+          .mailOutbox(status: status.isEmpty ? null : status);
+      final value = result.valueOrNull;
+      if (value == null) throw result.failureOrNull!;
+      return value;
+    });

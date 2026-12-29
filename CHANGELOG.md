@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.56.0 — mail delivery ledger (wave 55)
+
+- Four previously unwired operations: the platform mail
+  delivery ledger in Operations (GET /mail-outbox behind
+  mail.view with status filter, per-status summary and the
+  honest SMTP/encryption configuration state), dispatch and
+  per-row retry (POST /mail-outbox/dispatch and
+  /mail-outbox/{id}/retry behind mail.manage), and the step-up
+  re-authentication flow those mutations require
+  (POST /auth/step-up: a step_up_required answer prompts for
+  password or authenticator code and retries once). The backend
+  additionally requires the platform workspace server-side;
+  responses are flat (verified in the handler). Recipient
+  addresses are staff PII: live-only, never cached, and a
+  session without mail.view fetches nothing. Payments
+  untouched.
+
 ## 0.55.0 — real notification inbox (wave 54)
 
 - Four previously unwired operations wired end-to-end: the
