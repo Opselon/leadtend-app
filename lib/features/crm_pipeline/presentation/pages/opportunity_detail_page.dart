@@ -98,6 +98,10 @@ class OpportunityDetailPage extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  if (caps.has(Perm.opportunitiesUpdate)) ...[
+                    const SizedBox(height: 16),
+                    _ForecastSection(opportunity: opportunity),
+                  ],
                   const SizedBox(height: 16),
                   _HistorySection(opportunityId: opportunityId, stages: stages),
                 ],
@@ -243,5 +247,161 @@ class _HistorySection extends ConsumerWidget {
   String _name(String? stageId) {
     if (stageId == null) return 'Created';
     return stageNameOf(stages, stageId) ?? 'Stage not visible to your role';
+  }
+}
+
+/// Forecast inputs of one opportunity (opportunities.update):
+/// win probability and catalog service. The plain opportunity
+/// response does not carry them, so current values are shown only
+/// when the server reported them (the PATCH response returns the
+/// full row). Blank inputs are omitted and stay unchanged
+/// server-side; a set value cannot be cleared through this
+/// contract, and the UI says so.
+class _ForecastSection extends ConsumerStatefulWidget {
+  const _ForecastSection({required this.opportunity});
+  final Opportunity opportunity;
+
+  @override
+  ConsumerState<_ForecastSection> createState() => _ForecastSectionState();
+}
+
+class _ForecastSectionState extends ConsumerState<_ForecastSection> {
+  int? _reportedProbability;
+  String? _reportedServiceCode;
+  bool _saving = false;
+
+  @override
+  void didUpdateWidget(_ForecastSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.opportunity.id != widget.opportunity.id) {
+      _reportedProbability = null;
+      _reportedServiceCode = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final probability =
+        _reportedProbability ?? widget.opportunity.probabilityPercent;
+    final serviceCode = _reportedServiceCode ?? widget.opportunity.serviceCode;
+    final known = probability != null || serviceCode != null;
+    return SectionCard(
+      title: 'Forecast',
+      subtitle: 'Win probability and catalog service for forecasting',
+      trailing: TextButton.icon(
+        key: const Key('forecast-edit'),
+        onPressed: _saving ? null : () => _edit(probability, serviceCode),
+        icon: const Icon(Icons.edit_outlined),
+        label: const Text('Change'),
+      ),
+      child: Text(
+        known
+            ? [
+                if (probability != null) 'Win probability $probability%',
+                if (serviceCode != null && serviceCode.isNotEmpty)
+                  'Service $serviceCode',
+              ].join(' · ')
+            : 'Not reported by the server for this opportunity yet. '
+                  'Set them here and the saved values will be shown '
+                  'exactly as the server reports them.',
+      ),
+    );
+  }
+
+  Future<void> _edit(int? probability, String? serviceCode) async {
+    final probabilityController = TextEditingController(
+      text: probability?.toString() ?? '',
+    );
+    final serviceController = TextEditingController(text: serviceCode ?? '');
+    String? error;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Forecast'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextField(
+                key: const Key('forecast-probability-field'),
+                controller: probabilityController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                  labelText: 'Win probability % (0–100)',
+                  helperText: 'Blank keeps the current value.',
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                key: const Key('forecast-service-field'),
+                controller: serviceController,
+                decoration: const InputDecoration(
+                  labelText: 'Catalog service code',
+                  helperText:
+                      'Blank keeps the current value. Unknown codes '
+                      'are refused by the server.',
+                ),
+              ),
+              if (error != null) ...[
+                const SizedBox(height: 12),
+                Text(
+                  error!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              key: const Key('forecast-save'),
+              onPressed: () {
+                final text = probabilityController.text.trim();
+                if (text.isNotEmpty) {
+                  final value = int.tryParse(text);
+                  if (value == null || value < 0 || value > 100) {
+                    setDialogState(
+                      () => error =
+                          'Win probability must be a whole number '
+                          'between 0 and 100.',
+                    );
+                    return;
+                  }
+                }
+                Navigator.of(dialogContext).pop(true);
+              },
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final probabilityText = probabilityController.text.trim();
+    setState(() => _saving = true);
+    final result = await ref
+        .read(pipelineRepositoryProvider)
+        .setOpportunityForecast(
+          widget.opportunity.id,
+          probabilityPercent: probabilityText.isEmpty
+              ? null
+              : int.parse(probabilityText),
+          serviceCode: serviceController.text.trim().isEmpty
+              ? null
+              : serviceController.text.trim(),
+        );
+    if (!mounted) return;
+    setState(() => _saving = false);
+    result.fold((updated) {
+      setState(() {
+        _reportedProbability = updated.probabilityPercent;
+        _reportedServiceCode = updated.serviceCode;
+      });
+      showSnack(context, 'Forecast saved.');
+    }, (failure) => showSnack(context, failure.message));
   }
 }

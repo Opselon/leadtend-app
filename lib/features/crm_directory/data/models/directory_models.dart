@@ -21,6 +21,8 @@ abstract final class DirectoryModels {
     accountName: json.str('account_name'),
     jobTitle: json.str('job_title'),
     notes: json.str('notes'),
+    isDecisionMaker: json.boolean('is_decision_maker'),
+    decisionRole: json.str('decision_role'),
     contactPoints: json.nestedList('contact_points').map(point).toList(),
     createdAt: json.date('created_at'),
     updatedAt: json.date('updated_at'),
@@ -81,6 +83,19 @@ abstract final class DirectoryModels {
       'country_code': draft.countryCode!.trim().toUpperCase(),
     if (draft.notes != null && draft.notes!.trim().isNotEmpty)
       'notes': draft.notes!.trim(),
+  };
+
+  /// Exact PatchDecisionMakerRequest fields. A blank role is sent
+  /// as null: the server writes decision_role verbatim, so null
+  /// clears it (documented in the UI).
+  static JsonMap decisionMakerBody({
+    required bool isDecisionMaker,
+    String? decisionRole,
+  }) => {
+    'is_decision_maker': isDecisionMaker,
+    'decision_role': (decisionRole == null || decisionRole.trim().isEmpty)
+        ? null
+        : decisionRole.trim(),
   };
 
   /// Exact PatchRelationshipRequest fields.

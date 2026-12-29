@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.54.0 — decision maker, forecast & legal evidence (wave 53)
+
+- Three previously unwired operations, each gated on its exact
+  backend RBAC key and fetching nothing without it: contact
+  decision-maker flag/role (PATCH /contacts/{id}/decision-maker,
+  contacts.update), opportunity forecast inputs (PATCH
+  /opportunities/{id}/forecast, opportunities.update; blank
+  inputs stay unchanged, unknown service codes refused verbatim)
+  and per-user legal evidence (GET /admin/users/{id}/evidence,
+  legal.consent.view with workspace-wide scope in the UI plus
+  the server's platform-admin gate; audited read, confirm step,
+  refusal verbatim). The plain contact/opportunity responses do
+  not carry decision-maker or forecast values, so current values
+  are shown only as the server reports them after a save —
+  never guessed. Customers see and fetch nothing extra;
+  payments are untouched.
+
 ## 0.53.0 — staff commerce & catalog actions (wave 52)
 
 - Five previously unwired operations, each gated on its exact

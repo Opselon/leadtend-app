@@ -208,6 +208,23 @@ final class CrmTask {
       isOpen && dueAt != null && dueAt!.isBefore(DateTime.now());
 }
 
+/// Legal acceptance evidence for one user
+/// (`GET /api/v1/admin/users/{id}/evidence`). Platform-admin only
+/// server-side; every read is audited. Rows are verbatim server
+/// records (acceptances / account events / marketing events).
+final class LegalEvidence {
+  const LegalEvidence({
+    required this.userId,
+    this.acceptances = const [],
+    this.events = const [],
+    this.marketingEvents = const [],
+  });
+  final String userId;
+  final List<JsonRecord> acceptances;
+  final List<JsonRecord> events;
+  final List<JsonRecord> marketingEvents;
+}
+
 /// One workspace member (`GET /api/v1/team` items, TeamMemberDto).
 /// `role_id`/`role_key`/`role_name` are the authoritative RBAC
 /// assignment; legacy `role` is the synced system value.

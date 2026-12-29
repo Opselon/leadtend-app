@@ -25,6 +25,8 @@ abstract final class PipelineModels {
     leadBusinessName: json.str('lead_business_name'),
     ownerUserId: json.str('owner_user_id'),
     amountUsd: json.integer('amount_usd'),
+    probabilityPercent: json.integer('probability_percent'),
+    serviceCode: json.str('service_code'),
     expectedCloseDate: json.date('expected_close_date'),
     createdAt: json.date('created_at'),
     updatedAt: json.date('updated_at'),
@@ -78,6 +80,16 @@ abstract final class PipelineModels {
     if (draft.expectedCloseDate != null)
       'expected_close_date': _dateOnly(draft.expectedCloseDate!),
   };
+
+  /// Exact PatchOpportunityForecastRequest fields. Null inputs are
+  /// omitted: the server COALESCEs, so omitted = unchanged and a
+  /// value can never be cleared through this contract.
+  static JsonMap forecastBody({int? probabilityPercent, String? serviceCode}) =>
+      {
+        'probability_percent': ?probabilityPercent,
+        if (serviceCode != null && serviceCode.trim().isNotEmpty)
+          'service_code': serviceCode.trim(),
+      };
 
   /// Exact MoveOpportunityRequest fields.
   static JsonMap moveBody({required String stageId, String? reason}) => {

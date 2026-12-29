@@ -142,6 +142,26 @@ final class DirectoryRepositoryImpl implements DirectoryRepository {
   }
 
   @override
+  Future<Result<DirectoryContact>> setContactDecisionMaker(
+    String id, {
+    required bool isDecisionMaker,
+    String? decisionRole,
+  }) async {
+    final result = await _remote.patchContactDecisionMaker(
+      id,
+      DirectoryModels.decisionMakerBody(
+        isDecisionMaker: isDecisionMaker,
+        decisionRole: decisionRole,
+      ),
+    );
+    // Wave6ObjectResponse envelope: the row lives under `data`.
+    return result.fold(
+      (json) => Ok(DirectoryModels.contact(json.nested('data'))),
+      Err.new,
+    );
+  }
+
+  @override
   Future<Result<List<DirectoryContactPoint>>> contactPoints(
     DirectoryTarget target,
     String ownerId,

@@ -75,6 +75,26 @@ final class PipelineRepositoryImpl implements PipelineRepository {
   }
 
   @override
+  Future<Result<Opportunity>> setOpportunityForecast(
+    String id, {
+    int? probabilityPercent,
+    String? serviceCode,
+  }) async {
+    final result = await _remote.patchOpportunityForecast(
+      id,
+      PipelineModels.forecastBody(
+        probabilityPercent: probabilityPercent,
+        serviceCode: serviceCode,
+      ),
+    );
+    // Wave6ObjectResponse envelope: the row lives under `data`.
+    return result.fold(
+      (json) => Ok(PipelineModels.opportunity(json.nested('data'))),
+      Err.new,
+    );
+  }
+
+  @override
   Future<Result<List<OpportunityHistoryEntry>>> opportunityHistory(
     String id,
   ) async {

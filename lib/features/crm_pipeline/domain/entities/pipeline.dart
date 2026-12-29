@@ -33,6 +33,8 @@ final class Opportunity {
     this.leadBusinessName,
     this.ownerUserId,
     this.amountUsd,
+    this.probabilityPercent,
+    this.serviceCode,
     this.expectedCloseDate,
     this.createdAt,
     this.updatedAt,
@@ -51,6 +53,12 @@ final class Opportunity {
 
   /// Whole USD, not cents; null = amount unknown (server contract).
   final int? amountUsd;
+
+  /// Forecast inputs. The plain OpportunityResponse does not carry
+  /// them, so they stay null (not reported) until the forecast
+  /// PATCH response reports the full opportunity row.
+  final int? probabilityPercent;
+  final String? serviceCode;
   final DateTime? expectedCloseDate;
   final DateTime? createdAt;
   final DateTime? updatedAt;

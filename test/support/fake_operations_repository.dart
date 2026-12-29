@@ -310,6 +310,15 @@ final class FakeOperationsRepository implements OperationsRepository {
     return Ok(teamMembers);
   }
 
+  int userEvidenceCalls = 0;
+  LegalEvidence evidence = const LegalEvidence(userId: '');
+
+  @override
+  Future<Result<LegalEvidence>> userEvidence(String userId) async {
+    userEvidenceCalls++;
+    return Ok(evidence);
+  }
+
   @override
   Future<Result<Page<JsonRecord>>> auditLogs({
     int limit = 50,
