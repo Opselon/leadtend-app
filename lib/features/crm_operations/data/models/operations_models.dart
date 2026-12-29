@@ -148,6 +148,34 @@ abstract final class OperationsModels {
   static AdminContract adminContract(JsonMap json) =>
       AdminContract(JsonRecord(json.nested('data')));
 
+  static Page<AdminConversation> conversations(JsonMap json) => Page(
+    items: json
+        .nestedList('items')
+        .map((item) => AdminConversation(JsonRecord(item)))
+        .toList(growable: false),
+    total: json.integer('total') ?? 0,
+    limit: json.integer('limit') ?? 0,
+    offset: json.integer('offset') ?? 0,
+  );
+
+  /// Wave6ObjectResponse `{data: row}`.
+  static AdminConversation conversation(JsonMap json) =>
+      AdminConversation(JsonRecord(json.nested('data')));
+
+  static Page<ConversationMessage> conversationMessages(JsonMap json) => Page(
+    items: json
+        .nestedList('items')
+        .map((item) => ConversationMessage(JsonRecord(item)))
+        .toList(growable: false),
+    total: json.integer('total') ?? 0,
+    limit: json.integer('limit') ?? 0,
+    offset: json.integer('offset') ?? 0,
+  );
+
+  /// Wave6ObjectResponse `{data: row}`.
+  static ConversationMessage conversationMessage(JsonMap json) =>
+      ConversationMessage(JsonRecord(json.nested('data')));
+
   static CheckoutLedger checkoutLedger(JsonMap json) => CheckoutLedger(json);
 
   static Page<UnreconciledEvent> unreconciledEvents(JsonMap json) => Page(

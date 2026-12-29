@@ -385,6 +385,30 @@ final adminContractsProvider = FutureProvider.autoDispose
       return value;
     });
 
+/// Staff conversations, keyed by status filter ('' = all).
+/// Watched only by the conversations tab (conversations.view).
+final conversationsProvider = FutureProvider.autoDispose
+    .family<Page<AdminConversation>, String>((ref, status) async {
+      final result = await ref
+          .watch(operationsRepositoryProvider)
+          .conversations(status: status.isEmpty ? null : status);
+      final value = result.valueOrNull;
+      if (value == null) throw result.failureOrNull!;
+      return value;
+    });
+
+/// Recorded messages of one conversation, newest first.
+/// Watched only by the conversation detail page.
+final conversationMessagesProvider = FutureProvider.autoDispose
+    .family<Page<ConversationMessage>, String>((ref, conversationId) async {
+      final result = await ref
+          .watch(operationsRepositoryProvider)
+          .conversationMessages(conversationId);
+      final value = result.valueOrNull;
+      if (value == null) throw result.failureOrNull!;
+      return value;
+    });
+
 /// Checkout ledger (payments.view + platform admin server-side).
 /// Watched only when that segment is selected; a 403 for
 /// non-platform staff surfaces as the honest error state.

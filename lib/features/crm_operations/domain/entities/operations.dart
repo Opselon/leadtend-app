@@ -786,6 +786,155 @@ final class AdminContract {
   DateTime? get createdAt => record.createdAt;
 }
 
+abstract final class ConversationChannel {
+  static const known = [
+    'email',
+    'whatsapp',
+    'instagram',
+    'telegram',
+    'sms',
+    'phone',
+    'in_person',
+    'other',
+  ];
+}
+
+abstract final class ConversationStatus {
+  static const known = ['open', 'closed', 'archived'];
+}
+
+abstract final class MessageDirection {
+  static const known = ['inbound', 'outbound', 'internal_note'];
+}
+
+/// Recorded-message status. There is deliberately no `sent`:
+/// the backend never sends anything (wave 42).
+abstract final class MessageStatus {
+  static const known = ['recorded', 'draft', 'approved', 'discarded'];
+}
+
+bool _isUuid(String value) => RegExp(
+  r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-'
+  r'[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+).hasMatch(value.trim());
+
+/// CreateConversationRequest body (wave 42). Channel is
+/// required; at least one linked record (lead, account,
+/// contact or opportunity UUID) is required server-side.
+/// Null optionals are omitted on the wire.
+final class ConversationInput {
+  const ConversationInput({
+    this.channel,
+    this.subject,
+    this.leadId,
+    this.accountId,
+    this.contactId,
+    this.opportunityId,
+  });
+  final String? channel;
+  final String? subject;
+  final String? leadId;
+  final String? accountId;
+  final String? contactId;
+  final String? opportunityId;
+
+  String? validate() {
+    if (channel == null || !ConversationChannel.known.contains(channel)) {
+      return 'Choose a valid channel.';
+    }
+    final links = <String, String?>{
+      'Lead': leadId,
+      'Account': accountId,
+      'Contact': contactId,
+      'Opportunity': opportunityId,
+    };
+    if (links.values.every((v) => v == null || v.trim().isEmpty)) {
+      return 'Link the conversation to a lead, account, '
+          'contact or opportunity ID.';
+    }
+    for (final entry in links.entries) {
+      final value = entry.value;
+      if (value != null && value.trim().isNotEmpty && !_isUuid(value)) {
+        return '${entry.key} ID must be a valid UUID.';
+      }
+    }
+    return null;
+  }
+}
+
+/// CreateMessageRequest body (wave 42). Record-only: the
+/// backend stores the message and never sends it; approving
+/// a message does not send it either. Direction and a
+/// non-empty body are required; null optionals are omitted.
+final class MessageInput {
+  const MessageInput({
+    this.direction,
+    this.body,
+    this.channel,
+    this.subject,
+    this.status,
+  });
+  final String? direction;
+  final String? body;
+  final String? channel;
+  final String? subject;
+  final String? status;
+
+  String? validate() {
+    if (direction == null || !MessageDirection.known.contains(direction)) {
+      return 'Choose a valid direction.';
+    }
+    if (body == null || body!.trim().isEmpty) {
+      return 'Message body is required.';
+    }
+    if (channel != null && !ConversationChannel.known.contains(channel)) {
+      return 'Choose a valid channel.';
+    }
+    if (status != null && !MessageStatus.known.contains(status)) {
+      return 'Status must be recorded, draft, approved or discarded.';
+    }
+    return null;
+  }
+}
+
+/// One conversation row (list adds `message_count`).
+final class AdminConversation {
+  const AdminConversation(this.record);
+  final JsonRecord record;
+  JsonMap get fields => record.fields;
+  String get id => record.id;
+  String? get leadId => fields.str('lead_id');
+  String? get accountId => fields.str('account_id');
+  String? get contactId => fields.str('contact_id');
+  String? get opportunityId => fields.str('opportunity_id');
+  String? get channel => fields.str('channel');
+  String? get subject => fields.str('subject');
+  String? get status => fields.str('status');
+  DateTime? get lastMessageAt => fields.date('last_message_at');
+  int? get messageCount => fields.integer('message_count');
+  DateTime? get createdAt => record.createdAt;
+  DateTime? get updatedAt => record.updatedAt;
+}
+
+/// One recorded message row. Record-only: never sent.
+final class ConversationMessage {
+  const ConversationMessage(this.record);
+  final JsonRecord record;
+  JsonMap get fields => record.fields;
+  String get id => record.id;
+  String? get conversationId => fields.str('conversation_id');
+  String? get templateId => fields.str('template_id');
+  String? get direction => fields.str('direction');
+  String? get channel => fields.str('channel');
+  String? get subject => fields.str('subject');
+  String? get body => fields.str('body');
+  String? get status => fields.str('status');
+  DateTime? get occurredAt => fields.date('occurred_at');
+  String? get authorUserId => fields.str('author_user_id');
+  DateTime? get createdAt => record.createdAt;
+  DateTime? get updatedAt => record.updatedAt;
+}
+
 /// One platform checkout payment (Paddle/MoonPay ledger row).
 /// Amounts are minor units in [currency].
 final class CheckoutPayment {

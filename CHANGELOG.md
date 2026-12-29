@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.43.0 — staff conversations (wave 42)
+
+- New Operations Conversations tab (conversations.view;
+  create/record need conversations.manage) completing the
+  conversations API group 4/4: status-filtered list with
+  load-more pagination, create a conversation on a channel
+  linked to a lead, account, contact or opportunity, open a
+  conversation to read its recorded messages, and record a
+  message after an explicit confirmation. Record-only:
+  nothing is sent, and approving a message never sends it.
+  Customers never see or fetch this tab.
+
 ## 0.42.0 — staff contracts (wave 41)
 
 - New Operations Contracts tab (contracts.view; create/edit need
