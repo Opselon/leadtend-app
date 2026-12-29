@@ -978,9 +978,10 @@ class _AnalysisTab extends ConsumerWidget {
             if (!canView) ...[
               const NoticeBanner(
                 message:
-                    'You can start analysis batches, but coverage '
-                    'and batch history need the analysis coverage '
-                    'view permission, so nothing is fetched here.',
+                    'Coverage and batch history need the analysis '
+                    'coverage view permission, so nothing is '
+                    'fetched here. The actions above still work '
+                    'with their own permissions.',
               ),
               const SizedBox(height: 16),
             ],
