@@ -824,6 +824,9 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Staff insights: global search, revenue summary, upcoming '
+      'tasks, geo summary, relationship graph, discovery and '
+      'integrations status — each behind its own permission',
   'Lead detail depth: contact points, media references and '
       'data provenance on the lead page, each behind its own '
       'permission — media URLs are shown as text only',
@@ -831,6 +834,4 @@ const _whatsNewLines = <String>[
       'attempts, timestamps and result summary',
   'Negotiation depth: session summary, event recording, assist '
       'suggestions, rehearsal simulation and the negotiation board',
-  'Lead intelligence & sharing: next best action, context '
-      'export, shareable analysis link and analysis coverage',
 ];

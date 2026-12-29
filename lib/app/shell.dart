@@ -237,6 +237,14 @@ List<ShellDestination> destinationsFor(
         selectedIcon: Icons.analytics,
         section: 'CRM',
       ),
+    if (capabilities.hasInsightsAccess)
+      const ShellDestination(
+        path: '/crm/insights',
+        label: 'Insights',
+        icon: Icons.insights_outlined,
+        selectedIcon: Icons.insights,
+        section: 'CRM',
+      ),
     if (capabilities.hasBiAccess)
       const ShellDestination(
         path: '/crm/bi',

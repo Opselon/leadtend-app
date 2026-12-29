@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.50.0 — staff insights & global search (wave 49)
+
+- New staff Insights destination (`/crm/insights`) wiring seven
+  previously unwired read operations, each section gated on its
+  exact backend RBAC key and fetching nothing without it:
+  global search (GET /search, search.view; hits open only with
+  the matching leads/accounts/contacts view key), revenue
+  summary (GET /revenue/summary, revenue.view; potential /
+  forecast / contracted / collected strictly separated, never
+  summed), upcoming tasks (GET /tasks/upcoming, tasks.view;
+  load-more raises the limit, the endpoint has no offset), geo
+  summary (GET /geo/summary, geo.view; workspace counts only,
+  no per-lead coordinates requested), relationship graph
+  (GET /graph, graph.view; node counts by type + relationship
+  list), discovery status (GET /discovery/status,
+  discovery.view; read-only, no trigger) and integrations
+  status (GET /integrations/status, integrations.view; status
+  only, no secrets). Customers see and fetch nothing extra.
+
 ## 0.49.0 — lead detail depth (wave 48)
 
 - Lead detail gains contact points (GET/POST
