@@ -1318,4 +1318,27 @@ final class FakeOperationsRepository implements OperationsRepository {
     if (writeFailure != null) return Err(writeFailure!);
     return const Ok(null);
   }
+
+  // Wave 52 fixtures.
+  PricingCheckResult pricingCheckResult = const PricingCheckResult({
+    'quotable_as_written': true,
+    'violations': <Object?>[],
+  });
+  final List<String> pricingCheckTexts = [];
+  List<CatalogService> servicesCatalogItems = const [];
+  int servicesCatalogCalls = 0;
+
+  @override
+  Future<Result<PricingCheckResult>> checkPricingText(String text) async {
+    pricingCheckTexts.add(text);
+    if (writeFailure != null) return Err(writeFailure!);
+    return Ok(pricingCheckResult);
+  }
+
+  @override
+  Future<Result<List<CatalogService>>> servicesCatalog() async {
+    servicesCatalogCalls++;
+    if (writeFailure != null) return Err(writeFailure!);
+    return Ok(servicesCatalogItems);
+  }
 }

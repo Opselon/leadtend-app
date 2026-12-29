@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
@@ -41,7 +42,7 @@ class LeadSubresourceSections extends StatelessWidget {
       if (capabilities.has(Perm.serviceMatchesView))
         _ServiceMatchesSection(leadId),
       if (capabilities.has(Perm.leadAiFieldsView))
-        _AnalysisPointsSection(leadId),
+        _AnalysisPointsSection(leadId, capabilities),
       if (capabilities.has(Perm.aiAnalysisView))
         _AnalysisJobsSection(leadId, capabilities),
       if (capabilities.has(Perm.competitorsView))
@@ -563,10 +564,23 @@ class _ProposalsSection extends ConsumerWidget {
                   const SizedBox(height: 10),
                   Align(
                     alignment: Alignment.centerLeft,
-                    child: ProposalActions(
-                      leadId: leadId,
-                      proposal: proposal,
-                      capabilities: capabilities,
+                    child: Wrap(
+                      spacing: 12,
+                      runSpacing: 12,
+                      children: [
+                        OutlinedButton.icon(
+                          onPressed: proposal.id.isEmpty
+                              ? null
+                              : () => _showPrint(context, ref, proposal),
+                          icon: const Icon(Icons.print_outlined),
+                          label: const Text('Printable version'),
+                        ),
+                        ProposalActions(
+                          leadId: leadId,
+                          proposal: proposal,
+                          capabilities: capabilities,
+                        ),
+                      ],
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -623,8 +637,9 @@ class _ServiceMatchesSection extends ConsumerWidget {
 }
 
 class _AnalysisPointsSection extends ConsumerWidget {
-  const _AnalysisPointsSection(this.leadId);
+  const _AnalysisPointsSection(this.leadId, this.capabilities);
   final String leadId;
+  final Capabilities capabilities;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -660,6 +675,38 @@ class _AnalysisPointsSection extends ConsumerWidget {
                       if (point.source != null) Fmt.humanize(point.source),
                     ].join(' · '),
                   ),
+                  // Delete (wave 52, fields.lead.ai.update):
+                  // confirm first; server refusal verbatim.
+                  trailing:
+                      capabilities.has(Perm.leadAiFieldsUpdate) &&
+                          point.id.isNotEmpty
+                      ? IconButton(
+                          tooltip: 'Delete analysis point',
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () async {
+                            final confirmed = await confirmDialog(
+                              context,
+                              title: 'Delete this analysis point?',
+                              message:
+                                  'The point is removed from this '
+                                  'lead. This cannot be undone.',
+                              confirmLabel: 'Delete',
+                              destructive: true,
+                            );
+                            if (!confirmed || !context.mounted) return;
+                            final result = await ref
+                                .read(leadsRepositoryProvider)
+                                .deleteAnalysisPoint(leadId, point.id);
+                            if (!context.mounted) return;
+                            result.fold((_) {
+                              showSnack(context, 'Analysis point deleted.');
+                              ref.invalidate(
+                                leadAnalysisPointsProvider(leadId),
+                              );
+                            }, (f) => showSnack(context, f.message));
+                          },
+                        )
+                      : null,
                 ),
               const SizedBox(height: 8),
             ],
@@ -841,4 +888,77 @@ class _TagsSection extends ConsumerWidget {
       },
     );
   }
+}
+
+/// Printable proposal (wave 52, `GET /proposal-drafts/{id}/print`,
+/// proposals.view — this section already requires that key).
+/// Fetched only on tap; the HTML is shown as readable text with
+/// the verbatim source copyable. Nothing is sent anywhere.
+Future<void> _showPrint(
+  BuildContext context,
+  WidgetRef ref,
+  ProposalDraft proposal,
+) async {
+  final result = await ref
+      .read(leadsRepositoryProvider)
+      .printProposal(proposal.id);
+  if (!context.mounted) return;
+  final html = result.valueOrNull;
+  if (html == null) {
+    showSnack(context, result.failureOrNull!.message);
+    return;
+  }
+  await showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Printable proposal'),
+      content: SizedBox(
+        width: 640,
+        child: SingleChildScrollView(
+          child: SelectableText(htmlToPlainText(html)),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () async {
+            await Clipboard.setData(ClipboardData(text: html));
+            if (context.mounted) {
+              showSnack(context, 'Printable HTML copied.');
+            }
+          },
+          child: const Text('Copy HTML'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Close'),
+        ),
+      ],
+    ),
+  );
+}
+
+/// Minimal, honest HTML-to-text for the print rendering: block
+/// tags become line breaks, other tags drop, the common entities
+/// decode. The verbatim HTML stays available via Copy HTML.
+String htmlToPlainText(String html) {
+  var text = html
+      .replaceAll(RegExp(r'<(script|style)[^>]*>.*?</\1>', dotAll: true), '')
+      .replaceAll(RegExp(r'<br\s*/?>'), '\n')
+      .replaceAll(RegExp(r'</(p|div|li|h[1-6]|tr|section)>'), '\n')
+      .replaceAll(RegExp(r'<li[^>]*>'), '• ')
+      .replaceAll(RegExp(r'<[^>]+>'), '');
+  const entities = {
+    '&amp;': '&',
+    '&lt;': '<',
+    '&gt;': '>',
+    '&quot;': '"',
+    '&#39;': "'",
+    '&nbsp;': ' ',
+  };
+  entities.forEach((entity, value) => text = text.replaceAll(entity, value));
+  return text
+      .split('\n')
+      .map((line) => line.trim())
+      .where((line) => line.isNotEmpty)
+      .join('\n');
 }

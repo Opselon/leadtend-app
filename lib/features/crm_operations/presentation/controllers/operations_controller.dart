@@ -456,3 +456,16 @@ final unreconciledEventsProvider =
       if (value == null) throw result.failureOrNull!;
       return value;
     });
+
+/// Marketed-services catalog (`GET /api/v1/services`,
+/// services.view, wave 52). Watched only by the catalog section,
+/// which renders only with that exact key.
+final servicesCatalogProvider =
+    FutureProvider.autoDispose<List<CatalogService>>((ref) async {
+      final result = await ref
+          .watch(operationsRepositoryProvider)
+          .servicesCatalog();
+      final value = result.valueOrNull;
+      if (value == null) throw result.failureOrNull!;
+      return value;
+    });

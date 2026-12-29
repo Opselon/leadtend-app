@@ -35,6 +35,15 @@ abstract interface class LeadsRepository {
   Future<Result<List<CompetitorLink>>> competitors(String id);
   Future<Result<ServiceMatches>> serviceMatches(String id);
   Future<Result<List<AnalysisPoint>>> analysisPoints(String id);
+
+  /// `GET /api/v1/proposal-drafts/{id}/print` (`proposals.view`):
+  /// printable HTML rendering, returned verbatim. Nothing is
+  /// sent; the UI shows/copies it only.
+  Future<Result<String>> printProposal(String proposalId);
+
+  /// `DELETE /api/v1/leads/{id}/analysis-points/{point_id}`
+  /// (`fields.lead.ai.update`, 204).
+  Future<Result<void>> deleteAnalysisPoint(String leadId, String pointId);
   Future<Result<List<AnalysisJob>>> analysisJobs(String id);
 
   // Safe write actions (issue #10). Each maps to one real backend

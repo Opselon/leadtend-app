@@ -378,4 +378,13 @@ final class OperationsRemoteDataSource {
 
   Future<Result<void>> deletePricingRange(String id) =>
       _api.deleteVoid('/api/v1/pricing-ranges/$id');
+
+  // Wave 52: quote guardrail check (pricing.view in rbac_guard;
+  // the handler itself adds no further permission) and the
+  // marketed-services catalog (services.view). The check never
+  // sends or stores the text — it only reports violations.
+  Future<Result<JsonMap>> checkPricingText(JsonMap body) =>
+      _api.postMap('/api/v1/pricing-config/check', body: body);
+
+  Future<Result<JsonMap>> servicesCatalog() => _api.getMap('/api/v1/services');
 }

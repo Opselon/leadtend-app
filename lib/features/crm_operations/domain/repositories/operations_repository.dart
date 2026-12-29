@@ -406,4 +406,13 @@ abstract interface class OperationsRepository {
 
   /// `DELETE /api/v1/pricing-ranges/{id}` (pricing.manage).
   Future<Result<void>> deletePricingRange(String id);
+
+  /// `POST /api/v1/pricing-config/check` (`pricing.view`): check
+  /// quote text against approved ranges. Nothing is sent or
+  /// stored; violations come back verbatim.
+  Future<Result<PricingCheckResult>> checkPricingText(String text);
+
+  /// `GET /api/v1/services` (`services.view`): the marketed
+  /// services catalog (pricing model types only, no prices).
+  Future<Result<List<CatalogService>>> servicesCatalog();
 }

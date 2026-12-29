@@ -27,4 +27,10 @@ abstract interface class OrdersRepository {
   Future<Result<Order>> cancel(String id);
   Future<Result<Order>> requestRefund(String id, String reason);
   Future<Result<JsonRecord>> createInvoice(String id);
+
+  /// `POST /api/v1/orders/{id}/status` (`orders.manage`, staff):
+  /// transition the order; [note] is stored as the refund
+  /// decision note server-side when non-blank. The server
+  /// enforces allowed transitions and answers verbatim.
+  Future<Result<Order>> setStatus(String id, String status, {String? note});
 }

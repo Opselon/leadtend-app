@@ -1207,3 +1207,39 @@ final class ReprocessResult {
   String? get reconciliation => fields.str('reconciliation');
   String? get status => fields.str('status');
 }
+
+/// One guardrail violation from `POST /api/v1/pricing-config/check`
+/// (wave 52): server `code` + `detail`, shown verbatim.
+final class PricingViolation {
+  const PricingViolation(this.fields);
+  final JsonMap fields;
+  String get code => fields.str('code') ?? '';
+  String get detail => fields.str('detail') ?? '';
+}
+
+/// Result of the pricing guardrail check: `quotable_as_written`
+/// is true only when every figure sits inside an approved range
+/// (no approved range means no figures may be quoted).
+final class PricingCheckResult {
+  const PricingCheckResult(this.fields);
+  final JsonMap fields;
+  bool get quotableAsWritten => fields.boolean('quotable_as_written') ?? false;
+  List<PricingViolation> get violations => fields
+      .nestedList('violations')
+      .map(PricingViolation.new)
+      .toList(growable: false);
+}
+
+/// One marketed service from `GET /api/v1/services` (wave 52):
+/// the reference catalog row (code/title/group/tagline/pricing
+/// model types only — the backend deliberately has no price).
+final class CatalogService {
+  const CatalogService(this.fields);
+  final JsonMap fields;
+  String get code => fields.str('code') ?? '';
+  String get title => fields.str('title') ?? code;
+  String? get group => fields.str('service_group');
+  String? get tagline => fields.str('tagline');
+  List<String> get pricingModels => fields.stringList('pricing_models');
+  List<String> get targetIndustries => fields.stringList('target_industries');
+}
