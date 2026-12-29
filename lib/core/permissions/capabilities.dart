@@ -103,6 +103,8 @@ final class Capabilities {
     'enrichment_jobs.view',
     'enrichment_jobs.manage',
     'conversations.view',
+    'meetings.view',
+    'proposals.view',
   ]);
 
   /// BI hub (dashboards/reports/KPIs/usage, contract issue #58):
@@ -221,6 +223,13 @@ abstract final class Perm {
   // Record-only: messages are stored, never sent.
   static const conversationsView = 'conversations.view';
   static const conversationsManage = 'conversations.manage';
+  // Staff meetings + proposals (exact backend rbac_guard keys,
+  // wave 43). Record-only: creating/patching sends nothing.
+  // proposalsView already exists above (lead subresources).
+  static const meetingsView = 'meetings.view';
+  static const meetingsManage = 'meetings.manage';
+  static const proposalsCreate = 'proposals.create';
+  static const proposalsUpdate = 'proposals.update';
   static const pricingView = 'pricing.view';
   static const pricingManage = 'pricing.manage';
   static const bookingsView = 'bookings.view';

@@ -248,6 +248,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           Perm.paymentsView,
           Perm.contractsView,
           Perm.conversationsView,
+          Perm.meetingsView,
+          Perm.proposalsView,
         ]);
         return allowed ? null : '/forbidden/${Perm.approvalsView}';
       }

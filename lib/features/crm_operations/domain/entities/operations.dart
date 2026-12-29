@@ -935,6 +935,199 @@ final class ConversationMessage {
   DateTime? get updatedAt => record.updatedAt;
 }
 
+abstract final class MeetingStatus {
+  static const known = ['scheduled', 'completed', 'cancelled', 'no_show'];
+}
+
+abstract final class ProposalStatus {
+  // Backend enum verbatim. There is deliberately no `sent`:
+  // proposals are records only and nothing is ever sent by
+  // creating or patching one (wave 43); `issued` only records
+  // what happened outside the app.
+  static const known = [
+    'draft',
+    'issued',
+    'accepted',
+    'rejected',
+    'expired',
+    'withdrawn',
+  ];
+}
+
+/// CreateMeetingRequest / PatchMeetingRequest body (wave 43).
+/// Title and starts_at are required; create additionally
+/// requires at least one linked record (lead, account, contact
+/// or opportunity UUID). Link ids exist only on create, not
+/// patch. Null optionals are omitted on the wire, so clearing
+/// a field back to null is not offered. Record-only: creating
+/// or patching a meeting sends no invitation to anyone.
+final class MeetingInput {
+  const MeetingInput({
+    this.title,
+    this.startsAt,
+    this.endsAt,
+    this.status,
+    this.location,
+    this.notes,
+    this.leadId,
+    this.accountId,
+    this.contactId,
+    this.opportunityId,
+  });
+  final String? title;
+  final DateTime? startsAt;
+  final DateTime? endsAt;
+  final String? status;
+  final String? location;
+  final String? notes;
+  final String? leadId;
+  final String? accountId;
+  final String? contactId;
+  final String? opportunityId;
+
+  String? validate({required bool create}) {
+    if (title == null || title!.trim().isEmpty) {
+      return 'Title is required.';
+    }
+    if (startsAt == null) return 'Start date and time are required.';
+    if (endsAt != null && endsAt!.isBefore(startsAt!)) {
+      return 'End time is before the start time.';
+    }
+    if (status != null && !MeetingStatus.known.contains(status)) {
+      return 'Status must be scheduled, completed, cancelled or no_show.';
+    }
+    if (create) {
+      final links = <String, String?>{
+        'Lead': leadId,
+        'Account': accountId,
+        'Contact': contactId,
+        'Opportunity': opportunityId,
+      };
+      if (links.values.every((v) => v == null || v.trim().isEmpty)) {
+        return 'Link the meeting to a lead, account, '
+            'contact or opportunity ID.';
+      }
+      for (final entry in links.entries) {
+        final value = entry.value;
+        if (value != null && value.trim().isNotEmpty && !_isUuid(value)) {
+          return '${entry.key} ID must be a valid UUID.';
+        }
+      }
+    }
+    return null;
+  }
+}
+
+/// One `engagement.meetings` row (to_jsonb columns).
+final class AdminMeeting {
+  const AdminMeeting(this.record);
+  final JsonRecord record;
+  JsonMap get fields => record.fields;
+  String get id => record.id;
+  String? get leadId => fields.str('lead_id');
+  String? get accountId => fields.str('account_id');
+  String? get contactId => fields.str('contact_id');
+  String? get opportunityId => fields.str('opportunity_id');
+  String? get title => fields.str('title');
+  DateTime? get startsAt => fields.date('starts_at');
+  DateTime? get endsAt => fields.date('ends_at');
+  String? get status => fields.str('status');
+  String? get location => fields.str('location');
+  String? get notes => fields.str('notes');
+  String? get organizerUserId => fields.str('organizer_user_id');
+  DateTime? get createdAt => record.createdAt;
+  DateTime? get updatedAt => record.updatedAt;
+}
+
+/// CreateProposalRequest / PatchProposalRequest body
+/// (wave 43). Title is required; create additionally requires
+/// at least one of opportunity, lead or account. `amount_usd`
+/// is whole USD and stays omitted when not yet agreed. Link
+/// ids exist only on create, not patch. Null optionals are
+/// omitted on the wire. Record-only: creating or patching a
+/// proposal sends nothing to anyone.
+final class ProposalInput {
+  const ProposalInput({
+    this.title,
+    this.serviceCode,
+    this.amountUsd,
+    this.status,
+    this.validUntil,
+    this.notes,
+    this.opportunityId,
+    this.leadId,
+    this.accountId,
+  });
+  final String? title;
+  final String? serviceCode;
+
+  /// Whole USD; null = not yet agreed (omitted on the wire).
+  final int? amountUsd;
+  final String? status;
+
+  /// `YYYY-MM-DD` date, sent verbatim.
+  final String? validUntil;
+  final String? notes;
+  final String? opportunityId;
+  final String? leadId;
+  final String? accountId;
+
+  String? validate({required bool create}) {
+    if (title == null || title!.trim().isEmpty) {
+      return 'Title is required.';
+    }
+    if (amountUsd != null && amountUsd! < 0) {
+      return 'Amount must be a whole USD value of 0 or more.';
+    }
+    if (status != null && !ProposalStatus.known.contains(status)) {
+      return 'Status must be draft, issued, accepted, rejected, '
+          'expired or withdrawn.';
+    }
+    if (validUntil != null &&
+        validUntil!.trim().isNotEmpty &&
+        !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(validUntil!.trim())) {
+      return 'Valid-until date must use YYYY-MM-DD.';
+    }
+    if (create) {
+      final links = <String, String?>{
+        'Opportunity': opportunityId,
+        'Lead': leadId,
+        'Account': accountId,
+      };
+      if (links.values.every((v) => v == null || v.trim().isEmpty)) {
+        return 'Link the proposal to an opportunity, lead or account ID.';
+      }
+      for (final entry in links.entries) {
+        final value = entry.value;
+        if (value != null && value.trim().isNotEmpty && !_isUuid(value)) {
+          return '${entry.key} ID must be a valid UUID.';
+        }
+      }
+    }
+    return null;
+  }
+}
+
+/// One `sales.proposals` row (to_jsonb columns).
+final class AdminProposal {
+  const AdminProposal(this.record);
+  final JsonRecord record;
+  JsonMap get fields => record.fields;
+  String get id => record.id;
+  String? get opportunityId => fields.str('opportunity_id');
+  String? get leadId => fields.str('lead_id');
+  String? get accountId => fields.str('account_id');
+  String? get serviceCode => fields.str('service_code');
+  String? get title => fields.str('title');
+  int? get amountUsd => fields.integer('amount_usd');
+  String? get status => fields.str('status');
+  String? get validUntil => fields.str('valid_until');
+  String? get notes => fields.str('notes');
+  String? get createdBy => fields.str('created_by');
+  DateTime? get createdAt => record.createdAt;
+  DateTime? get updatedAt => record.updatedAt;
+}
+
 /// One platform checkout payment (Paddle/MoonPay ledger row).
 /// Amounts are minor units in [currency].
 final class CheckoutPayment {

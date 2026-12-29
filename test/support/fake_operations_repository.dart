@@ -802,6 +802,162 @@ final class FakeOperationsRepository implements OperationsRepository {
     return Ok(created);
   }
 
+  // --- Staff meetings + proposals (wave 43) test state ------------
+  List<AdminMeeting> meetingItems = [];
+  List<AdminProposal> proposalItems = [];
+  Failure? meetingFailure;
+  Failure? proposalFailure;
+  int meetingListCalls = 0;
+  int proposalListCalls = 0;
+  final List<MeetingInput> createdMeetings = [];
+  final List<(String, MeetingInput)> patchedMeetings = [];
+  final List<ProposalInput> createdProposals = [];
+  final List<(String, ProposalInput)> patchedProposals = [];
+
+  /// When set, meeting/proposal load-more (offset > 0) waits
+  /// for it, so tests can prove stale responses are discarded.
+  Completer<void>? meetingLoadMoreGate;
+  Completer<void>? proposalLoadMoreGate;
+
+  @override
+  Future<Result<Page<AdminMeeting>>> meetings({
+    String? status,
+    String? leadId,
+    String? accountId,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    meetingListCalls++;
+    if (offset > 0 && meetingLoadMoreGate != null) {
+      await meetingLoadMoreGate!.future;
+    }
+    if (meetingFailure != null) return Err(meetingFailure!);
+    final items = [
+      for (final m in meetingItems)
+        if ((status == null || m.status == status) &&
+            (leadId == null || m.leadId == leadId) &&
+            (accountId == null || m.accountId == accountId))
+          m,
+    ];
+    return Ok(
+      Page(
+        items: items.skip(offset).take(limit).toList(),
+        total: items.length,
+        limit: limit,
+        offset: offset,
+      ),
+    );
+  }
+
+  AdminMeeting _meetingFrom(String id, MeetingInput input) => AdminMeeting(
+    JsonRecord({
+      'id': id,
+      'title': input.title,
+      'starts_at': input.startsAt?.toUtc().toIso8601String(),
+      'ends_at': input.endsAt?.toUtc().toIso8601String(),
+      'status': input.status ?? 'scheduled',
+      'location': input.location,
+      'notes': input.notes,
+      'lead_id': input.leadId,
+      'account_id': input.accountId,
+      'contact_id': input.contactId,
+      'opportunity_id': input.opportunityId,
+    }),
+  );
+
+  @override
+  Future<Result<AdminMeeting>> createMeeting(MeetingInput input) async {
+    if (meetingFailure != null) return Err(meetingFailure!);
+    createdMeetings.add(input);
+    final created = _meetingFrom(
+      'meeting-created-${createdMeetings.length}',
+      input,
+    );
+    meetingItems = [created, ...meetingItems];
+    return Ok(created);
+  }
+
+  @override
+  Future<Result<AdminMeeting>> patchMeeting(
+    String id,
+    MeetingInput input,
+  ) async {
+    if (meetingFailure != null) return Err(meetingFailure!);
+    patchedMeetings.add((id, input));
+    final updated = _meetingFrom(id, input);
+    meetingItems = [for (final m in meetingItems) m.id == id ? updated : m];
+    return Ok(updated);
+  }
+
+  @override
+  Future<Result<Page<AdminProposal>>> proposals({
+    String? status,
+    String? leadId,
+    String? accountId,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    proposalListCalls++;
+    if (offset > 0 && proposalLoadMoreGate != null) {
+      await proposalLoadMoreGate!.future;
+    }
+    if (proposalFailure != null) return Err(proposalFailure!);
+    final items = [
+      for (final p in proposalItems)
+        if ((status == null || p.status == status) &&
+            (leadId == null || p.leadId == leadId) &&
+            (accountId == null || p.accountId == accountId))
+          p,
+    ];
+    return Ok(
+      Page(
+        items: items.skip(offset).take(limit).toList(),
+        total: items.length,
+        limit: limit,
+        offset: offset,
+      ),
+    );
+  }
+
+  AdminProposal _proposalFrom(String id, ProposalInput input) => AdminProposal(
+    JsonRecord({
+      'id': id,
+      'title': input.title,
+      'service_code': input.serviceCode,
+      'amount_usd': input.amountUsd,
+      'status': input.status ?? 'draft',
+      'valid_until': input.validUntil,
+      'notes': input.notes,
+      'opportunity_id': input.opportunityId,
+      'lead_id': input.leadId,
+      'account_id': input.accountId,
+    }),
+  );
+
+  @override
+  Future<Result<AdminProposal>> createProposal(ProposalInput input) async {
+    if (proposalFailure != null) return Err(proposalFailure!);
+    createdProposals.add(input);
+    final created = _proposalFrom(
+      'proposal-created-${createdProposals.length}',
+      input,
+    );
+    proposalItems = [created, ...proposalItems];
+    return Ok(created);
+  }
+
+  @override
+  Future<Result<AdminProposal>> patchProposal(
+    String id,
+    ProposalInput input,
+  ) async {
+    if (proposalFailure != null) return Err(proposalFailure!);
+    patchedProposals.add((id, input));
+    final updated = _proposalFrom(id, input);
+    proposalItems = [for (final p in proposalItems) p.id == id ? updated : p];
+    return Ok(updated);
+  }
+
   @override
   Future<Result<CheckoutLedger>> checkoutLedger({
     int limit = 50,

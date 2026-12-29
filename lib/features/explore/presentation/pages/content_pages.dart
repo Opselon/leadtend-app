@@ -824,12 +824,12 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Staff meetings and proposals: schedule meetings and record '
+      'proposals from Operations — recorded only, nothing is sent',
   'Staff conversations: browse conversations and record '
       'messages from Operations — recorded only, nothing is sent',
   'Staff contracts: browse, create and edit contracts from '
       'Operations, next to Payments',
   'Staff payments, complete: record payments, see the checkout '
       'ledger and reprocess unreconciled events from Operations',
-  'Checkout stays honest: platform-admin ledger, card checkout '
-      'disabled until a provider is approved',
 ];

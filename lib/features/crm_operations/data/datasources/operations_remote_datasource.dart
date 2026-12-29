@@ -229,6 +229,58 @@ final class OperationsRemoteDataSource {
     body: body,
   );
 
+  // Staff meetings (wave 43): GET meetings.view, POST/PATCH
+  // meetings.manage (rbac_guard verified). Record-only:
+  // creating/patching sends no invitation.
+  Future<Result<JsonMap>> meetings(
+    String? status,
+    String? leadId,
+    String? accountId,
+    int limit,
+    int offset,
+  ) => _api.getMap(
+    '/api/v1/meetings',
+    query: {
+      if (status != null && status.isNotEmpty) 'status': status,
+      if (leadId != null && leadId.isNotEmpty) 'lead_id': leadId,
+      if (accountId != null && accountId.isNotEmpty) 'account_id': accountId,
+      'limit': limit,
+      'offset': offset,
+    },
+  );
+
+  Future<Result<JsonMap>> createMeeting(JsonMap body) =>
+      _api.postMap('/api/v1/meetings', body: body);
+
+  Future<Result<JsonMap>> patchMeeting(String id, JsonMap body) =>
+      _api.patchMap('/api/v1/meetings/$id', body: body);
+
+  // Staff proposals (wave 43): GET proposals.view, POST
+  // proposals.create, PATCH proposals.update (rbac_guard
+  // verified). Record-only: nothing is sent.
+  Future<Result<JsonMap>> proposals(
+    String? status,
+    String? leadId,
+    String? accountId,
+    int limit,
+    int offset,
+  ) => _api.getMap(
+    '/api/v1/proposals',
+    query: {
+      if (status != null && status.isNotEmpty) 'status': status,
+      if (leadId != null && leadId.isNotEmpty) 'lead_id': leadId,
+      if (accountId != null && accountId.isNotEmpty) 'account_id': accountId,
+      'limit': limit,
+      'offset': offset,
+    },
+  );
+
+  Future<Result<JsonMap>> createProposal(JsonMap body) =>
+      _api.postMap('/api/v1/proposals', body: body);
+
+  Future<Result<JsonMap>> patchProposal(String id, JsonMap body) =>
+      _api.patchMap('/api/v1/proposals/$id', body: body);
+
   Future<Result<JsonMap>> checkoutLedger(int limit, int offset) => _api.getMap(
     '/api/v1/payments/checkout',
     query: {'limit': limit, 'offset': offset},

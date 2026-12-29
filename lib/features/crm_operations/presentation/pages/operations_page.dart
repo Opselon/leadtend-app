@@ -14,8 +14,10 @@ import 'package:leadtend_app/features/crm_operations/presentation/pages/bookings
 import 'package:leadtend_app/features/crm_operations/presentation/pages/contracts_admin_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/conversations_admin_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/invoices_admin_tab.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/pages/meetings_admin_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/payments_admin_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/pricing_admin_tab.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/pages/proposals_admin_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/team_admin_tab.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -41,6 +43,10 @@ class OperationsPage extends ConsumerWidget {
         ('Contracts', const ContractsAdminTab()),
       if (capabilities.has(Perm.conversationsView))
         ('Conversations', const ConversationsAdminTab()),
+      if (capabilities.has(Perm.meetingsView))
+        ('Meetings', const MeetingsAdminTab()),
+      if (capabilities.has(Perm.proposalsView))
+        ('Proposals', const ProposalsAdminTab()),
       if (capabilities.hasAny(const [Perm.teamView, Perm.rolesView]))
         ('Team', const TeamAdminTab()),
       if (capabilities.has(Perm.pricingView))

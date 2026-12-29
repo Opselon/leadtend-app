@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.44.0 — staff meetings + proposals (wave 43)
+
+- New Operations Meetings tab (meetings.view; create/edit need
+  meetings.manage) completing the meetings API group 3/3, and
+  Proposals tab (proposals.view; create needs proposals.create,
+  edit proposals.update) completing the proposals group 3/3:
+  status-filtered lists with load-more pagination, create
+  linked to a lead, account, contact or opportunity (meetings)
+  or an opportunity, lead or account (proposals), and edit
+  title, schedule/location or whole-USD amount/valid-until,
+  status and notes. Record-only: creating or editing a meeting
+  or proposal sends no invitation or message to anyone; a
+  proposal status such as Issued only records what happened
+  outside the app. Link IDs are create-only, matching the
+  backend schema; clearing a field back to empty is not
+  offered. Customers never see or fetch these tabs.
+
 ## 0.43.0 — staff conversations (wave 42)
 
 - New Operations Conversations tab (conversations.view;
