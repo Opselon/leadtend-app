@@ -160,6 +160,17 @@ Widget _harness(
 }
 
 void main() {
+  test('conversations.view alone grants CRM access (review fix)', () {
+    const caps = Capabilities(
+      roleKey: 'staff',
+      roleName: 'staff',
+      permissions: [
+        GrantedPermission(key: Perm.conversationsView, scope: 'all'),
+      ],
+    );
+    expect(caps.hasCrmAccess, isTrue);
+  });
+
   group('payload contracts (capturing Dio adapter)', () {
     test('list GET sends status/limit/offset query', () async {
       final adapter = _CaptureAdapter()

@@ -277,6 +277,10 @@ List<ShellDestination> destinationsFor(
       Perm.pricingView,
       Perm.auditLogsView,
       Perm.aiEngineView,
+      Perm.bookingsView,
+      Perm.paymentsView,
+      Perm.contractsView,
+      Perm.conversationsView,
     ]))
       const ShellDestination(
         path: '/crm/operations',

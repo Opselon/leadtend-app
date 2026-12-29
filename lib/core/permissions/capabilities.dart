@@ -102,6 +102,7 @@ final class Capabilities {
     'templates.manage',
     'enrichment_jobs.view',
     'enrichment_jobs.manage',
+    'conversations.view',
   ]);
 
   /// BI hub (dashboards/reports/KPIs/usage, contract issue #58):
