@@ -189,6 +189,46 @@ final class OperationsRemoteDataSource {
   Future<Result<JsonMap>> patchAdminContract(String id, JsonMap body) =>
       _api.patchMap('/api/v1/contracts/$id', body: body);
 
+  // Staff conversations (wave 42): GETs conversations.view,
+  // POSTs conversations.manage (rbac_guard verified).
+  // Record-only: messages are stored, never sent.
+  Future<Result<JsonMap>> conversations(
+    String? status,
+    String? leadId,
+    String? accountId,
+    int limit,
+    int offset,
+  ) => _api.getMap(
+    '/api/v1/conversations',
+    query: {
+      if (status != null && status.isNotEmpty) 'status': status,
+      if (leadId != null && leadId.isNotEmpty) 'lead_id': leadId,
+      if (accountId != null && accountId.isNotEmpty) 'account_id': accountId,
+      'limit': limit,
+      'offset': offset,
+    },
+  );
+
+  Future<Result<JsonMap>> createConversation(JsonMap body) =>
+      _api.postMap('/api/v1/conversations', body: body);
+
+  Future<Result<JsonMap>> conversationMessages(
+    String conversationId,
+    int limit,
+    int offset,
+  ) => _api.getMap(
+    '/api/v1/conversations/$conversationId/messages',
+    query: {'limit': limit, 'offset': offset},
+  );
+
+  Future<Result<JsonMap>> recordConversationMessage(
+    String conversationId,
+    JsonMap body,
+  ) => _api.postMap(
+    '/api/v1/conversations/$conversationId/messages',
+    body: body,
+  );
+
   Future<Result<JsonMap>> checkoutLedger(int limit, int offset) => _api.getMap(
     '/api/v1/payments/checkout',
     query: {'limit': limit, 'offset': offset},

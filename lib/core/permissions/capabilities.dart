@@ -216,6 +216,10 @@ abstract final class Perm {
   static const paymentsManage = 'payments.manage';
   static const contractsView = 'contracts.view';
   static const contractsManage = 'contracts.manage';
+  // Staff conversations (exact backend rbac_guard keys, wave 42).
+  // Record-only: messages are stored, never sent.
+  static const conversationsView = 'conversations.view';
+  static const conversationsManage = 'conversations.manage';
   static const pricingView = 'pricing.view';
   static const pricingManage = 'pricing.manage';
   static const bookingsView = 'bookings.view';

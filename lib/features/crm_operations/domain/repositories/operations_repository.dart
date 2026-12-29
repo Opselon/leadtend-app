@@ -189,6 +189,35 @@ abstract interface class OperationsRepository {
     ContractInput input,
   );
 
+  /// `GET /api/v1/conversations` (conversations.view).
+  Future<Result<Page<AdminConversation>>> conversations({
+    String? status,
+    String? leadId,
+    String? accountId,
+    int limit = 50,
+    int offset = 0,
+  });
+
+  /// `POST /api/v1/conversations` (conversations.manage),
+  /// 201 `{data: row}`.
+  Future<Result<AdminConversation>> createConversation(ConversationInput input);
+
+  /// `GET /api/v1/conversations/{id}/messages`
+  /// (conversations.view), newest first.
+  Future<Result<Page<ConversationMessage>>> conversationMessages(
+    String conversationId, {
+    int limit = 50,
+    int offset = 0,
+  });
+
+  /// `POST /api/v1/conversations/{id}/messages`
+  /// (conversations.manage), 201 `{data: row}`. Record-only:
+  /// the backend never sends the message.
+  Future<Result<ConversationMessage>> recordConversationMessage(
+    String conversationId,
+    MessageInput input,
+  );
+
   /// `GET /api/v1/payments/checkout` (payments.view + platform admin).
   Future<Result<CheckoutLedger>> checkoutLedger({
     int limit = 50,

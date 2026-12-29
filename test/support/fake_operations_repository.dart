@@ -1,5 +1,7 @@
 // Test-only fake. Fixtures live in tests only; the app itself renders
 // real API data or honest empty states, never invented records.
+import 'dart:async';
+
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
@@ -687,6 +689,117 @@ final class FakeOperationsRepository implements OperationsRepository {
     final updated = _contractFrom(id, input);
     contractItems = [for (final c in contractItems) c.id == id ? updated : c];
     return Ok(updated);
+  }
+
+  // --- Staff conversations (wave 42) test state --------------------
+  List<AdminConversation> conversationItems = [];
+  List<ConversationMessage> messageItems = [];
+  Failure? conversationFailure;
+  int conversationListCalls = 0;
+  int messageListCalls = 0;
+  final List<ConversationInput> createdConversations = [];
+  final List<(String, MessageInput)> recordedMessages = [];
+
+  /// When set, conversation load-more (offset > 0) waits for
+  /// it, so tests can prove stale responses are discarded.
+  Completer<void>? conversationLoadMoreGate;
+
+  @override
+  Future<Result<Page<AdminConversation>>> conversations({
+    String? status,
+    String? leadId,
+    String? accountId,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    conversationListCalls++;
+    if (offset > 0 && conversationLoadMoreGate != null) {
+      await conversationLoadMoreGate!.future;
+    }
+    if (conversationFailure != null) return Err(conversationFailure!);
+    final items = [
+      for (final c in conversationItems)
+        if ((status == null || c.status == status) &&
+            (leadId == null || c.leadId == leadId) &&
+            (accountId == null || c.accountId == accountId))
+          c,
+    ];
+    return Ok(
+      Page(
+        items: items.skip(offset).take(limit).toList(),
+        total: items.length,
+        limit: limit,
+        offset: offset,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<AdminConversation>> createConversation(
+    ConversationInput input,
+  ) async {
+    if (conversationFailure != null) return Err(conversationFailure!);
+    createdConversations.add(input);
+    final created = AdminConversation(
+      JsonRecord({
+        'id': 'conversation-created-${createdConversations.length}',
+        'channel': input.channel,
+        'subject': input.subject,
+        'status': 'open',
+        'lead_id': input.leadId,
+        'account_id': input.accountId,
+        'contact_id': input.contactId,
+        'opportunity_id': input.opportunityId,
+        'message_count': 0,
+      }),
+    );
+    conversationItems = [created, ...conversationItems];
+    return Ok(created);
+  }
+
+  @override
+  Future<Result<Page<ConversationMessage>>> conversationMessages(
+    String conversationId, {
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    messageListCalls++;
+    if (conversationFailure != null) return Err(conversationFailure!);
+    final items = [
+      for (final m in messageItems)
+        if (m.conversationId == conversationId) m,
+    ];
+    return Ok(
+      Page(
+        items: items.skip(offset).take(limit).toList(),
+        total: items.length,
+        limit: limit,
+        offset: offset,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<ConversationMessage>> recordConversationMessage(
+    String conversationId,
+    MessageInput input,
+  ) async {
+    if (conversationFailure != null) return Err(conversationFailure!);
+    recordedMessages.add((conversationId, input));
+    final created = ConversationMessage(
+      JsonRecord({
+        'id': 'message-created-${recordedMessages.length}',
+        'conversation_id': conversationId,
+        'direction': input.direction,
+        'channel': input.channel ?? 'email',
+        'subject': input.subject,
+        'body': input.body,
+        'status': input.status ?? 'recorded',
+        'occurred_at': DateTime.now().toUtc().toIso8601String(),
+      }),
+    );
+    messageItems = [created, ...messageItems];
+    return Ok(created);
   }
 
   @override

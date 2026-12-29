@@ -449,6 +449,86 @@ final class OperationsRepositoryImpl implements OperationsRepository {
   }
 
   @override
+  Future<Result<Page<AdminConversation>>> conversations({
+    String? status,
+    String? leadId,
+    String? accountId,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final result = await _remote.conversations(
+      status,
+      leadId,
+      accountId,
+      limit,
+      offset,
+    );
+    return result.fold(
+      (json) => Ok(OperationsModels.conversations(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<AdminConversation>> createConversation(
+    ConversationInput input,
+  ) async {
+    String? clean(String? v) =>
+        (v == null || v.trim().isEmpty) ? null : v.trim();
+    final result = await _remote.createConversation({
+      if (input.channel != null) 'channel': input.channel,
+      if (clean(input.subject) != null) 'subject': clean(input.subject),
+      if (clean(input.leadId) != null) 'lead_id': clean(input.leadId),
+      if (clean(input.accountId) != null) 'account_id': clean(input.accountId),
+      if (clean(input.contactId) != null) 'contact_id': clean(input.contactId),
+      if (clean(input.opportunityId) != null)
+        'opportunity_id': clean(input.opportunityId),
+    });
+    return result.fold(
+      (json) => Ok(OperationsModels.conversation(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<Page<ConversationMessage>>> conversationMessages(
+    String conversationId, {
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final result = await _remote.conversationMessages(
+      conversationId,
+      limit,
+      offset,
+    );
+    return result.fold(
+      (json) => Ok(OperationsModels.conversationMessages(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<ConversationMessage>> recordConversationMessage(
+    String conversationId,
+    MessageInput input,
+  ) async {
+    String? clean(String? v) =>
+        (v == null || v.trim().isEmpty) ? null : v.trim();
+    // Record-only: this stores the message; nothing is sent.
+    final result = await _remote.recordConversationMessage(conversationId, {
+      if (input.direction != null) 'direction': input.direction,
+      if (clean(input.body) != null) 'body': clean(input.body),
+      if (input.channel != null) 'channel': input.channel,
+      if (clean(input.subject) != null) 'subject': clean(input.subject),
+      if (input.status != null) 'status': input.status,
+    });
+    return result.fold(
+      (json) => Ok(OperationsModels.conversationMessage(json)),
+      Err.new,
+    );
+  }
+
+  @override
   Future<Result<CheckoutLedger>> checkoutLedger({
     int limit = 50,
     int offset = 0,
