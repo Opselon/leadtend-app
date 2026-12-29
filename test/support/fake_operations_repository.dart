@@ -557,6 +557,140 @@ final class FakeOperationsRepository implements OperationsRepository {
     return Ok(_withStatus(_invoiceById(id), status));
   }
 
+  // --- Staff payments (wave 40) test state -------------------------
+  List<AdminPayment> paymentItems = [];
+  List<AdminContract> contractItems = [];
+  CheckoutLedger checkoutLedgerData = const CheckoutLedger({
+    'payments': [],
+    'subscriptions': [],
+    'unreconciled_count': 0,
+    'total': 0,
+    'limit': 50,
+    'offset': 0,
+  });
+  List<UnreconciledEvent> unreconciledItems = [];
+  Failure? paymentFailure;
+  Failure? checkoutFailure;
+  String reprocessNote = 'reconciled: matched order';
+  String reprocessStatus = 'reconciled';
+  int paymentListCalls = 0;
+  int contractListCalls = 0;
+  int checkoutCalls = 0;
+  int unreconciledCalls = 0;
+  final List<PaymentInput> recordedPayments = [];
+  final List<(String, String)> reprocessedEvents = [];
+
+  @override
+  Future<Result<Page<AdminPayment>>> adminPayments({
+    String? status,
+    String? leadId,
+    String? accountId,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    paymentListCalls++;
+    if (paymentFailure != null) return Err(paymentFailure!);
+    final items = [
+      for (final payment in paymentItems)
+        if (status == null || payment.status == status) payment,
+    ];
+    return Ok(
+      Page(
+        items: items.skip(offset).take(limit).toList(),
+        total: items.length,
+        limit: limit,
+        offset: offset,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<AdminPayment>> recordAdminPayment(PaymentInput input) async {
+    if (paymentFailure != null) return Err(paymentFailure!);
+    recordedPayments.add(input);
+    final created = AdminPayment(
+      JsonRecord({
+        'id': 'pay-created-${recordedPayments.length}',
+        'contract_id': input.contractId,
+        'amount_usd': input.amountUsd,
+        'status': input.status ?? 'recorded',
+        'method': input.method,
+        'reference': input.reference,
+        'notes': input.notes,
+        'paid_at': (input.paidAt ?? DateTime.now()).toUtc().toIso8601String(),
+      }),
+    );
+    paymentItems = [created, ...paymentItems];
+    return Ok(created);
+  }
+
+  @override
+  Future<Result<Page<AdminContract>>> adminContracts({
+    String? status,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    contractListCalls++;
+    if (paymentFailure != null) return Err(paymentFailure!);
+    return Ok(
+      Page(
+        items: contractItems.skip(offset).take(limit).toList(),
+        total: contractItems.length,
+        limit: limit,
+        offset: offset,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<CheckoutLedger>> checkoutLedger({
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    checkoutCalls++;
+    if (checkoutFailure != null) return Err(checkoutFailure!);
+    return Ok(checkoutLedgerData);
+  }
+
+  @override
+  Future<Result<Page<UnreconciledEvent>>> unreconciledEvents({
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    unreconciledCalls++;
+    if (checkoutFailure != null) return Err(checkoutFailure!);
+    return Ok(
+      Page(
+        items: unreconciledItems,
+        total: unreconciledItems.length,
+        limit: limit,
+        offset: offset,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<ReprocessResult>> reprocessUnreconciled(
+    String provider,
+    String eventId,
+  ) async {
+    if (checkoutFailure != null) return Err(checkoutFailure!);
+    reprocessedEvents.add((provider, eventId));
+    unreconciledItems = [
+      for (final event in unreconciledItems)
+        if (event.eventId != eventId) event,
+    ];
+    return Ok(
+      ReprocessResult({
+        'ok': true,
+        'provider': provider,
+        'event_id': eventId,
+        'reconciliation': reprocessNote,
+        'status': reprocessStatus,
+      }),
+    );
+  }
+
   List<JsonRecord> priceItems = [];
   int priceCalls = 0;
 

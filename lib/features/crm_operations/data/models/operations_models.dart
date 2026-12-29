@@ -119,4 +119,42 @@ abstract final class OperationsModels {
       .nestedList('items')
       .map(PricingConfigEntry.new)
       .toList(growable: false);
+
+  static Page<AdminPayment> adminPayments(JsonMap json) => Page(
+    items: json
+        .nestedList('items')
+        .map((item) => AdminPayment(JsonRecord(item)))
+        .toList(growable: false),
+    total: json.integer('total') ?? 0,
+    limit: json.integer('limit') ?? 0,
+    offset: json.integer('offset') ?? 0,
+  );
+
+  /// Wave6ObjectResponse `{data: row}`.
+  static AdminPayment adminPayment(JsonMap json) =>
+      AdminPayment(JsonRecord(json.nested('data')));
+
+  static Page<AdminContract> adminContracts(JsonMap json) => Page(
+    items: json
+        .nestedList('items')
+        .map((item) => AdminContract(JsonRecord(item)))
+        .toList(growable: false),
+    total: json.integer('total') ?? 0,
+    limit: json.integer('limit') ?? 0,
+    offset: json.integer('offset') ?? 0,
+  );
+
+  static CheckoutLedger checkoutLedger(JsonMap json) => CheckoutLedger(json);
+
+  static Page<UnreconciledEvent> unreconciledEvents(JsonMap json) => Page(
+    items: json
+        .nestedList('events')
+        .map(UnreconciledEvent.new)
+        .toList(growable: false),
+    total: json.integer('total') ?? 0,
+    limit: json.integer('limit') ?? 0,
+    offset: json.integer('offset') ?? 0,
+  );
+
+  static ReprocessResult reprocessResult(JsonMap json) => ReprocessResult(json);
 }

@@ -341,6 +341,99 @@ final class OperationsRepositoryImpl implements OperationsRepository {
       _invoice(await _remote.setAdminInvoiceStatus(id, {'status': status}));
 
   @override
+  Future<Result<Page<AdminPayment>>> adminPayments({
+    String? status,
+    String? leadId,
+    String? accountId,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final result = await _remote.adminPayments(
+      status,
+      leadId,
+      accountId,
+      limit,
+      offset,
+    );
+    return result.fold(
+      (json) => Ok(OperationsModels.adminPayments(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<AdminPayment>> recordAdminPayment(PaymentInput input) async {
+    String? clean(String? value) =>
+        (value == null || value.trim().isEmpty) ? null : value.trim();
+    // Null optionals are omitted so server defaults apply.
+    final result = await _remote.recordAdminPayment({
+      'contract_id': input.contractId,
+      'amount_usd': input.amountUsd,
+      if (clean(input.opportunityId) != null)
+        'opportunity_id': clean(input.opportunityId),
+      if (input.status != null) 'status': input.status,
+      if (input.paidAt != null)
+        'paid_at': input.paidAt!.toUtc().toIso8601String(),
+      if (clean(input.method) != null) 'method': clean(input.method),
+      if (clean(input.reference) != null) 'reference': clean(input.reference),
+      if (clean(input.notes) != null) 'notes': clean(input.notes),
+    });
+    return result.fold(
+      (json) => Ok(OperationsModels.adminPayment(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<Page<AdminContract>>> adminContracts({
+    String? status,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final result = await _remote.adminContracts(status, limit, offset);
+    return result.fold(
+      (json) => Ok(OperationsModels.adminContracts(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<CheckoutLedger>> checkoutLedger({
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final result = await _remote.checkoutLedger(limit, offset);
+    return result.fold(
+      (json) => Ok(OperationsModels.checkoutLedger(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<Page<UnreconciledEvent>>> unreconciledEvents({
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final result = await _remote.unreconciledEvents(limit, offset);
+    return result.fold(
+      (json) => Ok(OperationsModels.unreconciledEvents(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<ReprocessResult>> reprocessUnreconciled(
+    String provider,
+    String eventId,
+  ) async {
+    final result = await _remote.reprocessUnreconciled(provider, eventId);
+    return result.fold(
+      (json) => Ok(OperationsModels.reprocessResult(json)),
+      Err.new,
+    );
+  }
+
+  @override
   Future<Result<Page<JsonRecord>>> pricingAdmin({
     int limit = 100,
     int offset = 0,

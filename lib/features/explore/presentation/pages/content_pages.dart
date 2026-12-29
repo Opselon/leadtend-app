@@ -824,11 +824,10 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'Staff invoices, complete: create drafts with line items, edit '
-      'or delete drafts, move status, send the customer share link '
-      'and open the printable document — all from Operations',
-  'Sending an invoice now shows the real outcome: the fresh share '
-      'link and whether the email was actually sent',
+  'Staff payments, complete: record payments, see the checkout '
+      'ledger and reprocess unreconciled events from Operations',
+  'Checkout stays honest: platform-admin ledger, card checkout '
+      'disabled until a provider is approved',
   'Migrate your business for real: import contacts, customers, '
       'products, inventory, accounting and invoices from CSV or '
       'XLSX with a row-by-row preview before anything is committed',

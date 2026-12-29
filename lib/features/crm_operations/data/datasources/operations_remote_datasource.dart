@@ -143,6 +143,62 @@ final class OperationsRemoteDataSource {
   Future<Result<JsonMap>> setAdminInvoiceStatus(String id, JsonMap body) =>
       _api.postMap('/api/v1/invoices/$id/status', body: body);
 
+  // Staff payments (wave 40). Guard keys verified against
+  // rbac_guard.rs + payments.rs: recorded reads payments.view,
+  // record payments.manage; checkout/unreconciled reads
+  // payments.view, reprocess payments.manage — all three also
+  // platform-admin server-side. Contracts list contracts.view.
+  Future<Result<JsonMap>> adminPayments(
+    String? status,
+    String? leadId,
+    String? accountId,
+    int limit,
+    int offset,
+  ) => _api.getMap(
+    '/api/v1/payments',
+    query: {
+      if (status != null && status.isNotEmpty) 'status': status,
+      if (leadId != null && leadId.isNotEmpty) 'lead_id': leadId,
+      if (accountId != null && accountId.isNotEmpty) 'account_id': accountId,
+      'limit': limit,
+      'offset': offset,
+    },
+  );
+
+  Future<Result<JsonMap>> recordAdminPayment(JsonMap body) =>
+      _api.postMap('/api/v1/payments', body: body);
+
+  Future<Result<JsonMap>> adminContracts(
+    String? status,
+    int limit,
+    int offset,
+  ) => _api.getMap(
+    '/api/v1/contracts',
+    query: {
+      if (status != null && status.isNotEmpty) 'status': status,
+      'limit': limit,
+      'offset': offset,
+    },
+  );
+
+  Future<Result<JsonMap>> checkoutLedger(int limit, int offset) => _api.getMap(
+    '/api/v1/payments/checkout',
+    query: {'limit': limit, 'offset': offset},
+  );
+
+  Future<Result<JsonMap>> unreconciledEvents(int limit, int offset) =>
+      _api.getMap(
+        '/api/v1/payments/checkout/unreconciled',
+        query: {'limit': limit, 'offset': offset},
+      );
+
+  Future<Result<JsonMap>> reprocessUnreconciled(
+    String provider,
+    String eventId,
+  ) => _api.postMap(
+    '/api/v1/payments/checkout/unreconciled/$provider/$eventId/reprocess',
+  );
+
   Future<Result<JsonMap>> pricingAdmin(int limit, int offset) => _api.getMap(
     '/api/v1/service-prices',
     query: {'limit': limit, 'offset': offset},
