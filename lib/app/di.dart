@@ -50,6 +50,9 @@ import 'package:leadtend_app/features/crm_enrichment_jobs/domain/repositories/en
 import 'package:leadtend_app/features/crm_growth/data/datasources/growth_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_growth/data/repositories/growth_repository_impl.dart';
 import 'package:leadtend_app/features/crm_growth/domain/repositories/growth_repository.dart';
+import 'package:leadtend_app/features/crm_insights/data/datasources/insights_remote_datasource.dart';
+import 'package:leadtend_app/features/crm_insights/data/repositories/insights_repository_impl.dart';
+import 'package:leadtend_app/features/crm_insights/domain/repositories/insights_repository.dart';
 import 'package:leadtend_app/features/crm_leads/data/datasources/leads_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_leads/data/repositories/leads_repository_impl.dart';
 import 'package:leadtend_app/features/crm_leads/domain/repositories/leads_repository.dart';
@@ -316,6 +319,15 @@ final senderProfilesRepositoryProvider = Provider<SenderProfilesRepository>(
 /// figures are never stored on device.
 final biRepositoryProvider = Provider<BiRepository>(
   (ref) => BiRepositoryImpl(BiRemoteDataSource(ref.watch(apiClientProvider))),
+);
+
+/// Staff insights & global search (wave 49). No offline cache:
+/// staff search hits, revenue figures and graph labels are never
+/// stored on device.
+final insightsRepositoryProvider = Provider<InsightsRepository>(
+  (ref) => InsightsRepositoryImpl(
+    InsightsRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
 );
 
 final operationsRepositoryProvider = Provider<OperationsRepository>(

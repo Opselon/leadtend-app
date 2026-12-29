@@ -181,6 +181,19 @@ final class Capabilities {
   /// honest notice and can still create a profile.
   bool get hasSenderProfilesAccess =>
       hasAny(const ['sender_profiles.view', 'sender_profiles.manage']);
+
+  /// Staff insights & global search (wave 49): visible with any
+  /// of its seven view keys; each section then gates on its own
+  /// exact key and fetches nothing without it.
+  bool get hasInsightsAccess => hasAny(const [
+    'search.view',
+    'revenue.view',
+    'tasks.view',
+    'geo.view',
+    'graph.view',
+    'discovery.view',
+    'integrations.view',
+  ]);
 }
 
 /// Well-known permission keys used for UI gating. The catalog itself is
@@ -224,6 +237,13 @@ abstract final class Perm {
   static const leadsPurgeCoordinates = 'leads.purge_coordinates';
   static const analyticsView = 'analytics.view';
   static const revenueView = 'revenue.view';
+  // Staff insights & global search (exact backend rbac_guard
+  // keys, wave 49). revenueView/tasksView already exist.
+  static const searchView = 'search.view';
+  static const geoView = 'geo.view';
+  static const graphView = 'graph.view';
+  static const discoveryView = 'discovery.view';
+  static const integrationsView = 'integrations.view';
   static const ordersView = 'orders.view';
   static const ordersCreate = 'orders.create';
   static const ordersUpdate = 'orders.update';

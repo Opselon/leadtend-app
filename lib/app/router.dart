@@ -26,6 +26,7 @@ import 'package:leadtend_app/features/crm_enrichment/presentation/pages/enrichme
 import 'package:leadtend_app/features/crm_enrichment_jobs/presentation/pages/enrichment_jobs_page.dart';
 import 'package:leadtend_app/features/crm_growth/presentation/pages/growth_detail_pages.dart';
 import 'package:leadtend_app/features/crm_growth/presentation/pages/growth_page.dart';
+import 'package:leadtend_app/features/crm_insights/presentation/pages/insights_page.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/pages/lead_detail_page.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/pages/leads_page.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/pages/negotiation_board_page.dart';
@@ -210,6 +211,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (location == '/crm/bi') {
         final caps = capabilities();
         return caps.hasBiAccess ? null : '/forbidden/${Perm.kpiView}';
+      }
+      if (location == '/crm/insights') {
+        final caps = capabilities();
+        return caps.hasInsightsAccess ? null : '/forbidden/${Perm.searchView}';
       }
       if (location == '/crm/email-templates') {
         final caps = capabilities();
@@ -504,6 +509,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (context, state) => const IntelligencePage(),
           ),
           GoRoute(path: '/crm/bi', builder: (context, state) => const BiPage()),
+          GoRoute(
+            path: '/crm/insights',
+            builder: (context, state) => const InsightsPage(),
+          ),
           GoRoute(
             path: '/crm/email-templates',
             builder: (context, state) => const EmailTemplatesPage(),
