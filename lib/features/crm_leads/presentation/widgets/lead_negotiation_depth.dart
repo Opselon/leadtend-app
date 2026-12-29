@@ -181,17 +181,15 @@ class NegotiationDepth extends ConsumerWidget {
         ),
       ),
     );
+    final body = bodyController.text.trim();
+    bodyController.dispose();
     if (saved != true || !context.mounted) return;
     final result = await _withProgress(
       context,
       'Recording event…',
       () => ref
           .read(leadsRepositoryProvider)
-          .recordNegotiationEvent(
-            leadId,
-            kind: kind,
-            body: bodyController.text.trim(),
-          ),
+          .recordNegotiationEvent(leadId, kind: kind, body: body),
     );
     if (result == null || !context.mounted) return;
     result.fold((_) {
@@ -267,8 +265,9 @@ class NegotiationDepth extends ConsumerWidget {
         ),
       ),
     );
-    if (saved != true || !context.mounted) return;
     final focus = focusController.text.trim();
+    focusController.dispose();
+    if (saved != true || !context.mounted) return;
     final result = await _withProgress(
       context,
       'Computing suggestions…',
@@ -362,17 +361,15 @@ class NegotiationDepth extends ConsumerWidget {
         ),
       ),
     );
+    final scenario = scenarioController.text.trim();
+    scenarioController.dispose();
     if (saved != true || !context.mounted) return;
     final result = await _withProgress(
       context,
       'Running simulation…',
       () => ref
           .read(leadsRepositoryProvider)
-          .negotiationSimulate(
-            leadId,
-            scenario: scenarioController.text.trim(),
-            turns: turns,
-          ),
+          .negotiationSimulate(leadId, scenario: scenario, turns: turns),
     );
     if (result == null || !context.mounted) return;
     await result.fold((simulation) async {
