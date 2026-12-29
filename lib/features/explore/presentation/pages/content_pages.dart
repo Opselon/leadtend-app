@@ -824,6 +824,9 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Tags & media: rename, recolor or delete workspace tags and '
+      'browse or add to the global media library — each behind '
+      'its own permission',
   'Lead lifecycle: review possible duplicates, import leads '
       'from pasted CSV, and convert a lead to an account — each '
       'behind its own permission',
@@ -832,7 +835,4 @@ const _whatsNewLines = <String>[
   'Staff insights: global search, revenue summary, upcoming '
       'tasks, geo summary, relationship graph, discovery and '
       'integrations status — each behind its own permission',
-  'Lead detail depth: contact points, media references and '
-      'data provenance on the lead page, each behind its own '
-      'permission — media URLs are shown as text only',
 ];
