@@ -90,6 +90,18 @@ final leadAnalysisJobsProvider = _subresource<List<AnalysisJob>>(
   (repo, id) => repo.analysisJobs(id),
 );
 
+// Lead intelligence & sharing (wave 44). Context export is NOT a
+// provider: it is fetched only when staff tap "Load" (heavy payload).
+final leadNextBestActionProvider = _subresource<NextBestAction>(
+  (repo, id) => repo.nextBestAction(id),
+);
+final leadShareableAnalysisProvider = _subresource<ShareableAnalysisLink?>(
+  (repo, id) => repo.shareableAnalysis(id),
+);
+final leadAnalysisCoverageProvider = _subresource<LeadAnalysisCoverage?>(
+  (repo, id) => repo.analysisCoverage(id),
+);
+
 /// Invalidates every subresource provider for pull-to-refresh.
 void invalidateLeadSubresources(WidgetRef ref, String leadId) {
   ref.invalidate(leadBriefProvider(leadId));
@@ -104,6 +116,9 @@ void invalidateLeadSubresources(WidgetRef ref, String leadId) {
   ref.invalidate(leadServiceMatchesProvider(leadId));
   ref.invalidate(leadAnalysisPointsProvider(leadId));
   ref.invalidate(leadAnalysisJobsProvider(leadId));
+  ref.invalidate(leadNextBestActionProvider(leadId));
+  ref.invalidate(leadShareableAnalysisProvider(leadId));
+  ref.invalidate(leadAnalysisCoverageProvider(leadId));
 }
 
 /// Workspace tag catalog — watched only by the assign-tag dialog, so

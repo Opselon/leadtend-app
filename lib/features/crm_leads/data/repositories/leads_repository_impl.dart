@@ -266,6 +266,84 @@ final class LeadsRepositoryImpl implements LeadsRepository {
   }
 
   @override
+  @override
+  Future<Result<NextBestAction>> nextBestAction(String id) async {
+    final result = await _remote.nextBestAction(id);
+    return result.fold((json) => Ok(LeadModels.nextBestAction(json)), Err.new);
+  }
+
+  @override
+  Future<Result<LeadContextExport>> contextExport(String id) async {
+    final result = await _remote.contextExport(id);
+    return result.fold((json) => Ok(LeadModels.contextExport(json)), Err.new);
+  }
+
+  @override
+  Future<Result<ShareableAnalysisLink?>> shareableAnalysis(String id) async {
+    final result = await _remote.shareableAnalysis(id);
+    return result.fold(
+      (json) => Ok(LeadModels.shareableAnalysis(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<ShareableAnalysisLink?>> createShareableAnalysis(
+    String id, {
+    int? expiresInDays,
+  }) async {
+    final result = await _remote.createShareableAnalysis(id, {
+      'expires_in_days': ?expiresInDays,
+    });
+    return result.fold(
+      (json) => Ok(LeadModels.shareableAnalysis(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<ShareableAnalysisLink?>> regenerateShareableAnalysis(
+    String id,
+  ) async {
+    final result = await _remote.regenerateShareableAnalysis(id);
+    return result.fold(
+      (json) => Ok(LeadModels.shareableAnalysis(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<ShareableAnalysisLink?>> revokeShareableAnalysis(
+    String id,
+  ) async {
+    final result = await _remote.revokeShareableAnalysis(id);
+    return result.fold(
+      (json) => Ok(LeadModels.shareableAnalysis(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<LeadAnalysisCoverage?>> analysisCoverage(String id) async {
+    final result = await _remote.analysisCoverage(id);
+    return result.fold(
+      (json) => Ok(LeadModels.analysisCoverage(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<LeadAnalysisCoverage?>> requeueAnalysisCoverage(
+    String id,
+  ) async {
+    final result = await _remote.requeueAnalysisCoverage(id);
+    return result.fold(
+      (json) => Ok(LeadModels.analysisCoverage(json)),
+      Err.new,
+    );
+  }
+
+  @override
   Future<Result<AnalysisJob>> runAnalysis(
     String leadId, {
     required bool rerun,

@@ -282,6 +282,58 @@ final class CompetitorSuggestion {
   List<String> get matchBasis => fields.stringList('match_basis');
 }
 
+/// Agent-ready context export (`GET /leads/{id}/context-export`,
+/// `intelligence.view`): brief + export metadata, verbatim.
+final class LeadContextExport {
+  const LeadContextExport(this.fields);
+  final JsonMap fields;
+  String? get exportVersion => fields.str('export_version');
+  DateTime? get exportedAt => fields.date('exported_at');
+  List<String> get serviceSlugs => fields.stringList('service_slugs');
+  LeadBrief get brief => LeadBrief(fields.nested('brief'));
+}
+
+/// Shareable analysis link (`leads.share_analysis`). [urlPath] is
+/// present ONLY in the create/rotate response — the token is never
+/// stored server-side, so later reads honestly cannot show it again.
+/// Creating a link sends nothing; staff copy and share it manually.
+final class ShareableAnalysisLink {
+  const ShareableAnalysisLink(this.fields);
+  final JsonMap fields;
+  String? get status => fields.str('status');
+  String? get urlPath => fields.str('url_path');
+  String? get aiStatus => fields.str('ai_status');
+  bool get generating => fields.boolean('generating') ?? false;
+  int? get version => fields.integer('version');
+  int? get viewCount => fields.integer('view_count');
+  DateTime? get generatedAt => fields.date('generated_at');
+  DateTime? get expiresAt => fields.date('expires_at');
+  DateTime? get lastViewedAt => fields.date('last_viewed_at');
+  bool get isActive => status == 'active';
+}
+
+/// Per-lead analysis coverage (`GET .../analysis-coverage`,
+/// `ai.analysis.view`; requeue needs `analysis_coverage.manage`).
+final class LeadAnalysisCoverage {
+  const LeadAnalysisCoverage(this.fields);
+  final JsonMap fields;
+  String? get status => fields.str('status');
+  String? get aiStatus => fields.str('ai_status');
+  String? get aiModel => fields.str('ai_model');
+  String? get analysisVersion => fields.str('analysis_version');
+  int? get attempts => fields.integer('attempts');
+  int? get maxAttempts => fields.integer('max_attempts');
+  bool get hasReport => fields.boolean('has_report') ?? false;
+  String? get lastError => fields.str('last_error');
+  DateTime? get nextRetryAt => fields.date('next_retry_at');
+  DateTime? get completedAt => fields.date('completed_at');
+  DateTime? get updatedAt => fields.date('updated_at');
+  JsonMap get _completeness => fields.nested('completeness');
+  int? get sectionsOk => _completeness.integer('sections_ok');
+  int? get sectionsTotal => _completeness.integer('sections_total');
+  bool? get isComplete => _completeness.boolean('complete');
+}
+
 /// Negotiation stages in backend order (`NegotiationStageDto`).
 /// The server validates transitions authoritatively.
 abstract final class NegotiationStages {

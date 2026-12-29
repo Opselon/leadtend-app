@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.45.0 — lead intelligence & sharing (wave 44)
+
+- New permission-gated sections on the lead detail page wiring
+  8 previously unused API operations: next best action and
+  context export (intelligence.view; export loads on tap and
+  can be copied verbatim as JSON), shareable analysis link
+  (leads.share_analysis; create/rotate with optional expiry,
+  regenerate, revoke — creating a link sends nothing to
+  anyone, the full link is shown once at creation for staff
+  to copy), and per-lead analysis coverage
+  (ai.analysis.view; requeue needs analysis_coverage.manage).
+  Customers and sessions without these permissions see and
+  fetch nothing.
+
 ## 0.44.0 — staff meetings + proposals (wave 43)
 
 - New Operations Meetings tab (meetings.view; create/edit need

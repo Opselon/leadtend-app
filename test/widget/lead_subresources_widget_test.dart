@@ -199,6 +199,37 @@ final class _FakeLeadsRepository implements LeadsRepository {
     String leadId, {
     required bool rerun,
   }) async => const Err(NotFoundFailure('not used'));
+
+  // Wave 44 intelligence & sharing — not exercised here.
+  @override
+  Future<Result<NextBestAction>> nextBestAction(String id) async =>
+      const Err(NotFoundFailure('not used'));
+  @override
+  Future<Result<LeadContextExport>> contextExport(String id) async =>
+      const Err(NotFoundFailure('not used'));
+  @override
+  Future<Result<ShareableAnalysisLink?>> shareableAnalysis(String id) async =>
+      const Ok(null);
+  @override
+  Future<Result<ShareableAnalysisLink?>> createShareableAnalysis(
+    String id, {
+    int? expiresInDays,
+  }) async => const Ok(null);
+  @override
+  Future<Result<ShareableAnalysisLink?>> regenerateShareableAnalysis(
+    String id,
+  ) async => const Ok(null);
+  @override
+  Future<Result<ShareableAnalysisLink?>> revokeShareableAnalysis(
+    String id,
+  ) async => const Ok(null);
+  @override
+  Future<Result<LeadAnalysisCoverage?>> analysisCoverage(String id) async =>
+      const Ok(null);
+  @override
+  Future<Result<LeadAnalysisCoverage?>> requeueAnalysisCoverage(
+    String id,
+  ) async => const Ok(null);
 }
 
 Capabilities _caps(List<String> keys) => Capabilities(

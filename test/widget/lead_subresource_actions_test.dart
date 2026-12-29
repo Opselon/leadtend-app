@@ -279,6 +279,37 @@ final class _FakeRepo implements LeadsRepository {
     if (failure != null) return Err(failure);
     return const Ok(AnalysisJob(JsonRecord({'id': 'j1', 'status': 'queued'})));
   }
+
+  // Wave 44 intelligence & sharing — not exercised here.
+  @override
+  Future<Result<NextBestAction>> nextBestAction(String id) async =>
+      const Err(NotFoundFailure('not used'));
+  @override
+  Future<Result<LeadContextExport>> contextExport(String id) async =>
+      const Err(NotFoundFailure('not used'));
+  @override
+  Future<Result<ShareableAnalysisLink?>> shareableAnalysis(String id) async =>
+      const Ok(null);
+  @override
+  Future<Result<ShareableAnalysisLink?>> createShareableAnalysis(
+    String id, {
+    int? expiresInDays,
+  }) async => const Ok(null);
+  @override
+  Future<Result<ShareableAnalysisLink?>> regenerateShareableAnalysis(
+    String id,
+  ) async => const Ok(null);
+  @override
+  Future<Result<ShareableAnalysisLink?>> revokeShareableAnalysis(
+    String id,
+  ) async => const Ok(null);
+  @override
+  Future<Result<LeadAnalysisCoverage?>> analysisCoverage(String id) async =>
+      const Ok(null);
+  @override
+  Future<Result<LeadAnalysisCoverage?>> requeueAnalysisCoverage(
+    String id,
+  ) async => const Ok(null);
 }
 
 Capabilities _caps(List<String> keys) => Capabilities(

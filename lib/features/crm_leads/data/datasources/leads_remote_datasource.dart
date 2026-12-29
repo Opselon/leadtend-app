@@ -121,6 +121,31 @@ final class LeadsRemoteDataSource {
   Future<Result<JsonMap>> updateNegotiation(String leadId, JsonMap body) =>
       _api.patchMap('/api/v1/leads/$leadId/negotiation', body: body);
 
+  // Lead intelligence & sharing (wave 44).
+  Future<Result<JsonMap>> nextBestAction(String id) =>
+      _api.getMap('/api/v1/leads/$id/next-best-action');
+
+  Future<Result<JsonMap>> contextExport(String id) =>
+      _api.getMap('/api/v1/leads/$id/context-export');
+
+  Future<Result<JsonMap>> shareableAnalysis(String id) =>
+      _api.getMap('/api/v1/leads/$id/shareable-analysis');
+
+  Future<Result<JsonMap>> createShareableAnalysis(String id, JsonMap body) =>
+      _api.postMap('/api/v1/leads/$id/shareable-analysis', body: body);
+
+  Future<Result<JsonMap>> regenerateShareableAnalysis(String id) =>
+      _api.postMap('/api/v1/leads/$id/shareable-analysis/regenerate');
+
+  Future<Result<JsonMap>> revokeShareableAnalysis(String id) =>
+      _api.postMap('/api/v1/leads/$id/shareable-analysis/revoke');
+
+  Future<Result<JsonMap>> analysisCoverage(String id) =>
+      _api.getMap('/api/v1/leads/$id/analysis-coverage');
+
+  Future<Result<JsonMap>> requeueAnalysisCoverage(String id) =>
+      _api.postMap('/api/v1/leads/$id/analysis-coverage/requeue');
+
   Future<Result<JsonMap>> runAnalysis(String leadId, {required bool rerun}) =>
       _api.postMap(
         rerun

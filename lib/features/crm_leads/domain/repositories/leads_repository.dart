@@ -109,4 +109,37 @@ abstract interface class LeadsRepository {
   /// `POST /leads/{id}/analysis[/rerun]` (`ai.analysis.run`) — queues
   /// a job (202); the returned job carries the honest queued state.
   Future<Result<AnalysisJob>> runAnalysis(String leadId, {required bool rerun});
+
+  // Lead intelligence & sharing (wave 44).
+  /// `GET /leads/{id}/next-best-action` (`intelligence.view`).
+  Future<Result<NextBestAction>> nextBestAction(String id);
+
+  /// `GET /leads/{id}/context-export` (`intelligence.view`).
+  Future<Result<LeadContextExport>> contextExport(String id);
+
+  /// `GET /leads/{id}/shareable-analysis` (`leads.share_analysis`);
+  /// null when no link was generated yet.
+  Future<Result<ShareableAnalysisLink?>> shareableAnalysis(String id);
+
+  /// `POST /leads/{id}/shareable-analysis` — create/rotate. The only
+  /// response carrying `url_path`; sends nothing to anyone.
+  Future<Result<ShareableAnalysisLink?>> createShareableAnalysis(
+    String id, {
+    int? expiresInDays,
+  });
+
+  /// `POST .../shareable-analysis/regenerate` — new report version
+  /// behind the same link; `url_path` is null.
+  Future<Result<ShareableAnalysisLink?>> regenerateShareableAnalysis(String id);
+
+  /// `POST .../shareable-analysis/revoke` — token stops resolving.
+  Future<Result<ShareableAnalysisLink?>> revokeShareableAnalysis(String id);
+
+  /// `GET /leads/{id}/analysis-coverage` (`ai.analysis.view`);
+  /// null when not yet enqueued.
+  Future<Result<LeadAnalysisCoverage?>> analysisCoverage(String id);
+
+  /// `POST .../analysis-coverage/requeue`
+  /// (`analysis_coverage.manage`).
+  Future<Result<LeadAnalysisCoverage?>> requeueAnalysisCoverage(String id);
 }
