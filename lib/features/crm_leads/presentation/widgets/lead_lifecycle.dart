@@ -744,31 +744,49 @@ class _LeadDuplicatesDialogState extends State<_LeadDuplicatesDialog> {
                 ],
                 const SizedBox(height: 12),
                 if (data.items.isEmpty)
-                  const Text('No duplicate candidates found.')
-                else
-                  for (final pair in data.items)
-                    ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.copy_all_outlined),
-                      title: Text(
-                        '${_shortId(pair.leadId)} ↔ '
-                        '${_shortId(pair.duplicateLeadId)}',
-                      ),
-                      subtitle: SelectableText(
-                        [
-                          if (pair.matchReasons.isNotEmpty)
-                            pair.matchReasons.map(Fmt.humanize).join(', '),
-                          '${pair.leadId ?? ''}\n'
-                              '${pair.duplicateLeadId ?? ''}',
-                        ].join('\n'),
-                      ),
-                      trailing: pair.score == null
-                          ? null
-                          : StatusChip(status: '${pair.score}'),
-                      onTap: widget.canOpenLead && pair.leadId != null
-                          ? () => _openLead(pair.leadId!)
-                          : null,
+                  const Text('No duplicate candidates found.'),
+                for (final pair in data.items) ...[
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.copy_all_outlined),
+                    title: Text(
+                      '${_shortId(pair.leadId)} ↔ '
+                      '${_shortId(pair.duplicateLeadId)}',
                     ),
+                    subtitle: SelectableText(
+                      [
+                        if (pair.matchReasons.isNotEmpty)
+                          pair.matchReasons.map(Fmt.humanize).join(', '),
+                        '${pair.leadId ?? ''}\n'
+                            '${pair.duplicateLeadId ?? ''}',
+                      ].join('\n'),
+                    ),
+                    trailing: pair.score == null
+                        ? null
+                        : StatusChip(status: '${pair.score}'),
+                  ),
+                  if (widget.canOpenLead)
+                    Padding(
+                      padding: const EdgeInsets.only(left: 40, bottom: 8),
+                      child: Wrap(
+                        spacing: 8,
+                        children: [
+                          if (pair.leadId != null)
+                            TextButton(
+                              onPressed: () => _openLead(pair.leadId!),
+                              child: Text('Open ${_shortId(pair.leadId)}'),
+                            ),
+                          if (pair.duplicateLeadId != null)
+                            TextButton(
+                              onPressed: () => _openLead(pair.duplicateLeadId!),
+                              child: Text(
+                                'Open ${_shortId(pair.duplicateLeadId)}',
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                ],
                 if (data.items.length < data.total) ...[
                   const SizedBox(height: 12),
                   OutlinedButton.icon(
