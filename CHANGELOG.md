@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.52.0 — tag management & media library (wave 51)
+
+- New staff Tags & media destination (`/crm/library`) wiring
+  five previously unwired operations, each gated on its exact
+  backend RBAC key and fetching nothing without it: tag detail
+  (GET /tags/{id}, tags.view; fresh fetch on tap with lead
+  count), rename/recolor (PATCH /tags/{id}, tags.manage; only
+  provided fields sent, blank color keeps the current one
+  because the server cannot clear a color, 409 duplicate name
+  verbatim), delete tag (DELETE /tags/{id}, tags.manage;
+  confirm step, lead assignments cascade), global media library
+  (GET /media, media.view with workspace-wide scope; kind/
+  license filter and load-more, URLs shown as copyable text
+  only) and add media asset (POST /media, media.manage with
+  workspace-wide scope; reference URL with provenance and
+  license status, duplicate URL 409 verbatim). The tag list
+  (GET /tags) pages with load-more. View-only sessions see the
+  lists with no manage actions; customers see and fetch
+  nothing extra.
+
 ## 0.51.0 — lead lifecycle (wave 50)
 
 - Lead lifecycle wiring five previously unwired operations, each

@@ -106,6 +106,10 @@ final class Capabilities {
     'conversations.view',
     'meetings.view',
     'proposals.view',
+    'tags.view',
+    'tags.manage',
+    'media.view',
+    'media.manage',
   ]);
 
   /// BI hub (dashboards/reports/KPIs/usage, contract issue #58):
@@ -194,6 +198,13 @@ final class Capabilities {
     'discovery.view',
     'integrations.view',
   ]);
+
+  /// Tag management & global media library (wave 51): visible
+  /// with any of its four keys; each section then gates on its
+  /// own exact key (media additionally needs scope `all` for the
+  /// global library) and fetches nothing without it.
+  bool get hasLibraryAccess =>
+      hasAny(const ['tags.view', 'tags.manage', 'media.view', 'media.manage']);
 }
 
 /// Well-known permission keys used for UI gating. The catalog itself is

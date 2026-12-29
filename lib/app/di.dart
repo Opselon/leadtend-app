@@ -56,6 +56,9 @@ import 'package:leadtend_app/features/crm_insights/domain/repositories/insights_
 import 'package:leadtend_app/features/crm_leads/data/datasources/leads_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_leads/data/repositories/leads_repository_impl.dart';
 import 'package:leadtend_app/features/crm_leads/domain/repositories/leads_repository.dart';
+import 'package:leadtend_app/features/crm_library/data/datasources/library_remote_datasource.dart';
+import 'package:leadtend_app/features/crm_library/data/repositories/library_repository_impl.dart';
+import 'package:leadtend_app/features/crm_library/domain/repositories/library_repository.dart';
 import 'package:leadtend_app/features/crm_operations/data/datasources/operations_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_operations/data/repositories/operations_repository_impl.dart';
 import 'package:leadtend_app/features/crm_operations/domain/repositories/operations_repository.dart';
@@ -327,6 +330,14 @@ final biRepositoryProvider = Provider<BiRepository>(
 final insightsRepositoryProvider = Provider<InsightsRepository>(
   (ref) => InsightsRepositoryImpl(
     InsightsRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
+);
+
+/// Tag management & media library (wave 51). No offline cache:
+/// staff tag/media data is never stored on device.
+final libraryRepositoryProvider = Provider<LibraryRepository>(
+  (ref) => LibraryRepositoryImpl(
+    LibraryRemoteDataSource(ref.watch(apiClientProvider)),
   ),
 );
 

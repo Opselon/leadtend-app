@@ -245,6 +245,14 @@ List<ShellDestination> destinationsFor(
         selectedIcon: Icons.insights,
         section: 'CRM',
       ),
+    if (capabilities.hasLibraryAccess)
+      const ShellDestination(
+        path: '/crm/library',
+        label: 'Tags & media',
+        icon: Icons.label_outline,
+        selectedIcon: Icons.label,
+        section: 'CRM',
+      ),
     if (capabilities.hasBiAccess)
       const ShellDestination(
         path: '/crm/bi',
