@@ -1,5 +1,6 @@
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/features/crm_leads/domain/entities/lead.dart';
+import 'package:leadtend_app/features/crm_leads/domain/entities/lead_lifecycle.dart';
 import 'package:leadtend_app/features/crm_leads/domain/entities/lead_subresources.dart';
 
 /// DTO → entity anti-corruption mappers. Tolerant: unknown fields are
@@ -136,4 +137,21 @@ abstract final class LeadModels {
       .nestedList('items')
       .map((item) => AnalysisJob(JsonRecord(item)))
       .toList(growable: false);
+
+  // Lead lifecycle (wave 50).
+  /// `{data: {items,total,leads_scanned,leads_total,truncated,basis}}`.
+  static DuplicateCandidates duplicateCandidates(JsonMap json) {
+    final data = json.nested('data');
+    return DuplicateCandidates(data.isEmpty ? json : data);
+  }
+
+  static CsvImportReport csvImportReport(JsonMap json) => CsvImportReport(json);
+
+  static ConvertedLead convertedLead(JsonMap json) => ConvertedLead(json);
+
+  static MessageDraft messageDraft(JsonMap json) =>
+      MessageDraft(JsonRecord(json));
+
+  static ProposalDraft proposalDraft(JsonMap json) =>
+      ProposalDraft(JsonRecord(json));
 }

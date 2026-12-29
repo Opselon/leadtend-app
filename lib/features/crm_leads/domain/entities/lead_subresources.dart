@@ -126,6 +126,8 @@ final class ProposalDraft {
   String? get title => fields.str('title');
   String? get pricingNote => fields.str('pricing_note');
   String? get generationSource => fields.str('generation_source');
+  String? get model => fields.str('model');
+  String? get printPath => fields.str('print_path');
   String? get reviewNote => fields.str('review_note');
   DateTime? get reviewedAt => fields.date('reviewed_at');
   DateTime? get createdAt => record.createdAt;

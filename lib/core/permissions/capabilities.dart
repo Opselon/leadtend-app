@@ -232,6 +232,13 @@ abstract final class Perm {
   // Staff lead bulk actions (wave 45, exact rbac_guard keys).
   // The assignee picker additionally needs teamView and the tag
   // picker tagsView; without those, no picker fetch fires.
+  // Lead lifecycle (wave 50, exact rbac_guard keys):
+  // duplicates:102, import:98, convert:116, drafts/generate:152,
+  // proposals/generate:156 (proposalsCreate below already exists).
+  static const leadsDuplicatesView = 'leads.duplicates.view';
+  static const leadsImport = 'leads.import';
+  static const leadsConvert = 'leads.convert';
+  static const aiDraftsGenerate = 'ai.drafts.generate';
   static const leadsBulkAssign = 'leads.bulk_assign';
   static const leadsBulkTag = 'leads.bulk_tag';
   static const leadsPurgeCoordinates = 'leads.purge_coordinates';

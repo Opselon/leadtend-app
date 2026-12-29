@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.51.0 — lead lifecycle (wave 50)
+
+- Lead lifecycle wiring five previously unwired operations, each
+  gated on its exact backend RBAC key and fetching nothing
+  without it: duplicate candidates (GET /leads/duplicates,
+  leads.duplicates.view; review-only pairs with score/reasons
+  and scan counters, no merge action exists or is offered,
+  load-more raises the limit), CSV import (POST /leads/import,
+  leads.import; paste-CSV with documented headers, confirm step,
+  verbatim created/skipped/errors report, duplicates skipped
+  never overwritten), convert to account (POST
+  /leads/{id}/convert, leads.convert; account + optional
+  contact, lead kept unchanged, opportunity creation not offered
+  here because it needs a pipeline stage), generate message
+  draft (POST /leads/{id}/drafts/generate, ai.drafts.generate;
+  awaiting approval, never sent automatically, do-not-contact
+  403 verbatim) and generate proposal (POST
+  /leads/{id}/proposals/generate, proposals.create; new draft
+  version awaiting approval, never sent, 422 verbatim). Draft
+  and proposal lists refresh only after server confirmation and
+  only for sessions that may view them. Customers see and fetch
+  nothing extra.
+
 ## 0.50.0 — staff insights & global search (wave 49)
 
 - New staff Insights destination (`/crm/insights`) wiring seven

@@ -11,6 +11,7 @@ import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_leads/domain/entities/lead.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_controller.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_bulk_actions.dart';
+import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_lifecycle.dart';
 import 'package:material_ui/material_ui.dart';
 
 class LeadsPage extends ConsumerStatefulWidget {
@@ -144,6 +145,8 @@ class _LeadsPageState extends ConsumerState<LeadsPage> {
     final canTag = capabilities.has(Perm.leadsBulkTag);
     final canBulk = canAssign || canTag;
     final canPurge = capabilities.has(Perm.leadsPurgeCoordinates);
+    final canDuplicates = capabilities.has(Perm.leadsDuplicatesView);
+    final canImport = capabilities.has(Perm.leadsImport);
     final selecting = _selecting && canBulk;
     return Column(
       children: [
@@ -161,6 +164,32 @@ class _LeadsPageState extends ConsumerState<LeadsPage> {
                     : () => selecting
                           ? _exitSelection()
                           : setState(() => _selecting = true),
+              ),
+            if (canDuplicates)
+              IconButton(
+                key: const Key('leads-duplicates-button'),
+                tooltip: 'Review possible duplicates',
+                icon: const Icon(Icons.copy_all_outlined),
+                onPressed: _busy
+                    ? null
+                    : () => showLeadDuplicatesDialog(
+                        context,
+                        ref.read(leadsRepositoryProvider),
+                        canOpenLead: capabilities.has(Perm.leadsView),
+                      ),
+              ),
+            if (canImport)
+              IconButton(
+                key: const Key('leads-import-button'),
+                tooltip: 'Import leads from CSV',
+                icon: const Icon(Icons.upload_outlined),
+                onPressed: _busy
+                    ? null
+                    : () => showLeadImportDialog(
+                        context,
+                        ref.read(leadsRepositoryProvider),
+                        onImported: () => ref.invalidate(leadsProvider(query)),
+                      ),
               ),
             if (canPurge)
               IconButton(
