@@ -34,6 +34,26 @@ final class Order {
       status != 'cancelled' &&
       status != 'canceled' &&
       status != 'completed';
+
+  /// Staff transitions the server allows from the current status
+  /// (mirrors `set_order_status` in the backend lifecycle
+  /// handler exactly; the server remains the boundary and its
+  /// refusal shows verbatim). Terminal/unknown statuses allow
+  /// none, so no staff action renders for them.
+  List<String> get staffTransitions => switch (status) {
+    'draft' => const ['cancelled'],
+    'pending_payment' => const ['paid', 'cancelled'],
+    'paid' => const ['in_progress', 'completed', 'refunded'],
+    'in_progress' => const ['completed', 'refunded'],
+    'completed' => const ['refunded'],
+    'refund_requested' => const [
+      'refunded',
+      'paid',
+      'in_progress',
+      'completed',
+    ],
+    _ => const [],
+  };
 }
 
 /// Checkout payload returned by the backend. Provider availability is

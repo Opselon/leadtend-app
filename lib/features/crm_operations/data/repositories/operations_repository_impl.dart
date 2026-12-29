@@ -952,4 +952,22 @@ final class OperationsRepositoryImpl implements OperationsRepository {
     final result = await _remote.deletePricingRange(id);
     return result.fold((_) => const Ok(null), Err.new);
   }
+
+  @override
+  Future<Result<PricingCheckResult>> checkPricingText(String text) async {
+    final result = await _remote.checkPricingText({'text': text});
+    return result.fold(
+      (json) => Ok(OperationsModels.pricingCheck(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<List<CatalogService>>> servicesCatalog() async {
+    final result = await _remote.servicesCatalog();
+    return result.fold(
+      (json) => Ok(OperationsModels.servicesCatalog(json)),
+      Err.new,
+    );
+  }
 }

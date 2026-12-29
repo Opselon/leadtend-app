@@ -74,6 +74,18 @@ final class LeadsRemoteDataSource {
   Future<Result<JsonMap>> analysisJobs(String id) =>
       _api.getMap('/api/v1/leads/$id/analysis/jobs');
 
+  // Wave 52: printable proposal HTML (proposals.view in
+  // rbac_guard; handler also scope-checks the lead) fetched as
+  // bytes so the session cookie and verbatim error envelope
+  // apply, and analysis-point delete (fields.lead.ai.update).
+  Future<Result<List<int>>> printProposal(String proposalId) => _api.getBytes(
+    '/api/v1/proposal-drafts/$proposalId/print',
+    accept: 'text/html',
+  );
+
+  Future<Result<void>> deleteAnalysisPoint(String leadId, String pointId) =>
+      _api.deleteVoid('/api/v1/leads/$leadId/analysis-points/$pointId');
+
   // Lead subresource writes. Every endpoint/payload verified against
   // the backend OpenAPI; approval never sends (no send endpoint used).
   Future<Result<JsonMap>> decideDraft(String draftId, JsonMap body) =>

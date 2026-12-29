@@ -31,4 +31,11 @@ final class OrdersRemoteDataSource {
 
   Future<Result<JsonMap>> createInvoice(String id) =>
       _api.postMap('/api/v1/orders/$id/invoice');
+
+  // Staff status transition (wave 52): orders.manage in both
+  // rbac_guard.rs and the handler's require_permission. Body is
+  // OrderStatusInput {status, note?}; the server enforces the
+  // transition map and the paid gate (agreement + invoice).
+  Future<Result<JsonMap>> setStatus(String id, JsonMap body) =>
+      _api.postMap('/api/v1/orders/$id/status', body: body);
 }

@@ -824,15 +824,16 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Staff commerce: move orders through their status lifecycle, '
+      'check quote text against approved pricing ranges, and '
+      'browse the services catalog — each behind its own '
+      'permission',
+  'Printable proposal view on the lead page, and staff can '
+      'delete an analysis point with confirmation',
   'Tags & media: rename, recolor or delete workspace tags and '
       'browse or add to the global media library — each behind '
       'its own permission',
   'Lead lifecycle: review possible duplicates, import leads '
       'from pasted CSV, and convert a lead to an account — each '
       'behind its own permission',
-  'Generate message drafts and proposals from the lead page; '
-      'both await approval and are never sent automatically',
-  'Staff insights: global search, revenue summary, upcoming '
-      'tasks, geo summary, relationship graph, discovery and '
-      'integrations status — each behind its own permission',
 ];

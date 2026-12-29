@@ -125,4 +125,17 @@ final class OrdersRepositoryImpl implements OrdersRepository {
     final result = await _remote.createInvoice(id);
     return result.fold((json) => Ok(JsonRecord(json)), Err.new);
   }
+
+  @override
+  Future<Result<Order>> setStatus(
+    String id,
+    String status, {
+    String? note,
+  }) async {
+    final result = await _remote.setStatus(id, {
+      'status': status,
+      if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+    });
+    return result.fold((json) => Ok(OrderModels.order(json)), Err.new);
+  }
 }

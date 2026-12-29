@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.53.0 — staff commerce & catalog actions (wave 52)
+
+- Five previously unwired operations, each gated on its exact
+  backend RBAC key and fetching nothing without it: staff order
+  status transitions (POST /orders/{id}/status, orders.manage;
+  only server-allowed transitions render, optional decision
+  note, confirm step, refusal verbatim), quote guardrail check
+  (POST /pricing-config/check, pricing.view; violations listed
+  verbatim, nothing sent or stored), marketed-services catalog
+  (GET /services, services.view; searchable, pricing model
+  types only — no prices exist there), printable proposal
+  (GET /proposal-drafts/{id}/print, proposals.view; readable
+  text plus copyable verbatim HTML) and analysis-point delete
+  (DELETE /leads/{id}/analysis-points/{point_id},
+  fields.lead.ai.update; confirm step). Customers see and fetch
+  nothing extra; payments are untouched.
+
 ## 0.52.0 — tag management & media library (wave 51)
 
 - New staff Tags & media destination (`/crm/library`) wiring

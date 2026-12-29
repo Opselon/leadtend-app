@@ -120,6 +120,12 @@ abstract final class OperationsModels {
       .map(PricingConfigEntry.new)
       .toList(growable: false);
 
+  static PricingCheckResult pricingCheck(JsonMap json) =>
+      PricingCheckResult(json);
+
+  static List<CatalogService> servicesCatalog(JsonMap json) =>
+      json.nestedList('items').map(CatalogService.new).toList(growable: false);
+
   static Page<AdminPayment> adminPayments(JsonMap json) => Page(
     items: json
         .nestedList('items')

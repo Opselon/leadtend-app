@@ -39,17 +39,22 @@ class _PricingAdminTabState extends ConsumerState<PricingAdminTab> {
           child: PageBody(
             child: Align(
               alignment: Alignment.centerLeft,
-              child: SegmentedButton<int>(
-                showSelectedIcon: false,
-                segments: const [
-                  ButtonSegment(value: 0, label: Text('Prices')),
-                  ButtonSegment(value: 1, label: Text('Tiers')),
-                  ButtonSegment(value: 2, label: Text('Add-ons')),
-                  ButtonSegment(value: 3, label: Text('Ranges')),
-                ],
-                selected: {_section},
-                onSelectionChanged: (selection) =>
-                    setState(() => _section = selection.first),
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SegmentedButton<int>(
+                  showSelectedIcon: false,
+                  segments: const [
+                    ButtonSegment(value: 0, label: Text('Prices')),
+                    ButtonSegment(value: 1, label: Text('Tiers')),
+                    ButtonSegment(value: 2, label: Text('Add-ons')),
+                    ButtonSegment(value: 3, label: Text('Ranges')),
+                    ButtonSegment(value: 4, label: Text('Quote check')),
+                    ButtonSegment(value: 5, label: Text('Catalog')),
+                  ],
+                  selected: {_section},
+                  onSelectionChanged: (selection) =>
+                      setState(() => _section = selection.first),
+                ),
               ),
             ),
           ),
@@ -59,6 +64,8 @@ class _PricingAdminTabState extends ConsumerState<PricingAdminTab> {
             1 => const _TiersSection(),
             2 => const _AddonsSection(),
             3 => const _RangesSection(),
+            4 => const _QuoteCheckSection(),
+            5 => const _CatalogSection(),
             _ => const _PricesSection(),
           },
         ),
@@ -1191,5 +1198,217 @@ class _RangesSection extends ConsumerWidget {
       ref.invalidate(pricingRangesProvider);
       showSnack(context, 'Quote range deleted.');
     }, (failure) => showSnack(context, failure.message));
+  }
+}
+
+/// Quote guardrail check (wave 52,
+/// `POST /api/v1/pricing-config/check`, pricing.view — the tab
+/// itself already requires that key). The text is checked
+/// against approved ranges only; nothing is sent or stored.
+class _QuoteCheckSection extends ConsumerStatefulWidget {
+  const _QuoteCheckSection();
+
+  @override
+  ConsumerState<_QuoteCheckSection> createState() => _QuoteCheckSectionState();
+}
+
+class _QuoteCheckSectionState extends ConsumerState<_QuoteCheckSection> {
+  final _text = TextEditingController();
+  bool _busy = false;
+  PricingCheckResult? _result;
+  String? _error;
+  int _generation = 0;
+
+  @override
+  void dispose() {
+    _generation++;
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _check() async {
+    final text = _text.text.trim();
+    if (text.isEmpty || _busy) return;
+    final generation = ++_generation;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final result = await ref
+        .read(operationsRepositoryProvider)
+        .checkPricingText(text);
+    if (!mounted || generation != _generation) return;
+    setState(() {
+      _busy = false;
+      _result = result.valueOrNull;
+      _error = result.failureOrNull?.message;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final result = _result;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+      children: [
+        PageBody(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'Paste quote text to check every figure against '
+                'the approved pricing ranges. Nothing is sent or '
+                'stored — this only reports guardrail violations.',
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: _text,
+                maxLines: 6,
+                decoration: const InputDecoration(
+                  labelText: 'Quote text',
+                  hintText: 'e.g. Website build: 2500 USD fixed',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: FilledButton.icon(
+                  onPressed: _busy ? null : _check,
+                  icon: const Icon(Icons.fact_check_outlined),
+                  label: Text(_busy ? 'Checking…' : 'Check text'),
+                ),
+              ),
+              if (_error != null) ...[
+                const SizedBox(height: 16),
+                NoticeBanner(message: _error!, isError: true),
+              ],
+              if (result != null) ...[
+                const SizedBox(height: 16),
+                NoticeBanner(
+                  message: result.quotableAsWritten
+                      ? 'Quotable as written — every figure is '
+                            'inside an approved range.'
+                      : 'Not quotable as written — '
+                            '${result.violations.length} guardrail '
+                            'violation(s) below.',
+                  isError: !result.quotableAsWritten,
+                ),
+                for (final violation in result.violations)
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: const Icon(Icons.warning_amber_outlined),
+                    title: Text(Fmt.humanize(violation.code)),
+                    subtitle: Text(violation.detail),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// Marketed-services catalog (wave 52, `GET /api/v1/services`,
+/// services.view). Pricing model types only — the backend
+/// deliberately carries no prices here. Without `services.view`
+/// this fetches nothing and says so.
+class _CatalogSection extends ConsumerStatefulWidget {
+  const _CatalogSection();
+
+  @override
+  ConsumerState<_CatalogSection> createState() => _CatalogSectionState();
+}
+
+class _CatalogSectionState extends ConsumerState<_CatalogSection> {
+  String _query = '';
+
+  @override
+  Widget build(BuildContext context) {
+    final caps = ref.watch(capabilitiesProvider);
+    if (!caps.has(Perm.servicesView)) {
+      return const EmptyState(
+        icon: Icons.lock_outline,
+        title: 'No catalog access',
+        message:
+            'Your role does not include the services catalog '
+            '(services.view). Nothing was fetched.',
+      );
+    }
+    final catalog = ref.watch(servicesCatalogProvider);
+    return catalog.when(
+      data: (items) {
+        final query = _query.trim().toLowerCase();
+        final visible = items
+            .where(
+              (s) =>
+                  query.isEmpty ||
+                  s.title.toLowerCase().contains(query) ||
+                  s.code.toLowerCase().contains(query),
+            )
+            .toList(growable: false);
+        return Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 4),
+              child: PageBody(
+                child: TextField(
+                  decoration: InputDecoration(
+                    labelText: 'Search ${items.length} services',
+                    prefixIcon: const Icon(Icons.search),
+                  ),
+                  onChanged: (value) => setState(() => _query = value),
+                ),
+              ),
+            ),
+            Expanded(
+              child: visible.isEmpty
+                  ? const EmptyState(
+                      icon: Icons.miscellaneous_services_outlined,
+                      title: 'No services match',
+                      message: 'Try a different search.',
+                    )
+                  : RefreshIndicator(
+                      onRefresh: () async =>
+                          ref.invalidate(servicesCatalogProvider),
+                      child: ListView.builder(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+                        itemCount: visible.length,
+                        itemBuilder: (context, index) {
+                          final service = visible[index];
+                          return Padding(
+                            padding: const EdgeInsets.only(bottom: 10),
+                            child: PageBody(
+                              child: Card(
+                                child: ListTile(
+                                  title: Text(service.title),
+                                  subtitle: Text(
+                                    [
+                                      service.code,
+                                      if (service.group != null)
+                                        Fmt.humanize(service.group),
+                                      if (service.tagline != null)
+                                        service.tagline!,
+                                      if (service.pricingModels.isNotEmpty)
+                                        'Pricing: '
+                                            '${service.pricingModels.map(Fmt.humanize).join(', ')}',
+                                    ].join('\n'),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+            ),
+          ],
+        );
+      },
+      loading: () => const LoadingState(),
+      error: (error, _) => _errorRetry(ref, error, servicesCatalogProvider),
+    );
   }
 }

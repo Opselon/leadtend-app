@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/crm_leads/data/datasources/leads_remote_datasource.dart';
@@ -144,6 +146,24 @@ final class LeadsRepositoryImpl implements LeadsRepository {
   Future<Result<List<AnalysisPoint>>> analysisPoints(String id) async {
     final result = await _remote.analysisPoints(id);
     return result.fold((json) => Ok(LeadModels.analysisPoints(json)), Err.new);
+  }
+
+  @override
+  Future<Result<String>> printProposal(String proposalId) async {
+    final result = await _remote.printProposal(proposalId);
+    return result.fold(
+      (bytes) => Ok(utf8.decode(bytes, allowMalformed: true)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<void>> deleteAnalysisPoint(
+    String leadId,
+    String pointId,
+  ) async {
+    final result = await _remote.deleteAnalysisPoint(leadId, pointId);
+    return result.fold((_) => const Ok(null), Err.new);
   }
 
   @override

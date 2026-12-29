@@ -282,6 +282,11 @@ abstract final class Perm {
   static const proposalsCreate = 'proposals.create';
   static const proposalsUpdate = 'proposals.update';
   static const pricingView = 'pricing.view';
+  // Staff commerce & catalog actions (wave 52, exact rbac_guard
+  // keys): GET /services services.view; DELETE analysis point
+  // fields.lead.ai.update (rbac_guard.rs:168).
+  static const servicesView = 'services.view';
+  static const leadAiFieldsUpdate = 'fields.lead.ai.update';
   static const pricingManage = 'pricing.manage';
   static const bookingsView = 'bookings.view';
   static const bookingsManage = 'bookings.manage';

@@ -245,6 +245,7 @@ final class AnalysisPoint {
   final JsonRecord record;
   JsonMap get fields => record.fields;
 
+  String get id => record.id;
   String? get kind => fields.str('kind');
   String get text => fields.str('text') ?? '';
   String? get source => fields.str('source');

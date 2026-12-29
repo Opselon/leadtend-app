@@ -4,7 +4,9 @@ import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
+import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
+import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/orders/domain/entities/order.dart';
 import 'package:leadtend_app/features/orders/presentation/controllers/orders_controller.dart';
 import 'package:material_ui/material_ui.dart';
@@ -127,6 +129,21 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
                       },
                       onRefund: () => _refund(order),
                     ),
+                    if (ref
+                        .watch(capabilitiesProvider)
+                        .has(Perm.ordersManage)) ...[
+                      const SizedBox(height: 16),
+                      _StaffStatusCard(
+                        order: order,
+                        busy: _busy,
+                        onTransition: (status, note) => _run(() async {
+                          final result = await ref
+                              .read(ordersRepositoryProvider)
+                              .setStatus(order.id, status, note: note);
+                          return result.fold((o) => Ok<Object?>(o), Err.new);
+                        }, success: 'Order status updated.'),
+                      ),
+                    ],
                   ],
                 ),
               ),
@@ -385,6 +402,95 @@ class _ActionsCard extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// Staff order-status transitions (wave 52, `orders.manage`).
+/// Only transitions the server allows from the current status
+/// render; marking paid additionally needs the agreement
+/// accepted and an invoice issued server-side, and any refusal
+/// shows verbatim. Customers never see this card.
+class _StaffStatusCard extends StatefulWidget {
+  const _StaffStatusCard({
+    required this.order,
+    required this.busy,
+    required this.onTransition,
+  });
+  final Order order;
+  final bool busy;
+  final Future<void> Function(String status, String? note) onTransition;
+
+  @override
+  State<_StaffStatusCard> createState() => _StaffStatusCardState();
+}
+
+class _StaffStatusCardState extends State<_StaffStatusCard> {
+  final _note = TextEditingController();
+
+  @override
+  void dispose() {
+    _note.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final transitions = widget.order.staffTransitions;
+    return SectionCard(
+      title: 'Staff order status',
+      subtitle:
+          'Current: ${Fmt.humanize(widget.order.status)}. '
+          'Transitions are enforced by the server.',
+      child: transitions.isEmpty
+          ? const Text('No staff transition is available from this status.')
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                TextField(
+                  controller: _note,
+                  maxLines: 2,
+                  decoration: const InputDecoration(
+                    labelText: 'Decision note (optional)',
+                    hintText: 'Stored with the status change',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 12,
+                  runSpacing: 12,
+                  children: [
+                    for (final status in transitions)
+                      OutlinedButton.icon(
+                        onPressed: widget.busy
+                            ? null
+                            : () async {
+                                final confirmed = await confirmDialog(
+                                  context,
+                                  title:
+                                      'Move order to '
+                                      '${Fmt.humanize(status)}?',
+                                  message:
+                                      'This changes the order status '
+                                      'for the customer and syncs the '
+                                      'linked invoice. It cannot be '
+                                      'undone from here.',
+                                  confirmLabel:
+                                      'Move to ${Fmt.humanize(status)}',
+                                  destructive:
+                                      status == 'cancelled' ||
+                                      status == 'refunded',
+                                );
+                                if (!confirmed || !mounted) return;
+                                await widget.onTransition(status, _note.text);
+                              },
+                        icon: const Icon(Icons.swap_horiz_outlined),
+                        label: Text('Move to ${Fmt.humanize(status)}'),
+                      ),
+                  ],
+                ),
+              ],
+            ),
     );
   }
 }
