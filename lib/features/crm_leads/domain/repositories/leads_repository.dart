@@ -142,4 +142,18 @@ abstract interface class LeadsRepository {
   /// `POST .../analysis-coverage/requeue`
   /// (`analysis_coverage.manage`).
   Future<Result<LeadAnalysisCoverage?>> requeueAnalysisCoverage(String id);
+
+  // Staff lead bulk actions (wave 45). Atomic server-side.
+  /// `POST /leads/bulk-assign` (`leads.bulk_assign`).
+  /// [assignedTo] null unassigns; otherwise it must be a workspace
+  /// member. Returns the exact `updated` count.
+  Future<Result<int>> bulkAssign(List<String> leadIds, String? assignedTo);
+
+  /// `POST /leads/bulk-tag` (`leads.bulk_tag`). Returns the exact
+  /// `updated` count (lead/tag pairs present after the call).
+  Future<Result<int>> bulkTag(List<String> leadIds, List<String> tagIds);
+
+  /// `POST /leads/purge-expired-coordinates`
+  /// (`leads.purge_coordinates`). Returns the exact `purged` count.
+  Future<Result<int>> purgeExpiredCoordinates();
 }

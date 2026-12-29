@@ -214,6 +214,12 @@ abstract final class Perm {
   // never sends anything — it only returns a link to copy.
   static const leadsShareAnalysis = 'leads.share_analysis';
   static const analysisCoverageManage = 'analysis_coverage.manage';
+  // Staff lead bulk actions (wave 45, exact rbac_guard keys).
+  // The assignee picker additionally needs teamView and the tag
+  // picker tagsView; without those, no picker fetch fires.
+  static const leadsBulkAssign = 'leads.bulk_assign';
+  static const leadsBulkTag = 'leads.bulk_tag';
+  static const leadsPurgeCoordinates = 'leads.purge_coordinates';
   static const analyticsView = 'analytics.view';
   static const revenueView = 'revenue.view';
   static const ordersView = 'orders.view';
