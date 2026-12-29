@@ -65,6 +65,12 @@ class _MembersSection extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final capabilities = ref.watch(capabilitiesProvider);
     final canManage = capabilities.has(Perm.teamManage);
+    // Legal evidence: the guard key is legal.consent.view, but
+    // customers hold it own-scope only and the handler additionally
+    // requires platform admin. Offer it only with workspace-wide
+    // ('all') scope; the server still decides and its refusal is
+    // shown verbatim. Nothing is fetched until the action is tapped.
+    final canEvidence = capabilities.scopeOf(Perm.legalConsentView) == 'all';
     final team = ref.watch(teamProvider);
     return SectionCard(
       title: 'Team members',
@@ -104,7 +110,7 @@ class _MembersSection extends ConsumerWidget {
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       StatusChip(status: member.roleName ?? member.roleKey),
-                      if (canManage)
+                      if (canManage || canEvidence)
                         PopupMenuButton<String>(
                           tooltip: 'Member actions',
                           onSelected: (action) {
@@ -112,18 +118,26 @@ class _MembersSection extends ConsumerWidget {
                               _changeRole(context, ref, member);
                             } else if (action == 'remove') {
                               _remove(context, ref, member);
+                            } else if (action == 'evidence') {
+                              _evidence(context, ref, member);
                             }
                           },
                           itemBuilder: (context) => [
-                            if (capabilities.has(Perm.rolesView))
+                            if (canManage && capabilities.has(Perm.rolesView))
                               const PopupMenuItem(
                                 value: 'role',
                                 child: Text('Change role'),
                               ),
-                            const PopupMenuItem(
-                              value: 'remove',
-                              child: Text('Remove from workspace'),
-                            ),
+                            if (canEvidence)
+                              const PopupMenuItem(
+                                value: 'evidence',
+                                child: Text('Legal evidence'),
+                              ),
+                            if (canManage)
+                              const PopupMenuItem(
+                                value: 'remove',
+                                child: Text('Remove from workspace'),
+                              ),
                           ],
                         ),
                     ],
@@ -137,6 +151,100 @@ class _MembersSection extends ConsumerWidget {
           failure: error is Failure ? error : UnknownFailure(error.toString()),
           onRetry: () => ref.invalidate(teamProvider),
         ),
+      ),
+    );
+  }
+
+  /// Fetches and shows one member's legal acceptance evidence.
+  /// Platform-admin only server-side and every read is audited;
+  /// the dialog says so before the fetch, and a server refusal is
+  /// shown verbatim.
+  Future<void> _evidence(
+    BuildContext context,
+    WidgetRef ref,
+    TeamMember member,
+  ) async {
+    final confirmed = await confirmDialog(
+      context,
+      title: 'View legal evidence?',
+      message:
+          'This loads ${member.displayName}\'s legal acceptances, '
+          'account events and marketing-consent events. Access is '
+          'restricted to platform administrators and this read is '
+          'recorded in the audit log.',
+      confirmLabel: 'View evidence',
+    );
+    if (!confirmed || !context.mounted) return;
+    final result = await ref
+        .read(operationsRepositoryProvider)
+        .userEvidence(member.userId);
+    if (!context.mounted) return;
+    final failure = result.failureOrNull;
+    if (failure != null) {
+      showSnack(context, failure.message);
+      return;
+    }
+    final evidence = result.valueOrNull!;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Legal evidence · ${member.displayName}'),
+        content: SizedBox(
+          width: 560,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _EvidenceGroup(
+                  title: 'Legal acceptances',
+                  rows: evidence.acceptances,
+                  titleOf: (r) =>
+                      '${r.fields.str('document_key') ?? 'Document'} '
+                      'v${r.fields.str('document_version') ?? '?'}',
+                  subtitleOf: (r) => [
+                    if (r.fields.str('source') != null)
+                      'Source ${r.fields.str('source')}',
+                    if (r.fields.str('ip_address') != null)
+                      'IP ${r.fields.str('ip_address')}',
+                    Fmt.dateTime(r.fields.date('accepted_at')),
+                  ].join(' · '),
+                ),
+                _EvidenceGroup(
+                  title: 'Account events',
+                  rows: evidence.events,
+                  titleOf: (r) =>
+                      Fmt.humanize(r.fields.str('event_type') ?? 'Event'),
+                  subtitleOf: (r) => [
+                    if (r.fields.str('source') != null)
+                      'Source ${r.fields.str('source')}',
+                    if (r.fields.str('ip_address') != null)
+                      'IP ${r.fields.str('ip_address')}',
+                    Fmt.dateTime(r.fields.date('created_at')),
+                  ].join(' · '),
+                ),
+                _EvidenceGroup(
+                  title: 'Marketing consent events',
+                  rows: evidence.marketingEvents,
+                  titleOf: (r) =>
+                      Fmt.humanize(r.fields.str('action') ?? 'Action'),
+                  subtitleOf: (r) => [
+                    if (r.fields.str('source') != null)
+                      'Source ${r.fields.str('source')}',
+                    if (r.fields.str('ip_address') != null)
+                      'IP ${r.fields.str('ip_address')}',
+                    Fmt.dateTime(r.fields.date('created_at')),
+                  ].join(' · '),
+                ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: const Text('Close'),
+          ),
+        ],
       ),
     );
   }
@@ -518,5 +626,46 @@ class _RolesSection extends ConsumerWidget {
       ref.invalidate(rolesProvider);
       showSnack(context, 'Role deleted.');
     }, (failure) => showSnack(context, failure.message));
+  }
+}
+
+/// One verbatim evidence group with an honest empty state.
+class _EvidenceGroup extends StatelessWidget {
+  const _EvidenceGroup({
+    required this.title,
+    required this.rows,
+    required this.titleOf,
+    required this.subtitleOf,
+  });
+  final String title;
+  final List<JsonRecord> rows;
+  final String Function(JsonRecord) titleOf;
+  final String Function(JsonRecord) subtitleOf;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(
+            '$title (${rows.length})',
+            style: Theme.of(context).textTheme.titleSmall,
+          ),
+          const SizedBox(height: 4),
+          if (rows.isEmpty)
+            const Text('None recorded.')
+          else
+            for (final row in rows)
+              ListTile(
+                contentPadding: EdgeInsets.zero,
+                dense: true,
+                title: Text(titleOf(row)),
+                subtitle: Text(subtitleOf(row)),
+              ),
+        ],
+      ),
+    );
   }
 }

@@ -9,6 +9,8 @@ final class DirectoryContact {
     this.accountName,
     this.jobTitle,
     this.notes,
+    this.isDecisionMaker,
+    this.decisionRole,
     this.contactPoints = const [],
     this.createdAt,
     this.updatedAt,
@@ -19,6 +21,13 @@ final class DirectoryContact {
   final String? accountName;
   final String? jobTitle;
   final String? notes;
+
+  /// Decision-maker flag/role. The plain ContactResponse does not
+  /// carry them, so they stay null (not reported) until the
+  /// decision-maker PATCH response reports the full contact row —
+  /// never guessed as false.
+  final bool? isDecisionMaker;
+  final String? decisionRole;
 
   /// Populated by the server only when the session holds
   /// `fields.lead.contact.view`; otherwise the server sends an empty

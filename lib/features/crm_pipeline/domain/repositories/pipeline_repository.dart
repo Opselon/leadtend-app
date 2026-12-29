@@ -26,6 +26,16 @@ abstract interface class PipelineRepository {
     required String stageId,
     String? reason,
   });
+
+  /// Sets forecast inputs (opportunities.update); omitted inputs
+  /// stay unchanged server-side. Returns the opportunity exactly
+  /// as the server reports it after the change.
+  Future<Result<Opportunity>> setOpportunityForecast(
+    String id, {
+    int? probabilityPercent,
+    String? serviceCode,
+  });
+
   Future<Result<List<OpportunityHistoryEntry>>> opportunityHistory(String id);
 
   Future<Result<List<PipelineStage>>> stages();

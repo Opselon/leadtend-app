@@ -69,6 +69,10 @@ class ContactDetailPage extends ConsumerWidget {
                       ],
                     ),
                   ),
+                  if (caps.has(Perm.contactsUpdate)) ...[
+                    const SizedBox(height: 16),
+                    _DecisionMakerSection(contact: contact),
+                  ],
                   const SizedBox(height: 16),
                   ContactPointsSection(
                     target: DirectoryTarget.contact,
@@ -399,6 +403,126 @@ class _RelationshipSectionState extends ConsumerState<_RelationshipSection> {
         context,
         'Relationship set to ${Fmt.humanize(chosen).toLowerCase()}.',
       );
+    }, (failure) => showSnack(context, failure.message));
+  }
+}
+
+/// Decision-maker flag/role of one contact (contacts.update).
+/// The plain contact response does not carry these fields, so the
+/// current value is shown only when the server reported it (the
+/// PATCH response returns the full row); otherwise the section
+/// says so instead of guessing. Saving writes both fields: a
+/// blank role clears the stored role server-side.
+class _DecisionMakerSection extends ConsumerStatefulWidget {
+  const _DecisionMakerSection({required this.contact});
+  final DirectoryContact contact;
+
+  @override
+  ConsumerState<_DecisionMakerSection> createState() =>
+      _DecisionMakerSectionState();
+}
+
+class _DecisionMakerSectionState extends ConsumerState<_DecisionMakerSection> {
+  bool? _reportedFlag;
+  String? _reportedRole;
+  bool _saving = false;
+
+  @override
+  void didUpdateWidget(_DecisionMakerSection oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.contact.id != widget.contact.id) {
+      _reportedFlag = null;
+      _reportedRole = null;
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final flag = _reportedFlag ?? widget.contact.isDecisionMaker;
+    final role = _reportedRole ?? widget.contact.decisionRole;
+    return SectionCard(
+      title: 'Decision maker',
+      subtitle: 'Whether this contact decides on purchases',
+      trailing: TextButton.icon(
+        key: const Key('decision-maker-edit'),
+        onPressed: _saving ? null : () => _edit(flag, role),
+        icon: const Icon(Icons.edit_outlined),
+        label: const Text('Change'),
+      ),
+      child: Text(
+        flag == null
+            ? 'Not reported by the server for this contact yet. '
+                  'Set it here and the saved value will be shown '
+                  'exactly as the server reports it.'
+            : flag
+            ? 'Decision maker${role == null || role.isEmpty ? '' : ' · $role'}'
+            : 'Not a decision maker',
+      ),
+    );
+  }
+
+  Future<void> _edit(bool? flag, String? role) async {
+    var isDecisionMaker = flag ?? false;
+    final roleController = TextEditingController(text: role ?? '');
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Decision maker'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SwitchListTile(
+                key: const Key('decision-maker-switch'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Is a decision maker'),
+                value: isDecisionMaker,
+                onChanged: (value) =>
+                    setDialogState(() => isDecisionMaker = value),
+              ),
+              TextField(
+                key: const Key('decision-role-field'),
+                controller: roleController,
+                enabled: isDecisionMaker,
+                decoration: const InputDecoration(
+                  labelText: 'Decision role (optional)',
+                  helperText: 'Blank clears the stored role.',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              key: const Key('decision-maker-save'),
+              onPressed: () => Navigator.of(dialogContext).pop(true),
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() => _saving = true);
+    final result = await ref
+        .read(directoryRepositoryProvider)
+        .setContactDecisionMaker(
+          widget.contact.id,
+          isDecisionMaker: isDecisionMaker,
+          decisionRole: isDecisionMaker ? roleController.text : null,
+        );
+    if (!mounted) return;
+    setState(() => _saving = false);
+    result.fold((updated) {
+      setState(() {
+        _reportedFlag = updated.isDecisionMaker;
+        _reportedRole = updated.decisionRole;
+      });
+      showSnack(context, 'Decision-maker status saved.');
     }, (failure) => showSnack(context, failure.message));
   }
 }

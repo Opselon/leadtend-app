@@ -65,6 +65,11 @@ final class OperationsRemoteDataSource {
 
   Future<Result<JsonMap>> team() => _api.getMap('/api/v1/team');
 
+  /// Legal evidence for one user (legal.consent.view in the guard,
+  /// platform-admin additionally in the handler; audited read).
+  Future<Result<JsonMap>> userEvidence(String userId) =>
+      _api.getMap('/api/v1/admin/users/$userId/evidence');
+
   Future<Result<JsonMap>> auditLogs(int limit, int offset) => _api.getMap(
     '/api/v1/audit-logs',
     query: {'limit': limit, 'offset': offset},

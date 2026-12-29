@@ -824,6 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'CRM depth: contact decision maker, opportunity forecast and '
+      'legal evidence — each behind its own permission',
   'Staff commerce: move orders through their status lifecycle, '
       'check quote text against approved pricing ranges, and '
       'browse the services catalog — each behind its own '
@@ -833,7 +835,4 @@ const _whatsNewLines = <String>[
   'Tags & media: rename, recolor or delete workspace tags and '
       'browse or add to the global media library — each behind '
       'its own permission',
-  'Lead lifecycle: review possible duplicates, import leads '
-      'from pasted CSV, and convert a lead to an account — each '
-      'behind its own permission',
 ];

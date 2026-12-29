@@ -85,6 +85,11 @@ final class DirectoryRemoteDataSource {
   Future<Result<JsonMap>> patchAccountRelationship(String id, JsonMap body) =>
       _api.patchMap('/api/v1/accounts/$id/relationship', body: body);
 
+  /// Sets decision-maker flag/role (contacts.update). Returns the
+  /// full contact row, including is_decision_maker/decision_role.
+  Future<Result<JsonMap>> patchContactDecisionMaker(String id, JsonMap body) =>
+      _api.patchMap('/api/v1/contacts/$id/decision-maker', body: body);
+
   Future<Result<JsonMap>> contactPoints(
     DirectoryTarget target,
     String ownerId,

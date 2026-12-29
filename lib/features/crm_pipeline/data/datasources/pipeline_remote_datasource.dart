@@ -40,6 +40,11 @@ final class PipelineRemoteDataSource {
   Future<Result<JsonMap>> moveOpportunity(String id, JsonMap body) =>
       _api.postMap('/api/v1/opportunities/$id/move', body: body);
 
+  /// Sets forecast inputs (opportunities.update). Returns the full
+  /// opportunity row, including probability_percent/service_code.
+  Future<Result<JsonMap>> patchOpportunityForecast(String id, JsonMap body) =>
+      _api.patchMap('/api/v1/opportunities/$id/forecast', body: body);
+
   Future<Result<JsonMap>> opportunityHistory(String id) =>
       _api.getMap('/api/v1/opportunities/$id/history');
 

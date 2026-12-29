@@ -42,6 +42,14 @@ abstract interface class DirectoryRepository {
     String relationshipType,
   );
 
+  /// Sets the decision-maker flag/role (contacts.update); returns
+  /// the contact exactly as the server reports it after the change.
+  Future<Result<DirectoryContact>> setContactDecisionMaker(
+    String id, {
+    required bool isDecisionMaker,
+    String? decisionRole,
+  });
+
   Future<Result<List<DirectoryContactPoint>>> contactPoints(
     DirectoryTarget target,
     String ownerId,

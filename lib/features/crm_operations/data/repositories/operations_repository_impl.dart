@@ -165,6 +165,31 @@ final class OperationsRepositoryImpl implements OperationsRepository {
   }
 
   @override
+  Future<Result<LegalEvidence>> userEvidence(String userId) async {
+    final result = await _remote.userEvidence(userId);
+    return result.fold(
+      (json) => Ok(
+        LegalEvidence(
+          userId: json.str('user_id') ?? userId,
+          acceptances: json
+              .nestedList('acceptances')
+              .map(JsonRecord.new)
+              .toList(growable: false),
+          events: json
+              .nestedList('events')
+              .map(JsonRecord.new)
+              .toList(growable: false),
+          marketingEvents: json
+              .nestedList('marketing_events')
+              .map(JsonRecord.new)
+              .toList(growable: false),
+        ),
+      ),
+      Err.new,
+    );
+  }
+
+  @override
   Future<Result<Page<JsonRecord>>> auditLogs({
     int limit = 50,
     int offset = 0,

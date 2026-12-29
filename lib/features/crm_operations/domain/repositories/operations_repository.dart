@@ -76,6 +76,11 @@ abstract interface class OperationsRepository {
   });
   Future<Result<void>> completeTask(String id);
   Future<Result<List<JsonRecord>>> team();
+
+  /// `GET /api/v1/admin/users/{id}/evidence` (legal.consent.view;
+  /// handler additionally requires platform admin, read is
+  /// audited server-side).
+  Future<Result<LegalEvidence>> userEvidence(String userId);
   Future<Result<Page<JsonRecord>>> auditLogs({int limit = 50, int offset = 0});
   Future<Result<JsonMap>> aiEngineStatus();
   Future<Result<Page<Booking>>> adminBookings({
