@@ -27,6 +27,8 @@ import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_c
 import 'package:leadtend_app/features/crm_leads/presentation/pages/leads_page.dart';
 import 'package:leadtend_app/features/crm_pipeline/presentation/controllers/pipeline_controller.dart';
 import 'package:leadtend_app/features/crm_pipeline/presentation/pages/pipeline_page.dart';
+import 'package:leadtend_app/features/dashboard/domain/entities/app_notification.dart';
+import 'package:leadtend_app/features/dashboard/domain/repositories/notifications_repository.dart';
 import 'package:leadtend_app/features/dashboard/presentation/controllers/dashboard_controller.dart';
 import 'package:leadtend_app/features/dashboard/presentation/pages/customer_dashboard_page.dart';
 import 'package:leadtend_app/features/dashboard/presentation/pages/my_services_page.dart';
@@ -45,6 +47,45 @@ import 'package:material_ui/material_ui.dart' hide Page;
 
 import '../golden/real_public_data.dart';
 import 'benchmark_fixtures.dart';
+
+final class _BenchmarkNotificationsRepository
+    implements NotificationsRepository {
+  @override
+  Future<Result<NotificationInbox>> inbox({
+    bool unreadOnly = false,
+    int limit = 30,
+    int offset = 0,
+  }) async => Ok(
+    NotificationInbox(
+      items: [
+        for (var i = 0; i < limit; i++)
+          AppNotification(
+            id: 'benchmark-notification-${offset + i}',
+            kind: i.isEven ? 'booking_requested' : 'payment_succeeded',
+            title: 'Benchmark notification ${offset + i}',
+            body: 'Synthetic benchmark inbox row.',
+            createdAt: DateTime(2026, 12, 29).subtract(Duration(hours: i)),
+            readAt: i < 12 ? null : DateTime(2026, 12, 29),
+          ),
+      ],
+      total: 90,
+      unreadTotal: 12,
+      limit: limit,
+      offset: offset,
+    ),
+  );
+
+  @override
+  Future<Result<int>> unreadCount() async => const Ok(12);
+
+  @override
+  Future<Result<AppNotification>> markRead(String id) async =>
+      Ok(AppNotification(id: id, kind: 'booking_requested', title: 'Read'));
+
+  @override
+  Future<Result<({int markedRead, int unreadTotal})>> markAllRead() async =>
+      const Ok((markedRead: 12, unreadTotal: 0));
+}
 
 final class _BenchmarkBookmarkStore implements BookmarkStore {
   @override
@@ -367,12 +408,17 @@ List<BenchmarkSurface> benchmarkSurfaces() => [
   ),
   BenchmarkSurface(
     name: 'notifications',
-    fixture: 'synthetic volume: ~90 timeline milestones',
-    readyText: 'Outstanding balance',
+    fixture:
+        'synthetic volume: 90 inbox rows (30/page) + '
+        '~90 timeline milestones',
+    readyText: 'Benchmark notification 0',
     build: ({required delayed, fontFamily}) => _app(
       [
         customerDashboardProvider.overrideWith(
           (ref) => _value(Cached.fresh(benchmarkDashboard()), delayed),
+        ),
+        notificationsRepositoryProvider.overrideWithValue(
+          _BenchmarkNotificationsRepository(),
         ),
       ],
       const NotificationsPage(),

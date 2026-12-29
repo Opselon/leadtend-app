@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.55.0 — real notification inbox (wave 54)
+
+- Four previously unwired operations wired end-to-end: the
+  signed-in user's own notification inbox (GET /notifications
+  with All/Unread filter and offset pagination, GET
+  /notifications/unread-count driving a navigation badge, POST
+  /notifications/{id}/read on tap, POST /notifications/read-all).
+  The backend gates all four on authentication only and scopes
+  rows to the session user (handler predicate + RLS), so there
+  is no permission key and no other user's inbox is reachable;
+  responses are flat objects (verified in the handlers, no
+  envelope) and read state/totals always follow the server.
+  Known web link paths map to app routes; unknown paths do not
+  navigate. The derived records timeline stays below the inbox.
+  Live-only, never cached; payments untouched.
+
 ## 0.54.0 — decision maker, forecast & legal evidence (wave 53)
 
 - Three previously unwired operations, each gated on its exact

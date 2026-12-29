@@ -6,6 +6,7 @@ import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:leadtend_app/features/dashboard/presentation/controllers/notifications_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
 final class ShellDestination {
@@ -420,6 +421,19 @@ class AppShell extends ConsumerWidget {
       capabilities,
       signedIn: session != null,
     );
+    // Own unread notification count (badge); signed-out and error
+    // states simply show no badge.
+    final unread = session == null
+        ? null
+        : ref.watch(unreadNotificationCountProvider).value;
+    Widget badged(IconData icon, String path) {
+      final widget = Icon(icon);
+      if (path != '/notifications' || unread == null || unread <= 0) {
+        return widget;
+      }
+      return Badge(label: Text(unread > 99 ? '99+' : '$unread'), child: widget);
+    }
+
     final location = GoRouterState.of(context).matchedLocation;
     final selected = _selectedIndex(destinations, location);
     final width = MediaQuery.sizeOf(context).width;
@@ -441,6 +455,7 @@ class AppShell extends ConsumerWidget {
                 onSignOut: () =>
                     ref.read(authControllerProvider.notifier).logout(),
                 signedIn: session != null,
+                unreadNotifications: unread ?? 0,
               ),
               const VerticalDivider(width: 1),
               Expanded(child: child),
@@ -476,8 +491,11 @@ class AppShell extends ConsumerWidget {
                 destinations: [
                   for (final destination in destinations)
                     NavigationRailDestination(
-                      icon: Icon(destination.icon),
-                      selectedIcon: Icon(destination.selectedIcon),
+                      icon: badged(destination.icon, destination.path),
+                      selectedIcon: badged(
+                        destination.selectedIcon,
+                        destination.path,
+                      ),
                       label: Text(destination.label),
                     ),
                 ],
@@ -502,8 +520,11 @@ class AppShell extends ConsumerWidget {
             destinations: [
               for (final destination in destinations)
                 NavigationDestination(
-                  icon: Icon(destination.icon),
-                  selectedIcon: Icon(destination.selectedIcon),
+                  icon: badged(destination.icon, destination.path),
+                  selectedIcon: badged(
+                    destination.selectedIcon,
+                    destination.path,
+                  ),
                   label: destination.label,
                 ),
             ],
@@ -593,6 +614,7 @@ class _Sidebar extends StatelessWidget {
     required this.onSelect,
     required this.onSignOut,
     required this.signedIn,
+    this.unreadNotifications = 0,
   });
   final List<ShellDestination> destinations;
   final int selected;
@@ -601,6 +623,7 @@ class _Sidebar extends StatelessWidget {
   final ValueChanged<int> onSelect;
   final VoidCallback onSignOut;
   final bool signedIn;
+  final int unreadNotifications;
 
   @override
   Widget build(BuildContext context) {
@@ -660,13 +683,23 @@ class _Sidebar extends StatelessWidget {
                         selectedTileColor: theme.colorScheme.primary.withValues(
                           alpha: 0.14,
                         ),
-                        leading: Icon(
-                          i == selected
-                              ? destinations[i].selectedIcon
-                              : destinations[i].icon,
-                          color: i == selected
-                              ? theme.colorScheme.primary
-                              : theme.colorScheme.onSurfaceVariant,
+                        leading: Badge(
+                          isLabelVisible:
+                              destinations[i].path == '/notifications' &&
+                              unreadNotifications > 0,
+                          label: Text(
+                            unreadNotifications > 99
+                                ? '99+'
+                                : '$unreadNotifications',
+                          ),
+                          child: Icon(
+                            i == selected
+                                ? destinations[i].selectedIcon
+                                : destinations[i].icon,
+                            color: i == selected
+                                ? theme.colorScheme.primary
+                                : theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
                         title: Text(destinations[i].label),
                         onTap: () => onSelect(i),
