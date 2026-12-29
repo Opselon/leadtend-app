@@ -31,7 +31,12 @@ class _ContractsAdminTabState extends ConsumerState<ContractsAdminTab> {
   bool _loadingMore = false;
   String? _loadMoreError;
 
+  /// Bumped on filter change/refresh so a load-more response for
+  /// a stale filter is discarded (Codex review, PR #80).
+  int _generation = 0;
+
   Future<void> _loadMore(int loaded) async {
+    final generation = _generation;
     setState(() {
       _loadingMore = true;
       _loadMoreError = null;
@@ -39,7 +44,7 @@ class _ContractsAdminTabState extends ConsumerState<ContractsAdminTab> {
     final result = await ref
         .read(operationsRepositoryProvider)
         .adminContracts(status: _statusFilter, offset: loaded);
-    if (!mounted) return;
+    if (!mounted || generation != _generation) return;
     result.fold(
       (page) => setState(() {
         _extra = [..._extra, ...page.items];
@@ -54,6 +59,7 @@ class _ContractsAdminTabState extends ConsumerState<ContractsAdminTab> {
   }
 
   void _refresh() {
+    _generation++;
     setState(() {
       _extra = const [];
       _loadMoreError = null;
@@ -108,6 +114,8 @@ class _ContractsAdminTabState extends ConsumerState<ContractsAdminTab> {
                         ),
                         selected: _statusFilter == status,
                         onSelected: (_) => setState(() {
+                          _generation++;
+                          _loadingMore = false;
                           _statusFilter = status;
                           _extra = const [];
                           _loadMoreError = null;
