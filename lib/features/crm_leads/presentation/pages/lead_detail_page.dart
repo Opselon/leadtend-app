@@ -8,6 +8,7 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_leads/domain/usecases/leads_usecases.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_controller.dart';
+import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_intelligence_sections.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_subresource_sections.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -179,6 +180,10 @@ class LeadDetailPage extends ConsumerWidget {
                       ),
                     ],
                     LeadSubresourceSections(
+                      leadId: leadId,
+                      capabilities: capabilities,
+                    ),
+                    LeadIntelligenceSections(
                       leadId: leadId,
                       capabilities: capabilities,
                     ),

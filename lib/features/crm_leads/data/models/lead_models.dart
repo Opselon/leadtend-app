@@ -78,6 +78,22 @@ abstract final class LeadModels {
       .map(CompetitorSuggestion.new)
       .toList(growable: false);
 
+  static NextBestAction nextBestAction(JsonMap json) => NextBestAction(json);
+
+  static LeadContextExport contextExport(JsonMap json) =>
+      LeadContextExport(json);
+
+  /// `{item: ...}` envelope; item null = no link / not enqueued yet.
+  static ShareableAnalysisLink? shareableAnalysis(JsonMap json) {
+    final item = json.nested('item');
+    return item.isEmpty ? null : ShareableAnalysisLink(item);
+  }
+
+  static LeadAnalysisCoverage? analysisCoverage(JsonMap json) {
+    final item = json.nested('item');
+    return item.isEmpty ? null : LeadAnalysisCoverage(item);
+  }
+
   static List<AnalysisJob> analysisJobs(JsonMap json) => json
       .nestedList('items')
       .map((item) => AnalysisJob(JsonRecord(item)))

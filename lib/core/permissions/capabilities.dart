@@ -209,6 +209,11 @@ abstract final class Perm {
   static const competitorsManage = 'competitors.manage';
   static const negotiationUpdate = 'negotiation.update';
   static const aiAnalysisRun = 'ai.analysis.run';
+  // Lead intelligence & sharing (wave 44, exact rbac_guard keys).
+  // intelligenceView/aiAnalysisView above; creating a share link
+  // never sends anything — it only returns a link to copy.
+  static const leadsShareAnalysis = 'leads.share_analysis';
+  static const analysisCoverageManage = 'analysis_coverage.manage';
   static const analyticsView = 'analytics.view';
   static const revenueView = 'revenue.view';
   static const ordersView = 'orders.view';

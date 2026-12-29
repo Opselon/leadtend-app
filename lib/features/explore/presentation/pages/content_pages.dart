@@ -824,12 +824,13 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Lead intelligence & sharing: next best action, context '
+      'export, shareable analysis link and analysis coverage '
+      'on the lead page — creating a link sends nothing',
   'Staff meetings and proposals: schedule meetings and record '
       'proposals from Operations — recorded only, nothing is sent',
   'Staff conversations: browse conversations and record '
       'messages from Operations — recorded only, nothing is sent',
   'Staff contracts: browse, create and edit contracts from '
       'Operations, next to Payments',
-  'Staff payments, complete: record payments, see the checkout '
-      'ledger and reprocess unreconciled events from Operations',
 ];
