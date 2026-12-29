@@ -397,6 +397,57 @@ final class OperationsRepositoryImpl implements OperationsRepository {
     );
   }
 
+  JsonMap _contractBody(ContractInput input, {required bool create}) {
+    String? clean(String? v) =>
+        (v == null || v.trim().isEmpty) ? null : v.trim();
+    return {
+      if (clean(input.title) != null) 'title': clean(input.title),
+      if (input.contractValueUsd != null)
+        'contract_value_usd': input.contractValueUsd,
+      if (input.status != null) 'status': input.status,
+      if (input.pricingModel != null) 'pricing_model': input.pricingModel,
+      if (clean(input.serviceCode) != null)
+        'service_code': clean(input.serviceCode),
+      if (clean(input.startsOn) != null) 'starts_on': clean(input.startsOn),
+      if (clean(input.endsOn) != null) 'ends_on': clean(input.endsOn),
+      if (clean(input.notes) != null) 'notes': clean(input.notes),
+      // Link ids exist only on CreateContractRequest, not patch.
+      if (create && clean(input.opportunityId) != null)
+        'opportunity_id': clean(input.opportunityId),
+      if (create && clean(input.proposalId) != null)
+        'proposal_id': clean(input.proposalId),
+      if (create && clean(input.leadId) != null) 'lead_id': clean(input.leadId),
+      if (create && clean(input.accountId) != null)
+        'account_id': clean(input.accountId),
+    };
+  }
+
+  @override
+  Future<Result<AdminContract>> createAdminContract(ContractInput input) async {
+    final result = await _remote.createAdminContract(
+      _contractBody(input, create: true),
+    );
+    return result.fold(
+      (json) => Ok(OperationsModels.adminContract(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<AdminContract>> patchAdminContract(
+    String id,
+    ContractInput input,
+  ) async {
+    final result = await _remote.patchAdminContract(
+      id,
+      _contractBody(input, create: false),
+    );
+    return result.fold(
+      (json) => Ok(OperationsModels.adminContract(json)),
+      Err.new,
+    );
+  }
+
   @override
   Future<Result<CheckoutLedger>> checkoutLedger({
     int limit = 50,

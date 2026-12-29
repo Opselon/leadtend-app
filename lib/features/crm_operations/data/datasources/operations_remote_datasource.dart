@@ -181,6 +181,14 @@ final class OperationsRemoteDataSource {
     },
   );
 
+  // Staff contracts (wave 41): list contracts.view (above),
+  // create/patch contracts.manage (catalog.rs verified).
+  Future<Result<JsonMap>> createAdminContract(JsonMap body) =>
+      _api.postMap('/api/v1/contracts', body: body);
+
+  Future<Result<JsonMap>> patchAdminContract(String id, JsonMap body) =>
+      _api.patchMap('/api/v1/contracts/$id', body: body);
+
   Future<Result<JsonMap>> checkoutLedger(int limit, int offset) => _api.getMap(
     '/api/v1/payments/checkout',
     query: {'limit': limit, 'offset': offset},

@@ -180,6 +180,15 @@ abstract interface class OperationsRepository {
     int offset = 0,
   });
 
+  /// `POST /api/v1/contracts` (contracts.manage), 201 `{data: row}`.
+  Future<Result<AdminContract>> createAdminContract(ContractInput input);
+
+  /// `PATCH /api/v1/contracts/{id}` (contracts.manage), `{data: row}`.
+  Future<Result<AdminContract>> patchAdminContract(
+    String id,
+    ContractInput input,
+  );
+
   /// `GET /api/v1/payments/checkout` (payments.view + platform admin).
   Future<Result<CheckoutLedger>> checkoutLedger({
     int limit = 50,

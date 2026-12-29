@@ -663,8 +663,108 @@ final class PaymentInput {
   }
 }
 
-/// One `sales.contracts` row (migration 0009 columns), shown only
-/// in the record-payment picker this wave.
+abstract final class ContractStatus {
+  static const draft = 'draft';
+  static const active = 'active';
+  static const completed = 'completed';
+  static const cancelled = 'cancelled';
+  static const expired = 'expired';
+  static const known = [draft, active, completed, cancelled, expired];
+}
+
+abstract final class ContractPricingModel {
+  static const known = [
+    'fixed',
+    'subscription',
+    'retainer',
+    'performance',
+    'revenue_share',
+    'custom',
+  ];
+}
+
+/// CreateContractRequest / PatchContractRequest body (wave 41).
+/// Null optionals are omitted on the wire. Create requires title,
+/// whole-USD value and at least one of opportunity/lead/account
+/// (schema description); patch sends only provided fields, so
+/// clearing a field back to null is not offered.
+final class ContractInput {
+  const ContractInput({
+    this.title,
+    this.contractValueUsd,
+    this.status,
+    this.pricingModel,
+    this.serviceCode,
+    this.startsOn,
+    this.endsOn,
+    this.notes,
+    this.opportunityId,
+    this.proposalId,
+    this.leadId,
+    this.accountId,
+  });
+  final String? title;
+
+  /// Whole USD (server-validated).
+  final int? contractValueUsd;
+  final String? status;
+  final String? pricingModel;
+  final String? serviceCode;
+
+  /// `YYYY-MM-DD` dates, sent verbatim.
+  final String? startsOn;
+  final String? endsOn;
+  final String? notes;
+  final String? opportunityId;
+  final String? proposalId;
+  final String? leadId;
+  final String? accountId;
+
+  static bool _isDate(String? v) =>
+      v == null ||
+      v.trim().isEmpty ||
+      RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(v.trim());
+
+  String? validate({required bool create}) {
+    if (create && (title == null || title!.trim().isEmpty)) {
+      return 'Title is required.';
+    }
+    if (create && contractValueUsd == null) {
+      return 'Contract value (whole USD) is required.';
+    }
+    if (contractValueUsd != null && contractValueUsd! < 0) {
+      return 'Contract value cannot be negative.';
+    }
+    if (create &&
+        [
+          opportunityId,
+          leadId,
+          accountId,
+        ].every((v) => v == null || v.trim().isEmpty)) {
+      return 'Link the contract to an opportunity, lead or account ID.';
+    }
+    if (status != null && !ContractStatus.known.contains(status)) {
+      return 'Status must be draft, active, completed, cancelled or expired.';
+    }
+    if (pricingModel != null &&
+        !ContractPricingModel.known.contains(pricingModel)) {
+      return 'Unknown pricing model.';
+    }
+    if (!_isDate(startsOn) || !_isDate(endsOn)) {
+      return 'Dates must use YYYY-MM-DD.';
+    }
+    if (startsOn != null &&
+        startsOn!.trim().isNotEmpty &&
+        endsOn != null &&
+        endsOn!.trim().isNotEmpty &&
+        endsOn!.trim().compareTo(startsOn!.trim()) < 0) {
+      return 'End date is before the start date.';
+    }
+    return null;
+  }
+}
+
+/// One `sales.contracts` row (migration 0009 columns).
 final class AdminContract {
   const AdminContract(this.record);
   final JsonRecord record;
@@ -680,6 +780,10 @@ final class AdminContract {
   String? get pricingModel => fields.str('pricing_model');
   String? get startsOn => fields.str('starts_on');
   String? get endsOn => fields.str('ends_on');
+  String? get proposalId => fields.str('proposal_id');
+  String? get signedAt => fields.str('signed_at');
+  String? get notes => fields.str('notes');
+  DateTime? get createdAt => record.createdAt;
 }
 
 /// One platform checkout payment (Paddle/MoonPay ledger row).

@@ -144,6 +144,10 @@ abstract final class OperationsModels {
     offset: json.integer('offset') ?? 0,
   );
 
+  /// Wave6ObjectResponse `{data: row}`.
+  static AdminContract adminContract(JsonMap json) =>
+      AdminContract(JsonRecord(json.nested('data')));
+
   static CheckoutLedger checkoutLedger(JsonMap json) => CheckoutLedger(json);
 
   static Page<UnreconciledEvent> unreconciledEvents(JsonMap json) => Page(

@@ -824,6 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Staff contracts: browse, create and edit contracts from '
+      'Operations, next to Payments',
   'Staff payments, complete: record payments, see the checkout '
       'ledger and reprocess unreconciled events from Operations',
   'Checkout stays honest: platform-admin ledger, card checkout '
@@ -831,7 +833,4 @@ const _whatsNewLines = <String>[
   'Migrate your business for real: import contacts, customers, '
       'products, inventory, accounting and invoices from CSV or '
       'XLSX with a row-by-row preview before anything is committed',
-  'New Contacts & invoices section with receivables summary — '
-      'outstanding, overdue, paid and collection rate from your '
-      'own records',
 ];

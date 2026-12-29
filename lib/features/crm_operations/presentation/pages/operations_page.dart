@@ -11,6 +11,7 @@ import 'package:leadtend_app/features/crm_operations/domain/usecases/operations_
 import 'package:leadtend_app/features/crm_operations/presentation/controllers/operations_controller.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/approval_center_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/bookings_admin_tab.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/pages/contracts_admin_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/invoices_admin_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/payments_admin_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/pricing_admin_tab.dart';
@@ -35,6 +36,8 @@ class OperationsPage extends ConsumerWidget {
         ('Invoices', const InvoicesAdminTab()),
       if (capabilities.has(Perm.paymentsView))
         ('Payments', const PaymentsAdminTab()),
+      if (capabilities.has(Perm.contractsView))
+        ('Contracts', const ContractsAdminTab()),
       if (capabilities.hasAny(const [Perm.teamView, Perm.rolesView]))
         ('Team', const TeamAdminTab()),
       if (capabilities.has(Perm.pricingView))
