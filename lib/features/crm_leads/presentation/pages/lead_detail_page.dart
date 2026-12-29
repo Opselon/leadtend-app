@@ -10,6 +10,7 @@ import 'package:leadtend_app/features/crm_leads/domain/usecases/leads_usecases.d
 import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_controller.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_detail_depth.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_intelligence_sections.dart';
+import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_lifecycle.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_subresource_sections.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -192,6 +193,12 @@ class LeadDetailPage extends ConsumerWidget {
                     LeadDetailDepthSections(
                       leadId: leadId,
                       capabilities: capabilities,
+                    ),
+                    LeadLifecycleSections(
+                      leadId: leadId,
+                      capabilities: capabilities,
+                      businessName: lead.businessName,
+                      proposedPriceUsd: lead.proposedPriceUsd,
                     ),
                     const SizedBox(height: 16),
                     SectionCard(

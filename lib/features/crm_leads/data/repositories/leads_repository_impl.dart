@@ -3,6 +3,7 @@ import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/crm_leads/data/datasources/leads_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_leads/data/models/lead_models.dart';
 import 'package:leadtend_app/features/crm_leads/domain/entities/lead.dart';
+import 'package:leadtend_app/features/crm_leads/domain/entities/lead_lifecycle.dart';
 import 'package:leadtend_app/features/crm_leads/domain/entities/lead_subresources.dart';
 import 'package:leadtend_app/features/crm_leads/domain/repositories/leads_repository.dart';
 
@@ -561,5 +562,66 @@ final class LeadsRepositoryImpl implements LeadsRepository {
   Future<Result<AnalysisJob>> analysisJob(String jobId) async {
     final result = await _remote.analysisJob(jobId);
     return result.fold((json) => Ok(LeadModels.analysisJob(json)), Err.new);
+  }
+
+  @override
+  Future<Result<DuplicateCandidates>> duplicateCandidates({
+    int limit = 50,
+  }) async {
+    final result = await _remote.duplicateCandidates(limit: limit);
+    return result.fold(
+      (json) => Ok(LeadModels.duplicateCandidates(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<CsvImportReport>> importLeadsCsv(String csv) async {
+    final result = await _remote.importLeadsCsv(csv);
+    return result.fold((json) => Ok(LeadModels.csvImportReport(json)), Err.new);
+  }
+
+  @override
+  Future<Result<ConvertedLead>> convertLead(
+    String id, {
+    String? accountName,
+    int? amountUsd,
+    bool? createContact,
+  }) async {
+    final result = await _remote.convertLead(id, {
+      if (accountName != null && accountName.isNotEmpty)
+        'account_name': accountName,
+      'amount_usd': ?amountUsd,
+      'create_contact': ?createContact,
+    });
+    return result.fold((json) => Ok(LeadModels.convertedLead(json)), Err.new);
+  }
+
+  @override
+  Future<Result<MessageDraft>> generateDraft(
+    String id, {
+    String? channel,
+    String? tone,
+    String? instructions,
+  }) async {
+    final result = await _remote.generateDraft(id, {
+      'channel': ?channel,
+      if (tone != null && tone.isNotEmpty) 'tone': tone,
+      if (instructions != null && instructions.isNotEmpty)
+        'instructions': instructions,
+    });
+    return result.fold((json) => Ok(LeadModels.messageDraft(json)), Err.new);
+  }
+
+  @override
+  Future<Result<ProposalDraft>> generateProposal(
+    String id, {
+    String? instructions,
+  }) async {
+    final result = await _remote.generateProposal(id, {
+      if (instructions != null && instructions.isNotEmpty)
+        'instructions': instructions,
+    });
+    return result.fold((json) => Ok(LeadModels.proposalDraft(json)), Err.new);
   }
 }

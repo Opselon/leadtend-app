@@ -186,6 +186,22 @@ final class ApiClient {
     return result.fold((data) => Ok(asJsonMap(data)), Err.new);
   }
 
+  /// Raw-text POST returning a JSON map (e.g. CSV import with
+  /// `Content-Type: text/csv`). Mutations are never retried.
+  Future<Result<JsonMap>> postTextMap(
+    String path, {
+    required String text,
+    required String contentType,
+  }) async {
+    final result = await _request(
+      'POST',
+      path,
+      body: text,
+      contentType: contentType,
+    );
+    return result.fold((data) => Ok(asJsonMap(data)), Err.new);
+  }
+
   Future<Result<JsonMap>> putMap(String path, {Object? body}) async {
     final result = await _request('PUT', path, body: body);
     return result.fold((data) => Ok(asJsonMap(data)), Err.new);
@@ -211,12 +227,19 @@ final class ApiClient {
     String path, {
     Object? body,
     Map<String, Object?>? query,
+    String contentType = 'application/json',
   }) async {
     // Retry only idempotent GETs (network error / 5xx) with backoff.
     // Mutations are never retried blindly.
     final maxAttempts = method == 'GET' ? 3 : 1;
     for (var attempt = 1; attempt <= maxAttempts; attempt++) {
-      final result = await _requestOnce(method, path, body: body, query: query);
+      final result = await _requestOnce(
+        method,
+        path,
+        body: body,
+        query: query,
+        contentType: contentType,
+      );
       final failure = result.failureOrNull;
       final retryable =
           failure is NetworkFailure ||
@@ -232,6 +255,7 @@ final class ApiClient {
     String path, {
     Object? body,
     Map<String, Object?>? query,
+    String contentType = 'application/json',
   }) async {
     try {
       final cookie = await _cookies.cookieHeader();
@@ -243,7 +267,7 @@ final class ApiClient {
           method: method,
           headers: {
             'Cookie': ?cookie,
-            if (body != null) 'Content-Type': 'application/json',
+            if (body != null) 'Content-Type': contentType,
           },
           responseType: ResponseType.json,
         ),

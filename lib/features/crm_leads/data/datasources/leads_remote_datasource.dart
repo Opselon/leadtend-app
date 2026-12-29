@@ -224,4 +224,25 @@ final class LeadsRemoteDataSource {
             ? '/api/v1/leads/$leadId/analysis/rerun'
             : '/api/v1/leads/$leadId/analysis',
       );
+
+  // Lead lifecycle (wave 50). Duplicates are review-only (no merge
+  // endpoint exists); generated drafts/proposals await approval
+  // and are never sent automatically.
+  Future<Result<JsonMap>> duplicateCandidates({required int limit}) =>
+      _api.getMap('/api/v1/leads/duplicates', query: {'limit': limit});
+
+  Future<Result<JsonMap>> importLeadsCsv(String csv) => _api.postTextMap(
+    '/api/v1/leads/import',
+    text: csv,
+    contentType: 'text/csv',
+  );
+
+  Future<Result<JsonMap>> convertLead(String id, JsonMap body) =>
+      _api.postMap('/api/v1/leads/$id/convert', body: body);
+
+  Future<Result<JsonMap>> generateDraft(String id, JsonMap body) =>
+      _api.postMap('/api/v1/leads/$id/drafts/generate', body: body);
+
+  Future<Result<JsonMap>> generateProposal(String id, JsonMap body) =>
+      _api.postMap('/api/v1/leads/$id/proposals/generate', body: body);
 }

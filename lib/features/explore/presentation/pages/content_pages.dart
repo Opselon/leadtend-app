@@ -824,14 +824,15 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Lead lifecycle: review possible duplicates, import leads '
+      'from pasted CSV, and convert a lead to an account — each '
+      'behind its own permission',
+  'Generate message drafts and proposals from the lead page; '
+      'both await approval and are never sent automatically',
   'Staff insights: global search, revenue summary, upcoming '
       'tasks, geo summary, relationship graph, discovery and '
       'integrations status — each behind its own permission',
   'Lead detail depth: contact points, media references and '
       'data provenance on the lead page, each behind its own '
       'permission — media URLs are shown as text only',
-  'Analysis jobs: tap a job on the lead page for its status, '
-      'attempts, timestamps and result summary',
-  'Negotiation depth: session summary, event recording, assist '
-      'suggestions, rehearsal simulation and the negotiation board',
 ];

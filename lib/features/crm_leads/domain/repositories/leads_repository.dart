@@ -1,6 +1,7 @@
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/crm_leads/domain/entities/lead.dart';
+import 'package:leadtend_app/features/crm_leads/domain/entities/lead_lifecycle.dart';
 import 'package:leadtend_app/features/crm_leads/domain/entities/lead_subresources.dart';
 
 abstract interface class LeadsRepository {
@@ -255,4 +256,45 @@ abstract interface class LeadsRepository {
 
   /// `GET /analysis-jobs/{job_id}` (`ai.analysis.view`).
   Future<Result<AnalysisJob>> analysisJob(String jobId);
+
+  // Lead lifecycle (wave 50).
+  /// `GET /leads/duplicates` (`leads.duplicates.view`) — candidate
+  /// pairs for human review, never auto-merged. No offset exists
+  /// server-side; load-more raises [limit].
+  Future<Result<DuplicateCandidates>> duplicateCandidates({int limit = 50});
+
+  /// `POST /leads/import` (`leads.import`), raw `text/csv` body.
+  /// Valid rows import even when others fail; duplicates are
+  /// skipped, never overwritten.
+  Future<Result<CsvImportReport>> importLeadsCsv(String csv);
+
+  /// `POST /leads/{id}/convert` (`leads.convert`, 201). The lead
+  /// is kept unchanged. Omitted fields default server-side
+  /// (account name = business name, amount = proposed price).
+  /// Opportunity creation is not offered by this app.
+  Future<Result<ConvertedLead>> convertLead(
+    String id, {
+    String? accountName,
+    int? amountUsd,
+    bool? createContact,
+  });
+
+  /// `POST /leads/{id}/drafts/generate` (`ai.drafts.generate`,
+  /// 201) — draft awaiting approval, never sent automatically.
+  /// Do-not-contact leads are refused (403, shown verbatim).
+  /// [channel] is email|whatsapp|instagram|telegram|sms|other.
+  Future<Result<MessageDraft>> generateDraft(
+    String id, {
+    String? channel,
+    String? tone,
+    String? instructions,
+  });
+
+  /// `POST /leads/{id}/proposals/generate` (`proposals.create`,
+  /// 201) — new proposal version awaiting approval, never sent.
+  /// 422 when no evidence-backed service exists (verbatim).
+  Future<Result<ProposalDraft>> generateProposal(
+    String id, {
+    String? instructions,
+  });
 }
