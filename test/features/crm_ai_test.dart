@@ -813,6 +813,13 @@ final class _FakeRepository implements AiRepository {
   }
 
   @override
+  @override
+  Future<Result<CoverageEnqueueResult>> enqueueCoverage() async {
+    calls.add('enqueueCoverage');
+    return const Ok(CoverageEnqueueResult(inserted: 2, requeued: 1));
+  }
+
+  @override
   Future<Result<AnalysisCoverage>> analysisCoverage() async {
     calls.add('analysisCoverage');
     return const Ok(

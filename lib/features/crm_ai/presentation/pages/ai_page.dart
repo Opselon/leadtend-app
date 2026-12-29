@@ -46,7 +46,9 @@ class _AiPageState extends ConsumerState<AiPage> {
         ('Suggestions', Icons.rate_review_outlined, const _SuggestionsTab()),
       if (caps.has(Perm.aiEngineView))
         ('Runs', Icons.play_circle_outline, const _RunsTab()),
-      if (caps.has(Perm.analysisCoverageView) || caps.has(Perm.aiAnalysisRun))
+      if (caps.has(Perm.analysisCoverageView) ||
+          caps.has(Perm.aiAnalysisRun) ||
+          caps.has(Perm.analysisCoverageManage))
         ('Analysis', Icons.analytics_outlined, const _AnalysisTab()),
       if (caps.has(Perm.aiUsageView))
         ('Usage', Icons.receipt_long_outlined, const _UsageTab()),
@@ -928,6 +930,7 @@ class _AnalysisTab extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final caps = ref.watch(capabilitiesProvider);
     final canView = caps.has(Perm.analysisCoverageView);
+    final canEnqueue = caps.has(Perm.analysisCoverageManage);
     final canStart =
         caps.has(Perm.aiAnalysisRun) &&
         caps.scopeOf(Perm.aiAnalysisRun) == 'all';
@@ -959,6 +962,7 @@ class _AnalysisTab extends ConsumerWidget {
                     icon: const Icon(Icons.refresh_outlined),
                     label: const Text('Refresh'),
                   ),
+                if (canEnqueue) _EnqueueCoverageButton(canView: canView),
               ],
             ),
             const SizedBox(height: 16),
@@ -1045,6 +1049,50 @@ class _AnalysisTab extends ConsumerWidget {
         'Batch is ${Fmt.humanize(batch.status).toLowerCase()}: '
         '${batch.succeeded} succeeded, ${batch.failed} failed, '
         '${batch.queued + batch.running} in flight.',
+      );
+    }, (failure) => showSnack(context, failure.message));
+  }
+}
+
+/// Runs the coverage enqueue sweep now (analysis_coverage.manage;
+/// idempotent server-side). Works without the view permission —
+/// counts come back in the response and are reported verbatim.
+class _EnqueueCoverageButton extends ConsumerStatefulWidget {
+  const _EnqueueCoverageButton({required this.canView});
+  final bool canView;
+
+  @override
+  ConsumerState<_EnqueueCoverageButton> createState() =>
+      _EnqueueCoverageButtonState();
+}
+
+class _EnqueueCoverageButtonState
+    extends ConsumerState<_EnqueueCoverageButton> {
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton.icon(
+      onPressed: _busy ? null : _run,
+      icon: const Icon(Icons.playlist_add_outlined),
+      label: Text(_busy ? 'Enqueueing…' : 'Enqueue missing/stale'),
+    );
+  }
+
+  Future<void> _run() async {
+    setState(() => _busy = true);
+    final result = await ref.read(aiRepositoryProvider).enqueueCoverage();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    result.fold((sweep) {
+      if (widget.canView) {
+        ref.invalidate(analysisCoverageProvider);
+        ref.invalidate(analysisBatchesProvider);
+      }
+      showSnack(
+        context,
+        'Enqueue sweep done: ${sweep.inserted} inserted, '
+        '${sweep.requeued} requeued.',
       );
     }, (failure) => showSnack(context, failure.message));
   }

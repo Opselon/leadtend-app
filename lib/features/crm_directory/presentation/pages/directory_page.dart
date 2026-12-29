@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
+import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
@@ -257,6 +258,20 @@ class _AccountsTab extends ConsumerStatefulWidget {
 class _AccountsTabState extends ConsumerState<_AccountsTab> {
   Timer? _debounce;
 
+  /// Null = all accounts (searchable list); otherwise the exact
+  /// backend relationship_type filter (by-relationship endpoint,
+  /// which has no search parameter — search is hidden then).
+  String? _relationship;
+  List<DirectoryAccount> _filtered = const [];
+  int _filteredTotal = 0;
+  bool _filteredLoading = false;
+  bool _loadingMore = false;
+  Failure? _filteredError;
+
+  /// Stale-response guard: bumped on every filter change; a response
+  /// captured under an older generation is dropped.
+  int _generation = 0;
+
   @override
   void dispose() {
     _debounce?.cancel();
@@ -272,8 +287,88 @@ class _AccountsTabState extends ConsumerState<_AccountsTab> {
     });
   }
 
+  Future<void> _selectRelationship(String? type) async {
+    final generation = ++_generation;
+    setState(() {
+      _relationship = type;
+      _filtered = const [];
+      _filteredTotal = 0;
+      _filteredError = null;
+      _filteredLoading = type != null;
+      _loadingMore = false;
+    });
+    if (type == null) return;
+    final result = await ref
+        .read(directoryRepositoryProvider)
+        .accountsByRelationship(relationshipType: type);
+    if (!mounted || generation != _generation) return;
+    setState(() {
+      _filteredLoading = false;
+      result.fold((page) {
+        _filtered = page.items;
+        _filteredTotal = page.total;
+      }, (failure) => _filteredError = failure);
+    });
+  }
+
+  Future<void> _loadMore() async {
+    final type = _relationship;
+    if (type == null || _loadingMore) return;
+    final generation = _generation;
+    setState(() => _loadingMore = true);
+    final result = await ref
+        .read(directoryRepositoryProvider)
+        .accountsByRelationship(
+          relationshipType: type,
+          offset: _filtered.length,
+        );
+    if (!mounted || generation != _generation) return;
+    setState(() {
+      _loadingMore = false;
+      result.fold((page) {
+        _filtered = [..._filtered, ...page.items];
+        _filteredTotal = page.total;
+      }, (failure) => showSnack(context, failure.message));
+    });
+  }
+
+  Widget _chips() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          ChoiceChip(
+            label: const Text('All'),
+            selected: _relationship == null,
+            onSelected: (_) => _selectRelationship(null),
+          ),
+          for (final type in accountRelationshipTypes)
+            ChoiceChip(
+              label: Text(Fmt.humanize(type)),
+              selected: _relationship == type,
+              onSelected: (_) => _selectRelationship(type),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _accountTile(DirectoryAccount account) {
+    final subtitle = accountSubtitle(account);
+    return ListTile(
+      leading: CircleAvatar(child: Text(Fmt.initials(account.name))),
+      title: Text(account.name),
+      subtitle: subtitle.isEmpty ? null : Text(subtitle),
+      trailing: const Icon(Icons.chevron_right),
+      onTap: () => context.go('/crm/directory/accounts/${account.id}'),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
+    if (_relationship != null) return _filteredView();
     final async = ref.watch(accountsProvider);
     return SliverMainAxisGroup(
       slivers: [
@@ -283,6 +378,7 @@ class _AccountsTabState extends ConsumerState<_AccountsTab> {
             child: SearchField(hint: 'Search accounts…', onChanged: _onSearch),
           ),
         ),
+        SliverToBoxAdapter(child: _chips()),
         async.when(
           loading: () => const SliverToBoxAdapter(
             child: Padding(
@@ -318,25 +414,66 @@ class _AccountsTabState extends ConsumerState<_AccountsTab> {
                 ),
                 SliverList.builder(
                   itemCount: page.items.length,
-                  itemBuilder: (context, index) {
-                    final account = page.items[index];
-                    final subtitle = accountSubtitle(account);
-                    return ListTile(
-                      leading: CircleAvatar(
-                        child: Text(Fmt.initials(account.name)),
-                      ),
-                      title: Text(account.name),
-                      subtitle: subtitle.isEmpty ? null : Text(subtitle),
-                      trailing: const Icon(Icons.chevron_right),
-                      onTap: () =>
-                          context.go('/crm/directory/accounts/${account.id}'),
-                    );
-                  },
+                  itemBuilder: (context, index) =>
+                      _accountTile(page.items[index]),
                 ),
               ],
             );
           },
         ),
+      ],
+    );
+  }
+
+  Widget _filteredView() {
+    final type = _relationship!;
+    return SliverMainAxisGroup(
+      slivers: [
+        const SliverToBoxAdapter(child: SizedBox(height: 12)),
+        SliverToBoxAdapter(child: _chips()),
+        if (_filteredLoading)
+          const SliverToBoxAdapter(
+            child: Padding(
+              padding: EdgeInsets.all(32),
+              child: LoadingState(label: 'Loading accounts…'),
+            ),
+          )
+        else if (_filteredError != null)
+          SliverToBoxAdapter(
+            child: ErrorState(
+              failure: _filteredError!,
+              onRetry: () => _selectRelationship(type),
+            ),
+          )
+        else if (_filtered.isEmpty)
+          SliverToBoxAdapter(
+            child: EmptyState(
+              icon: Icons.business_outlined,
+              title: 'No ${Fmt.humanize(type).toLowerCase()} accounts',
+              message:
+                  'No accounts have this relationship type yet. '
+                  'Set it on an account to see it here.',
+            ),
+          )
+        else ...[
+          SliverToBoxAdapter(
+            child: _CountLabel(total: _filteredTotal, shown: _filtered.length),
+          ),
+          SliverList.builder(
+            itemCount: _filtered.length,
+            itemBuilder: (context, index) => _accountTile(_filtered[index]),
+          ),
+          if (_filtered.length < _filteredTotal)
+            SliverToBoxAdapter(
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: OutlinedButton(
+                  onPressed: _loadingMore ? null : _loadMore,
+                  child: Text(_loadingMore ? 'Loading…' : 'Load more accounts'),
+                ),
+              ),
+            ),
+        ],
       ],
     );
   }

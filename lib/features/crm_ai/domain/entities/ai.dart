@@ -383,6 +383,14 @@ final class AnalysisCoverage {
   final int jobsFailed;
 }
 
+/// Result of the coverage enqueue sweep (inserted = newly queued
+/// missing leads, requeued = changed/stale leads queued again).
+final class CoverageEnqueueResult {
+  const CoverageEnqueueResult({required this.inserted, required this.requeued});
+  final int inserted;
+  final int requeued;
+}
+
 /// One analysis batch with live progress and provider usage.
 final class AnalysisBatch {
   const AnalysisBatch({

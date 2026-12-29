@@ -105,6 +105,43 @@ final class DirectoryRepositoryImpl implements DirectoryRepository {
   Future<Result<void>> deleteAccount(String id) => _remote.deleteAccount(id);
 
   @override
+  Future<Result<Page<DirectoryAccount>>> accountsByRelationship({
+    required String relationshipType,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final result = await _remote.accountsByRelationship(
+      relationshipType: relationshipType,
+      limit: limit,
+      offset: offset,
+    );
+    // Wave6 envelope has no limit/offset echo; report the page asked.
+    return result.fold(
+      (json) => Ok(
+        Page(
+          items: json.nestedList('items').map(DirectoryModels.account).toList(),
+          total: json.integer('total') ?? 0,
+          limit: limit,
+          offset: offset,
+        ),
+      ),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<DirectoryAccount>> setAccountRelationship(
+    String id,
+    String relationshipType,
+  ) async {
+    final result = await _remote.patchAccountRelationship(
+      id,
+      DirectoryModels.relationshipBody(relationshipType),
+    );
+    return result.fold((json) => Ok(DirectoryModels.account(json)), Err.new);
+  }
+
+  @override
   Future<Result<List<DirectoryContactPoint>>> contactPoints(
     DirectoryTarget target,
     String ownerId,

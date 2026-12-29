@@ -202,6 +202,8 @@ class AccountDetailPage extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
+                  _RelationshipSection(account: account),
+                  const SizedBox(height: 16),
                   ContactPointsSection(
                     target: DirectoryTarget.account,
                     ownerId: account.id,
@@ -304,5 +306,99 @@ class _AccountContacts extends ConsumerWidget {
         },
       ),
     );
+  }
+}
+
+/// Relationship type of one account. The plain account DTO does not
+/// carry relationship_type, so the current value is shown only when
+/// the server reported it (by-relationship list / PATCH response);
+/// otherwise the section says so instead of guessing a default.
+/// Editing needs accounts.update, exactly as the server requires.
+class _RelationshipSection extends ConsumerStatefulWidget {
+  const _RelationshipSection({required this.account});
+  final DirectoryAccount account;
+
+  @override
+  ConsumerState<_RelationshipSection> createState() =>
+      _RelationshipSectionState();
+}
+
+class _RelationshipSectionState extends ConsumerState<_RelationshipSection> {
+  String? _reported;
+  bool _saving = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final caps = ref.watch(capabilitiesProvider);
+    final current = _reported ?? widget.account.relationshipType;
+    return SectionCard(
+      title: 'Relationship',
+      subtitle: 'How this account relates to your workspace',
+      trailing: caps.has(Perm.accountsUpdate)
+          ? TextButton.icon(
+              onPressed: _saving ? null : () => _edit(current),
+              icon: const Icon(Icons.edit_outlined),
+              label: const Text('Change'),
+            )
+          : null,
+      child: Text(
+        current == null
+            ? 'Not reported by the server for this account yet.'
+            : Fmt.humanize(current),
+      ),
+    );
+  }
+
+  Future<void> _edit(String? current) async {
+    var selected = accountRelationshipTypes.contains(current) ? current : null;
+    final chosen = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AlertDialog(
+          title: const Text('Relationship type'),
+          content: RadioGroup<String>(
+            groupValue: selected ?? '',
+            onChanged: (value) => setDialogState(() => selected = value),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final type in accountRelationshipTypes)
+                  RadioListTile<String>(
+                    value: type,
+                    title: Text(Fmt.humanize(type)),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: selected == null
+                  ? null
+                  : () => Navigator.of(dialogContext).pop(selected),
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (chosen == null || !mounted) return;
+    setState(() => _saving = true);
+    final result = await ref
+        .read(directoryRepositoryProvider)
+        .setAccountRelationship(widget.account.id, chosen);
+    if (!mounted) return;
+    setState(() => _saving = false);
+    result.fold((updated) {
+      setState(() => _reported = updated.relationshipType ?? chosen);
+      ref.invalidate(accountsProvider);
+      showSnack(
+        context,
+        'Relationship set to ${Fmt.humanize(chosen).toLowerCase()}.',
+      );
+    }, (failure) => showSnack(context, failure.message));
   }
 }

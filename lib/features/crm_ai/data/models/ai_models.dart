@@ -234,6 +234,12 @@ abstract final class AiModels {
     jobsFailed: json.integer('jobs_failed') ?? 0,
   );
 
+  static CoverageEnqueueResult coverageEnqueue(JsonMap json) =>
+      CoverageEnqueueResult(
+        inserted: json.integer('inserted') ?? 0,
+        requeued: json.integer('requeued') ?? 0,
+      );
+
   static AnalysisBatch analysisBatch(JsonMap json) => AnalysisBatch(
     id: json.str('id') ?? '',
     status: json.str('status') ?? '',

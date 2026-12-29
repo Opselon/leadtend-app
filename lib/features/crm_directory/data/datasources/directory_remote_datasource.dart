@@ -66,6 +66,25 @@ final class DirectoryRemoteDataSource {
   Future<Result<void>> deleteAccount(String id) =>
       _api.deleteVoid('/api/v1/accounts/$id');
 
+  /// Accounts filtered by relationship type (accounts.view).
+  /// Wave6 list envelope: items carry relationship_type + rollups.
+  Future<Result<JsonMap>> accountsByRelationship({
+    required String relationshipType,
+    required int limit,
+    required int offset,
+  }) => _api.getMap(
+    '/api/v1/accounts/by-relationship',
+    query: {
+      'relationship_type': relationshipType,
+      'limit': limit,
+      'offset': offset,
+    },
+  );
+
+  /// Sets the relationship type (accounts.update).
+  Future<Result<JsonMap>> patchAccountRelationship(String id, JsonMap body) =>
+      _api.patchMap('/api/v1/accounts/$id/relationship', body: body);
+
   Future<Result<JsonMap>> contactPoints(
     DirectoryTarget target,
     String ownerId,
