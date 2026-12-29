@@ -109,6 +109,29 @@ abstract final class LeadModels {
   static NegotiationBoard negotiationBoard(JsonMap json) =>
       NegotiationBoard(json);
 
+  static List<LeadContactPoint> leadContactPoints(JsonMap json) => json
+      .nestedList('items')
+      .map((item) => LeadContactPoint(JsonRecord(item)))
+      .toList(growable: false);
+
+  static LeadContactPoint leadContactPoint(JsonMap json) =>
+      LeadContactPoint(JsonRecord(json));
+
+  static List<LeadMediaReference> leadMedia(JsonMap json) => json
+      .nestedList('items')
+      .map((item) => LeadMediaReference(JsonRecord(item)))
+      .toList(growable: false);
+
+  static LeadMediaReference leadMediaReference(JsonMap json) =>
+      LeadMediaReference(JsonRecord(json));
+
+  static List<LeadProvenanceEntry> leadProvenance(JsonMap json) => json
+      .nestedList('items')
+      .map(LeadProvenanceEntry.new)
+      .toList(growable: false);
+
+  static AnalysisJob analysisJob(JsonMap json) => AnalysisJob(JsonRecord(json));
+
   static List<AnalysisJob> analysisJobs(JsonMap json) => json
       .nestedList('items')
       .map((item) => AnalysisJob(JsonRecord(item)))

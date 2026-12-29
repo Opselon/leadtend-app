@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.49.0 — lead detail depth (wave 48)
+
+- Lead detail gains contact points (GET/POST
+  /leads/{id}/contact-points, PATCH/DELETE
+  .../contact-points/{point_id}; view needs
+  fields.lead.contact.view, writes fields.lead.contact.update)
+  with add/edit/make-primary/delete, media references (GET/POST
+  /leads/{id}/media, DELETE .../media/{media_id}; media.view /
+  media.manage) shown as copyable text URLs only — the app never
+  fetches or renders the remote asset — and per-attribute data
+  provenance (GET /leads/{id}/provenance,
+  fields.lead.provenance.view). Write-only sessions see an honest
+  notice, can still add, and fetch nothing; customers see and
+  fetch nothing extra.
+- Analysis jobs on the lead page open a detail dialog
+  (GET /analysis-jobs/{job_id}, ai.analysis.view) with status,
+  attempts, model, timestamps, last error and a capped result
+  summary, fetched only on tap.
+- Displayed app version corrected to 0.49.0 (AppConfig was stale
+  at 0.47.0 while pubspec shipped 0.48.0).
+
 ## 0.48.0 — negotiation depth (wave 47)
 
 - Lead detail negotiation section gains the session summary

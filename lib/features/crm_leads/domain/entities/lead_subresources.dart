@@ -256,8 +256,19 @@ final class AnalysisJob {
   final JsonRecord record;
   JsonMap get fields => record.fields;
 
+  String get id => record.id;
+  String? get leadId => fields.str('lead_id');
   String? get status => fields.str('status');
+  String? get promptVersion => fields.str('prompt_version');
   String? get model => fields.str('model');
+  String? get batchId => fields.str('batch_id');
+  DateTime? get availableAt => fields.date('available_at');
+  DateTime? get updatedAt => record.updatedAt;
+
+  /// Structured result, present only on success. Kept raw; the UI
+  /// shows a capped summary, never an unbounded dump.
+  Object? get result => fields['result'];
+  bool get hasResult => fields['result'] != null;
   int? get attempts => fields.integer('attempts');
   int? get maxAttempts => fields.integer('max_attempts');
   String? get lastError => fields.str('last_error');
@@ -494,4 +505,85 @@ abstract final class NegotiationStages {
     'lost',
     'opted_out',
   ];
+}
+
+/// Lead contact point (`GET /leads/{id}/contact-points`,
+/// `fields.lead.contact.view`; writes need
+/// `fields.lead.contact.update`, wave 48). Values are staff PII:
+/// shown only behind the view key and never cached by the app.
+final class LeadContactPoint {
+  const LeadContactPoint(this.record);
+  final JsonRecord record;
+  JsonMap get fields => record.fields;
+
+  String get id => record.id;
+  String? get channel => fields.str('channel');
+  String get valueRaw => fields.str('value_raw') ?? '';
+  String? get valueNormalized => fields.str('value_normalized');
+  bool get isPrimary => fields.boolean('is_primary') ?? false;
+  bool get isVerified => fields.boolean('is_verified') ?? false;
+  bool get doNotContact => fields.boolean('do_not_contact') ?? false;
+  String? get source => fields.str('source');
+  DateTime? get createdAt => record.createdAt;
+  DateTime? get updatedAt => record.updatedAt;
+}
+
+/// Contact-point channels in backend order (`ContactChannelDto`).
+abstract final class ContactChannels {
+  static const all = [
+    'whatsapp',
+    'instagram',
+    'website',
+    'email',
+    'phone',
+    'mobile',
+    'telegram',
+    'facebook',
+    'linkedin',
+  ];
+}
+
+/// Lead media reference (`GET /leads/{id}/media`, `media.view`;
+/// writes need `media.manage`, wave 48). A reference only: the app
+/// shows the URL as text and never fetches/renders the remote
+/// asset, so viewing a lead makes no third-party request.
+final class LeadMediaReference {
+  const LeadMediaReference(this.record);
+  final JsonRecord record;
+  JsonMap get fields => record.fields;
+
+  String get id => record.id;
+  String? get mediaKind => fields.str('media_kind');
+  String get url => fields.str('url') ?? '';
+  String? get source => fields.str('source');
+  String? get caption => fields.str('caption');
+  DateTime? get capturedAt => fields.date('captured_at');
+  DateTime? get createdAt => record.createdAt;
+
+  /// Allowlisted provenance keys only, as returned by the server.
+  JsonMap get provenance => fields.nested('provenance');
+}
+
+/// Media kinds (`MediaKindDto`).
+abstract final class MediaKinds {
+  static const all = ['photo', 'video'];
+}
+
+/// One per-attribute provenance row (`GET /leads/{id}/provenance`,
+/// `fields.lead.provenance.view`, wave 48). Keys mirror the
+/// backend `crm.attribute_provenance` row returned verbatim;
+/// missing values stay null and are never invented.
+final class LeadProvenanceEntry {
+  const LeadProvenanceEntry(this.fields);
+  final JsonMap fields;
+
+  String get attribute => fields.str('attribute') ?? '';
+  String? get source => fields.str('source');
+  String? get sourceUrl => fields.str('source_url');
+  String? get method => fields.str('method');
+  String? get verificationState => fields.str('verification_state');
+  int? get confidence => fields.integer('confidence');
+  DateTime? get collectedAt => fields.date('collected_at');
+  DateTime? get verifiedAt => fields.date('verified_at');
+  DateTime? get updatedAt => fields.date('updated_at');
 }

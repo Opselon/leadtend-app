@@ -8,6 +8,7 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_leads/domain/usecases/leads_usecases.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_controller.dart';
+import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_detail_depth.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_intelligence_sections.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_subresource_sections.dart';
 import 'package:material_ui/material_ui.dart';
@@ -151,7 +152,8 @@ class LeadDetailPage extends ConsumerWidget {
                         ),
                       ),
                     ],
-                    if (lead.contactPoints.isNotEmpty) ...[
+                    if (lead.contactPoints.isNotEmpty &&
+                        !capabilities.has(Perm.leadContactView)) ...[
                       const SizedBox(height: 16),
                       SectionCard(
                         title: 'Contact points',
@@ -184,6 +186,10 @@ class LeadDetailPage extends ConsumerWidget {
                       capabilities: capabilities,
                     ),
                     LeadIntelligenceSections(
+                      leadId: leadId,
+                      capabilities: capabilities,
+                    ),
+                    LeadDetailDepthSections(
                       leadId: leadId,
                       capabilities: capabilities,
                     ),

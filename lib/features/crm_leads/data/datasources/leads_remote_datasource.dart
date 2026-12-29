@@ -187,6 +187,37 @@ final class LeadsRemoteDataSource {
     },
   );
 
+  // Lead detail depth (wave 48).
+  Future<Result<JsonMap>> leadContactPoints(String id) =>
+      _api.getMap('/api/v1/leads/$id/contact-points');
+
+  Future<Result<JsonMap>> createLeadContactPoint(String id, JsonMap body) =>
+      _api.postMap('/api/v1/leads/$id/contact-points', body: body);
+
+  Future<Result<JsonMap>> patchLeadContactPoint(
+    String id,
+    String pointId,
+    JsonMap body,
+  ) => _api.patchMap('/api/v1/leads/$id/contact-points/$pointId', body: body);
+
+  Future<Result<void>> deleteLeadContactPoint(String id, String pointId) =>
+      _api.deleteVoid('/api/v1/leads/$id/contact-points/$pointId');
+
+  Future<Result<JsonMap>> leadMedia(String id) =>
+      _api.getMap('/api/v1/leads/$id/media');
+
+  Future<Result<JsonMap>> createLeadMedia(String id, JsonMap body) =>
+      _api.postMap('/api/v1/leads/$id/media', body: body);
+
+  Future<Result<void>> deleteLeadMedia(String id, String mediaId) =>
+      _api.deleteVoid('/api/v1/leads/$id/media/$mediaId');
+
+  Future<Result<JsonMap>> leadProvenance(String id) =>
+      _api.getMap('/api/v1/leads/$id/provenance');
+
+  Future<Result<JsonMap>> analysisJob(String jobId) =>
+      _api.getMap('/api/v1/analysis-jobs/$jobId');
+
   Future<Result<JsonMap>> runAnalysis(String leadId, {required bool rerun}) =>
       _api.postMap(
         rerun
