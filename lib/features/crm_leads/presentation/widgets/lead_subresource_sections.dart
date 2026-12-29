@@ -6,6 +6,7 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/crm_leads/domain/entities/lead_subresources.dart';
 import 'package:leadtend_app/features/crm_leads/domain/usecases/leads_usecases.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_controller.dart';
+import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_negotiation_depth.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_subresource_actions.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -416,6 +417,7 @@ class _NegotiationSection extends ConsumerWidget {
                     : 'Could not load negotiation events.',
               ),
             ),
+            NegotiationDepth(leadId: leadId, capabilities: capabilities),
           ],
         );
       },

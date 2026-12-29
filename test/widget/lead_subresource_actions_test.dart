@@ -324,6 +324,14 @@ final class _FakeRepo implements LeadsRepository {
 
   @override
   Future<Result<int>> purgeExpiredCoordinates() async => const Ok(0);
+
+  @override
+  Future<Result<NegotiationSession?>> negotiationSession(String id) async =>
+      const Ok(null);
+
+  @override
+  dynamic noSuchMethod(Invocation invocation) =>
+      throw UnimplementedError('${invocation.memberName}');
 }
 
 Capabilities _caps(List<String> keys) => Capabilities(

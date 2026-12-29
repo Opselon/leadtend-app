@@ -94,6 +94,21 @@ abstract final class LeadModels {
     return item.isEmpty ? null : LeadAnalysisCoverage(item);
   }
 
+  static NegotiationSession negotiationSession(JsonMap json) =>
+      NegotiationSession(JsonRecord(json));
+
+  static NegotiationEvent negotiationEvent(JsonMap json) =>
+      NegotiationEvent(JsonRecord(json));
+
+  static NegotiationAssist negotiationAssist(JsonMap json) =>
+      NegotiationAssist(json);
+
+  static NegotiationSimulation negotiationSimulation(JsonMap json) =>
+      NegotiationSimulation(json);
+
+  static NegotiationBoard negotiationBoard(JsonMap json) =>
+      NegotiationBoard(json);
+
   static List<AnalysisJob> analysisJobs(JsonMap json) => json
       .nestedList('items')
       .map((item) => AnalysisJob(JsonRecord(item)))

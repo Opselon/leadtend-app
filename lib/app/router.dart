@@ -28,6 +28,7 @@ import 'package:leadtend_app/features/crm_growth/presentation/pages/growth_detai
 import 'package:leadtend_app/features/crm_growth/presentation/pages/growth_page.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/pages/lead_detail_page.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/pages/leads_page.dart';
+import 'package:leadtend_app/features/crm_leads/presentation/pages/negotiation_board_page.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/approval_detail_page.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/operations_page.dart';
 import 'package:leadtend_app/features/crm_outreach/presentation/pages/outreach_page.dart';
@@ -137,6 +138,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Permission guards for deep links.
       if (location.startsWith('/crm/leads')) {
         return guard(Perm.leadsView, location);
+      }
+      if (location == '/crm/negotiation') {
+        return guard(Perm.negotiationView, location);
       }
       if (location.startsWith('/crm/directory/contacts/')) {
         return guard(Perm.contactsView, location);
@@ -430,6 +434,10 @@ final routerProvider = Provider<GoRouter>((ref) {
             path: '/crm/leads/:id',
             builder: (context, state) =>
                 LeadDetailPage(leadId: state.pathParameters['id'] ?? ''),
+          ),
+          GoRoute(
+            path: '/crm/negotiation',
+            builder: (context, state) => const NegotiationBoardPage(),
           ),
           GoRoute(
             path: '/crm/directory',

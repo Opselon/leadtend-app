@@ -146,6 +146,14 @@ List<ShellDestination> destinationsFor(
         selectedIcon: Icons.people,
         section: 'CRM',
       ),
+    if (capabilities.has(Perm.negotiationView))
+      const ShellDestination(
+        path: '/crm/negotiation',
+        label: 'Negotiation',
+        icon: Icons.handshake_outlined,
+        selectedIcon: Icons.handshake,
+        section: 'CRM',
+      ),
     if (capabilities.hasAny(const [Perm.contactsView, Perm.accountsView]))
       const ShellDestination(
         path: '/crm/directory',
