@@ -123,6 +123,22 @@ abstract final class OperationsModels {
   static PricingCheckResult pricingCheck(JsonMap json) =>
       PricingCheckResult(json);
 
+  static MailOutboxPage mailOutbox(JsonMap json) => MailOutboxPage(
+    items: json
+        .nestedList('items')
+        .map(MailOutboxItem.new)
+        .toList(growable: false),
+    total: json.integer('total') ?? 0,
+    limit: json.integer('limit') ?? 0,
+    offset: json.integer('offset') ?? 0,
+    summary: MailOutboxSummary(json.nested('summary')),
+  );
+
+  static MailOutboxItem mailItem(JsonMap json) => MailOutboxItem(json);
+
+  static MailDispatchResult mailDispatch(JsonMap json) =>
+      MailDispatchResult(json);
+
   static List<CatalogService> servicesCatalog(JsonMap json) =>
       json.nestedList('items').map(CatalogService.new).toList(growable: false);
 

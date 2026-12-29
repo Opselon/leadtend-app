@@ -1350,4 +1350,90 @@ final class FakeOperationsRepository implements OperationsRepository {
     if (writeFailure != null) return Err(writeFailure!);
     return Ok(servicesCatalogItems);
   }
+
+  // Wave 55 fixtures.
+  MailOutboxPage mailPage = const MailOutboxPage(
+    items: [],
+    total: 0,
+    limit: 30,
+    offset: 0,
+    summary: MailOutboxSummary({
+      'queued': 0,
+      'sending': 0,
+      'sent': 0,
+      'failed': 0,
+      'not_configured': 0,
+      'dead': 0,
+      'smtp_configured': false,
+      'encryption_configured': false,
+    }),
+  );
+  int mailCalls = 0;
+  int dispatchCalls = 0;
+  final List<String> retryIds = [];
+  int stepUpCalls = 0;
+
+  /// When set, the next dispatch/retry answers step_up_required
+  /// once (then succeeds), exercising the prompt-and-retry flow.
+  bool stepUpOnce = false;
+
+  @override
+  Future<Result<MailOutboxPage>> mailOutbox({
+    String? status,
+    int limit = 30,
+    int offset = 0,
+  }) async {
+    mailCalls++;
+    if (writeFailure != null) return Err(writeFailure!);
+    return Ok(mailPage);
+  }
+
+  @override
+  Future<Result<MailDispatchResult>> dispatchMail() async {
+    dispatchCalls++;
+    if (stepUpOnce) {
+      stepUpOnce = false;
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
+    if (writeFailure != null) return Err(writeFailure!);
+    return const Ok(
+      MailDispatchResult({
+        'claimed': 2,
+        'sent': 1,
+        'failed': 1,
+        'not_configured': 0,
+        'dead': 0,
+      }),
+    );
+  }
+
+  @override
+  Future<Result<MailOutboxItem>> retryMail(String id) async {
+    retryIds.add(id);
+    if (stepUpOnce) {
+      stepUpOnce = false;
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
+    if (writeFailure != null) return Err(writeFailure!);
+    return Ok(
+      MailOutboxItem({
+        'id': id,
+        'kind': 'invoice',
+        'subject': 'Your invoice',
+        'status': 'queued',
+        'attempts': 0,
+        'max_attempts': 5,
+      }),
+    );
+  }
+
+  @override
+  Future<Result<void>> stepUp({String? password, String? code}) async {
+    stepUpCalls++;
+    if ((password == null || password.isEmpty) &&
+        (code == null || code.isEmpty)) {
+      return const Err(ValidationFailure('proof required'));
+    }
+    return const Ok(null);
+  }
 }

@@ -1260,3 +1260,76 @@ final class CatalogService {
   List<String> get pricingModels => fields.stringList('pricing_models');
   List<String> get targetIndustries => fields.stringList('target_industries');
 }
+
+/// One transactional mail in the delivery ledger (wave 55).
+/// The body is never exposed by the backend (it may carry a
+/// single-use token); [recipientEmail] is staff-visible PII and
+/// is never cached on device.
+final class MailOutboxItem {
+  const MailOutboxItem(this.fields);
+  final JsonMap fields;
+  String get id => fields.str('id') ?? '';
+  String get kind => fields.str('kind') ?? '';
+  String? get recipientEmail => fields.str('recipient_email');
+  String get subject => fields.str('subject') ?? '';
+  String get status => fields.str('status') ?? '';
+  int get attempts => fields.integer('attempts') ?? 0;
+  int get maxAttempts => fields.integer('max_attempts') ?? 0;
+  DateTime? get nextAttemptAt => fields.date('next_attempt_at');
+  String? get lastError => fields.str('last_error');
+  String? get relatedType => fields.str('related_type');
+  DateTime? get sentAt => fields.date('sent_at');
+  DateTime? get createdAt => fields.date('created_at');
+
+  /// Server retry rule: only failed/dead/not_configured rows
+  /// requeue (and only when the body was stored — the server
+  /// answers 422 verbatim when it was not).
+  bool get canRetry =>
+      status == 'failed' || status == 'dead' || status == 'not_configured';
+}
+
+/// Per-status ledger counts plus the honest configuration state
+/// that decides whether dispatch/retries can actually send.
+final class MailOutboxSummary {
+  const MailOutboxSummary(this.fields);
+  final JsonMap fields;
+  int get queued => fields.integer('queued') ?? 0;
+  int get sending => fields.integer('sending') ?? 0;
+  int get sent => fields.integer('sent') ?? 0;
+  int get failed => fields.integer('failed') ?? 0;
+  int get notConfigured => fields.integer('not_configured') ?? 0;
+  int get dead => fields.integer('dead') ?? 0;
+  bool get smtpConfigured => fields.boolean('smtp_configured') ?? false;
+  bool get encryptionConfigured =>
+      fields.boolean('encryption_configured') ?? false;
+}
+
+/// `GET /api/v1/mail-outbox` page (flat, no envelope):
+/// `{items,total,limit,offset,summary}`.
+final class MailOutboxPage {
+  const MailOutboxPage({
+    required this.items,
+    required this.total,
+    required this.limit,
+    required this.offset,
+    required this.summary,
+  });
+  final List<MailOutboxItem> items;
+  final int total;
+  final int limit;
+  final int offset;
+  final MailOutboxSummary summary;
+  bool get hasMore => offset + items.length < total;
+}
+
+/// `POST /api/v1/mail-outbox/dispatch` outcome: one bounded
+/// pass over due mail, counts exactly as the server reports.
+final class MailDispatchResult {
+  const MailDispatchResult(this.fields);
+  final JsonMap fields;
+  int get claimed => fields.integer('claimed') ?? 0;
+  int get sent => fields.integer('sent') ?? 0;
+  int get failed => fields.integer('failed') ?? 0;
+  int get notConfigured => fields.integer('not_configured') ?? 0;
+  int get dead => fields.integer('dead') ?? 0;
+}

@@ -995,4 +995,41 @@ final class OperationsRepositoryImpl implements OperationsRepository {
       Err.new,
     );
   }
+
+  @override
+  Future<Result<MailOutboxPage>> mailOutbox({
+    String? status,
+    int limit = 30,
+    int offset = 0,
+  }) async {
+    final result = await _remote.mailOutbox(status, limit, offset);
+    return result.fold(
+      (json) => Ok(OperationsModels.mailOutbox(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<MailDispatchResult>> dispatchMail() async {
+    final result = await _remote.dispatchMail();
+    return result.fold(
+      (json) => Ok(OperationsModels.mailDispatch(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<MailOutboxItem>> retryMail(String id) async {
+    final result = await _remote.retryMail(id);
+    return result.fold((json) => Ok(OperationsModels.mailItem(json)), Err.new);
+  }
+
+  @override
+  Future<Result<void>> stepUp({String? password, String? code}) async {
+    final result = await _remote.stepUp({
+      if (password != null && password.isNotEmpty) 'password': password,
+      if (code != null && code.isNotEmpty) 'code': code,
+    });
+    return result.fold((_) => const Ok(null), Err.new);
+  }
 }

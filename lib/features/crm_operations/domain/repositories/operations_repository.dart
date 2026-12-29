@@ -420,4 +420,26 @@ abstract interface class OperationsRepository {
   /// `GET /api/v1/services` (`services.view`): the marketed
   /// services catalog (pricing model types only, no prices).
   Future<Result<List<CatalogService>>> servicesCatalog();
+
+  /// `GET /api/v1/mail-outbox` (mail.view + platform workspace
+  /// server-side). Live-only: recipient addresses are PII and
+  /// are never cached.
+  Future<Result<MailOutboxPage>> mailOutbox({
+    String? status,
+    int limit = 30,
+    int offset = 0,
+  });
+
+  /// `POST /api/v1/mail-outbox/dispatch` (mail.manage + platform
+  /// + fresh step-up). A stale step-up answers 403 with code
+  /// `step_up_required`; call [stepUp] and retry once.
+  Future<Result<MailDispatchResult>> dispatchMail();
+
+  /// `POST /api/v1/mail-outbox/{id}/retry` (same gates). Only
+  /// failed/dead/not_configured rows with a stored body requeue;
+  /// refusals are shown verbatim.
+  Future<Result<MailOutboxItem>> retryMail(String id);
+
+  /// `POST /api/v1/auth/step-up` with password or TOTP code.
+  Future<Result<void>> stepUp({String? password, String? code});
 }
