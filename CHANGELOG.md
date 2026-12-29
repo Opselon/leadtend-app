@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.42.0 — staff contracts (wave 41)
+
+- New Operations Contracts tab (contracts.view; create/edit need
+  contracts.manage) completing the contracts API group 3/3:
+  status-filtered list with load-more pagination, create a
+  contract linked to an opportunity, lead or account, and edit
+  title, whole-USD value, status, pricing model, service code,
+  start/end dates and notes. Link IDs are create-only, matching
+  the backend schema; clearing a field back to empty is not
+  offered. Customers never see or fetch this tab.
+
 ## 0.41.0 — staff payments lifecycle (wave 40)
 
 - New Operations Payments tab (payments.view; writes need

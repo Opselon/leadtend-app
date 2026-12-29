@@ -578,6 +578,8 @@ final class FakeOperationsRepository implements OperationsRepository {
   int checkoutCalls = 0;
   int unreconciledCalls = 0;
   final List<PaymentInput> recordedPayments = [];
+  final List<ContractInput> createdContracts = [];
+  final List<(String, ContractInput)> patchedContracts = [];
   final List<(String, String)> reprocessedEvents = [];
 
   @override
@@ -632,14 +634,59 @@ final class FakeOperationsRepository implements OperationsRepository {
   }) async {
     contractListCalls++;
     if (paymentFailure != null) return Err(paymentFailure!);
+    final items = [
+      for (final c in contractItems)
+        if (status == null || c.status == status) c,
+    ];
     return Ok(
       Page(
-        items: contractItems.skip(offset).take(limit).toList(),
-        total: contractItems.length,
+        items: items.skip(offset).take(limit).toList(),
+        total: items.length,
         limit: limit,
         offset: offset,
       ),
     );
+  }
+
+  AdminContract _contractFrom(String id, ContractInput input) => AdminContract(
+    JsonRecord({
+      'id': id,
+      'title': input.title,
+      'contract_value_usd': input.contractValueUsd,
+      'status': input.status ?? 'draft',
+      'pricing_model': input.pricingModel,
+      'service_code': input.serviceCode,
+      'starts_on': input.startsOn,
+      'ends_on': input.endsOn,
+      'notes': input.notes,
+      'opportunity_id': input.opportunityId,
+      'lead_id': input.leadId,
+      'account_id': input.accountId,
+    }),
+  );
+
+  @override
+  Future<Result<AdminContract>> createAdminContract(ContractInput input) async {
+    if (paymentFailure != null) return Err(paymentFailure!);
+    createdContracts.add(input);
+    final created = _contractFrom(
+      'contract-created-${createdContracts.length}',
+      input,
+    );
+    contractItems = [created, ...contractItems];
+    return Ok(created);
+  }
+
+  @override
+  Future<Result<AdminContract>> patchAdminContract(
+    String id,
+    ContractInput input,
+  ) async {
+    if (paymentFailure != null) return Err(paymentFailure!);
+    patchedContracts.add((id, input));
+    final updated = _contractFrom(id, input);
+    contractItems = [for (final c in contractItems) c.id == id ? updated : c];
+    return Ok(updated);
   }
 
   @override

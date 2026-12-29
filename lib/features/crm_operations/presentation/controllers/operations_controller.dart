@@ -373,6 +373,18 @@ final adminPaymentsProvider = FutureProvider.autoDispose
       return value;
     });
 
+/// Staff contracts, keyed by status filter ('' = all). Watched
+/// only by the contracts tab (contracts.view).
+final adminContractsProvider = FutureProvider.autoDispose
+    .family<Page<AdminContract>, String>((ref, status) async {
+      final result = await ref
+          .watch(operationsRepositoryProvider)
+          .adminContracts(status: status.isEmpty ? null : status);
+      final value = result.valueOrNull;
+      if (value == null) throw result.failureOrNull!;
+      return value;
+    });
+
 /// Checkout ledger (payments.view + platform admin server-side).
 /// Watched only when that segment is selected; a 403 for
 /// non-platform staff surfaces as the honest error state.
