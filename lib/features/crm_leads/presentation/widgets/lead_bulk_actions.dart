@@ -143,7 +143,10 @@ class _BulkAssignDialogState extends ConsumerState<_BulkAssignDialog> {
                         data: (members) => Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            for (final member in members.map(TeamMember.new))
+                            for (final member
+                                in members
+                                    .map(TeamMember.new)
+                                    .where((m) => m.userId.isNotEmpty))
                               RadioListTile<String>(
                                 key: Key('bulk-assign-member-${member.userId}'),
                                 title: Text(member.displayName),
