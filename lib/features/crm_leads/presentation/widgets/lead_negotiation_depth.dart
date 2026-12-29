@@ -182,7 +182,6 @@ class NegotiationDepth extends ConsumerWidget {
       ),
     );
     final body = bodyController.text.trim();
-    bodyController.dispose();
     if (saved != true || !context.mounted) return;
     final result = await _withProgress(
       context,
@@ -266,7 +265,6 @@ class NegotiationDepth extends ConsumerWidget {
       ),
     );
     final focus = focusController.text.trim();
-    focusController.dispose();
     if (saved != true || !context.mounted) return;
     final result = await _withProgress(
       context,
@@ -362,7 +360,6 @@ class NegotiationDepth extends ConsumerWidget {
       ),
     );
     final scenario = scenarioController.text.trim();
-    scenarioController.dispose();
     if (saved != true || !context.mounted) return;
     final result = await _withProgress(
       context,
