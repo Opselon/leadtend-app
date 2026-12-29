@@ -199,4 +199,60 @@ abstract interface class LeadsRepository {
     int limit = 50,
     int offset = 0,
   });
+
+  // Lead detail depth (wave 48).
+  /// `GET /leads/{id}/contact-points`
+  /// (`fields.lead.contact.view`).
+  Future<Result<List<LeadContactPoint>>> leadContactPoints(String id);
+
+  /// `POST /leads/{id}/contact-points`
+  /// (`fields.lead.contact.update`); 409 on duplicate value or a
+  /// second primary for the same channel.
+  Future<Result<LeadContactPoint>> createLeadContactPoint(
+    String id, {
+    required String channel,
+    required String value,
+    bool? isPrimary,
+    bool? isVerified,
+    bool? doNotContact,
+  });
+
+  /// `PATCH /leads/{id}/contact-points/{point_id}`
+  /// (`fields.lead.contact.update`); `isPrimary: true` demotes the
+  /// previous primary for the channel server-side.
+  Future<Result<LeadContactPoint>> patchLeadContactPoint(
+    String id,
+    String pointId, {
+    String? value,
+    bool? isPrimary,
+    bool? isVerified,
+    bool? doNotContact,
+  });
+
+  /// `DELETE /leads/{id}/contact-points/{point_id}`
+  /// (`fields.lead.contact.update`).
+  Future<Result<void>> deleteLeadContactPoint(String id, String pointId);
+
+  /// `GET /leads/{id}/media` (`media.view`).
+  Future<Result<List<LeadMediaReference>>> leadMedia(String id);
+
+  /// `POST /leads/{id}/media` (`media.manage`); 409 on duplicate
+  /// URL. Reference only — nothing is uploaded or fetched.
+  Future<Result<LeadMediaReference>> createLeadMedia(
+    String id, {
+    required String mediaKind,
+    required String url,
+    required String source,
+    String? caption,
+  });
+
+  /// `DELETE /leads/{id}/media/{media_id}` (`media.manage`).
+  Future<Result<void>> deleteLeadMedia(String id, String mediaId);
+
+  /// `GET /leads/{id}/provenance`
+  /// (`fields.lead.provenance.view`) — per-attribute provenance.
+  Future<Result<List<LeadProvenanceEntry>>> leadProvenance(String id);
+
+  /// `GET /analysis-jobs/{job_id}` (`ai.analysis.view`).
+  Future<Result<AnalysisJob>> analysisJob(String jobId);
 }

@@ -464,4 +464,102 @@ final class LeadsRepositoryImpl implements LeadsRepository {
       Err.new,
     );
   }
+
+  @override
+  Future<Result<List<LeadContactPoint>>> leadContactPoints(String id) async {
+    final result = await _remote.leadContactPoints(id);
+    return result.fold(
+      (json) => Ok(LeadModels.leadContactPoints(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<LeadContactPoint>> createLeadContactPoint(
+    String id, {
+    required String channel,
+    required String value,
+    bool? isPrimary,
+    bool? isVerified,
+    bool? doNotContact,
+  }) async {
+    final result = await _remote.createLeadContactPoint(id, {
+      'channel': channel,
+      'value': value,
+      'is_primary': ?isPrimary,
+      'is_verified': ?isVerified,
+      'do_not_contact': ?doNotContact,
+    });
+    return result.fold(
+      (json) => Ok(LeadModels.leadContactPoint(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<LeadContactPoint>> patchLeadContactPoint(
+    String id,
+    String pointId, {
+    String? value,
+    bool? isPrimary,
+    bool? isVerified,
+    bool? doNotContact,
+  }) async {
+    final result = await _remote.patchLeadContactPoint(id, pointId, {
+      'value': ?value,
+      'is_primary': ?isPrimary,
+      'is_verified': ?isVerified,
+      'do_not_contact': ?doNotContact,
+    });
+    return result.fold(
+      (json) => Ok(LeadModels.leadContactPoint(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<void>> deleteLeadContactPoint(String id, String pointId) =>
+      _remote.deleteLeadContactPoint(id, pointId);
+
+  @override
+  Future<Result<List<LeadMediaReference>>> leadMedia(String id) async {
+    final result = await _remote.leadMedia(id);
+    return result.fold((json) => Ok(LeadModels.leadMedia(json)), Err.new);
+  }
+
+  @override
+  Future<Result<LeadMediaReference>> createLeadMedia(
+    String id, {
+    required String mediaKind,
+    required String url,
+    required String source,
+    String? caption,
+  }) async {
+    final result = await _remote.createLeadMedia(id, {
+      'media_kind': mediaKind,
+      'url': url,
+      'source': source,
+      if (caption != null && caption.isNotEmpty) 'caption': caption,
+    });
+    return result.fold(
+      (json) => Ok(LeadModels.leadMediaReference(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<void>> deleteLeadMedia(String id, String mediaId) =>
+      _remote.deleteLeadMedia(id, mediaId);
+
+  @override
+  Future<Result<List<LeadProvenanceEntry>>> leadProvenance(String id) async {
+    final result = await _remote.leadProvenance(id);
+    return result.fold((json) => Ok(LeadModels.leadProvenance(json)), Err.new);
+  }
+
+  @override
+  Future<Result<AnalysisJob>> analysisJob(String jobId) async {
+    final result = await _remote.analysisJob(jobId);
+    return result.fold((json) => Ok(LeadModels.analysisJob(json)), Err.new);
+  }
 }

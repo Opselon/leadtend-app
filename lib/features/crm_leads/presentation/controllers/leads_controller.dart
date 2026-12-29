@@ -105,6 +105,19 @@ final leadNegotiationSessionProvider = _subresource<NegotiationSession?>(
   (repo, id) => repo.negotiationSession(id),
 );
 
+// Lead detail depth (wave 48). Each provider is watched only by a
+// section holding the exact view permission, so no request fires
+// without it (write-only sessions fetch nothing).
+final leadContactPointsProvider = _subresource<List<LeadContactPoint>>(
+  (repo, id) => repo.leadContactPoints(id),
+);
+final leadMediaProvider = _subresource<List<LeadMediaReference>>(
+  (repo, id) => repo.leadMedia(id),
+);
+final leadProvenanceProvider = _subresource<List<LeadProvenanceEntry>>(
+  (repo, id) => repo.leadProvenance(id),
+);
+
 /// Invalidates every subresource provider for pull-to-refresh.
 void invalidateLeadSubresources(WidgetRef ref, String leadId) {
   ref.invalidate(leadBriefProvider(leadId));
@@ -123,6 +136,9 @@ void invalidateLeadSubresources(WidgetRef ref, String leadId) {
   ref.invalidate(leadShareableAnalysisProvider(leadId));
   ref.invalidate(leadAnalysisCoverageProvider(leadId));
   ref.invalidate(leadNegotiationSessionProvider(leadId));
+  ref.invalidate(leadContactPointsProvider(leadId));
+  ref.invalidate(leadMediaProvider(leadId));
+  ref.invalidate(leadProvenanceProvider(leadId));
 }
 
 /// Workspace tag catalog — watched only by the assign-tag dialog, so

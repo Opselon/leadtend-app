@@ -283,6 +283,11 @@ abstract final class Perm {
   /// Contact-field values (emails/phones) are gated separately by the
   /// server; contacts.view alone never exposes them.
   static const leadContactView = 'fields.lead.contact.view';
+  // Lead detail depth (wave 48, exact rbac_guard keys).
+  static const leadContactUpdate = 'fields.lead.contact.update';
+  static const mediaView = 'media.view';
+  static const mediaManage = 'media.manage';
+  static const leadProvenanceView = 'fields.lead.provenance.view';
   static const legalConsentView = 'legal.consent.view';
   static const legalConsentRecord = 'legal.consent.record';
   // Customer workspace: the customer's own business data (wave 19).

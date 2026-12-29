@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/permissions/capabilities.dart';
@@ -6,6 +7,7 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/crm_leads/domain/entities/lead_subresources.dart';
 import 'package:leadtend_app/features/crm_leads/domain/usecases/leads_usecases.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_controller.dart';
+import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_detail_depth.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_negotiation_depth.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_subresource_actions.dart';
 import 'package:material_ui/material_ui.dart';
@@ -705,6 +707,15 @@ class _AnalysisJobsSection extends ConsumerWidget {
                   ].join(' · '),
                 ),
                 trailing: StatusChip(status: job.status),
+                // Job detail (wave 48): fetched only on tap; this
+                // section already requires ai.analysis.view.
+                onTap: job.id.isEmpty
+                    ? null
+                    : () => showAnalysisJobDetail(
+                        context,
+                        ref.read(leadsRepositoryProvider),
+                        job.id,
+                      ),
               ),
             const SizedBox(height: 10),
             RunAnalysisButton(
