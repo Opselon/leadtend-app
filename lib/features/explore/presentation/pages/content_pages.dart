@@ -824,6 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Activity is now your real notification inbox: unread badge, '
+      'All/Unread filter, mark read and mark all read',
   'CRM depth: contact decision maker, opportunity forecast and '
       'legal evidence — each behind its own permission',
   'Staff commerce: move orders through their status lifecycle, '
@@ -832,7 +834,4 @@ const _whatsNewLines = <String>[
       'permission',
   'Printable proposal view on the lead page, and staff can '
       'delete an analysis point with confirmation',
-  'Tags & media: rename, recolor or delete workspace tags and '
-      'browse or add to the global media library — each behind '
-      'its own permission',
 ];

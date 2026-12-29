@@ -79,8 +79,11 @@ import 'package:leadtend_app/features/customer_workspace/data/migration_reposito
 import 'package:leadtend_app/features/customer_workspace/data/ops_repository.dart';
 import 'package:leadtend_app/features/customer_workspace/data/repositories/customer_workspace_repository_impl.dart';
 import 'package:leadtend_app/features/customer_workspace/domain/repositories/customer_workspace_repository.dart';
+import 'package:leadtend_app/features/dashboard/data/datasources/notifications_remote_datasource.dart';
 import 'package:leadtend_app/features/dashboard/data/repositories/dashboard_repository_impl.dart';
+import 'package:leadtend_app/features/dashboard/data/repositories/notifications_repository_impl.dart';
 import 'package:leadtend_app/features/dashboard/domain/repositories/dashboard_repository.dart';
+import 'package:leadtend_app/features/dashboard/domain/repositories/notifications_repository.dart';
 import 'package:leadtend_app/features/explore/data/datasources/explore_remote_datasource.dart';
 import 'package:leadtend_app/features/explore/data/repositories/explore_repository_impl.dart';
 import 'package:leadtend_app/features/explore/domain/repositories/explore_repository.dart';
@@ -206,6 +209,13 @@ final dashboardRepositoryProvider = Provider<DashboardRepository>(
     billing: ref.watch(billingRepositoryProvider),
     bookings: ref.watch(bookingsRepositoryProvider),
     profile: ref.watch(profileRepositoryProvider),
+  ),
+);
+
+/// Own notification inbox (authenticated-only, live-only).
+final notificationsRepositoryProvider = Provider<NotificationsRepository>(
+  (ref) => NotificationsRepositoryImpl(
+    NotificationsRemoteDataSource(ref.watch(apiClientProvider)),
   ),
 );
 
