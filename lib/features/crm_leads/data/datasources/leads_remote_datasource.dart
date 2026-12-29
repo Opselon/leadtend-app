@@ -158,6 +158,35 @@ final class LeadsRemoteDataSource {
   Future<Result<JsonMap>> purgeExpiredCoordinates() =>
       _api.postMap('/api/v1/leads/purge-expired-coordinates');
 
+  // Negotiation depth (wave 47).
+  Future<Result<JsonMap>> negotiationSession(String id) =>
+      _api.getMap('/api/v1/leads/$id/negotiation/session');
+
+  Future<Result<JsonMap>> startNegotiationSession(String id) =>
+      _api.postMap('/api/v1/leads/$id/negotiation/session');
+
+  Future<Result<JsonMap>> recordNegotiationEvent(String id, JsonMap body) =>
+      _api.postMap('/api/v1/leads/$id/negotiation/events', body: body);
+
+  Future<Result<JsonMap>> negotiationAssist(String id, JsonMap body) =>
+      _api.postMap('/api/v1/leads/$id/negotiation/assist', body: body);
+
+  Future<Result<JsonMap>> negotiationSimulate(String id, JsonMap body) =>
+      _api.postMap('/api/v1/leads/$id/negotiation/simulate', body: body);
+
+  Future<Result<JsonMap>> negotiationBoard({
+    String? stage,
+    required int limit,
+    required int offset,
+  }) => _api.getMap(
+    '/api/v1/negotiation/board',
+    query: {
+      if (stage != null && stage.isNotEmpty) 'stage': stage,
+      'limit': limit,
+      'offset': offset,
+    },
+  );
+
   Future<Result<JsonMap>> runAnalysis(String leadId, {required bool rerun}) =>
       _api.postMap(
         rerun

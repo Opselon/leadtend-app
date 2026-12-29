@@ -101,6 +101,9 @@ final leadShareableAnalysisProvider = _subresource<ShareableAnalysisLink?>(
 final leadAnalysisCoverageProvider = _subresource<LeadAnalysisCoverage?>(
   (repo, id) => repo.analysisCoverage(id),
 );
+final leadNegotiationSessionProvider = _subresource<NegotiationSession?>(
+  (repo, id) => repo.negotiationSession(id),
+);
 
 /// Invalidates every subresource provider for pull-to-refresh.
 void invalidateLeadSubresources(WidgetRef ref, String leadId) {
@@ -119,6 +122,7 @@ void invalidateLeadSubresources(WidgetRef ref, String leadId) {
   ref.invalidate(leadNextBestActionProvider(leadId));
   ref.invalidate(leadShareableAnalysisProvider(leadId));
   ref.invalidate(leadAnalysisCoverageProvider(leadId));
+  ref.invalidate(leadNegotiationSessionProvider(leadId));
 }
 
 /// Workspace tag catalog — watched only by the assign-tag dialog, so

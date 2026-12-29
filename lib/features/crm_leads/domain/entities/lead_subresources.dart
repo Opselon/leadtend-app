@@ -334,6 +334,150 @@ final class LeadAnalysisCoverage {
   bool? get isComplete => _completeness.boolean('complete');
 }
 
+/// Negotiation session (`GET|POST /leads/{id}/negotiation/session`,
+/// wave 47). [contextSummary] is the server-built compact summary;
+/// [summary] carries the structured excerpts. Reading never creates
+/// a session — creation is the explicit POST (`negotiation.update`).
+final class NegotiationSession {
+  const NegotiationSession(this.record);
+  final JsonRecord record;
+  JsonMap get fields => record.fields;
+  JsonMap get _summary => fields.nested('summary');
+
+  String get id => record.id;
+  String get contextSummary => fields.str('context_summary') ?? '';
+  int get eventCount => fields.integer('event_count') ?? 0;
+  DateTime? get lastEventAt => fields.date('last_event_at');
+  DateTime? get updatedAt => record.updatedAt;
+  NextBestAction get nextBestAction =>
+      NextBestAction(fields.nested('next_best_action'));
+  String? get summaryStage => _summary.str('stage');
+  List<String> get objections => _summary.stringList('objections');
+  String? get lastLeadReplyExcerpt => _summary.str('last_lead_reply_excerpt');
+  String? get lastAiSuggestionExcerpt =>
+      _summary.str('last_ai_suggestion_excerpt');
+}
+
+/// Event kinds an operator may record (`POST .../negotiation/events`).
+/// Recording is internal only — nothing is sent to the lead.
+abstract final class NegotiationEventKinds {
+  static const all = ['operator_note', 'lead_reply', 'objection'];
+}
+
+/// Channels an assist draft can be written for (`DraftChannelDto`).
+abstract final class DraftChannels {
+  static const all = [
+    'email',
+    'whatsapp',
+    'instagram',
+    'telegram',
+    'sms',
+    'other',
+  ];
+}
+
+final class ObjectionSuggestion {
+  const ObjectionSuggestion(this.fields);
+  final JsonMap fields;
+
+  String get objection => fields.str('objection') ?? '';
+  String get responseAngle => fields.str('response_angle') ?? '';
+  String get evidence => fields.str('evidence') ?? '';
+}
+
+/// Assist result (`POST .../negotiation/assist`, `negotiation.update`).
+/// Server-computed suggestions; [draft] sits in the approval queue
+/// and was NOT sent. [simulation] is always false for assist.
+final class NegotiationAssist {
+  const NegotiationAssist(this.fields);
+  final JsonMap fields;
+
+  List<ObjectionSuggestion> get suggestions => fields
+      .nestedList('objection_suggestions')
+      .map(ObjectionSuggestion.new)
+      .toList(growable: false);
+  NextBestAction get nextBestAction =>
+      NextBestAction(fields.nested('next_best_action'));
+  MessageDraft get draft => MessageDraft(JsonRecord(fields.nested('draft')));
+  String? get generationSource => fields.str('generation_source');
+  List<String> get guardrails => fields.stringList('guardrails_applied');
+  bool get simulation => fields.boolean('simulation') ?? false;
+}
+
+final class SimulationTurn {
+  const SimulationTurn(this.fields);
+  final JsonMap fields;
+
+  String? get speaker => fields.str('speaker');
+  String get text => fields.str('text') ?? '';
+  bool get isLead => speaker == 'simulated_lead';
+}
+
+/// Rehearsal simulation (`POST .../negotiation/simulate`,
+/// `negotiation.view`). Always a labelled simulation: the lead side
+/// is fictional, and nothing is persisted as conversation.
+final class NegotiationSimulation {
+  const NegotiationSimulation(this.fields);
+  final JsonMap fields;
+
+  bool get simulation => fields.boolean('simulation') ?? true;
+  bool get persisted => fields.boolean('persisted') ?? false;
+  String? get label => fields.str('label');
+  String get scenario => fields.str('scenario') ?? '';
+  List<SimulationTurn> get turns => fields
+      .nestedList('turns')
+      .map(SimulationTurn.new)
+      .toList(growable: false);
+  List<String> get coachingNotes => fields.stringList('coaching_notes');
+  String? get generationSource => fields.str('generation_source');
+}
+
+final class NegotiationBoardEntry {
+  const NegotiationBoardEntry(this.fields);
+  final JsonMap fields;
+
+  String get leadId => fields.str('lead_id') ?? '';
+  String get businessName => fields.str('business_name') ?? 'Unknown business';
+  String? get city => fields.str('city');
+  String? get category => fields.str('category');
+  String? get stage => fields.str('stage');
+  DateTime? get stageChangedAt => fields.date('stage_changed_at');
+  String? get nextAction => fields.str('next_action');
+  DateTime? get nextActionDueAt => fields.date('next_action_due_at');
+  String? get assignedTo => fields.str('assigned_to');
+  bool get doNotContact => fields.boolean('do_not_contact') ?? false;
+}
+
+final class NegotiationStageCount {
+  const NegotiationStageCount(this.fields);
+  final JsonMap fields;
+
+  String? get stage => fields.str('stage');
+  int get count => fields.integer('count') ?? 0;
+}
+
+/// Stage board (`GET /negotiation/board`, `negotiation.view`): one
+/// page of entries plus unfiltered per-stage counts. The server
+/// scopes rows to the caller's assignment scope.
+final class NegotiationBoard {
+  const NegotiationBoard(this.fields);
+  final JsonMap fields;
+
+  List<NegotiationBoardEntry> get items => fields
+      .nestedList('items')
+      .map(NegotiationBoardEntry.new)
+      .toList(growable: false);
+  int get total => fields.integer('total') ?? 0;
+  int get limit => fields.integer('limit') ?? 0;
+  int get offset => fields.integer('offset') ?? 0;
+  List<NegotiationStageCount> get stageCounts => fields
+      .nestedList('stage_counts')
+      .map(NegotiationStageCount.new)
+      .toList(growable: false);
+  int get allStagesTotal =>
+      stageCounts.fold(0, (sum, entry) => sum + entry.count);
+}
+
 /// Negotiation stages in backend order (`NegotiationStageDto`).
 /// The server validates transitions authoritatively.
 abstract final class NegotiationStages {

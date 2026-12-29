@@ -156,4 +156,47 @@ abstract interface class LeadsRepository {
   /// `POST /leads/purge-expired-coordinates`
   /// (`leads.purge_coordinates`). Returns the exact `purged` count.
   Future<Result<int>> purgeExpiredCoordinates();
+
+  // Negotiation depth (wave 47).
+  /// `GET /leads/{id}/negotiation/session` (`negotiation.view`);
+  /// null when no session exists yet (server 404). Never creates.
+  Future<Result<NegotiationSession?>> negotiationSession(String id);
+
+  /// `POST /leads/{id}/negotiation/session` (`negotiation.update`) —
+  /// get-or-create, no request body.
+  Future<Result<NegotiationSession>> startNegotiationSession(String id);
+
+  /// `POST /leads/{id}/negotiation/events` (`negotiation.update`).
+  /// [kind] is operator_note/lead_reply/objection only. Internal
+  /// record — sends nothing to the lead.
+  Future<Result<NegotiationEvent>> recordNegotiationEvent(
+    String id, {
+    required String kind,
+    required String body,
+  });
+
+  /// `POST /leads/{id}/negotiation/assist` (`negotiation.update`).
+  /// Suggestions + a draft in the approval queue; never sent.
+  /// Do-not-contact/opted-out leads are refused (403).
+  Future<Result<NegotiationAssist>> negotiationAssist(
+    String id, {
+    String? focus,
+    String? channel,
+  });
+
+  /// `POST /leads/{id}/negotiation/simulate` (`negotiation.view`).
+  /// Labelled rehearsal simulation, not persisted. [turns] 2..6.
+  Future<Result<NegotiationSimulation>> negotiationSimulate(
+    String id, {
+    required String scenario,
+    int? turns,
+  });
+
+  /// `GET /negotiation/board` (`negotiation.view`) — staff pipeline
+  /// board, optionally filtered to one [stage].
+  Future<Result<NegotiationBoard>> negotiationBoard({
+    String? stage,
+    int limit = 50,
+    int offset = 0,
+  });
 }

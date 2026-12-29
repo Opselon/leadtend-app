@@ -378,4 +378,90 @@ final class LeadsRepositoryImpl implements LeadsRepository {
     final result = await _remote.purgeExpiredCoordinates();
     return result.fold((json) => Ok(json.integer('purged') ?? 0), Err.new);
   }
+
+  @override
+  Future<Result<NegotiationSession?>> negotiationSession(String id) async {
+    final result = await _remote.negotiationSession(id);
+    // 404 = no session yet: honest empty, and reading never creates.
+    return result.fold(
+      (json) => Ok<NegotiationSession?>(LeadModels.negotiationSession(json)),
+      (failure) => failure is NotFoundFailure
+          ? const Ok<NegotiationSession?>(null)
+          : Err<NegotiationSession?>(failure),
+    );
+  }
+
+  @override
+  Future<Result<NegotiationSession>> startNegotiationSession(String id) async {
+    final result = await _remote.startNegotiationSession(id);
+    return result.fold(
+      (json) => Ok(LeadModels.negotiationSession(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<NegotiationEvent>> recordNegotiationEvent(
+    String id, {
+    required String kind,
+    required String body,
+  }) async {
+    final result = await _remote.recordNegotiationEvent(id, {
+      'kind': kind,
+      'body': body,
+    });
+    return result.fold(
+      (json) => Ok(LeadModels.negotiationEvent(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<NegotiationAssist>> negotiationAssist(
+    String id, {
+    String? focus,
+    String? channel,
+  }) async {
+    final result = await _remote.negotiationAssist(id, {
+      if (focus != null && focus.isNotEmpty) 'focus': focus,
+      'channel': ?channel,
+    });
+    return result.fold(
+      (json) => Ok(LeadModels.negotiationAssist(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<NegotiationSimulation>> negotiationSimulate(
+    String id, {
+    required String scenario,
+    int? turns,
+  }) async {
+    final result = await _remote.negotiationSimulate(id, {
+      'scenario': scenario,
+      'turns': ?turns,
+    });
+    return result.fold(
+      (json) => Ok(LeadModels.negotiationSimulation(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<NegotiationBoard>> negotiationBoard({
+    String? stage,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final result = await _remote.negotiationBoard(
+      stage: stage,
+      limit: limit,
+      offset: offset,
+    );
+    return result.fold(
+      (json) => Ok(LeadModels.negotiationBoard(json)),
+      Err.new,
+    );
+  }
 }

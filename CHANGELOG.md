@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.48.0 — negotiation depth (wave 47)
+
+- Lead detail negotiation section gains the session summary
+  (GET .../negotiation/session, negotiation.view; 404 shown as an
+  honest "no session yet" and reading never creates one), an
+  explicit Start session action (POST .../session,
+  negotiation.update), event recording (POST .../events,
+  negotiation.update; operator note / lead reply / objection —
+  internal record, sends nothing), negotiation assist
+  (POST .../assist, negotiation.update; server-computed objection
+  suggestions plus a draft in the approval queue, never sent), and
+  rehearsal simulation (POST .../simulate, negotiation.view;
+  labelled simulation, not persisted as conversation).
+- New Negotiation board destination (GET /negotiation/board,
+  negotiation.view) with per-stage count chips, stage filter,
+  load-more pagination and stale-response guard; opening a lead
+  from the board additionally needs leads.view. Customers and
+  sessions without these permissions see and fetch nothing extra.
+
 ## 0.47.0 — account relationships + coverage enqueue (wave 46)
 
 - Accounts tab gains relationship filter chips (All, Prospect,
