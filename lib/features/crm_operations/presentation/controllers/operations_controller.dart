@@ -409,6 +409,30 @@ final conversationMessagesProvider = FutureProvider.autoDispose
       return value;
     });
 
+/// Staff meetings, keyed by status filter ('' = all). Watched
+/// only by the meetings tab (meetings.view).
+final meetingsProvider = FutureProvider.autoDispose
+    .family<Page<AdminMeeting>, String>((ref, status) async {
+      final result = await ref
+          .watch(operationsRepositoryProvider)
+          .meetings(status: status.isEmpty ? null : status);
+      final value = result.valueOrNull;
+      if (value == null) throw result.failureOrNull!;
+      return value;
+    });
+
+/// Staff proposals, keyed by status filter ('' = all).
+/// Watched only by the proposals tab (proposals.view).
+final proposalsProvider = FutureProvider.autoDispose
+    .family<Page<AdminProposal>, String>((ref, status) async {
+      final result = await ref
+          .watch(operationsRepositoryProvider)
+          .proposals(status: status.isEmpty ? null : status);
+      final value = result.valueOrNull;
+      if (value == null) throw result.failureOrNull!;
+      return value;
+    });
+
 /// Checkout ledger (payments.view + platform admin server-side).
 /// Watched only when that segment is selected; a 403 for
 /// non-platform staff surfaces as the honest error state.

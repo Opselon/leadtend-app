@@ -218,6 +218,40 @@ abstract interface class OperationsRepository {
     MessageInput input,
   );
 
+  /// `GET /api/v1/meetings` (meetings.view).
+  Future<Result<Page<AdminMeeting>>> meetings({
+    String? status,
+    String? leadId,
+    String? accountId,
+    int limit = 50,
+    int offset = 0,
+  });
+
+  /// `POST /api/v1/meetings` (meetings.manage), 201
+  /// `{data: row}`. Record-only: no invitation is sent.
+  Future<Result<AdminMeeting>> createMeeting(MeetingInput input);
+
+  /// `PATCH /api/v1/meetings/{id}` (meetings.manage),
+  /// `{data: row}`. Only provided fields change.
+  Future<Result<AdminMeeting>> patchMeeting(String id, MeetingInput input);
+
+  /// `GET /api/v1/proposals` (proposals.view).
+  Future<Result<Page<AdminProposal>>> proposals({
+    String? status,
+    String? leadId,
+    String? accountId,
+    int limit = 50,
+    int offset = 0,
+  });
+
+  /// `POST /api/v1/proposals` (proposals.create), 201
+  /// `{data: row}`. Record-only: nothing is sent.
+  Future<Result<AdminProposal>> createProposal(ProposalInput input);
+
+  /// `PATCH /api/v1/proposals/{id}` (proposals.update),
+  /// `{data: row}`. Only provided fields change.
+  Future<Result<AdminProposal>> patchProposal(String id, ProposalInput input);
+
   /// `GET /api/v1/payments/checkout` (payments.view + platform admin).
   Future<Result<CheckoutLedger>> checkoutLedger({
     int limit = 50,

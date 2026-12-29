@@ -529,6 +529,132 @@ final class OperationsRepositoryImpl implements OperationsRepository {
   }
 
   @override
+  Future<Result<Page<AdminMeeting>>> meetings({
+    String? status,
+    String? leadId,
+    String? accountId,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final result = await _remote.meetings(
+      status,
+      leadId,
+      accountId,
+      limit,
+      offset,
+    );
+    return result.fold((json) => Ok(OperationsModels.meetings(json)), Err.new);
+  }
+
+  JsonMap _meetingBody(MeetingInput input, {required bool create}) {
+    String? clean(String? v) =>
+        (v == null || v.trim().isEmpty) ? null : v.trim();
+    // Null optionals are omitted so server defaults apply on
+    // create and patch changes only provided fields.
+    // Record-only: no invitation is sent either way.
+    return {
+      if (clean(input.title) != null) 'title': clean(input.title),
+      if (input.startsAt != null)
+        'starts_at': input.startsAt!.toUtc().toIso8601String(),
+      if (input.endsAt != null)
+        'ends_at': input.endsAt!.toUtc().toIso8601String(),
+      if (input.status != null) 'status': input.status,
+      if (clean(input.location) != null) 'location': clean(input.location),
+      if (clean(input.notes) != null) 'notes': clean(input.notes),
+      // Link ids exist only on CreateMeetingRequest, not patch.
+      if (create && clean(input.leadId) != null) 'lead_id': clean(input.leadId),
+      if (create && clean(input.accountId) != null)
+        'account_id': clean(input.accountId),
+      if (create && clean(input.contactId) != null)
+        'contact_id': clean(input.contactId),
+      if (create && clean(input.opportunityId) != null)
+        'opportunity_id': clean(input.opportunityId),
+    };
+  }
+
+  @override
+  Future<Result<AdminMeeting>> createMeeting(MeetingInput input) async {
+    final result = await _remote.createMeeting(
+      _meetingBody(input, create: true),
+    );
+    return result.fold((json) => Ok(OperationsModels.meeting(json)), Err.new);
+  }
+
+  @override
+  Future<Result<AdminMeeting>> patchMeeting(
+    String id,
+    MeetingInput input,
+  ) async {
+    final result = await _remote.patchMeeting(
+      id,
+      _meetingBody(input, create: false),
+    );
+    return result.fold((json) => Ok(OperationsModels.meeting(json)), Err.new);
+  }
+
+  @override
+  Future<Result<Page<AdminProposal>>> proposals({
+    String? status,
+    String? leadId,
+    String? accountId,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final result = await _remote.proposals(
+      status,
+      leadId,
+      accountId,
+      limit,
+      offset,
+    );
+    return result.fold((json) => Ok(OperationsModels.proposals(json)), Err.new);
+  }
+
+  JsonMap _proposalBody(ProposalInput input, {required bool create}) {
+    String? clean(String? v) =>
+        (v == null || v.trim().isEmpty) ? null : v.trim();
+    // Null optionals are omitted: amount_usd stays out until
+    // agreed, patch changes only provided fields.
+    // Record-only: nothing is sent either way.
+    return {
+      if (clean(input.title) != null) 'title': clean(input.title),
+      if (clean(input.serviceCode) != null)
+        'service_code': clean(input.serviceCode),
+      if (input.amountUsd != null) 'amount_usd': input.amountUsd,
+      if (input.status != null) 'status': input.status,
+      if (clean(input.validUntil) != null)
+        'valid_until': clean(input.validUntil),
+      if (clean(input.notes) != null) 'notes': clean(input.notes),
+      // Link ids exist only on CreateProposalRequest, not patch.
+      if (create && clean(input.opportunityId) != null)
+        'opportunity_id': clean(input.opportunityId),
+      if (create && clean(input.leadId) != null) 'lead_id': clean(input.leadId),
+      if (create && clean(input.accountId) != null)
+        'account_id': clean(input.accountId),
+    };
+  }
+
+  @override
+  Future<Result<AdminProposal>> createProposal(ProposalInput input) async {
+    final result = await _remote.createProposal(
+      _proposalBody(input, create: true),
+    );
+    return result.fold((json) => Ok(OperationsModels.proposal(json)), Err.new);
+  }
+
+  @override
+  Future<Result<AdminProposal>> patchProposal(
+    String id,
+    ProposalInput input,
+  ) async {
+    final result = await _remote.patchProposal(
+      id,
+      _proposalBody(input, create: false),
+    );
+    return result.fold((json) => Ok(OperationsModels.proposal(json)), Err.new);
+  }
+
+  @override
   Future<Result<CheckoutLedger>> checkoutLedger({
     int limit = 50,
     int offset = 0,
