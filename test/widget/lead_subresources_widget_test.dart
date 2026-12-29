@@ -230,6 +230,20 @@ final class _FakeLeadsRepository implements LeadsRepository {
   Future<Result<LeadAnalysisCoverage?>> requeueAnalysisCoverage(
     String id,
   ) async => const Ok(null);
+  @override
+  Future<Result<int>> bulkAssign(
+    List<String> leadIds,
+    String? assignedTo,
+  ) async => const Ok(0);
+
+  @override
+  Future<Result<int>> bulkTag(
+    List<String> leadIds,
+    List<String> tagIds,
+  ) async => const Ok(0);
+
+  @override
+  Future<Result<int>> purgeExpiredCoordinates() async => const Ok(0);
 }
 
 Capabilities _caps(List<String> keys) => Capabilities(

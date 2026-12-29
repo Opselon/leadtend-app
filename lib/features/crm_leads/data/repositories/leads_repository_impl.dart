@@ -351,4 +351,31 @@ final class LeadsRepositoryImpl implements LeadsRepository {
     final result = await _remote.runAnalysis(leadId, rerun: rerun);
     return result.fold((json) => Ok(AnalysisJob(JsonRecord(json))), Err.new);
   }
+
+  @override
+  Future<Result<int>> bulkAssign(
+    List<String> leadIds,
+    String? assignedTo,
+  ) async {
+    final result = await _remote.bulkAssign({
+      'lead_ids': leadIds,
+      'assigned_to': assignedTo,
+    });
+    return result.fold((json) => Ok(json.integer('updated') ?? 0), Err.new);
+  }
+
+  @override
+  Future<Result<int>> bulkTag(List<String> leadIds, List<String> tagIds) async {
+    final result = await _remote.bulkTag({
+      'lead_ids': leadIds,
+      'tag_ids': tagIds,
+    });
+    return result.fold((json) => Ok(json.integer('updated') ?? 0), Err.new);
+  }
+
+  @override
+  Future<Result<int>> purgeExpiredCoordinates() async {
+    final result = await _remote.purgeExpiredCoordinates();
+    return result.fold((json) => Ok(json.integer('purged') ?? 0), Err.new);
+  }
 }

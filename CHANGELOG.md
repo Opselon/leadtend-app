@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.46.0 — staff lead bulk actions (wave 45)
+
+- New multi-select mode on the Leads page wiring 3 previously
+  unused API operations: bulk assign (leads.bulk_assign;
+  assign to a workspace member or unassign), bulk tag
+  (leads.bulk_tag; multi-select existing workspace tags), and
+  purge expired coordinates (leads.purge_coordinates;
+  workspace-wide, exact purged count reported). The assignee
+  picker additionally needs team.view and the tag picker
+  tags.view — without those keys nothing is fetched and an
+  honest notice is shown. Customers and sessions without
+  these permissions see no selection UI and fetch nothing.
+
 ## 0.45.0 — lead intelligence & sharing (wave 44)
 
 - New permission-gated sections on the lead detail page wiring

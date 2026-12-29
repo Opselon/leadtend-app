@@ -146,6 +146,18 @@ final class LeadsRemoteDataSource {
   Future<Result<JsonMap>> requeueAnalysisCoverage(String id) =>
       _api.postMap('/api/v1/leads/$id/analysis-coverage/requeue');
 
+  // Staff lead bulk actions (wave 45). Atomic server-side: an
+  // unknown lead/tag/member fails the whole request (422) and
+  // nothing changes. `assigned_to: null` unassigns.
+  Future<Result<JsonMap>> bulkAssign(JsonMap body) =>
+      _api.postMap('/api/v1/leads/bulk-assign', body: body);
+
+  Future<Result<JsonMap>> bulkTag(JsonMap body) =>
+      _api.postMap('/api/v1/leads/bulk-tag', body: body);
+
+  Future<Result<JsonMap>> purgeExpiredCoordinates() =>
+      _api.postMap('/api/v1/leads/purge-expired-coordinates');
+
   Future<Result<JsonMap>> runAnalysis(String leadId, {required bool rerun}) =>
       _api.postMap(
         rerun
