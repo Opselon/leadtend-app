@@ -80,4 +80,25 @@ final class CrmCompletenessRemoteDataSource {
 
   Future<Result<JsonMap>> exports({int limit = 50, int offset = 0}) => _api
       .getMap('/api/v1/crm/exports', query: {'limit': limit, 'offset': offset});
+
+  // Saved views (wave 62): list answers `{items}` (shared +
+  // own private, no paging); create/patch/default answer the
+  // bare view row; delete answers 204 with no body.
+  Future<Result<JsonMap>> listViews({String? entityType}) =>
+      _api.getMap('/api/v1/crm/views', query: {'entity_type': ?entityType});
+
+  Future<Result<JsonMap>> createView(JsonMap body) =>
+      _api.postMap('/api/v1/crm/views', body: body);
+
+  Future<Result<JsonMap>> getView(String id) =>
+      _api.getMap('/api/v1/crm/views/${Uri.encodeComponent(id)}');
+
+  Future<Result<JsonMap>> patchView(String id, JsonMap body) =>
+      _api.patchMap('/api/v1/crm/views/${Uri.encodeComponent(id)}', body: body);
+
+  Future<Result<void>> deleteView(String id) =>
+      _api.deleteVoid('/api/v1/crm/views/${Uri.encodeComponent(id)}');
+
+  Future<Result<JsonMap>> setDefaultView(String id) =>
+      _api.postMap('/api/v1/crm/views/${Uri.encodeComponent(id)}/default');
 }

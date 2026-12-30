@@ -2,9 +2,9 @@
 library;
 
 // Golden screenshot of the CRM records hub in the honest
-// empty state: no custom-field definitions and no exports,
-// exactly like a workspace that has recorded nothing yet. No
-// fixture rows are invented for goldens.
+// empty state: no custom-field definitions, no saved views
+// and no exports, exactly like a workspace that has recorded
+// nothing yet. No fixture rows are invented for goldens.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:leadtend_app/app/di.dart';
@@ -26,6 +26,10 @@ final class _EmptyRepository implements CrmCompletenessRepository {
     String? entityType,
     bool includeArchived = false,
   }) async => const Ok([]);
+
+  @override
+  Future<Result<List<SavedView>>> listViews({String? entityType}) async =>
+      const Ok([]);
 
   @override
   Future<Result<Page<CrmExportRecord>>> exports({
@@ -52,6 +56,8 @@ Widget _harness() {
           permissions: [
             GrantedPermission(key: Perm.crmCustomFieldsView, scope: 'all'),
             GrantedPermission(key: Perm.crmCustomFieldsManage, scope: 'all'),
+            GrantedPermission(key: Perm.crmViewsView, scope: 'all'),
+            GrantedPermission(key: Perm.crmViewsManage, scope: 'all'),
             GrantedPermission(key: Perm.crmExport, scope: 'all'),
             GrantedPermission(key: Perm.leadsView, scope: 'all'),
           ],
@@ -82,6 +88,7 @@ void main() {
     expect(tester.takeException(), isNull, reason: 'layout exception');
     expect(find.text('CRM records'), findsOneWidget);
     expect(find.textContaining('No custom fields defined yet'), findsOneWidget);
+    expect(find.text('Saved views'), findsOneWidget);
     await expectLater(
       find.byType(MaterialApp),
       matchesGoldenFile('goldens/crm-records-mobile-light.png'),

@@ -61,3 +61,41 @@ String displayCustomFieldValue(Object? value) {
       return (trimmed, null);
   }
 }
+
+/// Whether [view] may be edited/deleted by a session holding
+/// `crm.views.manage` at [manageScope] (`all`/`assigned`/
+/// `own`, null when the key is absent), mirroring the
+/// backend's `require_view_editable`: the owner may edit a
+/// private view with any manage scope and a shared view only
+/// at all scope; a non-owner may edit a shared view only at
+/// all scope. The server stays the boundary.
+bool canEditSavedView(
+  SavedView view, {
+  required String? currentUserId,
+  required String? manageScope,
+}) {
+  if (manageScope == null) return false;
+  final allScope = manageScope == 'all';
+  if (view.ownerUserId == currentUserId) {
+    return !view.shared || allScope;
+  }
+  return view.shared && allScope;
+}
+
+/// Human summary of a saved view's definition for list rows:
+/// filter count, pinned columns and sort, or an honest
+/// "no filters" when the definition is empty. Never invents
+/// values the server did not store.
+String describeSavedView(SavedView view) {
+  final parts = <String>[
+    if (view.filters.isEmpty)
+      'No filters'
+    else
+      '${view.filters.length} filter${view.filters.length == 1 ? '' : 's'}',
+    if (view.columns.isNotEmpty)
+      '${view.columns.length} column${view.columns.length == 1 ? '' : 's'}',
+    if (view.sortField != null)
+      'sort ${view.sortField} ${view.sortDirection ?? ''}'.trim(),
+  ];
+  return parts.join(' · ');
+}

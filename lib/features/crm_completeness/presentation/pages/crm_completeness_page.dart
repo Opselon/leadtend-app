@@ -8,21 +8,27 @@ import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_completeness/domain/entities/crm_completeness.dart';
+import 'package:leadtend_app/features/crm_completeness/domain/usecases/crm_completeness_usecases.dart';
 import 'package:leadtend_app/features/crm_completeness/presentation/controllers/crm_completeness_controller.dart';
 import 'package:leadtend_app/features/crm_completeness/presentation/widgets/definition_dialog.dart';
+import 'package:leadtend_app/features/crm_completeness/presentation/widgets/saved_view_dialog.dart';
 import 'package:leadtend_app/features/crm_completeness/presentation/widgets/step_up.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// CRM records hub (wave 61): custom-field definitions and
-/// permission-scoped list export with its ledger. Exact
-/// rbac_guard keys: definitions list
+/// CRM records hub (waves 61–62): custom-field definitions,
+/// saved list views and permission-scoped list export with
+/// its ledger. Exact rbac_guard keys: definitions list
 /// `crm.custom_fields.view`, schema writes
-/// `crm.custom_fields.manage` (step-up gated), export +
-/// ledger `crm.export` (download also needs the entity view
-/// key and step-up). Each section fetches only with its own
-/// key; a manage-without-view session can still create a
-/// field and fetches nothing. Record values and timelines
+/// `crm.custom_fields.manage` (step-up gated), saved views
+/// list/get `crm.views.view` and create/patch/delete/default
+/// `crm.views.manage` (shared writes need manage at all
+/// scope; no step-up), export + ledger `crm.export`
+/// (download also needs the entity view key and step-up; a
+/// picked saved view resolves its filters server-side via
+/// `view_id`). Each section fetches only with its own key; a
+/// manage-without-view session can still create a field or a
+/// view and fetches nothing. Record values and timelines
 /// live on the lead/account/contact detail pages. Staff data
 /// and export files are never cached or stored on device.
 class CrmCompletenessPage extends ConsumerStatefulWidget {
@@ -41,9 +47,12 @@ class _CrmCompletenessPageState extends ConsumerState<CrmCompletenessPage> {
   bool _includeArchived = false;
   bool _busy = false;
 
+  String? _viewEntityFilter;
+
   String _exportEntity = crmEntityTypes.first;
   String _exportFormat = 'csv';
   bool _includeCustomFields = true;
+  String? _exportViewId;
   int _ledgerPages = 1;
 
   DefinitionsArgs get _definitionsArgs =>
@@ -109,6 +118,143 @@ class _CrmCompletenessPageState extends ConsumerState<CrmCompletenessPage> {
     );
   }
 
+  Future<void> _mutateView<T>(
+    Future<Result<T>> Function() action,
+    String success,
+  ) async {
+    setState(() => _busy = true);
+    final result = await action();
+    if (!mounted) return;
+    setState(() => _busy = false);
+    result.fold((_) {
+      ref.invalidate(savedViewsProvider);
+      showSnack(context, success);
+    }, (failure) => showSnack(context, failure.message));
+  }
+
+  Future<void> _createView(bool canShare) async {
+    final input = await showCreateSavedViewDialog(
+      context,
+      initialEntityType: _viewEntityFilter,
+      canShare: canShare,
+    );
+    if (input == null || !mounted) return;
+    final repo = ref.read(crmCompletenessRepositoryProvider);
+    await _mutateView(() => repo.createView(input), 'Saved view created.');
+  }
+
+  Future<void> _editView(SavedView view, bool canShare) async {
+    final input = await showEditSavedViewDialog(
+      context,
+      view,
+      canShare: canShare,
+    );
+    if (input == null || !mounted) return;
+    final repo = ref.read(crmCompletenessRepositoryProvider);
+    await _mutateView(
+      () => repo.patchView(view.id, input),
+      'Saved view updated.',
+    );
+  }
+
+  Future<void> _deleteView(SavedView view) async {
+    final confirmed = await confirmDialog(
+      context,
+      title: 'Delete saved view?',
+      message:
+          '"${view.name}" will be removed for '
+          '${view.shared ? 'the whole workspace' : 'you'}. '
+          'Records are not affected.',
+      confirmLabel: 'Delete',
+      destructive: true,
+    );
+    if (!confirmed || !mounted) return;
+    if (_exportViewId == view.id) _exportViewId = null;
+    final repo = ref.read(crmCompletenessRepositoryProvider);
+    await _mutateView(() => repo.deleteView(view.id), 'Saved view deleted.');
+  }
+
+  Future<void> _makeDefaultView(SavedView view) async {
+    final repo = ref.read(crmCompletenessRepositoryProvider);
+    await _mutateView(
+      () => repo.setDefaultView(view.id),
+      '"${view.name}" is now your default ${view.entityType} view.',
+    );
+  }
+
+  /// Fresh single-view fetch (GET /crm/views/{id}) so the
+  /// detail always shows the server's stored definition.
+  Future<void> _showViewDetail(SavedView view) async {
+    setState(() => _busy = true);
+    final repo = ref.read(crmCompletenessRepositoryProvider);
+    final result = await repo.getView(view.id);
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final fresh = result.valueOrNull;
+    if (fresh == null) {
+      showSnack(context, result.failureOrNull!.message);
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(fresh.name),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                [
+                  Fmt.humanize(fresh.entityType),
+                  fresh.shared ? 'Shared' : 'Private',
+                  if (fresh.isDefault) 'Your default',
+                ].join(' · '),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Filters',
+                style: Theme.of(dialogContext).textTheme.titleSmall,
+              ),
+              if (fresh.filters.isEmpty)
+                const Text('No filters — every record you can see.')
+              else
+                for (final entry in fresh.filters.entries)
+                  Text(
+                    '${Fmt.humanize(entry.key)}: '
+                    '${displayCustomFieldValue(entry.value)}',
+                  ),
+              const SizedBox(height: 10),
+              Text(
+                'Pinned columns',
+                style: Theme.of(dialogContext).textTheme.titleSmall,
+              ),
+              Text(
+                fresh.columns.isEmpty
+                    ? 'None pinned.'
+                    : fresh.columns.map(Fmt.humanize).join(', '),
+              ),
+              const SizedBox(height: 10),
+              Text('Sort', style: Theme.of(dialogContext).textTheme.titleSmall),
+              Text(
+                fresh.sortField == null
+                    ? 'No sort.'
+                    : '${Fmt.humanize(fresh.sortField!)} '
+                          '${fresh.sortDirection ?? ''}',
+              ),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
+    );
+  }
+
   Future<void> _export() async {
     setState(() => _busy = true);
     final repo = ref.read(crmCompletenessRepositoryProvider);
@@ -122,6 +268,7 @@ class _CrmCompletenessPageState extends ConsumerState<CrmCompletenessPage> {
         entityType: entity,
         format: format,
         includeCustomFields: includeCustom,
+        viewId: _exportViewId,
       ),
     );
     if (!mounted) return;
@@ -187,6 +334,8 @@ class _CrmCompletenessPageState extends ConsumerState<CrmCompletenessPage> {
     }
     final canViewDefinitions = caps.has(Perm.crmCustomFieldsView);
     final canManageDefinitions = caps.has(Perm.crmCustomFieldsManage);
+    final canViewViews = caps.has(Perm.crmViewsView);
+    final canManageViews = caps.has(Perm.crmViewsManage);
     final canExport = caps.has(Perm.crmExport);
     return PageBody(
       child: ListView(
@@ -195,13 +344,17 @@ class _CrmCompletenessPageState extends ConsumerState<CrmCompletenessPage> {
           const PageHeader(
             title: 'CRM records',
             subtitle:
-                'Custom fields, record timelines and '
-                'permission-scoped export',
+                'Custom fields, saved views, record timelines '
+                'and permission-scoped export',
             eyebrow: 'CRM',
           ),
           if (canViewDefinitions || canManageDefinitions) ...[
             const SizedBox(height: 16),
             _definitionsCard(canViewDefinitions, canManageDefinitions),
+          ],
+          if (canViewViews || canManageViews) ...[
+            const SizedBox(height: 16),
+            _viewsCard(caps, canViewViews, canManageViews),
           ],
           if (canExport) ...[
             const SizedBox(height: 16),
@@ -209,7 +362,11 @@ class _CrmCompletenessPageState extends ConsumerState<CrmCompletenessPage> {
             const SizedBox(height: 16),
             _ledgerCard(),
           ],
-          if (!canViewDefinitions && !canManageDefinitions && !canExport)
+          if (!canViewDefinitions &&
+              !canManageDefinitions &&
+              !canViewViews &&
+              !canManageViews &&
+              !canExport)
             const SectionCard(
               title: 'Record timelines',
               child: Text(
@@ -359,6 +516,149 @@ class _CrmCompletenessPageState extends ConsumerState<CrmCompletenessPage> {
     );
   }
 
+  Widget _viewsCard(Capabilities caps, bool canView, bool canManage) {
+    final manageScope = caps.scopeOf(Perm.crmViewsManage);
+    final canShare = manageScope == 'all';
+    final currentUserId = ref.watch(
+      sessionProvider.select((session) => session?.user.id),
+    );
+    return SectionCard(
+      title: 'Saved views',
+      subtitle:
+          'Named filter, column and sort definitions for lead, '
+          'account and contact lists (max 50 per record type)',
+      trailing: canManage
+          ? FilledButton.icon(
+              key: const Key('view-create'),
+              onPressed: _busy ? null : () => _createView(canShare),
+              icon: const Icon(Icons.add),
+              label: const Text('New view'),
+            )
+          : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!canView)
+            const Text(
+              'Your role can create saved views but cannot '
+              'list them (missing crm.views.view), so '
+              'nothing is fetched here.',
+            )
+          else ...[
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                ChoiceChip(
+                  key: const Key('view-filter-all'),
+                  label: const Text('All'),
+                  selected: _viewEntityFilter == null,
+                  onSelected: (_) => setState(() => _viewEntityFilter = null),
+                ),
+                for (final entity in crmEntityTypes)
+                  ChoiceChip(
+                    key: Key('view-filter-$entity'),
+                    label: Text('${Fmt.humanize(entity)}s'),
+                    selected: _viewEntityFilter == entity,
+                    onSelected: (_) =>
+                        setState(() => _viewEntityFilter = entity),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            ref
+                .watch(savedViewsProvider(_viewEntityFilter))
+                .when(
+                  data: (views) => views.isEmpty
+                      ? const Text(
+                          'No saved views yet for this filter. '
+                          'Shared views and your private views '
+                          'will appear here.',
+                        )
+                      : Column(
+                          children: [
+                            for (final view in views)
+                              _viewTile(
+                                view,
+                                currentUserId: currentUserId,
+                                manageScope: manageScope,
+                                canShare: canShare,
+                              ),
+                          ],
+                        ),
+                  loading: () =>
+                      const LoadingState(label: 'Loading saved views…'),
+                  error: (error, _) => ErrorState(
+                    failure: error is Failure
+                        ? error
+                        : UnknownFailure(error.toString()),
+                    onRetry: () =>
+                        ref.invalidate(savedViewsProvider(_viewEntityFilter)),
+                  ),
+                ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _viewTile(
+    SavedView view, {
+    required String? currentUserId,
+    required String? manageScope,
+    required bool canShare,
+  }) {
+    final own = view.ownerUserId == currentUserId;
+    final editable = canEditSavedView(
+      view,
+      currentUserId: currentUserId,
+      manageScope: manageScope,
+    );
+    return ListTile(
+      key: Key('view-tile-${view.id}'),
+      contentPadding: EdgeInsets.zero,
+      title: Text(view.isDefault ? '${view.name} ★' : view.name),
+      subtitle: Text(
+        [
+          Fmt.humanize(view.entityType),
+          view.shared ? 'Shared' : 'Private',
+          if (own) 'Yours',
+          if (view.isDefault) 'Default',
+          describeSavedView(view),
+        ].join(' · '),
+      ),
+      onTap: _busy ? null : () => _showViewDetail(view),
+      trailing: (editable || (own && manageScope != null && !view.isDefault))
+          ? Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (own && manageScope != null && !view.isDefault)
+                  IconButton(
+                    key: Key('view-default-${view.id}'),
+                    tooltip: 'Make my default',
+                    icon: const Icon(Icons.star_outline),
+                    onPressed: _busy ? null : () => _makeDefaultView(view),
+                  ),
+                if (editable) ...[
+                  IconButton(
+                    key: Key('view-edit-${view.id}'),
+                    tooltip: 'Edit view',
+                    icon: const Icon(Icons.edit_outlined),
+                    onPressed: _busy ? null : () => _editView(view, canShare),
+                  ),
+                  IconButton(
+                    key: Key('view-delete-${view.id}'),
+                    tooltip: 'Delete view',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: _busy ? null : () => _deleteView(view),
+                  ),
+                ],
+              ],
+            )
+          : null,
+    );
+  }
+
   Widget _exportCard(Capabilities caps) {
     final viewKey = switch (_exportEntity) {
       'account' => Perm.accountsView,
@@ -383,7 +683,10 @@ class _CrmCompletenessPageState extends ConsumerState<CrmCompletenessPage> {
                   key: Key('export-entity-$entity'),
                   label: Text('${Fmt.humanize(entity)}s'),
                   selected: _exportEntity == entity,
-                  onSelected: (_) => setState(() => _exportEntity = entity),
+                  onSelected: (_) => setState(() {
+                    _exportEntity = entity;
+                    _exportViewId = null;
+                  }),
                 ),
               for (final format in const ['csv', 'json'])
                 ChoiceChip(
@@ -402,6 +705,7 @@ class _CrmCompletenessPageState extends ConsumerState<CrmCompletenessPage> {
             value: _includeCustomFields,
             onChanged: (value) => setState(() => _includeCustomFields = value),
           ),
+          if (caps.has(Perm.crmViewsView)) _exportViewPicker(),
           if (!canDownload)
             Text(
               'Your role cannot view ${_exportEntity}s '
@@ -421,6 +725,84 @@ class _CrmCompletenessPageState extends ConsumerState<CrmCompletenessPage> {
         ],
       ),
     );
+  }
+
+  /// Saved-view picker for the export: only rendered (and
+  /// only fetching) with `crm.views.view`. The picked view's
+  /// filters resolve server-side via `view_id`; no view
+  /// picked exports the whole visible list.
+  Widget _exportViewPicker() {
+    return ref
+        .watch(savedViewsProvider(_exportEntity))
+        .when(
+          data: (views) {
+            if (views.isEmpty) {
+              return const Padding(
+                padding: EdgeInsets.only(bottom: 8),
+                child: Text(
+                  'No saved views for this record type; the '
+                  'whole visible list will be exported.',
+                ),
+              );
+            }
+            return Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: DropdownButtonFormField<String>(
+                key: const Key('export-view'),
+                initialValue: _exportViewId ?? '',
+                decoration: const InputDecoration(
+                  labelText: 'Saved view (optional)',
+                  helperText:
+                      'Exports only records matching the view '
+                      'filters',
+                ),
+                items: [
+                  const DropdownMenuItem(value: '', child: Text('All records')),
+                  for (final view in views)
+                    DropdownMenuItem(
+                      value: view.id,
+                      child: Text(
+                        view.isDefault ? '${view.name} ★' : view.name,
+                      ),
+                    ),
+                ],
+                onChanged: (value) => setState(
+                  () => _exportViewId = (value == null || value.isEmpty)
+                      ? null
+                      : value,
+                ),
+              ),
+            );
+          },
+          loading: () => const Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: Text('Loading saved views…'),
+          ),
+          error: (error, _) => Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    error is Failure
+                        ? error.message
+                        : 'Saved views could not be loaded.',
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                ),
+                TextButton.icon(
+                  key: const Key('export-view-retry'),
+                  onPressed: () =>
+                      ref.invalidate(savedViewsProvider(_exportEntity)),
+                  icon: const Icon(Icons.refresh),
+                  label: const Text('Retry'),
+                ),
+              ],
+            ),
+          ),
+        );
   }
 
   Widget _ledgerCard() {

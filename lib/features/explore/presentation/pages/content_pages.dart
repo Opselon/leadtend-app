@@ -824,16 +824,15 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Saved CRM views for staff: named lead, account and '
+      'contact filters with pinned columns and sort, private '
+      'or shared, with a per-user default and export by view',
   'CRM records for staff: typed custom fields, a unified '
       'record timeline, and permission-scoped export with an '
       'audit ledger',
-  'Webhooks in Profile: signed event deliveries to your HTTPS '
-      'endpoint, with delivery log, replay and the signing secret '
-      'shown exactly once, behind developer permissions',
   'Two-factor authentication: protect your account with an '
       'authenticator code, set up and managed in Profile, asked '
       'for after your password when you sign in',
-  'API keys in Profile: create, rotate, revoke and delete '
-      'workspace keys behind developer permissions, with the '
-      'secret shown exactly once',
+  'API keys and webhooks in Profile, behind developer '
+      'permissions, with secrets shown exactly once',
 ];

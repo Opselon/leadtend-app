@@ -93,16 +93,19 @@ abstract final class CrmCompletenessModels {
   );
 
   /// Exact `CrmExportRequest` keys for a whole-list export.
-  /// Filters/ids/view_id are omitted (server defaults), never
-  /// sent as invented empties.
+  /// Filters/ids are omitted (server defaults), never sent as
+  /// invented empties; `view_id` is sent only when the user
+  /// picked a saved view (wave 62).
   static JsonMap exportBody({
     required String entityType,
     required String format,
     required bool includeCustomFields,
+    String? viewId,
   }) => {
     'entity_type': entityType,
     'format': format,
     'include_custom_fields': includeCustomFields,
+    'view_id': ?viewId,
   };
 
   /// Builds the export file from the download response: the
@@ -150,4 +153,51 @@ abstract final class CrmCompletenessModels {
     limit: json.integer('limit') ?? 0,
     offset: json.integer('offset') ?? 0,
   );
+
+  static SavedView savedView(JsonMap json) => SavedView(
+    id: json.str('id') ?? '',
+    workspaceId: json.str('workspace_id') ?? '',
+    ownerUserId: json.str('owner_user_id') ?? '',
+    entityType: json.str('entity_type') ?? '',
+    name: json.str('name') ?? '',
+    visibility: json.str('visibility') ?? 'private',
+    isDefault: json.boolean('is_default') ?? false,
+    filters: json.nested('filters'),
+    columns: json.stringList('columns'),
+    sort: json.nested('sort'),
+    createdAt: json.date('created_at'),
+    updatedAt: json.date('updated_at'),
+  );
+
+  static List<SavedView> savedViews(JsonMap json) =>
+      json.nestedList('items').map(savedView).toList();
+
+  static SavedView savedViewRow(JsonMap json) {
+    final data = json.nested('data');
+    return savedView(data.str('id') != null ? data : json);
+  }
+
+  /// Exact `CreateSavedViewRequest` keys. Filters/columns/
+  /// sort are sent explicitly (empty means no filters, no
+  /// pinned columns, no sort — the server stores them as-is).
+  static JsonMap createViewBody(CreateSavedViewInput input) => {
+    'entity_type': input.entityType,
+    'name': input.name.trim(),
+    'visibility': input.visibility,
+    'is_default': input.isDefault,
+    'filters': input.filters,
+    'columns': input.columns,
+    'sort': input.sort,
+  };
+
+  /// Exact `PatchSavedViewRequest` keys; every field is
+  /// present because presence is write intent.
+  static JsonMap patchViewBody(PatchSavedViewInput input) => {
+    'name': input.name.trim(),
+    'visibility': input.visibility,
+    'is_default': input.isDefault,
+    'filters': input.filters,
+    'columns': input.columns,
+    'sort': input.sort,
+  };
 }

@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.63.0 — CRM saved views (wave 62)
+
+- Six previously unwired saved-view operations wired
+  end-to-end for staff in the CRM records hub, fetching only
+  with `crm.views.view` (shared views plus own private
+  views; another user's private view answers 404 and is
+  never revealed): list with record-type filter (GET
+  /crm/views), create (POST /crm/views; name 1–120, private
+  or shared, filters/columns/sort from the backend's exact
+  per-entity allowlists, max 50 views per owner and record
+  type), fresh single-view detail (GET /crm/views/{id}),
+  edit (PATCH /crm/views/{id}; record type and owner
+  immutable), delete (DELETE /crm/views/{id}) and make
+  default (POST /crm/views/{id}/default; owner only, one
+  default per record type). Writes need `crm.views.manage`;
+  shared writes additionally need manage at all scope, so
+  the Shared option and edit/delete on others' shared views
+  render only at all scope — the server remains the
+  boundary and its 403/404/409/422 messages show verbatim.
+  No step-up: the backend does not gate saved-view writes.
+  Export now offers a saved-view picker (only with
+  `crm.views.view`) that sends `view_id` so the server
+  resolves the view's filters for the download. View
+  definitions carry no record data and are never cached on
+  device. Payments untouched.
+
 ## 0.62.0 — CRM custom fields, timeline and export (wave 61)
 
 - Ten previously unwired CRM completeness operations wired
