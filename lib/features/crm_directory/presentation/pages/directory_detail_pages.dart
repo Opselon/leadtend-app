@@ -5,6 +5,7 @@ import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
+import 'package:leadtend_app/features/crm_completeness/crm_completeness.dart';
 import 'package:leadtend_app/features/crm_directory/domain/entities/directory.dart';
 import 'package:leadtend_app/features/crm_directory/presentation/controllers/directory_controller.dart';
 import 'package:leadtend_app/features/crm_directory/presentation/widgets/contact_points_section.dart';
@@ -77,6 +78,14 @@ class ContactDetailPage extends ConsumerWidget {
                   ContactPointsSection(
                     target: DirectoryTarget.contact,
                     ownerId: contact.id,
+                  ),
+                  CustomFieldValuesSection(
+                    entityType: 'contact',
+                    entityId: contact.id,
+                  ),
+                  CrmTimelineSection(
+                    entityType: 'contact',
+                    entityId: contact.id,
                   ),
                 ],
               ),
@@ -216,6 +225,14 @@ class AccountDetailPage extends ConsumerWidget {
                     const SizedBox(height: 16),
                     _AccountContacts(accountId: account.id),
                   ],
+                  CustomFieldValuesSection(
+                    entityType: 'account',
+                    entityId: account.id,
+                  ),
+                  CrmTimelineSection(
+                    entityType: 'account',
+                    entityId: account.id,
+                  ),
                 ],
               ),
             ),

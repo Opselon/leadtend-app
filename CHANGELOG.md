@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.62.0 — CRM custom fields, timeline and export (wave 61)
+
+- Ten previously unwired CRM completeness operations wired
+  end-to-end for staff, each section fetching only with its
+  exact backend permission: custom-field definitions
+  (GET/POST /crm/custom-fields, PATCH
+  /crm/custom-fields/{id}, POST .../archive and
+  .../unarchive; list needs `crm.custom_fields.view`, schema
+  writes `crm.custom_fields.manage` plus a fresh step-up —
+  a `step_up_required` answer prompts for password/TOTP and
+  retries once; key/entity/type immutable, archive keeps
+  stored values), per-record values on the lead, account and
+  contact detail pages (GET/PUT /crm/custom-fields/values;
+  read needs `crm.custom_fields.view` + entity view, write
+  additionally entity update, complete typed set with null
+  clearing and required enforced by the server), unified
+  record timeline (GET /crm/timeline with kind filter and
+  offset paging; `crm.timeline.view` + entity view), and
+  permission-scoped list export (POST /crm/export CSV/JSON
+  with custom-field columns, `crm.export` + entity view +
+  step-up, server row/truncation headers surfaced honestly,
+  file handed to the share sheet only) with its append-only
+  ledger (GET /crm/exports). Staff record data and export
+  files are never cached or stored on device. Payments
+  untouched.
+
 ## 0.61.0 — webhooks (wave 60)
 
 - Eight previously unwired webhook-endpoint operations wired

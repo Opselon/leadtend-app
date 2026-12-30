@@ -824,6 +824,9 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'CRM records for staff: typed custom fields, a unified '
+      'record timeline, and permission-scoped export with an '
+      'audit ledger',
   'Webhooks in Profile: signed event deliveries to your HTTPS '
       'endpoint, with delivery log, replay and the signing secret '
       'shown exactly once, behind developer permissions',
@@ -833,6 +836,4 @@ const _whatsNewLines = <String>[
   'API keys in Profile: create, rotate, revoke and delete '
       'workspace keys behind developer permissions, with the '
       'secret shown exactly once',
-  'Your data, your call: export your data and request account '
-      'or workspace erasure from Profile, with step-up confirmation',
 ];

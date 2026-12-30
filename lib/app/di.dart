@@ -29,6 +29,9 @@ import 'package:leadtend_app/features/crm_bi/domain/repositories/bi_repository.d
 import 'package:leadtend_app/features/crm_communication_templates/data/datasources/communication_templates_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_communication_templates/data/repositories/communication_templates_repository_impl.dart';
 import 'package:leadtend_app/features/crm_communication_templates/domain/repositories/communication_templates_repository.dart';
+import 'package:leadtend_app/features/crm_completeness/data/datasources/crm_completeness_remote_datasource.dart';
+import 'package:leadtend_app/features/crm_completeness/data/repositories/crm_completeness_repository_impl.dart';
+import 'package:leadtend_app/features/crm_completeness/domain/repositories/crm_completeness_repository.dart';
 import 'package:leadtend_app/features/crm_dashboard/data/datasources/crm_dashboard_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_dashboard/data/repositories/crm_dashboard_repository_impl.dart';
 import 'package:leadtend_app/features/crm_dashboard/domain/repositories/crm_dashboard_repository.dart';
@@ -319,6 +322,15 @@ final emailDomainChecksRepositoryProvider =
         EmailDomainChecksRemoteDataSource(ref.watch(apiClientProvider)),
       ),
     );
+
+/// CRM completeness (wave 61): custom fields, record
+/// timeline, list export + ledger. No offline cache: staff
+/// record data and export files are never stored on device.
+final crmCompletenessRepositoryProvider = Provider<CrmCompletenessRepository>(
+  (ref) => CrmCompletenessRepositoryImpl(
+    CrmCompletenessRemoteDataSource(ref.watch(apiClientProvider)),
+  ),
+);
 
 /// Sender profiles (wave 34). No offline cache: staff
 /// display identities are never stored on device.

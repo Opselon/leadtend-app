@@ -278,6 +278,14 @@ List<ShellDestination> destinationsFor(
         selectedIcon: Icons.forum,
         section: 'CRM',
       ),
+    if (capabilities.hasCrmCompletenessAccess)
+      const ShellDestination(
+        path: '/crm/records',
+        label: 'CRM records',
+        icon: Icons.view_list_outlined,
+        selectedIcon: Icons.view_list,
+        section: 'CRM',
+      ),
     if (capabilities.hasEmailDomainChecksAccess)
       const ShellDestination(
         path: '/crm/email-domain-checks',
