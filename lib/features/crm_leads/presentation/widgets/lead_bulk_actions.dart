@@ -17,18 +17,25 @@ class BulkSelectionBar extends StatelessWidget {
     required this.selectedCount,
     required this.canAssign,
     required this.canTag,
+    this.canBulkEdit = false,
     required this.busy,
     required this.onAssign,
     required this.onTag,
+    this.onBulkEdit,
     required this.onClear,
   });
 
   final int selectedCount;
   final bool canAssign;
   final bool canTag;
+
+  /// Bulk edit (`leads.bulk_update`, wave 67) with server
+  /// dry-run preview before anything is written.
+  final bool canBulkEdit;
   final bool busy;
   final VoidCallback onAssign;
   final VoidCallback onTag;
+  final VoidCallback? onBulkEdit;
   final VoidCallback onClear;
 
   @override
@@ -62,6 +69,13 @@ class BulkSelectionBar extends StatelessWidget {
                 onPressed: busy || selectedCount == 0 ? null : onTag,
                 icon: const Icon(Icons.label_outline, size: 18),
                 label: const Text('Tag'),
+              ),
+            if (canBulkEdit)
+              FilledButton.tonalIcon(
+                key: const Key('bulk-edit-button'),
+                onPressed: busy || selectedCount == 0 ? null : onBulkEdit,
+                icon: const Icon(Icons.edit_note_outlined, size: 18),
+                label: const Text('Bulk edit'),
               ),
             TextButton(
               key: const Key('bulk-clear-button'),

@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.68.0 — Lead completion: create, delete, intelligence, bulk edit (wave 67)
+
+- The wave-66 candidate (accounts/contacts contact-points) turned
+  out to be already wired since wave 15, so this wave took the
+  next coherent unwired staff slice from a fresh OpenAPI recount
+  (688 operations): six operations wired end-to-end — manual lead
+  creation (POST /api/v1/leads, leads.create; only business name
+  required, blank optionals omitted), soft delete of a lead into
+  trash (DELETE /api/v1/leads/{id}, leads.delete; confirmation
+  first, server restore deadline shown, deep-linked detail
+  navigates back to the list), intelligence profile editing
+  (PUT /api/v1/leads/{id}/intelligence, intelligence.update;
+  full-profile upsert, so the form echoes every unedited server
+  field — evidence citations, revenue/team-size figures, postal
+  code — and overrides only what it edits), adding an analysis
+  point (POST /api/v1/leads/{id}/analysis-points,
+  fields.lead.ai.update), and atomic bulk edit for leads and
+  accounts (POST /api/v1/leads/bulk-update leads.bulk_update,
+  POST /api/v1/accounts/bulk-update accounts.bulk_update). Bulk
+  edit always dry-runs on the server first and shows the exact
+  per-item preview; applying is a separate explicit step, and a
+  validation failure on any record writes nothing (server
+  messages verbatim). The lead bulk-edit tag picker fetches only
+  with tags.view. View-only sessions see no mutation controls
+  and fetch nothing extra. PUT /leads/{id}/tags/{tag_id} was
+  deliberately not wired: it is byte-for-byte the same
+  idempotent assign as the already-wired POST. Denominator
+  483/688 -> 489/688 wired. Manifest still only INTERNET +
+  USE_BIOMETRIC, cleartext off. Payments untouched.
+
 ## 0.67.0 — Task detail, edit, trash and restore (wave 66)
 
 - Staff tasks now go beyond list/create/complete, and soft-deleted

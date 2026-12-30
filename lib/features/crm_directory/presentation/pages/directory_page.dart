@@ -258,6 +258,179 @@ class _AccountsTab extends ConsumerStatefulWidget {
 class _AccountsTabState extends ConsumerState<_AccountsTab> {
   Timer? _debounce;
 
+  // Multi-select for bulk edit (wave 67): only reachable with
+  // accounts.bulk_update. Selection clears on search/filter
+  // changes so bulk edits never act on accounts no longer shown.
+  bool _selecting = false;
+  final Set<String> _selected = {};
+  final Map<String, String> _selectedNames = {};
+  bool _bulkBusy = false;
+
+  bool get _canBulkEdit =>
+      ref.watch(capabilitiesProvider).has(Perm.accountsBulkUpdate);
+
+  void _exitSelection() => setState(() {
+    _selecting = false;
+    _selected.clear();
+    _selectedNames.clear();
+  });
+
+  void _toggleSelected(DirectoryAccount account) => setState(() {
+    if (!_selected.remove(account.id)) {
+      _selected.add(account.id);
+      _selectedNames[account.id] = account.name;
+    } else {
+      _selectedNames.remove(account.id);
+    }
+  });
+
+  /// Bulk edit (wave 67): dry-run preview first, apply only on
+  /// explicit confirmation; a validation failure writes nothing.
+  Future<void> _bulkEdit() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final selected = _selected.toList();
+    final draft =
+        await showDialog<
+          ({String? city, String? countryCode, String? industry})
+        >(
+          context: context,
+          builder: (_) =>
+              _AccountBulkEditDialog(selectedCount: selected.length),
+        );
+    if (draft == null || !mounted) return;
+    final repo = ref.read(directoryRepositoryProvider);
+    setState(() => _bulkBusy = true);
+    final preview = await repo.bulkUpdateAccounts(
+      selected,
+      city: draft.city,
+      countryCode: draft.countryCode,
+      industry: draft.industry,
+      dryRun: true,
+    );
+    if (!mounted) return;
+    setState(() => _bulkBusy = false);
+    final previewOutcome = preview.valueOrNull;
+    if (previewOutcome == null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(preview.failureOrNull!.message)),
+      );
+      return;
+    }
+    final apply = await showBulkEditOutcomeDialog(
+      context,
+      title: 'Bulk edit preview',
+      selectedCount: selected.length,
+      dryRun: true,
+      applied: previewOutcome.applied,
+      updated: previewOutcome.updated,
+      results: [
+        for (final item in previewOutcome.results)
+          (id: item.id, status: item.status, message: item.message),
+      ],
+      labels: _selectedNames,
+    );
+    if (!apply || !mounted) return;
+    setState(() => _bulkBusy = true);
+    final result = await repo.bulkUpdateAccounts(
+      selected,
+      city: draft.city,
+      countryCode: draft.countryCode,
+      industry: draft.industry,
+    );
+    if (!mounted) return;
+    setState(() => _bulkBusy = false);
+    final outcome = result.valueOrNull;
+    if (outcome == null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(result.failureOrNull!.message)),
+      );
+      return;
+    }
+    if (outcome.applied) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Bulk edit applied to ${outcome.updated} accounts.'),
+        ),
+      );
+      _exitSelection();
+      ref.invalidate(accountsProvider);
+      if (_relationship != null) {
+        await _selectRelationship(_relationship);
+      }
+    } else {
+      await showBulkEditOutcomeDialog(
+        context,
+        title: 'Bulk edit refused',
+        selectedCount: selected.length,
+        dryRun: false,
+        applied: false,
+        updated: outcome.updated,
+        results: [
+          for (final item in outcome.results)
+            (id: item.id, status: item.status, message: item.message),
+        ],
+        labels: _selectedNames,
+      );
+    }
+  }
+
+  Widget _selectionBar() {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+      child: Card(
+        color: theme.colorScheme.surfaceContainerHighest,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                '${_selected.length} selected',
+                style: theme.textTheme.titleSmall?.copyWith(
+                  color: theme.colorScheme.onSurface,
+                ),
+              ),
+              FilledButton.tonalIcon(
+                key: const Key('accounts-bulk-edit-button'),
+                onPressed: _bulkBusy || _selected.isEmpty ? null : _bulkEdit,
+                icon: const Icon(Icons.edit_note_outlined, size: 18),
+                label: const Text('Bulk edit'),
+              ),
+              TextButton(
+                key: const Key('accounts-bulk-clear-button'),
+                onPressed: _bulkBusy ? null : _exitSelection,
+                child: const Text('Clear selection'),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _selectToggle() => Padding(
+    padding: const EdgeInsets.fromLTRB(20, 0, 20, 8),
+    child: Align(
+      alignment: Alignment.centerLeft,
+      child: OutlinedButton.icon(
+        key: const Key('accounts-select-toggle'),
+        onPressed: _bulkBusy
+            ? null
+            : () => _selecting
+                  ? _exitSelection()
+                  : setState(() => _selecting = true),
+        icon: Icon(
+          _selecting ? Icons.close : Icons.checklist_outlined,
+          size: 18,
+        ),
+        label: Text(_selecting ? 'Exit selection' : 'Select accounts'),
+      ),
+    ),
+  );
+
   /// Null = all accounts (searchable list); otherwise the exact
   /// backend relationship_type filter (by-relationship endpoint,
   /// which has no search parameter — search is hidden then).
@@ -282,6 +455,8 @@ class _AccountsTabState extends ConsumerState<_AccountsTab> {
     _debounce?.cancel();
     _debounce = Timer(const Duration(milliseconds: 350), () {
       if (mounted) {
+        _selected.clear();
+        _selectedNames.clear();
         ref.read(accountSearchProvider.notifier).set(value);
       }
     });
@@ -290,6 +465,8 @@ class _AccountsTabState extends ConsumerState<_AccountsTab> {
   Future<void> _selectRelationship(String? type) async {
     final generation = ++_generation;
     setState(() {
+      _selected.clear();
+      _selectedNames.clear();
       _relationship = type;
       _filtered = const [];
       _filteredTotal = 0;
@@ -357,12 +534,30 @@ class _AccountsTabState extends ConsumerState<_AccountsTab> {
 
   Widget _accountTile(DirectoryAccount account) {
     final subtitle = accountSubtitle(account);
+    final selecting = _selecting && _canBulkEdit;
     return ListTile(
-      leading: CircleAvatar(child: Text(Fmt.initials(account.name))),
+      key: Key('account-${account.id}'),
+      selected: selecting && _selected.contains(account.id),
+      leading: selecting
+          ? Checkbox(
+              key: Key('account-select-${account.id}'),
+              value: _selected.contains(account.id),
+              onChanged: (_) => _toggleSelected(account),
+            )
+          : CircleAvatar(child: Text(Fmt.initials(account.name))),
       title: Text(account.name),
       subtitle: subtitle.isEmpty ? null : Text(subtitle),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => context.go('/crm/directory/accounts/${account.id}'),
+      trailing: selecting ? null : const Icon(Icons.chevron_right),
+      onTap: selecting
+          ? () => _toggleSelected(account)
+          : () => context.go('/crm/directory/accounts/${account.id}'),
+      onLongPress: _canBulkEdit && !selecting
+          ? () => setState(() {
+              _selecting = true;
+              _selected.add(account.id);
+              _selectedNames[account.id] = account.name;
+            })
+          : null,
     );
   }
 
@@ -379,6 +574,9 @@ class _AccountsTabState extends ConsumerState<_AccountsTab> {
           ),
         ),
         SliverToBoxAdapter(child: _chips()),
+        if (_canBulkEdit) SliverToBoxAdapter(child: _selectToggle()),
+        if (_selecting && _canBulkEdit)
+          SliverToBoxAdapter(child: _selectionBar()),
         async.when(
           loading: () => const SliverToBoxAdapter(
             child: Padding(
@@ -431,6 +629,9 @@ class _AccountsTabState extends ConsumerState<_AccountsTab> {
       slivers: [
         const SliverToBoxAdapter(child: SizedBox(height: 12)),
         SliverToBoxAdapter(child: _chips()),
+        if (_canBulkEdit) SliverToBoxAdapter(child: _selectToggle()),
+        if (_selecting && _canBulkEdit)
+          SliverToBoxAdapter(child: _selectionBar()),
         if (_filteredLoading)
           const SliverToBoxAdapter(
             child: Padding(
@@ -495,6 +696,98 @@ class _CountLabel extends StatelessWidget {
           color: theme.colorScheme.onSurfaceVariant,
         ),
       ),
+    );
+  }
+}
+
+/// Account bulk-edit patch form (`POST /accounts/bulk-update`,
+/// wave 67). Blank fields stay unchanged; the caller dry-runs
+/// first and shows the server preview before applying.
+class _AccountBulkEditDialog extends StatefulWidget {
+  const _AccountBulkEditDialog({required this.selectedCount});
+  final int selectedCount;
+
+  @override
+  State<_AccountBulkEditDialog> createState() => _AccountBulkEditDialogState();
+}
+
+class _AccountBulkEditDialogState extends State<_AccountBulkEditDialog> {
+  final _city = TextEditingController();
+  final _countryCode = TextEditingController();
+  final _industry = TextEditingController();
+
+  @override
+  void dispose() {
+    _city.dispose();
+    _countryCode.dispose();
+    _industry.dispose();
+    super.dispose();
+  }
+
+  bool get _hasPatch =>
+      _city.text.trim().isNotEmpty ||
+      _countryCode.text.trim().isNotEmpty ||
+      _industry.text.trim().isNotEmpty;
+
+  String? _clean(TextEditingController controller) {
+    final value = controller.text.trim();
+    return value.isEmpty ? null : value;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Bulk edit ${widget.selectedCount} accounts'),
+      content: SizedBox(
+        width: 440,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'One patch is applied atomically: if any account '
+                'fails validation, nothing changes. Blank fields '
+                'stay unchanged. You will see a server preview '
+                'before anything is written.',
+              ),
+              for (final (key, controller, label) in [
+                ('accounts-bulk-city', _city, 'City'),
+                ('accounts-bulk-country', _countryCode, 'Country code'),
+                ('accounts-bulk-industry', _industry, 'Industry'),
+              ]) ...[
+                const SizedBox(height: 12),
+                TextField(
+                  key: Key(key),
+                  controller: controller,
+                  decoration: InputDecoration(
+                    labelText: label,
+                    border: const OutlineInputBorder(),
+                  ),
+                  onChanged: (_) => setState(() {}),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          key: const Key('accounts-bulk-preview'),
+          onPressed: !_hasPatch
+              ? null
+              : () => Navigator.of(context).pop((
+                  city: _clean(_city),
+                  countryCode: _clean(_countryCode),
+                  industry: _clean(_industry),
+                )),
+          child: const Text('Preview changes'),
+        ),
+      ],
     );
   }
 }

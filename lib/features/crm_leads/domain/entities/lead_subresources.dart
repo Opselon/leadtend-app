@@ -590,3 +590,21 @@ final class LeadProvenanceEntry {
   DateTime? get verifiedAt => fields.date('verified_at');
   DateTime? get updatedAt => fields.date('updated_at');
 }
+
+/// Analysis-point kinds (`AnalysisKindDto`, wave 67 create).
+abstract final class AnalysisKinds {
+  static const all = ['strength', 'weakness', 'opportunity', 'approach'];
+}
+
+/// Soft-delete receipt (`DELETE /leads/{id}`, wave 67): the lead
+/// lands in trash and stays restorable until [restoreUntil]
+/// (restore shipped in wave 66). Values are the server's own.
+final class LeadTrashReceipt {
+  const LeadTrashReceipt(this.fields);
+  final JsonMap fields;
+
+  String get id => fields.str('id') ?? '';
+  String? get label => fields.str('label');
+  DateTime? get deletedAt => fields.date('deleted_at');
+  DateTime? get restoreUntil => fields.date('restore_until');
+}

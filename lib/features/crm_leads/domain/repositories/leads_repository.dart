@@ -1,3 +1,4 @@
+import 'package:leadtend_app/core/domain/bulk_edit.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/crm_leads/domain/entities/lead.dart';
@@ -305,5 +306,57 @@ abstract interface class LeadsRepository {
   Future<Result<ProposalDraft>> generateProposal(
     String id, {
     String? instructions,
+  });
+
+  // Lead completion (wave 67).
+  /// `POST /leads` (`leads.create`, 201). Only [businessName] is
+  /// required server-side; omitted optionals stay unset and the
+  /// lead starts in status `new`. [segment] is
+  /// `no_website`|`website_upgrade` when given.
+  Future<Result<Lead>> createLead({
+    required String businessName,
+    String? segment,
+    String? category,
+    String? city,
+    String? countryCode,
+    String? email,
+    String? phone,
+    String? websiteUrl,
+    String? notes,
+  });
+
+  /// `DELETE /leads/{id}` (`leads.delete`): soft delete into
+  /// trash; the receipt carries the server restore deadline.
+  Future<Result<LeadTrashReceipt>> deleteLead(String id);
+
+  /// `PUT /leads/{id}/intelligence` (`intelligence.update`).
+  /// Full-profile upsert: [body] must carry the complete profile
+  /// (the caller echoes the current server profile and overrides
+  /// edited fields, so nothing is silently wiped).
+  Future<Result<LeadIntelligence>> upsertIntelligence(String id, JsonMap body);
+
+  /// `POST /leads/{id}/analysis-points`
+  /// (`fields.lead.ai.update`, 201). [kind] is an
+  /// `AnalysisKinds` value; [confidence] is 0–100 when known.
+  Future<Result<AnalysisPoint>> createAnalysisPoint(
+    String id, {
+    required String kind,
+    required String text,
+    String? evidence,
+    int? confidence,
+  });
+
+  /// `POST /leads/bulk-update` (`leads.bulk_update`): one patch
+  /// applied atomically after per-lead validation. With
+  /// [dryRun] the server validates and previews only. Tag
+  /// attach/detach additionally needs `tags.assign` server-side.
+  Future<Result<BulkEditOutcome>> bulkUpdateLeads(
+    List<String> leadIds, {
+    String? status,
+    String? segment,
+    bool? doNotContact,
+    List<String> addTagIds = const [],
+    List<String> removeTagIds = const [],
+    bool dryRun = false,
   });
 }

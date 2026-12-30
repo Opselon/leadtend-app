@@ -1,3 +1,4 @@
+import 'package:leadtend_app/core/domain/bulk_edit.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/crm_directory/data/datasources/directory_remote_datasource.dart';
@@ -207,4 +208,27 @@ final class DirectoryRepositoryImpl implements DirectoryRepository {
     String ownerId,
     String pointId,
   ) => _remote.deleteContactPoint(target, ownerId, pointId);
+
+  @override
+  Future<Result<BulkEditOutcome>> bulkUpdateAccounts(
+    List<String> accountIds, {
+    String? city,
+    String? countryCode,
+    String? industry,
+    bool dryRun = false,
+  }) async {
+    String? clean(String? value) {
+      final trimmed = value?.trim();
+      return trimmed == null || trimmed.isEmpty ? null : trimmed;
+    }
+
+    final result = await _remote.bulkUpdateAccounts({
+      'account_ids': accountIds,
+      'city': ?clean(city),
+      'country_code': ?clean(countryCode),
+      'industry': ?clean(industry),
+      'dry_run': dryRun,
+    });
+    return result.fold((json) => Ok(BulkEditOutcome(json)), Err.new);
+  }
 }

@@ -1,3 +1,4 @@
+import 'package:leadtend_app/core/domain/bulk_edit.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/crm_directory/domain/entities/directory.dart';
@@ -72,4 +73,16 @@ abstract interface class DirectoryRepository {
     String ownerId,
     String pointId,
   );
+
+  /// `POST /accounts/bulk-update` (`accounts.bulk_update`, wave
+  /// 67): one patch applied atomically after per-account
+  /// validation. Omitted fields stay unchanged; with [dryRun]
+  /// the server validates and previews only.
+  Future<Result<BulkEditOutcome>> bulkUpdateAccounts(
+    List<String> accountIds, {
+    String? city,
+    String? countryCode,
+    String? industry,
+    bool dryRun = false,
+  });
 }

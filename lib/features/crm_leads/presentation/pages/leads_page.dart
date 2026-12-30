@@ -11,6 +11,7 @@ import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_leads/domain/entities/lead.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_controller.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_bulk_actions.dart';
+import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_completion_actions.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_lifecycle.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -30,8 +31,8 @@ class _LeadsPageState extends ConsumerState<LeadsPage> {
   late String? _status = widget.initialStatus;
   Timer? _debounce;
 
-  // Multi-select (wave 45): only reachable with leads.bulk_assign
-  // or leads.bulk_tag. Selection is cleared whenever the filter
+  // Multi-select (wave 45, bulk edit wave 67): only reachable
+  // with leads.bulk_assign, leads.bulk_tag or leads.bulk_update. Selection is cleared whenever the filter
   // changes so bulk actions never act on leads no longer shown.
   bool _selecting = false;
   final Set<String> _selected = {};
@@ -118,6 +119,125 @@ class _LeadsPageState extends ConsumerState<LeadsPage> {
     );
   }
 
+  Future<void> _createLead() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final draft = await showCreateLeadDialog(context);
+    if (draft == null || !mounted) return;
+    setState(() => _busy = true);
+    final result = await ref
+        .read(leadsRepositoryProvider)
+        .createLead(
+          businessName: draft.businessName,
+          segment: draft.segment,
+          category: draft.category,
+          city: draft.city,
+          countryCode: draft.countryCode,
+          email: draft.email,
+          phone: draft.phone,
+          websiteUrl: draft.websiteUrl,
+          notes: draft.notes,
+        );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    result.fold(
+      (lead) {
+        messenger.showSnackBar(
+          SnackBar(content: Text('Lead "${lead.businessName}" created.')),
+        );
+        ref.invalidate(leadsProvider((search: _search, status: _status)));
+      },
+      (failure) =>
+          messenger.showSnackBar(SnackBar(content: Text(failure.message))),
+    );
+  }
+
+  /// Bulk edit (wave 67): collect the patch, dry-run it on the
+  /// server, show the exact preview, and only then apply. A
+  /// validation failure at either step writes nothing.
+  Future<void> _bulkEdit(Capabilities capabilities) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final selected = _selected.toList();
+    final draft = await showLeadBulkEditDialog(
+      context,
+      selectedCount: selected.length,
+      canViewTags: capabilities.has(Perm.tagsView),
+    );
+    if (draft == null || !mounted) return;
+    final repo = ref.read(leadsRepositoryProvider);
+    setState(() => _busy = true);
+    final preview = await repo.bulkUpdateLeads(
+      selected,
+      status: draft.status,
+      segment: draft.segment,
+      doNotContact: draft.doNotContact,
+      addTagIds: draft.addTagIds,
+      removeTagIds: draft.removeTagIds,
+      dryRun: true,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final previewOutcome = preview.valueOrNull;
+    if (previewOutcome == null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(preview.failureOrNull!.message)),
+      );
+      return;
+    }
+    final apply = await showBulkEditOutcomeDialog(
+      context,
+      title: 'Bulk edit preview',
+      selectedCount: selected.length,
+      dryRun: true,
+      applied: previewOutcome.applied,
+      updated: previewOutcome.updated,
+      results: [
+        for (final item in previewOutcome.results)
+          (id: item.id, status: item.status, message: item.message),
+      ],
+    );
+    if (!apply || !mounted) return;
+    setState(() => _busy = true);
+    final result = await repo.bulkUpdateLeads(
+      selected,
+      status: draft.status,
+      segment: draft.segment,
+      doNotContact: draft.doNotContact,
+      addTagIds: draft.addTagIds,
+      removeTagIds: draft.removeTagIds,
+    );
+    if (!mounted) return;
+    setState(() => _busy = false);
+    final outcome = result.valueOrNull;
+    if (outcome == null) {
+      messenger.showSnackBar(
+        SnackBar(content: Text(result.failureOrNull!.message)),
+      );
+      return;
+    }
+    if (outcome.applied) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('Bulk edit applied to ${outcome.updated} leads.'),
+        ),
+      );
+      _exitSelection();
+      ref.invalidate(leadsProvider((search: _search, status: _status)));
+    } else {
+      await showBulkEditOutcomeDialog(
+        context,
+        title: 'Bulk edit refused',
+        selectedCount: selected.length,
+        dryRun: false,
+        applied: false,
+        updated: outcome.updated,
+        results: [
+          for (final item in outcome.results)
+            (id: item.id, status: item.status, message: item.message),
+        ],
+      );
+    }
+  }
+
   Future<void> _purgeCoordinates() async {
     final messenger = ScaffoldMessenger.of(context);
     if (!await showPurgeCoordinatesDialog(context) || !mounted) return;
@@ -143,7 +263,9 @@ class _LeadsPageState extends ConsumerState<LeadsPage> {
     final capabilities = ref.watch(capabilitiesProvider);
     final canAssign = capabilities.has(Perm.leadsBulkAssign);
     final canTag = capabilities.has(Perm.leadsBulkTag);
-    final canBulk = canAssign || canTag;
+    final canBulkEdit = capabilities.has(Perm.leadsBulkUpdate);
+    final canBulk = canAssign || canTag || canBulkEdit;
+    final canCreate = capabilities.has(Perm.leadsCreate);
     final canPurge = capabilities.has(Perm.leadsPurgeCoordinates);
     final canDuplicates = capabilities.has(Perm.leadsDuplicatesView);
     final canImport = capabilities.has(Perm.leadsImport);
@@ -154,6 +276,13 @@ class _LeadsPageState extends ConsumerState<LeadsPage> {
           title: 'Leads',
           subtitle: 'Search and work your CRM pipeline',
           actions: [
+            if (canCreate)
+              IconButton(
+                key: const Key('leads-create-button'),
+                tooltip: 'New lead',
+                icon: const Icon(Icons.person_add_outlined),
+                onPressed: _busy ? null : _createLead,
+              ),
             if (canBulk)
               IconButton(
                 key: const Key('leads-select-toggle'),
@@ -245,9 +374,11 @@ class _LeadsPageState extends ConsumerState<LeadsPage> {
                 selectedCount: _selected.length,
                 canAssign: canAssign,
                 canTag: canTag,
+                canBulkEdit: canBulkEdit,
                 busy: _busy,
                 onAssign: () => _bulkAssign(capabilities),
                 onTag: () => _bulkTag(capabilities),
+                onBulkEdit: () => _bulkEdit(capabilities),
                 onClear: _exitSelection,
               ),
             ),

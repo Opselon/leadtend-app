@@ -1764,3 +1764,79 @@ class LtRefresh extends StatelessWidget {
     );
   }
 }
+
+/// Bulk-edit outcome dialog (wave 67): shows the server's exact
+/// per-item verdicts. On a dry run nothing was written yet and
+/// the dialog offers Apply (returns true); when validation
+/// failed for any item the server applied nothing and only
+/// Close is offered. Item messages are verbatim from the server.
+Future<bool> showBulkEditOutcomeDialog(
+  BuildContext context, {
+  required String title,
+  required int selectedCount,
+  required bool dryRun,
+  required bool applied,
+  required int updated,
+  required List<({String id, String status, String? message})> results,
+  Map<String, String> labels = const {},
+}) async {
+  final errors = results.where((r) => r.status == 'error').toList();
+  final canApply = dryRun && errors.isEmpty;
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (dialogContext) => AlertDialog(
+      title: Text(title),
+      content: SizedBox(
+        width: 460,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                dryRun
+                    ? errors.isEmpty
+                          ? 'Preview only — nothing has changed yet. '
+                                'All $selectedCount selected record(s) '
+                                'can be updated.'
+                          : 'Preview only — nothing has changed. '
+                                '${errors.length} of $selectedCount '
+                                'record(s) would fail, so the whole '
+                                'edit would be refused.'
+                    : applied
+                    ? 'Updated $updated of $selectedCount record(s).'
+                    : 'Nothing was changed: ${errors.length} of '
+                          '$selectedCount record(s) failed validation, '
+                          'so the server refused the whole edit.',
+              ),
+              if (errors.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                for (final error in errors)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      '${labels[error.id] ?? error.id}: '
+                      '${error.message ?? 'Validation failed.'}',
+                    ),
+                  ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(dialogContext).pop(false),
+          child: Text(canApply ? 'Cancel' : 'Close'),
+        ),
+        if (canApply)
+          FilledButton(
+            key: const Key('bulk-edit-apply'),
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Apply changes'),
+          ),
+      ],
+    ),
+  );
+  return confirmed ?? false;
+}

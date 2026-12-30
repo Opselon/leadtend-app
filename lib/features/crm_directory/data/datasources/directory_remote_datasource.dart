@@ -116,4 +116,9 @@ final class DirectoryRemoteDataSource {
     String ownerId,
     String pointId,
   ) => _api.deleteVoid('${_base(target)}/$ownerId/contact-points/$pointId');
+
+  /// Atomic bulk edit of accounts (accounts.bulk_update, wave 67).
+  /// `dry_run: true` validates and previews without writing.
+  Future<Result<JsonMap>> bulkUpdateAccounts(JsonMap body) =>
+      _api.postMap('/api/v1/accounts/bulk-update', body: body);
 }

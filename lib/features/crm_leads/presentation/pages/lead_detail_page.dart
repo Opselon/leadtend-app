@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
@@ -29,8 +30,20 @@ class LeadDetailPage extends ConsumerWidget {
       Perm.leadsUpdate,
       Perm.leadsStatus,
     ]);
+    final canDelete = capabilities.has(Perm.leadsDelete);
     return Scaffold(
-      appBar: AppBar(title: const Text('Lead details')),
+      appBar: AppBar(
+        title: const Text('Lead details'),
+        actions: [
+          if (canDelete)
+            IconButton(
+              key: const Key('lead-delete-button'),
+              tooltip: 'Delete lead',
+              icon: const Icon(Icons.delete_outline),
+              onPressed: () => _deleteLead(context, ref),
+            ),
+        ],
+      ),
       body: leadAsync.when(
         data: (lead) => RefreshIndicator(
           onRefresh: () async {
@@ -260,6 +273,44 @@ class LeadDetailPage extends ConsumerWidget {
         ),
       ),
     );
+  }
+
+  /// Soft delete (wave 67, `leads.delete`): the lead moves to
+  /// trash and stays restorable until the server deadline,
+  /// which is shown verbatim after deletion.
+  Future<void> _deleteLead(BuildContext context, WidgetRef ref) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final confirmed = await confirmDialog(
+      context,
+      title: 'Delete this lead?',
+      message:
+          'The lead moves to trash and can be restored from there '
+          'until the server deadline. Nothing is sent to the lead.',
+      confirmLabel: 'Delete',
+      destructive: true,
+    );
+    if (!confirmed || !context.mounted) return;
+    final result = await ref.read(leadsRepositoryProvider).deleteLead(leadId);
+    if (!context.mounted) return;
+    result.fold((receipt) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(
+            receipt.restoreUntil == null
+                ? 'Lead moved to trash.'
+                : 'Lead moved to trash. Restorable until '
+                      '${Fmt.dateTime(receipt.restoreUntil)}.',
+          ),
+        ),
+      );
+      ref.invalidate(leadsProvider);
+      // Deep-linked detail has nothing to pop to (wave 66 lesson).
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/crm/leads');
+      }
+    }, (failure) => showSnack(context, failure.message));
   }
 
   Future<void> _updateStatus(
