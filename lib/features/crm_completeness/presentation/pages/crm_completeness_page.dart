@@ -208,7 +208,16 @@ class _CrmCompletenessPageState extends ConsumerState<CrmCompletenessPage> {
                 [
                   Fmt.humanize(fresh.entityType),
                   fresh.shared ? 'Shared' : 'Private',
-                  if (fresh.isDefault) 'Your default',
+                  // is_default is the owner's default; only
+                  // label it personal for the owner.
+                  if (fresh.isDefault &&
+                      fresh.ownerUserId ==
+                          ref.read(
+                            sessionProvider.select(
+                              (session) => session?.user.id,
+                            ),
+                          ))
+                    'Your default',
                 ].join(' · '),
               ),
               const SizedBox(height: 10),
@@ -617,13 +626,13 @@ class _CrmCompletenessPageState extends ConsumerState<CrmCompletenessPage> {
     return ListTile(
       key: Key('view-tile-${view.id}'),
       contentPadding: EdgeInsets.zero,
-      title: Text(view.isDefault ? '${view.name} ★' : view.name),
+      title: Text(view.isDefault && own ? '${view.name} ★' : view.name),
       subtitle: Text(
         [
           Fmt.humanize(view.entityType),
           view.shared ? 'Shared' : 'Private',
           if (own) 'Yours',
-          if (view.isDefault) 'Default',
+          if (view.isDefault && own) 'Default',
           describeSavedView(view),
         ].join(' · '),
       ),
@@ -732,6 +741,9 @@ class _CrmCompletenessPageState extends ConsumerState<CrmCompletenessPage> {
   /// filters resolve server-side via `view_id`; no view
   /// picked exports the whole visible list.
   Widget _exportViewPicker() {
+    final currentUserId = ref.watch(
+      sessionProvider.select((session) => session?.user.id),
+    );
     return ref
         .watch(savedViewsProvider(_exportEntity))
         .when(
@@ -762,7 +774,9 @@ class _CrmCompletenessPageState extends ConsumerState<CrmCompletenessPage> {
                     DropdownMenuItem(
                       value: view.id,
                       child: Text(
-                        view.isDefault ? '${view.name} ★' : view.name,
+                        view.isDefault && view.ownerUserId == currentUserId
+                            ? '${view.name} ★'
+                            : view.name,
                       ),
                     ),
                 ],

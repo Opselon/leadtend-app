@@ -577,6 +577,28 @@ void main() {
       expect(repo.deleteCalls, ['view-1']);
     });
 
+    testWidgets("other owner's default is not labelled personal", (
+      tester,
+    ) async {
+      final repo = _FakeRepository()
+        ..views = [
+          _view(
+            id: 'view-9',
+            ownerUserId: 'user-2',
+            name: 'Team default',
+            visibility: 'shared',
+            isDefault: true,
+          ),
+        ];
+      await _pump(
+        tester,
+        _harness(repo, permissions: const [(Perm.crmViewsView, 'all')]),
+      );
+      expect(find.text('Team default'), findsOneWidget);
+      expect(find.textContaining('★'), findsNothing);
+      expect(find.textContaining('Default'), findsNothing);
+    });
+
     testWidgets('entity filter refetches with the filter', (tester) async {
       final repo = _FakeRepository()
         ..views = [
