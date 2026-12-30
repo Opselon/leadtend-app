@@ -410,6 +410,10 @@ void main() {
       expect(repo.createCalls.first.rateLimitPerMinute, 600);
       expect(find.text('Copy your API key now'), findsOneWidget);
       expect(find.text('lt_live_FIXTURE_NOT_A_REAL_SECRET'), findsOneWidget);
+      // System Back must not discard the only copy (Codex P2).
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('lt_live_FIXTURE_NOT_A_REAL_SECRET'), findsOneWidget);
       await tester.tap(find.byKey(const Key('api-key-secret-share')));
       await tester.pumpAndSettle();
       expect(shared?.text, 'lt_live_FIXTURE_NOT_A_REAL_SECRET');

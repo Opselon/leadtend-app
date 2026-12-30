@@ -559,65 +559,70 @@ class _SecretDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(rotated ? 'New API key secret' : 'Copy your API key now'),
-      content: SingleChildScrollView(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            NoticeBanner(
-              message:
-                  'This secret for “${created.key.name}” is shown '
-                  'only once. Store it somewhere safe — it cannot '
-                  'be shown again.',
-              isError: true,
-            ),
-            const SizedBox(height: 12),
-            SelectableText(created.secret, key: const Key('api-key-secret')),
-          ],
+    // Non-poppable: system Back must not discard the only copy
+    // of the secret before explicit dismissal (Codex P2, PR #97).
+    return PopScope(
+      canPop: false,
+      child: AlertDialog(
+        title: Text(rotated ? 'New API key secret' : 'Copy your API key now'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              NoticeBanner(
+                message:
+                    'This secret for “${created.key.name}” is shown '
+                    'only once. Store it somewhere safe — it cannot '
+                    'be shown again.',
+                isError: true,
+              ),
+              const SizedBox(height: 12),
+              SelectableText(created.secret, key: const Key('api-key-secret')),
+            ],
+          ),
         ),
-      ),
-      actions: [
-        TextButton.icon(
-          key: const Key('api-key-secret-copy'),
-          onPressed: () async {
-            await Clipboard.setData(ClipboardData(text: created.secret));
-            if (context.mounted) showSnack(context, 'API key copied.');
-          },
-          icon: const Icon(Icons.copy_outlined),
-          label: const Text('Copy'),
-        ),
-        TextButton.icon(
-          key: const Key('api-key-secret-share'),
-          onPressed: () async {
-            final share = shareOverride ?? SharePlus.instance.share;
-            try {
-              await share(
-                ShareParams(
-                  text: created.secret,
-                  subject: 'LeadTend API key: ${created.key.name}',
-                ),
-              );
-            } on Object {
-              if (context.mounted) {
-                showSnack(
-                  context,
-                  'Sharing is not available on this device. '
-                  'Copy the key instead.',
+        actions: [
+          TextButton.icon(
+            key: const Key('api-key-secret-copy'),
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: created.secret));
+              if (context.mounted) showSnack(context, 'API key copied.');
+            },
+            icon: const Icon(Icons.copy_outlined),
+            label: const Text('Copy'),
+          ),
+          TextButton.icon(
+            key: const Key('api-key-secret-share'),
+            onPressed: () async {
+              final share = shareOverride ?? SharePlus.instance.share;
+              try {
+                await share(
+                  ShareParams(
+                    text: created.secret,
+                    subject: 'LeadTend API key: ${created.key.name}',
+                  ),
                 );
+              } on Object {
+                if (context.mounted) {
+                  showSnack(
+                    context,
+                    'Sharing is not available on this device. '
+                    'Copy the key instead.',
+                  );
+                }
               }
-            }
-          },
-          icon: const Icon(Icons.share_outlined),
-          label: const Text('Share'),
-        ),
-        FilledButton(
-          key: const Key('api-key-secret-done'),
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Done'),
-        ),
-      ],
+            },
+            icon: const Icon(Icons.share_outlined),
+            label: const Text('Share'),
+          ),
+          FilledButton(
+            key: const Key('api-key-secret-done'),
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Done'),
+          ),
+        ],
+      ),
     );
   }
 }
