@@ -205,6 +205,15 @@ final class _BenchmarkAuthRepository implements AuthRepository {
   Future<Result<Session>> completeMfaLogin(String code) =>
       throw UnimplementedError();
   @override
+  Future<Result<Uri>> beginGoogleSignIn() => throw UnimplementedError();
+  @override
+  Future<Result<LoginOutcome>> exchangeGoogleCode(String code) =>
+      throw UnimplementedError();
+  @override
+  Future<bool> hasPendingGoogleSignIn() async => false;
+  @override
+  Future<void> discardPendingGoogleSignIn() async {}
+  @override
   Future<Result<RegisterOutcome>> register({
     required String email,
     required String password,

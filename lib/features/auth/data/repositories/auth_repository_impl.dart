@@ -1,13 +1,23 @@
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/auth/data/datasources/auth_remote_datasource.dart';
+import 'package:leadtend_app/features/auth/data/datasources/google_pkce.dart';
+import 'package:leadtend_app/features/auth/data/datasources/pending_google_sign_in_store.dart';
 import 'package:leadtend_app/features/auth/data/models/auth_models.dart';
+import 'package:leadtend_app/features/auth/domain/entities/google_sign_in.dart';
 import 'package:leadtend_app/features/auth/domain/entities/session.dart';
 import 'package:leadtend_app/features/auth/domain/repositories/auth_repository.dart';
 
 final class AuthRepositoryImpl implements AuthRepository {
-  const AuthRepositoryImpl(this._remote);
+  AuthRepositoryImpl(
+    this._remote, {
+    PendingGoogleSignInStore? pendingGoogleStore,
+    PkcePair Function()? pkceGenerator,
+  }) : _pendingGoogle = pendingGoogleStore ?? PendingGoogleSignInStore(),
+       _pkceGenerator = pkceGenerator ?? generatePkcePair;
   final AuthRemoteDataSource _remote;
+  final PendingGoogleSignInStore _pendingGoogle;
+  final PkcePair Function() _pkceGenerator;
 
   Future<Result<Session>> _sessionFrom(Result<JsonMap> auth) async {
     final authJson = auth.valueOrNull;
@@ -27,9 +37,9 @@ final class AuthRepositoryImpl implements AuthRepository {
     return result.fold((json) => Ok(AuthModels.providers(json)), Err.new);
   }
 
-  @override
-  Future<Result<LoginOutcome>> login(String identifier, String password) async {
-    final result = await _remote.login(identifier, password);
+  /// Shared first-factor mapping: password login and the Google
+  /// code exchange return the same shape.
+  Future<Result<LoginOutcome>> _loginOutcome(Result<JsonMap> result) async {
     final json = result.valueOrNull;
     if (json == null) return Err(result.failureOrNull!);
     if (json.boolean('mfa_required') ?? false) {
@@ -42,8 +52,57 @@ final class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<Result<LoginOutcome>> login(
+    String identifier,
+    String password,
+  ) async => _loginOutcome(await _remote.login(identifier, password));
+
+  @override
   Future<Result<Session>> completeMfaLogin(String code) async =>
       _sessionFrom(await _remote.loginMfa(code.trim()));
+
+  @override
+  Future<Result<Uri>> beginGoogleSignIn() async {
+    final pair = _pkceGenerator();
+    try {
+      await _pendingGoogle.save(pair.verifier);
+    } on Object {
+      // Without the persisted verifier the deep-link code could
+      // never be exchanged; fail before opening the browser.
+      return const Err(
+        UnknownFailure(
+          'Could not start Google sign-in on this device. '
+          'Please sign in with your email and password.',
+        ),
+      );
+    }
+    return Ok(_remote.googleStartUri(pair.challenge));
+  }
+
+  @override
+  Future<Result<LoginOutcome>> exchangeGoogleCode(String code) async {
+    final verifier = await _pendingGoogle.read();
+    if (verifier == null) {
+      // No flow started by this app: never exchange (spoof/stale).
+      return const Err(ValidationFailure(googleSignInUnverifiedMessage));
+    }
+    // Single attempt: the code is single-use, so the verifier is
+    // cleared whatever the exchange outcome is.
+    await _pendingGoogle.clear();
+    return _loginOutcome(
+      await _remote.exchangeGoogleCode(
+        code: code.trim(),
+        codeVerifier: verifier,
+      ),
+    );
+  }
+
+  @override
+  Future<bool> hasPendingGoogleSignIn() async =>
+      await _pendingGoogle.read() != null;
+
+  @override
+  Future<void> discardPendingGoogleSignIn() => _pendingGoogle.clear();
 
   @override
   Future<Result<RegisterOutcome>> register({

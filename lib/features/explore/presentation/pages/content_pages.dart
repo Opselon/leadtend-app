@@ -824,6 +824,9 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Continue with Google now signs you in inside the app on '
+      'Android and iOS: finish in your browser and you return '
+      'here signed in, two-factor included',
   'Guided onboarding for customers: verify your email, add '
       'your phone, claim your business and tell us your needs, '
       'with real progress and matched services',
@@ -834,6 +837,4 @@ const _whatsNewLines = <String>[
   'Two-factor authentication: protect your account with an '
       'authenticator code, set up and managed in Profile, asked '
       'for after your password when you sign in',
-  'API keys and webhooks in Profile, behind developer '
-      'permissions, with secrets shown exactly once',
 ];

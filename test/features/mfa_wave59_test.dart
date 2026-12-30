@@ -308,6 +308,9 @@ final class _FakeAuthRepository implements AuthRepository {
       const Err(UnauthorizedFailure('Signed out'));
 
   @override
+  Future<void> discardPendingGoogleSignIn() async {}
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
 }
 

@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/config/app_config.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
+import 'package:leadtend_app/core/platform/platform_info.dart';
 import 'package:leadtend_app/features/auth/domain/usecases/auth_usecases.dart';
 import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:leadtend_app/features/auth/presentation/controllers/google_sign_in_controller.dart';
 import 'package:leadtend_app/features/auth/presentation/widgets/auth_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -39,6 +41,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   Future<void> _submit() async {
     setState(() => _submitted = true);
     if (!(_formKey.currentState?.validate() ?? false)) return;
+    ref.read(googleSignInControllerProvider.notifier).reset();
     setState(() {
       _busy = true;
       _error = null;
@@ -93,6 +96,12 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     final providers = ref.watch(authProvidersProvider);
     final signedOut = ref.watch(authControllerProvider);
     final notice = signedOut is AuthSignedOut ? signedOut.message : null;
+    final google = ref.watch(googleSignInControllerProvider);
+    // Google is only the first factor: an MFA account lands in the
+    // same second-factor step as password sign-in.
+    final mfaRequired = _mfaRequired || google is GoogleSignInMfaRequired;
+    final error =
+        _error ?? (google is GoogleSignInFailed ? google.message : null);
     return AuthScaffold(
       title: 'Welcome back',
       subtitle:
@@ -104,11 +113,23 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           NoticeBanner(message: notice),
           const SizedBox(height: 14),
         ],
-        if (_error != null) ...[
-          NoticeBanner(message: _error!, isError: true),
+        if (error != null) ...[
+          NoticeBanner(message: error, isError: true),
           const SizedBox(height: 14),
         ],
-        if (_mfaRequired) ...[
+        if (google is GoogleSignInWaiting && !mfaRequired) ...[
+          const NoticeBanner(
+            message:
+                'Finish signing in with Google in your browser. '
+                'You will return here automatically.',
+          ),
+          const SizedBox(height: 14),
+        ],
+        if (google is GoogleSignInExchanging) ...[
+          const NoticeBanner(message: 'Completing Google sign-in…'),
+          const SizedBox(height: 14),
+        ],
+        if (mfaRequired) ...[
           const NoticeBanner(
             message:
                 'Two-factor authentication is on for this account. '
@@ -139,11 +160,14 @@ class _LoginPageState extends ConsumerState<LoginPage> {
             key: const Key('login-mfa-back'),
             onPressed: _busy
                 ? null
-                : () => setState(() {
-                    _mfaRequired = false;
-                    _mfaCode.clear();
-                    _error = null;
-                  }),
+                : () {
+                    ref.read(googleSignInControllerProvider.notifier).reset();
+                    setState(() {
+                      _mfaRequired = false;
+                      _mfaCode.clear();
+                      _error = null;
+                    });
+                  },
             child: const Text('Back to password sign-in'),
           ),
         ] else ...[
@@ -203,7 +227,7 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           ),
         ],
         const SizedBox(height: 18),
-        if (!_mfaRequired)
+        if (!mfaRequired)
           providers.when(
             data: (data) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -212,7 +236,10 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   const OrDivider(),
                   const SizedBox(height: 14),
                   OutlinedButton(
-                    onPressed: () => _googleNotice(context),
+                    key: const Key('login-google'),
+                    onPressed: _busy || google is GoogleSignInExchanging
+                        ? null
+                        : () => _continueWithGoogle(context),
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -229,7 +256,11 @@ class _LoginPageState extends ConsumerState<LoginPage> {
                   ),
                   const SizedBox(height: 6),
                   Text(
-                    'Google sign-in opens on the LeadTend website for now.',
+                    PlatformInfo.isAndroid || PlatformInfo.isIOS
+                        ? 'You will finish in your browser and return '
+                              'to the app.'
+                        : 'Google sign-in completes on the LeadTend '
+                              'website on this device.',
                     textAlign: TextAlign.center,
                     style: theme.textTheme.bodySmall?.copyWith(
                       color: theme.colorScheme.onSurfaceVariant,
@@ -287,19 +318,32 @@ class _LoginPageState extends ConsumerState<LoginPage> {
     );
   }
 
-  Future<void> _googleNotice(BuildContext context) async {
-    // Honest state: the current Google flow sets the session cookie in a
-    // browser, so it cannot hand a session to the native app yet. Tracked
-    // as a backend deep-link auth issue; never fake a Google sign-in.
+  Future<void> _continueWithGoogle(BuildContext context) async {
+    if (!PlatformInfo.isAndroid && !PlatformInfo.isIOS) {
+      // Honest fallback: the deep-link completion is Android/iOS
+      // only today. Never start a flow that cannot return here.
+      await _googleWebsiteFallback(context);
+      return;
+    }
+    setState(() => _error = null);
+    await ref.read(googleSignInControllerProvider.notifier).start();
+  }
+
+  Future<void> _googleWebsiteFallback(BuildContext context) async {
     final open = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         title: const Text('Google sign-in'),
-        content: const Text(
-          'Google sign-in currently completes on the LeadTend website. '
-          'Native Google sign-in for this app needs a backend deep-link '
-          'exchange that is tracked as an open issue. You can sign in here '
-          'with email and password, or open the website to use Google.',
+        content: Text(
+          PlatformInfo.isWindows
+              ? 'Native Google sign-in is not available on Windows '
+                    'yet, so it cannot return to this app. You can '
+                    'sign in here with email and password, or open '
+                    'the LeadTend website to use Google.'
+              : 'Native Google sign-in is not available on this '
+                    'device yet, so it cannot return to this app. '
+                    'You can sign in here with email and password, '
+                    'or open the LeadTend website to use Google.',
         ),
         actions: [
           TextButton(

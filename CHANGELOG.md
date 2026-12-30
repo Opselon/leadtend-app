@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.65.0 — Native Google sign-in (wave 64)
+
+- "Continue with Google" now completes inside the app on Android
+  and iOS (backend ADR 0064): the app generates a PKCE pair,
+  persists the verifier in secure storage with a 10-minute expiry,
+  and opens the backend start URL in the system browser (never an
+  in-app webview). The backend redirects back to
+  `tech.leadtend.app://auth` with a one-time code (64 hex, 2-minute
+  expiry, single-use) or a stable error code; the app exchanges
+  code + verifier for the same login response as password sign-in,
+  session/MFA-challenge cookie captured exactly like login.
+  Google is only the first factor: MFA accounts land in the
+  existing authenticator step. Deep links are honored only while a
+  flow this app started is pending — spoofed, stale, or malformed
+  links show an honest unverified error and are never exchanged.
+  Error callbacks show specific guidance (including link_required:
+  sign in with email + password, then link Google under Account &
+  security). Windows keeps an honest fallback dialog offering the
+  website instead of starting a flow that cannot return. New
+  dependencies: app_links (deep links; Android
+  `flutter_deeplinking_enabled=false` so go_router never routes the
+  custom scheme) and crypto (SHA-256). Manifest still only
+  INTERNET + USE_BIOMETRIC, cleartext off. Real Google
+  account/device completion remains the owner's on-device test.
+
 ## 0.64.0 — Android UI/UX flagship + customer onboarding (wave 63)
 
 - New customer onboarding ("Get set up" in My Business, route
