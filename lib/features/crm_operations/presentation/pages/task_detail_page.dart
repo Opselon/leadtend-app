@@ -162,7 +162,15 @@ class _TaskDetailBody extends ConsumerWidget {
       );
       ref.invalidate(tasksProvider);
       ref.invalidate(trashProvider);
-      if (context.canPop()) context.pop();
+      ref.invalidate(taskDetailProvider(task.id));
+      // Pushed from the list: pop back. Deep-linked as the
+      // initial route there is nothing to pop, and staying
+      // would show a record that no longer exists.
+      if (context.canPop()) {
+        context.pop();
+      } else {
+        context.go('/crm/operations');
+      }
     }, (failure) => showSnack(context, failure.message));
   }
 }

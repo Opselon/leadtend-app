@@ -486,6 +486,27 @@ void main() {
       expect(find.textContaining('Restore until'), findsOneWidget);
     });
 
+    testWidgets('deep-linked delete navigates to Operations', (tester) async {
+      final fake = FakeOperationsRepository()..taskItems = [_task()];
+      await tester.pumpWidget(
+        _harness(fake, const [
+          'tasks.view',
+          'tasks.delete',
+          'trash.view',
+        ], initial: '/crm/operations/tasks/task-1'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Move to trash'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Move to trash').last);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+      expect(fake.taskDeletes, ['task-1']);
+      expect(find.text('Task details'), findsNothing);
+      expect(find.text('Operations'), findsWidgets);
+    });
+
     testWidgets('trash: restore only with entity delete perm, filter works', (
       tester,
     ) async {
