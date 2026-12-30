@@ -85,6 +85,33 @@ final class OrdersRepositoryImpl implements OrdersRepository {
   }
 
   @override
+  Future<Result<Order>> update(
+    Order order, {
+    required String? requirements,
+    required Map<String, String> customization,
+    required bool submit,
+  }) async {
+    final result = await _remote.update(order.id, {
+      'service_code': order.serviceCode,
+      'tier_key': order.tierKey,
+      'addons': [
+        for (final addon in order.selectedAddons)
+          {
+            'addon_key': addon.addonKey,
+            'quantity': addon.quantity,
+            if (addon.option != null) 'option': addon.option,
+          },
+      ],
+      'customization': customization,
+      'requirements': (requirements == null || requirements.trim().isEmpty)
+          ? null
+          : requirements.trim(),
+      'submit': submit,
+    });
+    return result.fold((json) => Ok(OrderModels.order(json)), Err.new);
+  }
+
+  @override
   Future<Result<JsonMap>> contract(String id) => _remote.contract(id);
 
   @override

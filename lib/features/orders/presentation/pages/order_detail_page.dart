@@ -98,6 +98,7 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
                     _ActionsCard(
                       order: order,
                       busy: _busy,
+                      onEdit: _canEdit(order) ? () => _edit(order) : null,
                       onContract: () => _showContract(order),
                       onCheckout: () => _checkout(order),
                       onInvoice: () => _run(() async {
@@ -157,6 +158,55 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
         ),
       ),
     );
+  }
+
+  /// `orders.update` + server edit window. A pending order must
+  /// be resubmitted after editing and only its customer may
+  /// submit, so staff editing another customer's pending order
+  /// get no edit control (the server would refuse); staff may
+  /// still save another customer's draft.
+  bool _canEdit(Order order) {
+    if (!order.canEdit) return false;
+    if (!ref.read(capabilitiesProvider).has(Perm.ordersUpdate)) {
+      return false;
+    }
+    if (order.isPendingPayment && !_isOwn(order)) return false;
+    return true;
+  }
+
+  bool _isOwn(Order order) =>
+      order.clientUserId != null &&
+      ref.read(sessionProvider)?.user.id == order.clientUserId;
+
+  Future<void> _edit(Order order) async {
+    final edited = await showDialog<_OrderEdit>(
+      context: context,
+      builder: (_) => _EditOrderDialog(order: order, isOwn: _isOwn(order)),
+    );
+    if (edited == null || !mounted) return;
+    final confirmed = await confirmDialog(
+      context,
+      title: edited.submit ? 'Save and submit order?' : 'Save order changes?',
+      message: edited.submit
+          ? 'The server reprices the order and generates a new '
+                'agreement snapshot from your profile. Review and '
+                'accept the updated agreement afterwards.'
+          : 'The server reprices the order with the same service, '
+                'plan and add-ons. The order stays a draft.',
+      confirmLabel: edited.submit ? 'Save and submit' : 'Save changes',
+    );
+    if (!confirmed || !mounted) return;
+    await _run(() async {
+      final result = await ref
+          .read(ordersRepositoryProvider)
+          .update(
+            order,
+            requirements: edited.requirements,
+            customization: edited.customization,
+            submit: edited.submit,
+          );
+      return result.fold((o) => Ok<Object?>(o), Err.new);
+    }, success: edited.submit ? 'Order submitted.' : 'Order updated.');
   }
 
   Future<void> _showContract(Order order) async {
@@ -351,6 +401,7 @@ class _ActionsCard extends StatelessWidget {
     required this.onInvoice,
     required this.onCancel,
     required this.onRefund,
+    this.onEdit,
   });
   final Order order;
   final bool busy;
@@ -359,6 +410,7 @@ class _ActionsCard extends StatelessWidget {
   final VoidCallback onInvoice;
   final VoidCallback onCancel;
   final VoidCallback onRefund;
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -368,6 +420,12 @@ class _ActionsCard extends StatelessWidget {
         spacing: 12,
         runSpacing: 12,
         children: [
+          if (onEdit != null)
+            FilledButton.icon(
+              onPressed: busy ? null : onEdit,
+              icon: const Icon(Icons.edit_outlined),
+              label: const Text('Edit order'),
+            ),
           FilledButton.icon(
             onPressed: busy ? null : onContract,
             icon: const Icon(Icons.description_outlined),
@@ -491,6 +549,176 @@ class _StaffStatusCardState extends State<_StaffStatusCard> {
                 ),
               ],
             ),
+    );
+  }
+}
+
+typedef _OrderEdit = ({
+  String? requirements,
+  Map<String, String> customization,
+  bool submit,
+});
+
+/// Edit dialog for `PATCH /orders/{id}` (wave 70). Service, plan
+/// and add-ons are resent unchanged by the repository (PATCH is a
+/// full replace); this dialog edits requirements and the closed
+/// customization field set the server validates.
+class _EditOrderDialog extends StatefulWidget {
+  const _EditOrderDialog({required this.order, required this.isOwn});
+  final Order order;
+  final bool isOwn;
+
+  @override
+  State<_EditOrderDialog> createState() => _EditOrderDialogState();
+}
+
+class _EditOrderDialogState extends State<_EditOrderDialog> {
+  static const _selects = <String, List<String>>{
+    'theme': [
+      'Clean light',
+      'Dark premium',
+      'Bold colorful',
+      'Minimal corporate',
+      'Luxury',
+      'Playful',
+    ],
+    'template': [
+      'Modern',
+      'Classic',
+      'Editorial',
+      'Dashboard-first',
+      'Landing-first',
+      'Custom',
+    ],
+    'timeline': ['Standard', 'Fast', 'Urgent', 'Flexible'],
+    'content_ready': ['Ready', 'Partial', 'Need help'],
+  };
+  static const _texts = ['brand_colors', 'languages', 'goals', 'notes'];
+
+  late final _requirements = TextEditingController(
+    text: widget.order.requirements ?? '',
+  );
+  late final Map<String, String?> _selectValues = {
+    for (final key in _selects.keys)
+      key: _selects[key]!.contains(widget.order.customization[key])
+          ? widget.order.customization[key]
+          : null,
+  };
+  late final Map<String, TextEditingController> _textControllers = {
+    for (final key in _texts)
+      key: TextEditingController(text: widget.order.customization[key] ?? ''),
+  };
+  bool _submitDraft = false;
+
+  bool get _submit =>
+      widget.order.isPendingPayment || (widget.isOwn && _submitDraft);
+
+  @override
+  void dispose() {
+    _requirements.dispose();
+    for (final c in _textControllers.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final order = widget.order;
+    return AlertDialog(
+      scrollable: true,
+      title: const Text('Edit order'),
+      content: SizedBox(
+        width: 560,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                '${order.serviceName} · ${Fmt.humanize(order.tierKey)} plan'
+                '${order.selectedAddons.isEmpty ? '' : ' · ${order.selectedAddons.length} add-on(s) kept'}'
+                '. The server reprices on save.',
+              ),
+              const SizedBox(height: 16),
+              TextField(
+                controller: _requirements,
+                maxLines: 4,
+                maxLength: 4000,
+                decoration: const InputDecoration(
+                  labelText: 'Requirements',
+                  hintText: 'What should we build or deliver?',
+                ),
+              ),
+              for (final entry in _selects.entries) ...[
+                const SizedBox(height: 12),
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: _selectValues[entry.key],
+                  decoration: InputDecoration(
+                    labelText: Fmt.humanize(entry.key),
+                  ),
+                  items: [
+                    for (final option in entry.value)
+                      DropdownMenuItem(value: option, child: Text(option)),
+                  ],
+                  onChanged: (v) =>
+                      setState(() => _selectValues[entry.key] = v),
+                ),
+              ],
+              for (final key in _texts) ...[
+                const SizedBox(height: 12),
+                TextField(
+                  controller: _textControllers[key],
+                  maxLines: key == 'goals' || key == 'notes' ? 3 : 1,
+                  maxLength: key == 'goals' || key == 'notes' ? 2000 : 200,
+                  decoration: InputDecoration(labelText: Fmt.humanize(key)),
+                ),
+              ],
+              const SizedBox(height: 8),
+              if (order.isPendingPayment)
+                const Text(
+                  'Saving resubmits this order and generates a new '
+                  'agreement snapshot to review and accept.',
+                )
+              else if (widget.isOwn)
+                SwitchListTile(
+                  value: _submitDraft,
+                  onChanged: (v) => setState(() => _submitDraft = v),
+                  title: const Text('Submit after saving'),
+                  subtitle: const Text(
+                    'Moves the draft to pending payment with an '
+                    'agreement snapshot.',
+                  ),
+                  contentPadding: EdgeInsets.zero,
+                )
+              else
+                const Text(
+                  'Only the customer can submit this draft; saving '
+                  'keeps it a draft.',
+                ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop((
+            requirements: _requirements.text,
+            customization: {
+              for (final e in _selectValues.entries)
+                if (e.value != null) e.key: e.value!,
+              for (final e in _textControllers.entries)
+                if (e.value.text.trim().isNotEmpty) e.key: e.value.text.trim(),
+            },
+            submit: _submit,
+          )),
+          child: Text(_submit ? 'Review & submit' : 'Review & save'),
+        ),
+      ],
     );
   }
 }

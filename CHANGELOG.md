@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.71.0 — Order editing (wave 70)
+
+- Draft and pending-payment orders can be edited from the order
+  detail page: one previously unwired operation wired end-to-end
+  — PATCH /api/v1/orders/{id} (orders.update). PATCH is a full
+  replace server-side, so the app resends the current service,
+  plan and selected add-ons unchanged (nothing is wiped) while
+  requirements and the closed customization field set (theme,
+  template, timeline, content readiness, brand colors,
+  languages, goals, notes) are editable; the server reprices.
+  Saving a draft keeps it a draft unless the customer chooses
+  to submit; saving a pending order resubmits it and generates
+  a new agreement snapshot to review and accept (staff cannot
+  submit another customer's order, so they only edit drafts).
+  Orders with an accepted agreement or issued invoice, and
+  paid/completed/cancelled orders, show no edit control —
+  matching the server, whose refusals still show verbatim.
+  View-only (orders.view) sessions see no edit control.
+  Denominator 495/688 -> 496/688 wired. Manifest still only
+  INTERNET + USE_BIOMETRIC, cleartext off. Payments untouched.
+  No GitHub release for this wave (daily release cadence;
+  v0.69.0 was published 2026-12-31 Tehran).
+
 ## 0.70.0 — KPI definitions list + dashboard detail (wave 69)
 
 - Inactive KPIs are visible and manageable again, and a single

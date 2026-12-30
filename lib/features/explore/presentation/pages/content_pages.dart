@@ -824,6 +824,10 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Orders: edit a draft or pending order — requirements and '
+      'customization — with add-ons kept and server repricing; '
+      'submit a draft or resubmit a pending order for a fresh '
+      'agreement snapshot',
   'KPI definitions: every KPI, active or inactive, is listed '
       'in BI — re-activate, edit or delete inactive KPIs, and '
       'open any dashboard for its fresh server detail',
@@ -833,7 +837,4 @@ const _whatsNewLines = <String>[
   'Leads: create leads manually, soft-delete into trash, '
       'edit intelligence profiles, and bulk-edit leads and '
       'accounts with a server dry-run preview first',
-  'Tasks and trash: open a task to edit or complete it, move '
-      'it to the trash, and restore deleted leads, accounts, '
-      'contacts and tasks from Operations',
 ];
