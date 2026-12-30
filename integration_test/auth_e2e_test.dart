@@ -19,6 +19,7 @@ import 'package:leadtend_app/core/network/api_client.dart';
 import 'package:leadtend_app/core/storage/secure_cookie_store.dart';
 import 'package:leadtend_app/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:leadtend_app/features/auth/data/repositories/auth_repository_impl.dart';
+import 'package:leadtend_app/features/auth/domain/entities/session.dart';
 
 const _baseUrl = String.fromEnvironment('LEADTEND_E2E_BASE_URL');
 const _staffId = String.fromEnvironment('LEADTEND_E2E_STAFF_IDENTIFIER');
@@ -78,7 +79,10 @@ void main() {
 
       // Staff/owner session unlocks CRM by permission.
       final staffLogin = await auth.login(_staffId, _staffPassword);
-      final staff = staffLogin.valueOrNull;
+      final staff = switch (staffLogin.valueOrNull) {
+        LoginSignedIn(:final session) => session,
+        _ => null,
+      };
       expect(staff, isNotNull, reason: '${staffLogin.failureOrNull}');
       expect(staff!.capabilities.hasCrmAccess, isTrue);
       expect(staff.capabilities.has('leads.view'), isTrue);

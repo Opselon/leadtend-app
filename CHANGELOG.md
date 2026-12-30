@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.60.0 — two-factor authentication (wave 59)
+
+- Six previously unwired MFA operations wired end-to-end.
+  Management lives in Profile for every signed-in account (the
+  backend gates it on authentication only, own account, no
+  workspace permission): status (GET /auth/mfa, including the
+  honest not-configured state when the server has no MFA key),
+  enroll (POST /auth/mfa/enroll, fresh step-up required, secret
+  and setup link shown exactly once), verify
+  (POST /auth/mfa/enroll/verify, recovery codes shown once),
+  disable (POST /auth/mfa/disable) and recovery-code
+  regeneration (POST /auth/mfa/recovery-codes), the last two
+  with password-or-code proof. Sign-in now completes the second
+  factor: a `mfa_required` login answer collects an
+  authenticator or recovery code and posts it to
+  POST /auth/login/mfa (challenge cookie, attempt-capped
+  server-side). A wrong-code 401 no longer clears cookies or
+  signs the user out — proof failures keep the session and the
+  login challenge alive for retry. Secrets and recovery codes
+  are never cached, logged or stored. Payments untouched.
+
 ## 0.59.0 — API keys (wave 58)
 
 - Five previously unwired API-key operations wired end-to-end

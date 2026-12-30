@@ -55,16 +55,19 @@ final class FakeAuthRepository implements AuthRepository {
   );
 
   @override
-  Future<Result<Session>> login(String identifier, String password) async {
+  Future<Result<LoginOutcome>> login(String identifier, String password) async {
     loginCalls++;
     if (loginFailure != null) return Err(loginFailure!);
-    return const Ok(_session);
+    return const Ok(LoginSignedIn(_session));
   }
 
   @override
   Future<Result<Session>> currentSession() async =>
       const Err(UnauthorizedFailure('Signed out'));
 
+  @override
+  Future<Result<Session>> completeMfaLogin(String code) =>
+      throw UnimplementedError();
   @override
   Future<Result<RegisterOutcome>> register({
     required String email,

@@ -72,6 +72,24 @@ final class ProfileRemoteDataSource {
   Future<Result<void>> deleteApiKey(String id) =>
       _api.deleteVoid('/api/v1/api-keys/${Uri.encodeComponent(id)}');
 
+  // Two-factor authentication (wave 59). Every operation is
+  // authenticated-only (own account, no permission key); enroll
+  // needs a fresh step-up, verify/disable/recovery-codes carry
+  // their own proof in the body.
+  Future<Result<JsonMap>> mfaStatus() => _api.getMap('/api/v1/auth/mfa');
+
+  Future<Result<JsonMap>> mfaEnroll() =>
+      _api.postMap('/api/v1/auth/mfa/enroll');
+
+  Future<Result<JsonMap>> mfaEnrollVerify(String code) =>
+      _api.postMap('/api/v1/auth/mfa/enroll/verify', body: {'code': code});
+
+  Future<Result<void>> mfaDisable(JsonMap body) =>
+      _api.postVoid('/api/v1/auth/mfa/disable', body: body);
+
+  Future<Result<JsonMap>> mfaRecoveryCodes(JsonMap body) =>
+      _api.postMap('/api/v1/auth/mfa/recovery-codes', body: body);
+
   Future<Result<JsonMap>> stepUp(JsonMap body) =>
       _api.postMap('/api/v1/auth/step-up', body: body);
 }

@@ -9,6 +9,7 @@ import 'package:leadtend_app/features/profile/domain/entities/account_security.d
 import 'package:leadtend_app/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:leadtend_app/features/profile/presentation/widgets/api_keys_section.dart';
 import 'package:leadtend_app/features/profile/presentation/widgets/data_rights_section.dart';
+import 'package:leadtend_app/features/profile/presentation/widgets/mfa_section.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Sign-in & privacy (wave 13): the caller's own linked identities and
@@ -138,6 +139,10 @@ class _AccountPrivacySectionState extends ConsumerState<AccountPrivacySection> {
                 ),
           ),
         ],
+        // Two-factor is own-account, authenticated-only: every
+        // signed-in session manages it, no permission key.
+        const SizedBox(height: 16),
+        const MfaSection(),
         if (canDataRights) ...[
           const SizedBox(height: 16),
           const DataRightsSection(),

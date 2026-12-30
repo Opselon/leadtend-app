@@ -2,6 +2,7 @@ import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/profile/domain/entities/account_security.dart';
 import 'package:leadtend_app/features/profile/domain/entities/api_keys.dart';
 import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
+import 'package:leadtend_app/features/profile/domain/entities/mfa.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
 
 abstract interface class ProfileRepository {
@@ -71,6 +72,30 @@ abstract interface class ProfileRepository {
   /// Delete a key and its usage history (requires
   /// `developer.manage` + fresh step-up).
   Future<Result<void>> deleteApiKey(String id);
+
+  /// Caller's two-factor state (wave 59, authenticated-only:
+  /// own account, no permission key).
+  Future<Result<MfaStatus>> mfaStatus();
+
+  /// Start enrollment (fresh step-up required server-side). The
+  /// returned secret is shown once and never stored; nothing is
+  /// active until [mfaEnrollVerify] succeeds.
+  Future<Result<MfaEnrollment>> mfaEnroll();
+
+  /// Activate the pending enrollment with an authenticator code;
+  /// returns the recovery codes, shown exactly once.
+  Future<Result<List<String>>> mfaEnrollVerify(String code);
+
+  /// Disable two-factor with password-or-code proof. Other
+  /// sessions are revoked server-side.
+  Future<Result<void>> mfaDisable({String? password, String? code});
+
+  /// Replace the recovery-code set with password-or-code proof;
+  /// the old set stops working, the new set is shown once.
+  Future<Result<List<String>>> mfaRegenerateRecoveryCodes({
+    String? password,
+    String? code,
+  });
 
   /// Fresh password-or-TOTP proof (`POST /api/v1/auth/step-up`);
   /// sent once, never stored.

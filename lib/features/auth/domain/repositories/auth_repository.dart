@@ -3,7 +3,15 @@ import 'package:leadtend_app/features/auth/domain/entities/session.dart';
 
 abstract interface class AuthRepository {
   Future<Result<AuthProviders>> providers();
-  Future<Result<Session>> login(String identifier, String password);
+
+  /// First factor. [LoginMfaRequired] when the account has
+  /// two-factor enabled and no session exists yet.
+  Future<Result<LoginOutcome>> login(String identifier, String password);
+
+  /// Second factor: complete a challenged sign-in with an
+  /// authenticator or recovery code (challenge cookie set by
+  /// [login], 5-minute window, attempt-capped server-side).
+  Future<Result<Session>> completeMfaLogin(String code);
   Future<Result<RegisterOutcome>> register({
     required String email,
     required String password,

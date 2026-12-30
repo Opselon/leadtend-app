@@ -2,6 +2,7 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/features/profile/domain/entities/account_security.dart';
 import 'package:leadtend_app/features/profile/domain/entities/api_keys.dart';
 import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
+import 'package:leadtend_app/features/profile/domain/entities/mfa.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
 
 abstract final class ProfileModels {
@@ -132,4 +133,25 @@ abstract final class ApiKeyModels {
     key: key(json.nested('key')),
     secret: json.str('secret') ?? '',
   );
+}
+
+abstract final class MfaModels {
+  static MfaStatus status(JsonMap json) => MfaStatus(
+    configured: json.boolean('configured') ?? false,
+    enabled: json.boolean('enabled') ?? false,
+    pending: json.boolean('pending') ?? false,
+    enabledAt: json.date('enabled_at'),
+    recoveryCodesRemaining: json.integer('recovery_codes_remaining') ?? 0,
+  );
+
+  /// `{otpauth_uri, secret, expires_at}` — shown once, then dropped.
+  static MfaEnrollment enrollment(JsonMap json) => MfaEnrollment(
+    secret: json.str('secret') ?? '',
+    otpauthUri: json.str('otpauth_uri') ?? '',
+    expiresAt: json.date('expires_at'),
+  );
+
+  /// `{recovery_codes: [...]}` — returned exactly once.
+  static List<String> recoveryCodes(JsonMap json) =>
+      json.stringList('recovery_codes');
 }

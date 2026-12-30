@@ -96,12 +96,36 @@ final class AuthController extends Notifier<AuthState> {
     );
   }
 
-  /// Returns null on success, or the failure to display.
-  Future<Failure?> login(String identifier, String password) async {
+  /// First factor. `mfaRequired` is true when the account has
+  /// two-factor enabled: no session exists yet and the caller
+  /// must collect a code for [completeMfaLogin].
+  Future<({bool mfaRequired, Failure? failure})> login(
+    String identifier,
+    String password,
+  ) async {
     final result = await LoginUseCase(ref.read(authRepositoryProvider))(
       identifier,
       password,
     );
+    return result.fold(
+      (outcome) => switch (outcome) {
+        LoginSignedIn(:final session) => () {
+          _signedIn(session);
+          return (mfaRequired: false, failure: null);
+        }(),
+        LoginMfaRequired() => (mfaRequired: true, failure: null),
+      },
+      (failure) => (mfaRequired: false, failure: failure),
+    );
+  }
+
+  /// Second factor: returns null on success (now signed in), or
+  /// the failure to display. A wrong/expired code does not end
+  /// the challenge client-side; the server caps attempts.
+  Future<Failure?> completeMfaLogin(String code) async {
+    final result = await ref
+        .read(authRepositoryProvider)
+        .completeMfaLogin(code);
     return result.fold((session) {
       _signedIn(session);
       return null;

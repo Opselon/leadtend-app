@@ -107,8 +107,11 @@ final class _Auth implements AuthRepository {
   Future<Result<Session>> currentSession() async =>
       const Err(UnauthorizedFailure('Signed out'));
   @override
-  Future<Result<Session>> login(String i, String p) async =>
+  Future<Result<LoginOutcome>> login(String i, String p) async =>
       const Err(UnauthorizedFailure('Signed out'));
+  @override
+  Future<Result<Session>> completeMfaLogin(String code) =>
+      throw UnimplementedError();
   @override
   Future<Result<RegisterOutcome>> register({
     required String email,
