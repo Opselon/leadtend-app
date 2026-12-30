@@ -1,3 +1,5 @@
+import 'package:leadtend_app/core/domain/json_record.dart';
+import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 
 /// Open tasks sorted overdue-first, then by due date. Pure Dart.
@@ -107,3 +109,50 @@ Set<ApprovalRef> selectionAfterBulk(
   };
   return selection.difference(succeeded);
 }
+
+/// Builds a `PATCH /api/v1/tasks/{id}` body (`PatchTaskRequest`)
+/// with only the fields that actually changed — omitted fields are
+/// unchanged server-side, so an untouched field is never sent.
+/// Assignee/lead reassignment is deliberately not offered here.
+/// Notes cleared to empty are sent as `''` (null would mean
+/// "unchanged", so clearing must be explicit). `completed` true
+/// completes, false reopens; it is sent only on a real transition.
+({JsonMap? body, String? error}) buildTaskPatch({
+  required CrmTask original,
+  required String title,
+  required String notes,
+  required DateTime? dueAt,
+  required bool completed,
+}) {
+  final trimmedTitle = title.trim();
+  if (trimmedTitle.isEmpty) {
+    return (body: null, error: 'Title is required.');
+  }
+  if (dueAt == null) {
+    return (body: null, error: 'A due date is required.');
+  }
+  final body = <String, Object?>{};
+  if (trimmedTitle != original.title) body['title'] = trimmedTitle;
+  final trimmedNotes = notes.trim();
+  if (trimmedNotes != (original.notes ?? '')) body['notes'] = trimmedNotes;
+  final originalDue = original.dueAt;
+  if (originalDue == null || !dueAt.isAtSameMomentAs(originalDue)) {
+    body['due_at'] = dueAt.toUtc().toIso8601String();
+  }
+  if (completed == original.isOpen) body['completed'] = completed;
+  if (body.isEmpty) {
+    return (body: null, error: 'Nothing to change.');
+  }
+  return (body: body, error: null);
+}
+
+/// Exact delete permission that gates restoring one trash entity
+/// type (rbac_guard: restore uses the entity's delete key).
+/// Unknown types return null — no restore control is offered.
+String? restorePermissionFor(String entityType) => switch (entityType) {
+  TrashEntityType.lead => Perm.leadsDelete,
+  TrashEntityType.account => Perm.accountsDelete,
+  TrashEntityType.contact => Perm.contactsDelete,
+  TrashEntityType.task => Perm.tasksDelete,
+  _ => null,
+};

@@ -63,6 +63,38 @@ final class OperationsRemoteDataSource {
   Future<Result<JsonMap>> completeTask(String id) =>
       _api.postMap('/api/v1/tasks/$id/complete');
 
+  Future<Result<JsonMap>> taskDetail(String id) =>
+      _api.getMap('/api/v1/tasks/$id');
+
+  Future<Result<JsonMap>> updateTask(String id, JsonMap body) =>
+      _api.patchMap('/api/v1/tasks/$id', body: body);
+
+  Future<Result<JsonMap>> deleteTask(String id) =>
+      _api.deleteMap('/api/v1/tasks/$id');
+
+  Future<Result<JsonMap>> trash(String? entityType, int limit, int offset) =>
+      _api.getMap(
+        '/api/v1/trash',
+        query: {
+          if (entityType != null && entityType.isNotEmpty)
+            'entity_type': entityType,
+          'limit': limit,
+          'offset': offset,
+        },
+      );
+
+  Future<Result<JsonMap>> restoreTask(String id) =>
+      _api.postMap('/api/v1/tasks/$id/restore');
+
+  Future<Result<JsonMap>> restoreLead(String id) =>
+      _api.postMap('/api/v1/leads/$id/restore');
+
+  Future<Result<JsonMap>> restoreAccount(String id) =>
+      _api.postMap('/api/v1/accounts/$id/restore');
+
+  Future<Result<JsonMap>> restoreContact(String id) =>
+      _api.postMap('/api/v1/contacts/$id/restore');
+
   Future<Result<JsonMap>> team() => _api.getMap('/api/v1/team');
 
   /// Legal evidence for one user (legal.consent.view in the guard,

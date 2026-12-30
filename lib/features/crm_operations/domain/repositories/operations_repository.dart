@@ -75,6 +75,37 @@ abstract interface class OperationsRepository {
     String? leadId,
   });
   Future<Result<void>> completeTask(String id);
+
+  // --- Task detail/edit/trash + restore (wave 66) -----------------
+  // GET task: tasks.view. PATCH: tasks.update. DELETE/restore
+  // task: tasks.delete. GET trash: trash.view. Restore
+  // lead/account/contact: leads/accounts/contacts.delete.
+
+  /// `GET /api/v1/tasks/{id}` — fresh detail (tasks.view).
+  Future<Result<CrmTask>> taskDetail(String id);
+
+  /// `PATCH /api/v1/tasks/{id}` (tasks.update) with a body built
+  /// by `buildTaskPatch` (only changed fields; omitted = unchanged
+  /// server-side). No `If-Match` header is sent — ApiClient has no
+  /// per-request header support and the server treats it optional.
+  Future<Result<CrmTask>> updateTask(String id, JsonMap body);
+
+  /// `DELETE /api/v1/tasks/{id}` (tasks.delete) — soft-deletes and
+  /// returns the trash item with its server restore deadline.
+  Future<Result<TrashItem>> deleteTask(String id);
+
+  /// `GET /api/v1/trash` (trash.view), newest deletion first.
+  Future<Result<TrashPage>> trash({
+    String? entityType,
+    int limit = 50,
+    int offset = 0,
+  });
+
+  /// `POST /api/v1/{leads|accounts|contacts|tasks}/{id}/restore`,
+  /// dispatched by [TrashItem.entityType]; the caller must hold
+  /// that entity's delete permission. Returns the live entity
+  /// record; an expired restore window answers 409 verbatim.
+  Future<Result<JsonRecord>> restoreTrashItem(TrashItem item);
   Future<Result<List<JsonRecord>>> team();
 
   /// `GET /api/v1/admin/users/{id}/evidence` (legal.consent.view;

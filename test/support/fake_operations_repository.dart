@@ -286,12 +286,126 @@ final class FakeOperationsRepository implements OperationsRepository {
   @override
   Future<Result<ApprovalAging>> approvalAging() async => Ok(aging);
 
+  // --- Tasks + trash (wave 66 fixtures) ---------------------------
+  List<CrmTask> taskItems = [];
+  List<TrashItem> trashItems = [];
+  int trashRestoreWindowDays = 30;
+  Failure? taskDetailFailure;
+  Failure? trashFailure;
+  Failure? restoreFailure;
+  int taskDetailCalls = 0;
+  int trashCalls = 0;
+  final List<(String, JsonMap)> taskUpdates = [];
+  final List<String> taskDeletes = [];
+  final List<TrashItem> trashRestores = [];
+
   @override
   Future<Result<Page<CrmTask>>> tasks({
     bool onlyOpen = true,
     int limit = 100,
     int offset = 0,
-  }) async => const Ok(Page(items: [], total: 0, limit: 100, offset: 0));
+  }) async {
+    final filtered = [
+      for (final task in taskItems)
+        if (!onlyOpen || task.isOpen) task,
+    ];
+    return Ok(
+      Page(
+        items: filtered.skip(offset).take(limit).toList(),
+        total: filtered.length,
+        limit: limit,
+        offset: offset,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<CrmTask>> taskDetail(String id) async {
+    taskDetailCalls++;
+    if (taskDetailFailure != null) return Err(taskDetailFailure!);
+    for (final task in taskItems) {
+      if (task.id == id) return Ok(task);
+    }
+    return const Err(NotFoundFailure('Task not found'));
+  }
+
+  @override
+  Future<Result<CrmTask>> updateTask(String id, JsonMap body) async {
+    taskUpdates.add((id, body));
+    final index = taskItems.indexWhere((task) => task.id == id);
+    if (index < 0) return const Err(NotFoundFailure('Task not found'));
+    final fields = {...taskItems[index].fields};
+    if (body['title'] is String) fields['title'] = body['title'];
+    if (body.containsKey('notes')) fields['notes'] = body['notes'];
+    if (body['due_at'] is String) fields['due_at'] = body['due_at'];
+    if (body['completed'] == true) {
+      fields['completed_at'] = DateTime.now().toUtc().toIso8601String();
+    } else if (body['completed'] == false) {
+      fields['completed_at'] = null;
+    }
+    final updated = CrmTask(JsonRecord(fields));
+    taskItems[index] = updated;
+    return Ok(updated);
+  }
+
+  @override
+  Future<Result<TrashItem>> deleteTask(String id) async {
+    taskDeletes.add(id);
+    final index = taskItems.indexWhere((task) => task.id == id);
+    if (index < 0) return const Err(NotFoundFailure('Task not found'));
+    final task = taskItems.removeAt(index);
+    final item = TrashItem(
+      JsonRecord({
+        'entity_type': TrashEntityType.task,
+        'id': task.id,
+        'label': task.title,
+        'deleted_at': DateTime.now().toUtc().toIso8601String(),
+        'restore_until': DateTime.now()
+            .add(Duration(days: trashRestoreWindowDays))
+            .toUtc()
+            .toIso8601String(),
+        'version': (task.version ?? 1) + 1,
+      }),
+    );
+    trashItems = [item, ...trashItems];
+    return Ok(item);
+  }
+
+  @override
+  Future<Result<TrashPage>> trash({
+    String? entityType,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    trashCalls++;
+    if (trashFailure != null) return Err(trashFailure!);
+    final filtered = [
+      for (final item in trashItems)
+        if (entityType == null || item.entityType == entityType) item,
+    ];
+    final effectiveLimit = limit < fakePageSize ? limit : fakePageSize;
+    return Ok(
+      TrashPage(
+        items: filtered.skip(offset).take(effectiveLimit).toList(),
+        total: filtered.length,
+        limit: effectiveLimit,
+        offset: offset,
+        restoreWindowDays: trashRestoreWindowDays,
+      ),
+    );
+  }
+
+  @override
+  Future<Result<JsonRecord>> restoreTrashItem(TrashItem item) async {
+    trashRestores.add(item);
+    if (restoreFailure != null) return Err(restoreFailure!);
+    trashItems = [
+      for (final entry in trashItems)
+        if (!(entry.id == item.id && entry.entityType == item.entityType))
+          entry,
+    ];
+    return Ok(JsonRecord({'id': item.id}));
+  }
 
   @override
   Future<Result<CrmTask>> createTask({

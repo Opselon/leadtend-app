@@ -193,6 +193,10 @@ final class ApprovalAging {
   int get awaitingTotal => awaitingMessageDrafts + awaitingProposalDrafts;
 }
 
+/// One follow-up task (`TaskResponse`). `version` is the server's
+/// optimistic-concurrency counter; the app does not send it back
+/// (ApiClient has no per-request header support yet), so PATCH
+/// relies on the server treating `If-Match` as optional.
 final class CrmTask {
   const CrmTask(this.record);
   final JsonRecord record;
@@ -203,9 +207,72 @@ final class CrmTask {
   DateTime? get dueAt => fields.date('due_at');
   DateTime? get completedAt => fields.date('completed_at');
   String? get leadId => fields.str('lead_id');
+  String? get assigneeUserId => fields.str('assignee_user_id');
+  int? get version => fields.integer('version');
+  DateTime? get createdAt => record.createdAt;
+  DateTime? get updatedAt => fields.date('updated_at');
+  DateTime? get deletedAt => fields.date('deleted_at');
   bool get isOpen => completedAt == null;
   bool get isOverdue =>
       isOpen && dueAt != null && dueAt!.isBefore(DateTime.now());
+}
+
+/// Wire keys for `TrashItemResponse.entity_type` (ADR 0045).
+abstract final class TrashEntityType {
+  static const lead = 'lead';
+  static const account = 'account';
+  static const contact = 'contact';
+  static const task = 'task';
+  static const known = [lead, account, contact, task];
+
+  static String label(String entityType) => switch (entityType) {
+    lead => 'Lead',
+    account => 'Account',
+    contact => 'Contact',
+    task => 'Task',
+    _ => entityType,
+  };
+}
+
+/// One soft-deleted record (`TrashItemResponse`): returned by
+/// DELETE task and listed by `GET /api/v1/trash`. `restoreUntil`
+/// is the server's undo deadline; after it restore answers 409.
+final class TrashItem {
+  const TrashItem(this.record);
+  final JsonRecord record;
+  JsonMap get fields => record.fields;
+  String get id => record.id;
+  String get entityType => fields.str('entity_type') ?? '';
+  String get label => fields.str('label') ?? TrashEntityType.label(entityType);
+  DateTime? get deletedAt => fields.date('deleted_at');
+  String? get deletedBy => fields.str('deleted_by');
+  DateTime? get restoreUntil => fields.date('restore_until');
+  int? get version => fields.integer('version');
+
+  /// True once the server-reported restore deadline has passed.
+  /// Unknown deadline stays restorable here; the server decides.
+  bool get restoreExpired {
+    final until = restoreUntil;
+    return until != null && until.isBefore(DateTime.now());
+  }
+}
+
+/// One `GET /api/v1/trash` page (newest deletion first) with the
+/// server-configured restore window echoed back, never hardcoded.
+final class TrashPage {
+  const TrashPage({
+    required this.items,
+    required this.total,
+    required this.limit,
+    required this.offset,
+    this.restoreWindowDays,
+  });
+  final List<TrashItem> items;
+  final int total;
+  final int limit;
+  final int offset;
+  final int? restoreWindowDays;
+  bool get hasMore => offset + items.length < total;
 }
 
 /// Legal acceptance evidence for one user

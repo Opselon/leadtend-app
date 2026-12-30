@@ -242,6 +242,159 @@ final tasksProvider = FutureProvider.autoDispose<Page<CrmTask>>((ref) async {
   return page;
 });
 
+/// Fresh task detail, keyed by id. Watched only by the task
+/// detail page, which itself renders only with `tasks.view`.
+final taskDetailProvider = FutureProvider.autoDispose.family<CrmTask, String>((
+  ref,
+  id,
+) async {
+  final result = await ref.watch(operationsRepositoryProvider).taskDetail(id);
+  final task = result.valueOrNull;
+  if (task == null) throw result.failureOrNull!;
+  return task;
+});
+
+/// Trash list state: loaded items, server entity-type filter,
+/// and the server-reported restore window (never hardcoded).
+final class TrashState {
+  const TrashState({
+    this.items = const [],
+    this.total = 0,
+    this.entityType,
+    this.restoreWindowDays,
+    this.loadingMore = false,
+    this.loadMoreFailure,
+  });
+
+  final List<TrashItem> items;
+  final int total;
+
+  /// Server-side `entity_type` query parameter (null = all types).
+  final String? entityType;
+  final int? restoreWindowDays;
+  final bool loadingMore;
+  final Failure? loadMoreFailure;
+
+  bool get hasMore => items.length < total;
+
+  TrashState copyWith({
+    List<TrashItem>? items,
+    int? total,
+    String? entityType,
+    bool clearEntityType = false,
+    int? restoreWindowDays,
+    bool? loadingMore,
+    Failure? loadMoreFailure,
+    bool clearLoadMoreFailure = false,
+  }) => TrashState(
+    items: items ?? this.items,
+    total: total ?? this.total,
+    entityType: clearEntityType ? null : entityType ?? this.entityType,
+    restoreWindowDays: restoreWindowDays ?? this.restoreWindowDays,
+    loadingMore: loadingMore ?? this.loadingMore,
+    loadMoreFailure: clearLoadMoreFailure
+        ? null
+        : loadMoreFailure ?? this.loadMoreFailure,
+  );
+}
+
+final class TrashController extends Notifier<AsyncValue<TrashState>> {
+  int _generation = 0;
+
+  @override
+  AsyncValue<TrashState> build() {
+    unawaited(Future.microtask(refresh));
+    return const AsyncValue.loading();
+  }
+
+  Future<void> refresh() async {
+    final generation = ++_generation;
+    final previous = state.value;
+    if (previous == null) state = const AsyncValue.loading();
+    final result = await ref
+        .read(operationsRepositoryProvider)
+        .trash(entityType: previous?.entityType);
+    if (generation != _generation || !ref.mounted) return;
+    state = result.fold(
+      (page) => AsyncValue.data(
+        (previous ?? const TrashState()).copyWith(
+          items: page.items,
+          total: page.total,
+          restoreWindowDays: page.restoreWindowDays,
+          loadingMore: false,
+          clearLoadMoreFailure: true,
+        ),
+      ),
+      (failure) => AsyncValue.error(failure, StackTrace.current),
+    );
+  }
+
+  Future<void> setEntityType(String? entityType) async {
+    final previous = state.value ?? const TrashState();
+    if (previous.entityType == entityType) return;
+    state = AsyncValue.data(
+      previous.copyWith(
+        entityType: entityType,
+        clearEntityType: entityType == null,
+        items: const [],
+        total: 0,
+      ),
+    );
+    await refresh();
+  }
+
+  Future<void> loadMore() async {
+    final current = state.value;
+    if (current == null || current.loadingMore || !current.hasMore) return;
+    final generation = _generation;
+    state = AsyncValue.data(
+      current.copyWith(loadingMore: true, clearLoadMoreFailure: true),
+    );
+    final result = await ref
+        .read(operationsRepositoryProvider)
+        .trash(entityType: current.entityType, offset: current.items.length);
+    if (generation != _generation || !ref.mounted) return;
+    final latest = state.value ?? current;
+    state = result.fold(
+      (page) => AsyncValue.data(
+        latest.copyWith(
+          items: [...latest.items, ...page.items],
+          total: page.total,
+          restoreWindowDays: page.restoreWindowDays,
+          loadingMore: false,
+        ),
+      ),
+      (failure) => AsyncValue.data(
+        latest.copyWith(loadingMore: false, loadMoreFailure: failure),
+      ),
+    );
+  }
+
+  /// Drops a restored item locally; total follows the server count
+  /// minus the one record that just left the trash.
+  void removeRestored(TrashItem item) {
+    final current = state.value;
+    if (current == null) return;
+    state = AsyncValue.data(
+      current.copyWith(
+        items: [
+          for (final entry in current.items)
+            if (!(entry.id == item.id && entry.entityType == item.entityType))
+              entry,
+        ],
+        total: current.total > 0 ? current.total - 1 : 0,
+      ),
+    );
+  }
+}
+
+/// Watched only by the Trash tab (`trash.view`); a session
+/// without that permission never builds it and fetches nothing.
+final trashProvider =
+    NotifierProvider.autoDispose<TrashController, AsyncValue<TrashState>>(
+      TrashController.new,
+    );
+
 final teamProvider = FutureProvider.autoDispose<List<JsonRecord>>((ref) async {
   final result = await ref.watch(operationsRepositoryProvider).team();
   final team = result.valueOrNull;

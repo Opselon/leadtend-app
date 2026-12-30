@@ -305,6 +305,7 @@ List<ShellDestination> destinationsFor(
     if (capabilities.hasAny(const [
       Perm.approvalsView,
       Perm.tasksView,
+      Perm.trashView,
       Perm.teamView,
       Perm.rolesView,
       Perm.pricingView,

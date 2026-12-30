@@ -306,6 +306,13 @@ final class ApiClient {
     return result.fold((_) => const Ok(null), Err.new);
   }
 
+  /// DELETE returning a JSON map (e.g. soft-delete endpoints that
+  /// answer with the trash item, including its restore deadline).
+  Future<Result<JsonMap>> deleteMap(String path) async {
+    final result = await _request('DELETE', path);
+    return result.fold((data) => Ok(asJsonMap(data)), Err.new);
+  }
+
   Future<Result<void>> deleteVoid(String path) async {
     final result = await _request('DELETE', path);
     return result.fold((_) => const Ok(null), Err.new);

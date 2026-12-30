@@ -824,6 +824,9 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Tasks and trash: open a task to edit or complete it, move it '
+      'to the trash, and restore deleted leads, accounts, contacts '
+      'and tasks from the new Trash tab in Operations',
   'B2B trading: create requests for quotation, invite verified '
       'suppliers, open RFQ details and submit priced quotations '
       'from the app',
@@ -833,8 +836,4 @@ const _whatsNewLines = <String>[
   'Guided onboarding for customers: verify your email, add '
       'your phone, claim your business and tell us your needs, '
       'with real progress and matched services',
-  'Android polish: your system font size is respected, the '
-      'unread badge shows on the phone bar, staff land on CRM '
-      'and Operations first, and brand colors are consistent '
-      'in light and dark',
 ];

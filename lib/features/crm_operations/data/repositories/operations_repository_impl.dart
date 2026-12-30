@@ -159,6 +159,55 @@ final class OperationsRepositoryImpl implements OperationsRepository {
   }
 
   @override
+  Future<Result<CrmTask>> taskDetail(String id) async {
+    final result = await _remote.taskDetail(id);
+    return result.fold((json) => Ok(OperationsModels.task(json)), Err.new);
+  }
+
+  @override
+  Future<Result<CrmTask>> updateTask(String id, JsonMap body) async {
+    final result = await _remote.updateTask(id, body);
+    return result.fold((json) => Ok(OperationsModels.task(json)), Err.new);
+  }
+
+  @override
+  Future<Result<TrashItem>> deleteTask(String id) async {
+    final result = await _remote.deleteTask(id);
+    return result.fold((json) => Ok(OperationsModels.trashItem(json)), Err.new);
+  }
+
+  @override
+  Future<Result<TrashPage>> trash({
+    String? entityType,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final result = await _remote.trash(entityType, limit, offset);
+    return result.fold((json) => Ok(OperationsModels.trash(json)), Err.new);
+  }
+
+  @override
+  Future<Result<JsonRecord>> restoreTrashItem(TrashItem item) async {
+    final result = switch (item.entityType) {
+      TrashEntityType.lead => await _remote.restoreLead(item.id),
+      TrashEntityType.account => await _remote.restoreAccount(item.id),
+      TrashEntityType.contact => await _remote.restoreContact(item.id),
+      TrashEntityType.task => await _remote.restoreTask(item.id),
+      _ => null,
+    };
+    if (result == null) {
+      // Unknown server entity type: never guess an endpoint.
+      return Err(
+        ValidationFailure(
+          'This trash item type (${item.entityType}) cannot be '
+          'restored from the app.',
+        ),
+      );
+    }
+    return result.fold((json) => Ok(JsonRecord(json)), Err.new);
+  }
+
+  @override
   Future<Result<List<JsonRecord>>> team() async {
     final result = await _remote.team();
     return result.fold((json) => Ok(OperationsModels.team(json)), Err.new);
