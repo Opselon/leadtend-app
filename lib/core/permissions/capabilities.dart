@@ -332,6 +332,15 @@ abstract final class Perm {
   static const tasksDelete = 'tasks.delete';
   static const trashView = 'trash.view';
   static const leadsDelete = 'leads.delete';
+  // Lead completion (wave 67, exact rbac_guard keys): create
+  // leads.create, bulk edit leads.bulk_update /
+  // accounts.bulk_update, intelligence upsert
+  // intelligence.update. Delete reuses leadsDelete above and
+  // analysis-point create leadAiFieldsUpdate.
+  static const leadsCreate = 'leads.create';
+  static const leadsBulkUpdate = 'leads.bulk_update';
+  static const accountsBulkUpdate = 'accounts.bulk_update';
+  static const intelligenceUpdate = 'intelligence.update';
   static const teamView = 'team.view';
   static const teamManage = 'team.manage';
   static const rolesView = 'roles.view';

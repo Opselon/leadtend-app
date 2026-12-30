@@ -257,4 +257,24 @@ final class LeadsRemoteDataSource {
 
   Future<Result<JsonMap>> generateProposal(String id, JsonMap body) =>
       _api.postMap('/api/v1/leads/$id/proposals/generate', body: body);
+
+  // Lead completion (wave 67). Permission keys verified in the
+  // backend rbac_guard: create leads.create, delete leads.delete
+  // (soft delete into trash, restore exists since wave 66),
+  // intelligence upsert intelligence.update, analysis-point
+  // create fields.lead.ai.update, bulk edit leads.bulk_update.
+  Future<Result<JsonMap>> createLead(JsonMap body) =>
+      _api.postMap('/api/v1/leads', body: body);
+
+  Future<Result<JsonMap>> deleteLead(String id) =>
+      _api.deleteMap('/api/v1/leads/$id');
+
+  Future<Result<JsonMap>> upsertIntelligence(String id, JsonMap body) =>
+      _api.putMap('/api/v1/leads/$id/intelligence', body: body);
+
+  Future<Result<JsonMap>> createAnalysisPoint(String id, JsonMap body) =>
+      _api.postMap('/api/v1/leads/$id/analysis-points', body: body);
+
+  Future<Result<JsonMap>> bulkUpdate(JsonMap body) =>
+      _api.postMap('/api/v1/leads/bulk-update', body: body);
 }

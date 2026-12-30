@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:leadtend_app/core/domain/bulk_edit.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/crm_leads/data/datasources/leads_remote_datasource.dart';
@@ -643,5 +644,92 @@ final class LeadsRepositoryImpl implements LeadsRepository {
         'instructions': instructions,
     });
     return result.fold((json) => Ok(LeadModels.proposalDraft(json)), Err.new);
+  }
+
+  // Lead completion (wave 67).
+  @override
+  Future<Result<Lead>> createLead({
+    required String businessName,
+    String? segment,
+    String? category,
+    String? city,
+    String? countryCode,
+    String? email,
+    String? phone,
+    String? websiteUrl,
+    String? notes,
+  }) async {
+    String? clean(String? value) {
+      final trimmed = value?.trim();
+      return trimmed == null || trimmed.isEmpty ? null : trimmed;
+    }
+
+    final result = await _remote.createLead({
+      'business_name': businessName.trim(),
+      'segment': ?clean(segment),
+      'category': ?clean(category),
+      'city': ?clean(city),
+      'country_code': ?clean(countryCode),
+      'email': ?clean(email),
+      'phone': ?clean(phone),
+      'website_url': ?clean(websiteUrl),
+      'notes': ?clean(notes),
+    });
+    return result.fold((json) => Ok(LeadModels.lead(json)), Err.new);
+  }
+
+  @override
+  Future<Result<LeadTrashReceipt>> deleteLead(String id) async {
+    final result = await _remote.deleteLead(id);
+    return result.fold((json) => Ok(LeadTrashReceipt(json)), Err.new);
+  }
+
+  @override
+  Future<Result<LeadIntelligence>> upsertIntelligence(
+    String id,
+    JsonMap body,
+  ) async {
+    final result = await _remote.upsertIntelligence(id, body);
+    return result.fold((json) => Ok(LeadModels.intelligence(json)), Err.new);
+  }
+
+  @override
+  Future<Result<AnalysisPoint>> createAnalysisPoint(
+    String id, {
+    required String kind,
+    required String text,
+    String? evidence,
+    int? confidence,
+  }) async {
+    final result = await _remote.createAnalysisPoint(id, {
+      'kind': kind,
+      'text': text.trim(),
+      if (evidence != null && evidence.trim().isNotEmpty)
+        'evidence': evidence.trim(),
+      'confidence': ?confidence,
+    });
+    return result.fold((json) => Ok(AnalysisPoint(JsonRecord(json))), Err.new);
+  }
+
+  @override
+  Future<Result<BulkEditOutcome>> bulkUpdateLeads(
+    List<String> leadIds, {
+    String? status,
+    String? segment,
+    bool? doNotContact,
+    List<String> addTagIds = const [],
+    List<String> removeTagIds = const [],
+    bool dryRun = false,
+  }) async {
+    final result = await _remote.bulkUpdate({
+      'lead_ids': leadIds,
+      'status': ?status,
+      'segment': ?segment,
+      'do_not_contact': ?doNotContact,
+      'add_tag_ids': addTagIds,
+      'remove_tag_ids': removeTagIds,
+      'dry_run': dryRun,
+    });
+    return result.fold((json) => Ok(BulkEditOutcome(json)), Err.new);
   }
 }

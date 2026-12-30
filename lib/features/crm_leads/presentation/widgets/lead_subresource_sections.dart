@@ -8,6 +8,7 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/crm_leads/domain/entities/lead_subresources.dart';
 import 'package:leadtend_app/features/crm_leads/domain/usecases/leads_usecases.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_controller.dart';
+import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_completion_actions.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_detail_depth.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_negotiation_depth.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_subresource_actions.dart';
@@ -32,7 +33,8 @@ class LeadSubresourceSections extends StatelessWidget {
   Widget build(BuildContext context) {
     final sections = <Widget>[
       if (capabilities.has(Perm.intelligenceView)) _BriefSection(leadId),
-      if (capabilities.has(Perm.intelligenceView)) _IntelligenceSection(leadId),
+      if (capabilities.has(Perm.intelligenceView))
+        _IntelligenceSection(leadId, capabilities),
       if (capabilities.has(Perm.negotiationView))
         _NegotiationSection(leadId, capabilities),
       if (capabilities.has(Perm.aiDraftsView))
@@ -239,8 +241,9 @@ class _BriefSection extends ConsumerWidget {
 }
 
 class _IntelligenceSection extends ConsumerWidget {
-  const _IntelligenceSection(this.leadId);
+  const _IntelligenceSection(this.leadId, this.capabilities);
   final String leadId;
+  final Capabilities capabilities;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -249,8 +252,23 @@ class _IntelligenceSection extends ConsumerWidget {
       value: ref.watch(leadIntelligenceProvider(leadId)),
       onRetry: () => ref.invalidate(leadIntelligenceProvider(leadId)),
       builder: (intel) {
+        final canEdit = capabilities.has(Perm.intelligenceUpdate);
         if (intel == null || intel.isEmpty) {
-          return const _EmptyLine('No intelligence profile for this lead yet.');
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const _EmptyLine('No intelligence profile for this lead yet.'),
+              if (canEdit) ...[
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  key: const Key('intelligence-create-button'),
+                  onPressed: () => _editIntelligence(context, ref, intel),
+                  icon: const Icon(Icons.add),
+                  label: const Text('Create profile'),
+                ),
+              ],
+            ],
+          );
         }
         final revenue =
             intel.revenueMinUsd == null && intel.revenueMaxUsd == null
@@ -294,10 +312,39 @@ class _IntelligenceSection extends ConsumerWidget {
                 ('Updated', Fmt.dateTime(intel.updatedAt)),
               ],
             ),
+            if (canEdit) ...[
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                key: const Key('intelligence-edit-button'),
+                onPressed: () => _editIntelligence(context, ref, intel),
+                icon: const Icon(Icons.edit_outlined),
+                label: const Text('Edit profile'),
+              ),
+            ],
           ],
         );
       },
     );
+  }
+
+  /// Full-profile upsert (wave 67, `intelligence.update`): the
+  /// dialog echoes the current server profile so unedited
+  /// fields survive the PUT.
+  Future<void> _editIntelligence(
+    BuildContext context,
+    WidgetRef ref,
+    LeadIntelligence? current,
+  ) async {
+    final body = await showIntelligenceEditDialog(context, current: current);
+    if (body == null || !context.mounted) return;
+    final result = await ref
+        .read(leadsRepositoryProvider)
+        .upsertIntelligence(leadId, body);
+    if (!context.mounted) return;
+    result.fold((_) {
+      showSnack(context, 'Intelligence profile saved.');
+      ref.invalidate(leadIntelligenceProvider(leadId));
+    }, (failure) => showSnack(context, failure.message));
   }
 }
 
@@ -648,8 +695,18 @@ class _AnalysisPointsSection extends ConsumerWidget {
       value: ref.watch(leadAnalysisPointsProvider(leadId)),
       onRetry: () => ref.invalidate(leadAnalysisPointsProvider(leadId)),
       builder: (points) {
+        final canAdd = capabilities.has(Perm.leadAiFieldsUpdate);
         if (points.isEmpty) {
-          return const _EmptyLine('No analysis points for this lead yet.');
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const _EmptyLine('No analysis points for this lead yet.'),
+              if (canAdd) ...[
+                const SizedBox(height: 10),
+                _addPointButton(context, ref),
+              ],
+            ],
+          );
         }
         final grouped = groupAnalysisPoints(points);
         return Column(
@@ -710,11 +767,37 @@ class _AnalysisPointsSection extends ConsumerWidget {
                 ),
               const SizedBox(height: 8),
             ],
+            if (canAdd) _addPointButton(context, ref),
           ],
         );
       },
     );
   }
+
+  Widget _addPointButton(BuildContext context, WidgetRef ref) =>
+      OutlinedButton.icon(
+        key: const Key('analysis-point-add-button'),
+        onPressed: () async {
+          final draft = await showAddAnalysisPointDialog(context);
+          if (draft == null || !context.mounted) return;
+          final result = await ref
+              .read(leadsRepositoryProvider)
+              .createAnalysisPoint(
+                leadId,
+                kind: draft.kind,
+                text: draft.text,
+                evidence: draft.evidence,
+                confidence: draft.confidence,
+              );
+          if (!context.mounted) return;
+          result.fold((_) {
+            showSnack(context, 'Analysis point added.');
+            ref.invalidate(leadAnalysisPointsProvider(leadId));
+          }, (failure) => showSnack(context, failure.message));
+        },
+        icon: const Icon(Icons.add),
+        label: const Text('Add analysis point'),
+      );
 }
 
 class _AnalysisJobsSection extends ConsumerWidget {
