@@ -16,6 +16,19 @@ abstract interface class OrdersRepository {
     String? requirements,
     required bool submit,
   });
+
+  /// `PATCH /api/v1/orders/{id}` (`orders.update`): full-replace
+  /// edit of a draft/pending order. The current service, tier and
+  /// selected add-ons of [order] are resent unchanged so nothing
+  /// is wiped; the server reprices. [submit] submits a draft (or
+  /// resubmits a pending order, regenerating the agreement
+  /// snapshot) and is customer-only server-side.
+  Future<Result<Order>> update(
+    Order order, {
+    required String? requirements,
+    required Map<String, String> customization,
+    required bool submit,
+  });
   Future<Result<JsonMap>> contract(String id);
   Future<Result<Order>> acceptContract(
     String id, {

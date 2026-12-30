@@ -14,6 +14,12 @@ final class OrdersRemoteDataSource {
   Future<Result<JsonMap>> create(JsonMap body) =>
       _api.postMap('/api/v1/orders', body: body);
 
+  // PATCH is a FULL replace (OrderInput): service/tier/addons/
+  // customization are repriced server-side; omitted addons or
+  // customization would be wiped, so callers must resend them.
+  Future<Result<JsonMap>> update(String id, JsonMap body) =>
+      _api.patchMap('/api/v1/orders/$id', body: body);
+
   Future<Result<JsonMap>> contract(String id) =>
       _api.getMap('/api/v1/orders/$id/contract');
 

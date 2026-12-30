@@ -23,6 +23,35 @@ final class Order {
   String? get contractHash => fields.str('contract_hash');
   DateTime? get contractAcceptedAt => fields.date('contract_accepted_at');
   String? get requirements => fields.str('requirements');
+  String? get clientUserId => fields.str('client_user_id');
+
+  /// Server customization map (closed field set, string values).
+  Map<String, String> get customization => {
+    for (final e in fields.nested('customization').entries)
+      if (e.value is String) e.key: e.value! as String,
+  };
+
+  /// Selected add-ons exactly as priced by the server.
+  List<({String addonKey, int quantity, String? option})> get selectedAddons =>
+      [
+        for (final a in fields.nestedList('selected_addons'))
+          if (a.str('addon_key') != null)
+            (
+              addonKey: a.str('addon_key')!,
+              quantity: a.integer('quantity') ?? 1,
+              option: a.str('option'),
+            ),
+      ];
+
+  bool get isDraft => status == 'draft';
+  bool get isPendingPayment => status == 'pending_payment';
+
+  /// Mirrors backend `update_order`: only draft/pending_payment,
+  /// and never after agreement acceptance or invoice issuance.
+  bool get canEdit =>
+      (isDraft || isPendingPayment) &&
+      contractAcceptedAt == null &&
+      invoiceId == null;
   String? get refundReason => fields.str('refund_reason');
   DateTime? get createdAt => record.createdAt;
   DateTime? get updatedAt => record.updatedAt;
