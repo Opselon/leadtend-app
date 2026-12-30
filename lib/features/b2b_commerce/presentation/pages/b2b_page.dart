@@ -6,7 +6,9 @@ import 'package:leadtend_app/core/design_system/design_system.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
+import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/b2b_commerce/domain/b2b_repository.dart';
+import 'package:leadtend_app/features/b2b_commerce/presentation/pages/b2b_rfq_dialogs.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Customer B2B commerce (backend ADR 0048, issue #58): supplier
@@ -33,6 +35,11 @@ class _B2bPageState extends ConsumerState<B2bPage> {
   List<JsonMap> _contracts = const [];
   List<JsonMap> _purchaseOrders = const [];
   List<JsonMap> _events = const [];
+  List<JsonMap> _ownBusinesses = const [];
+
+  /// Trading controls need the exact backend manage key; a
+  /// view-only session never sees or fetches mutation data.
+  bool get _canManage => ref.read(capabilitiesProvider).hasB2bManage;
 
   B2bRepository get _repo => ref.read(b2bRepositoryProvider);
 
@@ -47,6 +54,7 @@ class _B2bPageState extends ConsumerState<B2bPage> {
       _loading = true;
       _failure = null;
     });
+    final canManage = _canManage;
     final results = await Future.wait([
       _repo.stats(),
       _repo.directory(),
@@ -56,6 +64,7 @@ class _B2bPageState extends ConsumerState<B2bPage> {
       _repo.contracts(),
       _repo.purchaseOrders(),
       _repo.events(),
+      if (canManage) _repo.ownBusinesses(),
     ]);
     if (!mounted) return;
     setState(() {
@@ -70,6 +79,7 @@ class _B2bPageState extends ConsumerState<B2bPage> {
       _contracts = _items(results[5]);
       _purchaseOrders = _items(results[6]);
       _events = _items(results[7]);
+      _ownBusinesses = canManage ? _items(results[8]) : const [];
     });
   }
 
@@ -274,6 +284,15 @@ class _B2bPageState extends ConsumerState<B2bPage> {
         children: [
           for (final entry in _directory)
             ListTile(
+              onTap: entry.str('business_id') == null
+                  ? null
+                  : () => unawaited(
+                      showDirectoryEntryDialog(
+                        context,
+                        repo: _repo,
+                        businessId: entry.str('business_id')!,
+                      ),
+                    ),
               contentPadding: EdgeInsets.zero,
               leading: CircleAvatar(
                 child: Text(Fmt.initials(entry.str('name') ?? '?')),
@@ -313,9 +332,11 @@ class _B2bPageState extends ConsumerState<B2bPage> {
     required String title,
     required List<String> subtitleParts,
     required List<(String, String)> actions,
+    VoidCallback? onTap,
   }) {
     final id = doc.str('id');
     return ListTile(
+      onTap: onTap,
       contentPadding: EdgeInsets.zero,
       title: Text(title),
       subtitle: Text(subtitleParts.join(' · ')),
@@ -323,7 +344,7 @@ class _B2bPageState extends ConsumerState<B2bPage> {
         mainAxisSize: MainAxisSize.min,
         children: [
           StatusChip(status: doc.str('status')),
-          if (id != null && actions.isNotEmpty)
+          if (id != null && actions.isNotEmpty && _canManage)
             PopupMenuButton<String>(
               tooltip: 'Actions',
               onSelected: (path) {
@@ -340,41 +361,93 @@ class _B2bPageState extends ConsumerState<B2bPage> {
     );
   }
 
+  Future<void> _createRfq() async {
+    final created = await showCreateRfqDialog(
+      context,
+      repo: _repo,
+      ownBusinesses: _ownBusinesses,
+      directory: _directory,
+    );
+    if (created && mounted) {
+      _snack('RFQ created.');
+      unawaited(_load());
+    }
+  }
+
+  Future<void> _openRfq(JsonMap rfq) async {
+    final id = rfq.str('id');
+    if (id == null) return;
+    final changed = await showRfqDetailDialog(
+      context,
+      repo: _repo,
+      rfqId: id,
+      canManage: _canManage,
+      ownBusinesses: _ownBusinesses,
+      directory: _directory,
+    );
+    if (changed && mounted) unawaited(_load());
+  }
+
   Widget _rfqsTab() {
+    final header = _canManage
+        ? Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.icon(
+              onPressed: () => unawaited(_createRfq()),
+              icon: const Icon(Icons.add),
+              label: const Text('New RFQ'),
+            ),
+          )
+        : null;
     if (_rfqs.isEmpty) {
-      return _empty(
-        'No RFQs',
-        'Requests for quotation you send or receive will appear here.',
-        Icons.request_quote_outlined,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ?header,
+          if (header != null) const SizedBox(height: 16),
+          _empty(
+            'No RFQs',
+            'Requests for quotation you send or receive will appear here.',
+            Icons.request_quote_outlined,
+          ),
+        ],
       );
     }
-    return SectionCard(
-      title: 'Requests for quotation',
-      child: Column(
-        children: [
-          for (final rfq in _rfqs)
-            _docTile(
-              doc: rfq,
-              title: rfq.str('title') ?? 'RFQ',
-              subtitleParts: [
-                Fmt.humanize(rfq.str('side')),
-                if (rfq.str('buyer_name') != null) rfq.str('buyer_name')!,
-                if (rfq.integer('budget_minor') != null)
-                  'Budget ${_money(rfq, 'budget_minor')}',
-                '${rfq.integer('invite_count') ?? 0} invited',
-                '${rfq.integer('quotation_count') ?? 0} quotations',
-                if (rfq.date('deadline') != null)
-                  'Deadline ${Fmt.date(rfq.date('deadline'))}',
-              ],
-              actions: const [
-                ('rfqs/{id}/open', 'Open RFQ'),
-                ('rfqs/{id}/close', 'Close RFQ'),
-                ('rfqs/{id}/decline', 'Decline invite'),
-                ('rfqs/{id}/cancel', 'Cancel RFQ'),
-              ],
-            ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ?header,
+        if (header != null) const SizedBox(height: 16),
+        SectionCard(
+          title: 'Requests for quotation',
+          child: Column(
+            children: [
+              for (final rfq in _rfqs)
+                _docTile(
+                  onTap: () => unawaited(_openRfq(rfq)),
+                  doc: rfq,
+                  title: rfq.str('title') ?? 'RFQ',
+                  subtitleParts: [
+                    Fmt.humanize(rfq.str('side')),
+                    if (rfq.str('buyer_name') != null) rfq.str('buyer_name')!,
+                    if (rfq.integer('budget_minor') != null)
+                      'Budget ${_money(rfq, 'budget_minor')}',
+                    '${rfq.integer('invite_count') ?? 0} invited',
+                    '${rfq.integer('quotation_count') ?? 0} quotations',
+                    if (rfq.date('deadline') != null)
+                      'Deadline ${Fmt.date(rfq.date('deadline'))}',
+                  ],
+                  actions: const [
+                    ('rfqs/{id}/open', 'Open RFQ'),
+                    ('rfqs/{id}/close', 'Close RFQ'),
+                    ('rfqs/{id}/decline', 'Decline invite'),
+                    ('rfqs/{id}/cancel', 'Cancel RFQ'),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 

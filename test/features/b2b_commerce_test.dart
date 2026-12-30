@@ -4,6 +4,8 @@ import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
+import 'package:leadtend_app/core/permissions/capabilities.dart';
+import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/b2b_commerce/domain/b2b_repository.dart';
 import 'package:leadtend_app/features/b2b_commerce/presentation/pages/b2b_page.dart';
 import 'package:material_ui/material_ui.dart' hide Page;
@@ -117,6 +119,30 @@ final class _FakeB2b implements B2bRepository {
   );
 
   @override
+  Future<Result<JsonMap>> directoryEntry(String businessId) async =>
+      const Ok({'business_id': 'b1', 'name': 'Acme Supply'});
+
+  @override
+  Future<Result<JsonMap>> createRfq(JsonMap body) async => const Ok({});
+
+  @override
+  Future<Result<JsonMap>> rfq(String id) async => const Ok({});
+
+  @override
+  Future<Result<JsonMap>> rfqInvites(String id) async => Ok(_list(const []));
+
+  @override
+  Future<Result<JsonMap>> inviteSupplier(String rfqId, JsonMap body) async =>
+      const Ok({});
+
+  @override
+  Future<Result<JsonMap>> submitQuotation(String rfqId, JsonMap body) async =>
+      const Ok({});
+
+  @override
+  Future<Result<JsonMap>> ownBusinesses() async => Ok(_list(const []));
+
+  @override
   Future<Result<JsonMap>> action(String path) async {
     lastAction = path;
     return const Ok({});
@@ -132,7 +158,19 @@ void main() {
     final fake = _FakeB2b();
     await tester.pumpWidget(
       ProviderScope(
-        overrides: [b2bRepositoryProvider.overrideWithValue(fake)],
+        overrides: [
+          b2bRepositoryProvider.overrideWithValue(fake),
+          capabilitiesProvider.overrideWithValue(
+            const Capabilities(
+              roleKey: 'customer',
+              roleName: 'Customer',
+              permissions: [
+                GrantedPermission(key: 'customer.b2b.view', scope: 'own'),
+                GrantedPermission(key: 'customer.b2b.manage', scope: 'own'),
+              ],
+            ),
+          ),
+        ],
         child: MaterialApp(
           theme: LtTheme.light(),
           home: const Scaffold(body: B2bPage()),

@@ -23,6 +23,10 @@ final class B2bDataSource implements B2bRepository {
       );
 
   @override
+  Future<Result<JsonMap>> directoryEntry(String businessId) =>
+      _api.getMap('$_base/directory/$businessId');
+
+  @override
   Future<Result<JsonMap>> relationships({String? status}) => _api.getMap(
     '$_base/relationships',
     query: {'limit': 100, 'status': ?status},
@@ -33,6 +37,29 @@ final class B2bDataSource implements B2bRepository {
     '$_base/rfqs',
     query: {'limit': 100, 'status': ?status, 'side': ?side},
   );
+
+  @override
+  Future<Result<JsonMap>> createRfq(JsonMap body) =>
+      _api.postMap('$_base/rfqs', body: body);
+
+  @override
+  Future<Result<JsonMap>> rfq(String id) => _api.getMap('$_base/rfqs/$id');
+
+  @override
+  Future<Result<JsonMap>> rfqInvites(String id) =>
+      _api.getMap('$_base/rfqs/$id/invites', query: {'limit': 100});
+
+  @override
+  Future<Result<JsonMap>> inviteSupplier(String rfqId, JsonMap body) =>
+      _api.postMap('$_base/rfqs/$rfqId/invites', body: body);
+
+  @override
+  Future<Result<JsonMap>> submitQuotation(String rfqId, JsonMap body) =>
+      _api.postMap('$_base/rfqs/$rfqId/quotations', body: body);
+
+  @override
+  Future<Result<JsonMap>> ownBusinesses() =>
+      _api.getMap('/api/v1/customer/businesses', query: {'limit': 100});
 
   @override
   Future<Result<JsonMap>> quotations({String? status, String? side}) =>

@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.66.0 — B2B RFQ creation, invites and quotations (wave 65)
+
+- B2B commerce now trades, not just lists: six previously
+  unwired operations wired end-to-end — create an RFQ as buyer
+  (POST /customer/b2b/rfqs; draft or open, line items in
+  milli-units, optional budget/currency/delivery/deadline,
+  invite verified directory suppliers at creation), fresh RFQ
+  detail (GET /customer/b2b/rfqs/{id}), invitation list
+  (GET .../invites; suppliers only ever see their own), invite
+  another verified supplier while draft/open
+  (POST .../invites), submit or draft a priced quotation as an
+  invited supplier while the RFQ is open
+  (POST .../quotations; unit prices in minor units, lead time,
+  terms), and the verified directory profile detail
+  (GET /customer/b2b/directory/{id}). Reads need
+  `customer.b2b.view`; every mutation and lifecycle action now
+  needs the exact backend `customer.b2b.manage` key — a
+  view-only session sees no trading controls and the app does
+  not even fetch the caller's businesses for pickers. Payload
+  builders mirror the server validation (title/items/supplier
+  limits, open-needs-a-supplier, no self-invite, ISO currency)
+  and server errors surface verbatim. Denominator 469/688 ->
+  475/688 wired (OpenAPI grew to 688 with wave 64's Google
+  exchange; string-literal floor, true wired higher via
+  generic call sites). Manifest still only INTERNET +
+  USE_BIOMETRIC, cleartext off. Payments untouched.
+
 ## 0.65.0 — Native Google sign-in (wave 64)
 
 - "Continue with Google" now completes inside the app on Android
