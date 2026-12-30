@@ -27,4 +27,31 @@ final class ProfileRemoteDataSource {
     '/api/v1/legal/marketing-consent',
     body: {'granted': granted},
   );
+
+  // Data rights (wave 57). Export/erasure mutations require a fresh
+  // step-up server-side; a `step_up_required` failure prompts for
+  // proof via [stepUp] and the caller retries once.
+  Future<Result<JsonMap>> dataRightsStatus() =>
+      _api.getMap('/api/v1/data-rights/status');
+
+  Future<Result<List<int>>> exportData(String scope, String format) =>
+      _api.postBytes(
+        '/api/v1/data-rights/export',
+        body: {'scope': scope, 'format': format},
+        accept: format == 'csv' ? 'text/csv' : 'application/json',
+      );
+
+  Future<Result<JsonMap>> createErasureRequest(JsonMap body) =>
+      _api.postMap('/api/v1/data-rights/erasure-requests', body: body);
+
+  Future<Result<JsonMap>> cancelErasureRequest(String id) => _api.postMap(
+    '/api/v1/data-rights/erasure-requests/${Uri.encodeComponent(id)}/cancel',
+  );
+
+  Future<Result<JsonMap>> executeErasureRequest(String id) => _api.postMap(
+    '/api/v1/data-rights/erasure-requests/${Uri.encodeComponent(id)}/execute',
+  );
+
+  Future<Result<JsonMap>> stepUp(JsonMap body) =>
+      _api.postMap('/api/v1/auth/step-up', body: body);
 }

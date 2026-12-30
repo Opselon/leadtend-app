@@ -1,5 +1,6 @@
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/features/profile/domain/entities/account_security.dart';
+import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
 
 abstract final class ProfileModels {
@@ -56,6 +57,51 @@ abstract final class AccountSecurityModels {
       marketingGranted: marketing.boolean('granted') ?? false,
       marketingSource: marketing.str('source'),
       marketingUpdatedAt: marketing.date('updated_at'),
+    );
+  }
+}
+
+abstract final class DataRightsModels {
+  static LegalHoldCounts _hold(JsonMap json) => LegalHoldCounts(
+    invoicesPreserved: json.integer('invoices_preserved_anonymized') ?? 0,
+    ordersPreserved: json.integer('orders_preserved_anonymized') ?? 0,
+    legalAcceptancesPreserved:
+        json.integer('legal_acceptances_preserved_anonymized') ?? 0,
+    paymentsPreserved: json.integer('payments_preserved_anonymized') ?? 0,
+    auditEventsPreserved: json.integer('audit_events_preserved') ?? 0,
+  );
+
+  static ErasureRequest _request(JsonMap json) => ErasureRequest(
+    id: json.str('id') ?? '',
+    kind: json.str('kind') ?? '',
+    status: json.str('status') ?? '',
+    reason: json.str('reason'),
+    coolingOffUntil: json.date('cooling_off_until'),
+    createdAt: json.date('created_at'),
+  );
+
+  /// Parses `{request: {...}}` (create/cancel/execute responses).
+  static ErasureRequest request(JsonMap json) =>
+      _request(json.nested('request'));
+
+  static DataRightsStatus status(JsonMap json) {
+    final export = json.nested('export');
+    final erasure = json.nested('erasure');
+    final pending = erasure['pending_request'];
+    return DataRightsStatus(
+      canOwn: export.boolean('can_own') ?? false,
+      canWorkspace: export.boolean('can_workspace') ?? false,
+      formats: export.stringList('formats'),
+      sectionRowCap: export.integer('section_row_cap'),
+      canRequestAccount: erasure.boolean('can_request_account') ?? false,
+      canRequestWorkspace: erasure.boolean('can_request_workspace') ?? false,
+      workspaceSlug: erasure.str('workspace_slug'),
+      coolingOffDays: erasure.integer('cooling_off_days'),
+      accountBlockedOwnsSharedWorkspace:
+          erasure.boolean('account_blocked_owns_shared_workspace') ?? false,
+      pendingRequest: pending is Map ? _request(asJsonMap(pending)) : null,
+      accountLegalHold: _hold(erasure.nested('account_legal_hold')),
+      workspaceLegalHold: _hold(erasure.nested('workspace_legal_hold')),
     );
   }
 }

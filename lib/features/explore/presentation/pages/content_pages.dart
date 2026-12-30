@@ -824,6 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Your data, your call: export your data and request account '
+      'or workspace erasure from Profile, with step-up confirmation',
   'Bookings depth for staff: hosts, event types, busy blocks, '
       'waitlist and attendance marking behind booking permissions',
   'Mail delivery ledger for platform admins: delivery summary, '
@@ -831,6 +833,4 @@ const _whatsNewLines = <String>[
       'with step-up confirmation',
   'Activity is now your real notification inbox: unread badge, '
       'All/Unread filter, mark read and mark all read',
-  'CRM depth: contact decision maker, opportunity forecast and '
-      'legal evidence — each behind its own permission',
 ];

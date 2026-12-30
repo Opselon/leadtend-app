@@ -422,4 +422,10 @@ abstract final class Perm {
   // mutations a fresh step-up, enforced server-side.
   static const mailView = 'mail.view';
   static const mailManage = 'mail.manage';
+  // Data rights (wave 57, exact rbac_guard keys): export own data
+  // (workspace needs all-scope) and request account/workspace
+  // erasure. Mutations additionally require a fresh step-up,
+  // enforced server-side.
+  static const dataExport = 'data.export';
+  static const dataErasureRequest = 'data.erasure.request';
 }
