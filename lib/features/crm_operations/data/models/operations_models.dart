@@ -45,6 +45,19 @@ abstract final class OperationsModels {
     return CrmTask(JsonRecord(nested.isEmpty ? json : nested));
   }
 
+  static TrashItem trashItem(JsonMap json) => TrashItem(JsonRecord(json));
+
+  static TrashPage trash(JsonMap json) => TrashPage(
+    items: json
+        .nestedList('items')
+        .map((item) => TrashItem(JsonRecord(item)))
+        .toList(growable: false),
+    total: json.integer('total') ?? 0,
+    limit: json.integer('limit') ?? 0,
+    offset: json.integer('offset') ?? 0,
+    restoreWindowDays: json.integer('restore_window_days'),
+  );
+
   static List<JsonRecord> team(JsonMap json) =>
       json.nestedList('members').map(JsonRecord.new).toList(growable: false);
 

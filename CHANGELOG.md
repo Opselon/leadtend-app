@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.67.0 — Task detail, edit, trash and restore (wave 66)
+
+- Staff tasks now go beyond list/create/complete, and soft-deleted
+  records are recoverable from the app: eight previously unwired
+  operations wired end-to-end — fresh task detail
+  (GET /api/v1/tasks/{id}), edit title/notes/due date and
+  complete/reopen (PATCH /api/v1/tasks/{id}; only changed fields
+  are sent, assignee/lead reassignment is not offered), move a
+  task to trash (DELETE /api/v1/tasks/{id}; the confirmation shows
+  the server-reported restore deadline), the workspace Trash tab
+  (GET /api/v1/trash with entity-type filter and load-more; the
+  restore window in days comes from the server, never hardcoded),
+  and restore for tasks, leads, accounts and contacts
+  (POST /api/v1/{tasks,leads,accounts,contacts}/{id}/restore).
+  Exact backend permissions: detail tasks.view, edit
+  tasks.update, delete/restore task tasks.delete, trash list
+  trash.view, restore lead/account/contact
+  leads/accounts/contacts.delete — a restore button appears only
+  with that entity's delete permission, a view-only session gets
+  no mutation controls, and without the gating permission the app
+  fetches nothing. PATCH sends no If-Match header (ApiClient has
+  no per-request header support; the server treats it as
+  optional). Server errors surface verbatim, including an expired
+  restore window (409). Denominator 475/688 -> 483/688 wired
+  (string-literal floor, true wired higher via generic call
+  sites). Manifest still only INTERNET + USE_BIOMETRIC, cleartext
+  off. Payments untouched.
+
 ## 0.66.0 — B2B RFQ creation, invites and quotations (wave 65)
 
 - B2B commerce now trades, not just lists: six previously

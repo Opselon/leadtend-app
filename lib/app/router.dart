@@ -34,6 +34,7 @@ import 'package:leadtend_app/features/crm_leads/presentation/pages/negotiation_b
 import 'package:leadtend_app/features/crm_library/presentation/pages/library_page.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/approval_detail_page.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/operations_page.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/pages/task_detail_page.dart';
 import 'package:leadtend_app/features/crm_outreach/presentation/pages/outreach_page.dart';
 import 'package:leadtend_app/features/crm_pipeline/presentation/pages/opportunity_detail_page.dart';
 import 'package:leadtend_app/features/crm_pipeline/presentation/pages/pipeline_page.dart';
@@ -256,11 +257,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       if (location.startsWith('/crm/operations/approvals/')) {
         return guard(Perm.approvalsView, location);
       }
+      if (location.startsWith('/crm/operations/tasks/')) {
+        return guard(Perm.tasksView, location);
+      }
       if (location == '/crm/operations') {
         final caps = capabilities();
         final allowed = caps.hasAny(const [
           Perm.approvalsView,
           Perm.tasksView,
+          Perm.trashView,
           Perm.teamView,
           Perm.rolesView,
           Perm.pricingView,
@@ -558,6 +563,11 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/crm/operations',
             builder: (context, state) => const OperationsPage(),
+          ),
+          GoRoute(
+            path: '/crm/operations/tasks/:id',
+            builder: (context, state) =>
+                TaskDetailPage(id: state.pathParameters['id'] ?? ''),
           ),
           GoRoute(
             path: '/crm/operations/approvals/:kind/:id',

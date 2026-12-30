@@ -324,6 +324,14 @@ abstract final class Perm {
   static const tasksView = 'tasks.view';
   static const tasksCreate = 'tasks.create';
   static const tasksComplete = 'tasks.complete';
+  // Task detail/edit/trash + restore (wave 66, exact rbac_guard
+  // keys): GET task tasks.view, PATCH tasks.update, DELETE and
+  // restore task tasks.delete, GET trash trash.view, restore
+  // lead/account/contact leads/accounts/contacts.delete.
+  static const tasksUpdate = 'tasks.update';
+  static const tasksDelete = 'tasks.delete';
+  static const trashView = 'trash.view';
+  static const leadsDelete = 'leads.delete';
   static const teamView = 'team.view';
   static const teamManage = 'team.manage';
   static const rolesView = 'roles.view';

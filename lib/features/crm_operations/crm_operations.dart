@@ -8,4 +8,6 @@ export 'presentation/controllers/operations_controller.dart';
 export 'presentation/pages/approval_center_tab.dart';
 export 'presentation/pages/approval_detail_page.dart';
 export 'presentation/pages/operations_page.dart';
+export 'presentation/pages/task_detail_page.dart';
+export 'presentation/pages/trash_tab.dart';
 export 'presentation/widgets/approval_widgets.dart';

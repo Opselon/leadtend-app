@@ -20,6 +20,7 @@ import 'package:leadtend_app/features/crm_operations/presentation/pages/payments
 import 'package:leadtend_app/features/crm_operations/presentation/pages/pricing_admin_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/proposals_admin_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/team_admin_tab.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/pages/trash_tab.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Staff operations hub. Every module renders only with its permission and
@@ -34,6 +35,7 @@ class OperationsPage extends ConsumerWidget {
       if (capabilities.has(Perm.approvalsView))
         ('Approvals', const ApprovalCenterTab()),
       if (capabilities.has(Perm.tasksView)) ('Tasks', const _TasksTab()),
+      if (capabilities.has(Perm.trashView)) ('Trash', const TrashTab()),
       if (capabilities.has(Perm.bookingsView))
         ('Bookings', const BookingsAdminTab()),
       if (capabilities.has(Perm.paymentsView))
@@ -168,10 +170,9 @@ class _TasksTab extends ConsumerWidget {
                                     },
                                   )
                                 : null,
-                            onTap: task.leadId == null
-                                ? null
-                                : () =>
-                                      context.push('/crm/leads/${task.leadId}'),
+                            onTap: () => context.push(
+                              '/crm/operations/tasks/${task.id}',
+                            ),
                           ),
                         ),
                       ),
