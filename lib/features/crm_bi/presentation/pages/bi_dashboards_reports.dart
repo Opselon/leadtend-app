@@ -103,6 +103,110 @@ class BiDashboardsTab extends ConsumerWidget {
     }
   }
 
+  Future<void> _edit(
+    BuildContext context,
+    WidgetRef ref,
+    BiDashboard item,
+  ) async {
+    final metrics = ref.read(biMetricsProvider).value ?? const <BiMetric>[];
+    final nameController = TextEditingController(text: item.name);
+    var visibility = item.visibility;
+    final selected = item.metricKeys.toSet();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setLocal) => AlertDialog(
+          title: const Text('Edit dashboard'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameController,
+                  decoration: const InputDecoration(labelText: 'Name'),
+                ),
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: visibility,
+                  decoration: const InputDecoration(labelText: 'Visibility'),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'private',
+                      child: Text('Private (only me)'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'workspace',
+                      child: Text('Workspace (shared)'),
+                    ),
+                  ],
+                  onChanged: (value) =>
+                      setLocal(() => visibility = value ?? 'private'),
+                ),
+                const SizedBox(height: 8),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('Metrics on this dashboard'),
+                ),
+                for (final metric in metrics)
+                  CheckboxListTile(
+                    dense: true,
+                    title: Text(metric.label),
+                    value: selected.contains(metric.key),
+                    onChanged: (value) => setLocal(() {
+                      if (value == true) {
+                        selected.add(metric.key);
+                      } else {
+                        selected.remove(metric.key);
+                      }
+                    }),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final name = nameController.text.trim();
+    if (name.isEmpty) {
+      showSnack(context, 'Name cannot be empty.');
+      return;
+    }
+    // PATCH is COALESCE server-side: send only what changed. The
+    // layout replaces wholesale when sent, so merge the stored
+    // layout and override metric_keys; filters is never sent.
+    final metricsChanged =
+        selected.length != item.metricKeys.length ||
+        !selected.containsAll(item.metricKeys);
+    final result = await ref
+        .read(biRepositoryProvider)
+        .updateDashboard(
+          item.id,
+          name: name == item.name ? null : name,
+          visibility: visibility == item.visibility ? null : visibility,
+          layout: metricsChanged
+              ? {...item.layout, 'metric_keys': selected.toList()}
+              : null,
+        );
+    if (!context.mounted) return;
+    if (result.isOk) {
+      ref.invalidate(biDashboardsProvider);
+      showSnack(context, 'Dashboard updated.');
+    } else {
+      showSnack(context, result.failureOrNull!.message);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final canManage = ref.watch(capabilitiesProvider).has(Perm.kpiManage);
@@ -147,30 +251,41 @@ class BiDashboardsTab extends ConsumerWidget {
                         '${item.updatedAt == null ? '' : ' · updated ${Fmt.date(item.updatedAt)}'}',
                       ),
                       trailing: canManage
-                          ? IconButton(
-                              tooltip: 'Delete dashboard',
-                              icon: const Icon(Icons.delete_outline),
-                              onPressed: () async {
-                                final ok = await confirmDialog(
-                                  context,
-                                  title: 'Delete dashboard?',
-                                  message: '"${item.name}" will be removed.',
-                                  confirmLabel: 'Delete',
-                                );
-                                if (!ok || !context.mounted) return;
-                                final result = await ref
-                                    .read(biRepositoryProvider)
-                                    .deleteDashboard(item.id);
-                                if (!context.mounted) return;
-                                if (result.isOk) {
-                                  ref.invalidate(biDashboardsProvider);
-                                } else {
-                                  showSnack(
-                                    context,
-                                    result.failureOrNull!.message,
-                                  );
-                                }
-                              },
+                          ? Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  tooltip: 'Edit dashboard',
+                                  icon: const Icon(Icons.edit_outlined),
+                                  onPressed: () => _edit(context, ref, item),
+                                ),
+                                IconButton(
+                                  tooltip: 'Delete dashboard',
+                                  icon: const Icon(Icons.delete_outline),
+                                  onPressed: () async {
+                                    final ok = await confirmDialog(
+                                      context,
+                                      title: 'Delete dashboard?',
+                                      message:
+                                          '"${item.name}" will be removed.',
+                                      confirmLabel: 'Delete',
+                                    );
+                                    if (!ok || !context.mounted) return;
+                                    final result = await ref
+                                        .read(biRepositoryProvider)
+                                        .deleteDashboard(item.id);
+                                    if (!context.mounted) return;
+                                    if (result.isOk) {
+                                      ref.invalidate(biDashboardsProvider);
+                                    } else {
+                                      showSnack(
+                                        context,
+                                        result.failureOrNull!.message,
+                                      );
+                                    }
+                                  },
+                                ),
+                              ],
                             )
                           : null,
                     ),
@@ -316,6 +431,159 @@ class BiReportsTab extends ConsumerWidget {
     }
   }
 
+  Future<void> _edit(BuildContext context, WidgetRef ref, BiReport item) async {
+    final metrics = ref.read(biMetricsProvider).value ?? const <BiMetric>[];
+    final nameController = TextEditingController(text: item.name);
+    final cronController = TextEditingController(text: item.scheduleCron ?? '');
+    var format = item.format;
+    var visibility = item.visibility;
+    var periodDays = item.periodDays ?? 30;
+    var isActive = item.isActive;
+    final selected = item.metricKeys.toSet();
+    final periodOptions = {7, 30, 90, periodDays}.toList()..sort();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setLocal) => AlertDialog(
+          title: const Text('Edit report'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameController,
+                  decoration: const InputDecoration(labelText: 'Name'),
+                ),
+                DropdownButtonFormField<int>(
+                  isExpanded: true,
+                  initialValue: periodDays,
+                  decoration: const InputDecoration(labelText: 'Period'),
+                  items: [
+                    for (final days in periodOptions)
+                      DropdownMenuItem(value: days, child: Text('$days days')),
+                  ],
+                  onChanged: (value) =>
+                      setLocal(() => periodDays = value ?? periodDays),
+                ),
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: format,
+                  decoration: const InputDecoration(labelText: 'Format'),
+                  items: const [
+                    DropdownMenuItem(value: 'csv', child: Text('CSV')),
+                    DropdownMenuItem(value: 'xlsx', child: Text('XLSX')),
+                  ],
+                  onChanged: (value) =>
+                      setLocal(() => format = value ?? format),
+                ),
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: visibility,
+                  decoration: const InputDecoration(labelText: 'Visibility'),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'private',
+                      child: Text('Private (only me)'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'workspace',
+                      child: Text('Workspace (shared)'),
+                    ),
+                  ],
+                  onChanged: (value) =>
+                      setLocal(() => visibility = value ?? visibility),
+                ),
+                TextField(
+                  controller: cronController,
+                  decoration: const InputDecoration(
+                    labelText: 'Schedule cron (UTC, optional)',
+                    hintText: '0 6 * * 1',
+                    helperText: 'Clear the field to remove the schedule',
+                  ),
+                ),
+                SwitchListTile(
+                  dense: true,
+                  title: const Text('Active'),
+                  subtitle: const Text(
+                    'Inactive reports do not run on schedule',
+                  ),
+                  value: isActive,
+                  onChanged: (value) => setLocal(() => isActive = value),
+                ),
+                const SizedBox(height: 8),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text('Metrics'),
+                ),
+                for (final metric in metrics)
+                  CheckboxListTile(
+                    dense: true,
+                    title: Text(metric.label),
+                    value: selected.contains(metric.key),
+                    onChanged: (value) => setLocal(() {
+                      if (value == true) {
+                        selected.add(metric.key);
+                      } else {
+                        selected.remove(metric.key);
+                      }
+                    }),
+                  ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !context.mounted) return;
+    final name = nameController.text.trim();
+    if (name.isEmpty) {
+      showSnack(context, 'Name cannot be empty.');
+      return;
+    }
+    if (selected.isEmpty) {
+      showSnack(context, 'Pick at least one metric.');
+      return;
+    }
+    // PATCH is COALESCE server-side: send only what changed. The
+    // schedule is the one clearable field — emptying it sends the
+    // server's explicit clear signal, not an omission.
+    final cron = cronController.text.trim();
+    final cronChanged = cron != (item.scheduleCron ?? '');
+    final metricsChanged =
+        selected.length != item.metricKeys.length ||
+        !selected.containsAll(item.metricKeys);
+    final result = await ref
+        .read(biRepositoryProvider)
+        .updateReport(
+          item.id,
+          name: name == item.name ? null : name,
+          metricKeys: metricsChanged ? selected.toList() : null,
+          periodDays: periodDays == item.periodDays ? null : periodDays,
+          format: format == item.format ? null : format,
+          scheduleCron: cronChanged && cron.isNotEmpty ? cron : null,
+          clearSchedule: cronChanged && cron.isEmpty,
+          visibility: visibility == item.visibility ? null : visibility,
+          isActive: isActive == item.isActive ? null : isActive,
+        );
+    if (!context.mounted) return;
+    if (result.isOk) {
+      ref.invalidate(biReportsProvider);
+      showSnack(context, 'Report updated.');
+    } else {
+      showSnack(context, result.failureOrNull!.message);
+    }
+  }
+
   Future<void> _export(
     BuildContext context,
     WidgetRef ref,
@@ -388,6 +656,7 @@ class BiReportsTab extends ConsumerWidget {
                       report: item,
                       canManage: canManage,
                       onExport: () => _export(context, ref, item),
+                      onEdit: () => _edit(context, ref, item),
                     ),
                 ],
               ),
@@ -404,10 +673,12 @@ class _ReportTile extends ConsumerStatefulWidget {
     required this.report,
     required this.canManage,
     required this.onExport,
+    required this.onEdit,
   });
   final BiReport report;
   final bool canManage;
   final VoidCallback onExport;
+  final VoidCallback onEdit;
 
   @override
   ConsumerState<_ReportTile> createState() => _ReportTileState();
@@ -429,7 +700,8 @@ class _ReportTileState extends ConsumerState<_ReportTile> {
             '${report.periodDays ?? '—'}d · ${report.format}'
             '${report.scheduleCron == null ? '' : ' · cron ${report.scheduleCron} (UTC)'}'
             '${report.nextRunAt == null ? '' : ' · next ${Fmt.dateTime(report.nextRunAt)}'}'
-            '${report.lastRunAt == null ? '' : ' · last ${Fmt.dateTime(report.lastRunAt)}'}',
+            '${report.lastRunAt == null ? '' : ' · last ${Fmt.dateTime(report.lastRunAt)}'}'
+            '${report.isActive ? '' : ' · inactive'}',
           ),
           trailing: Row(
             mainAxisSize: MainAxisSize.min,
@@ -467,6 +739,12 @@ class _ReportTileState extends ConsumerState<_ReportTile> {
                 ),
                 onPressed: () => setState(() => _showRuns = !_showRuns),
               ),
+              if (widget.canManage)
+                IconButton(
+                  tooltip: 'Edit report',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: widget.onEdit,
+                ),
               if (widget.canManage)
                 IconButton(
                   tooltip: 'Delete report',

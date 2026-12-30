@@ -213,6 +213,7 @@ class _KpiTabState extends ConsumerState<_KpiTab> {
   Widget build(BuildContext context) {
     final capabilities = ref.watch(capabilitiesProvider);
     final canManage = capabilities.has(Perm.kpiManage);
+    final canView = capabilities.has(Perm.kpiView);
     final values = ref.watch(kpiValuesProvider);
     final metrics = ref.watch(biMetricsProvider);
     final library = ref.watch(kpiLibraryProvider);
@@ -255,57 +256,11 @@ class _KpiTabState extends ConsumerState<_KpiTab> {
                 : Column(
                     children: [
                       for (final item in items)
-                        ListTile(
-                          minTileHeight: 56,
-                          title: Text(item.definition.name),
-                          subtitle: Text(
-                            item.isMissing
-                                ? 'Unavailable — source data missing '
-                                      'for this period'
-                                : '${formatDelta(item.deltaPct)} · '
-                                      '${Fmt.humanize(item.targetStatus)}'
-                                      '${item.definition.targetValue == null ? '' : ' · target ${formatKpiValue(item.definition.targetValue, item.definition.unit)}'}',
-                          ),
-                          trailing: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Text(
-                                formatKpiValue(
-                                  item.value,
-                                  item.definition.unit,
-                                ),
-                                style: Theme.of(context).textTheme.titleMedium,
-                              ),
-                              if (canManage)
-                                IconButton(
-                                  tooltip: 'Delete KPI',
-                                  icon: const Icon(Icons.delete_outline),
-                                  onPressed: () async {
-                                    final ok = await confirmDialog(
-                                      context,
-                                      title: 'Delete KPI?',
-                                      message:
-                                          '"${item.definition.name}" '
-                                          'will be removed.',
-                                      confirmLabel: 'Delete',
-                                    );
-                                    if (!ok || !context.mounted) return;
-                                    final result = await ref
-                                        .read(biRepositoryProvider)
-                                        .deleteKpi(item.definition.id);
-                                    if (!context.mounted) return;
-                                    if (result.isOk) {
-                                      ref.invalidate(kpiValuesProvider);
-                                    } else {
-                                      showSnack(
-                                        context,
-                                        result.failureOrNull!.message,
-                                      );
-                                    }
-                                  },
-                                ),
-                            ],
-                          ),
+                        _KpiTile(
+                          item: item,
+                          canManage: canManage,
+                          canView: canView,
+                          metrics: metrics.value ?? const <BiMetric>[],
                         ),
                     ],
                   ),
@@ -518,6 +473,405 @@ class _KpiTabState extends ConsumerState<_KpiTab> {
                 biErrorState(error, () => ref.invalidate(biMetricsProvider)),
           ),
         ),
+      ],
+    );
+  }
+}
+
+/// One KPI definition + current value, with edit (kpi.manage),
+/// delete (kpi.manage) and snapshot history (kpi.view). History
+/// is fetched only when expanded — never on list render, and
+/// never without kpi.view.
+class _KpiTile extends ConsumerStatefulWidget {
+  const _KpiTile({
+    required this.item,
+    required this.canManage,
+    required this.canView,
+    required this.metrics,
+  });
+  final KpiValue item;
+  final bool canManage;
+  final bool canView;
+  final List<BiMetric> metrics;
+
+  @override
+  ConsumerState<_KpiTile> createState() => _KpiTileState();
+}
+
+class _KpiTileState extends ConsumerState<_KpiTile> {
+  bool _showHistory = false;
+
+  Future<void> _edit() async {
+    final def = widget.item.definition;
+    final metrics = widget.metrics;
+    final nameController = TextEditingController(text: def.name);
+    final descriptionController = TextEditingController(
+      text: def.description ?? '',
+    );
+    final unitController = TextEditingController(text: def.unit);
+    final targetController = TextEditingController(
+      text: def.targetValue?.toString() ?? '',
+    );
+    final warningController = TextEditingController(
+      text: def.warningThreshold?.toString() ?? '',
+    );
+    final periodController = TextEditingController(
+      text: (def.periodDays ?? 30).toString(),
+    );
+    final originalScale = def.scale ?? 1.0;
+    final scaleController = TextEditingController(
+      text: originalScale.toString(),
+    );
+    var numerator = def.numerator ?? (metrics.isEmpty ? '' : metrics.first.key);
+    String? denominator = def.denominator;
+    var direction = def.direction ?? 'higher_better';
+    var isActive = def.isActive;
+    final metricKeys = {for (final m in metrics) m.key};
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => StatefulBuilder(
+        builder: (context, setLocal) => AlertDialog(
+          title: const Text('Edit KPI'),
+          content: SingleChildScrollView(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: nameController,
+                  decoration: const InputDecoration(labelText: 'Name'),
+                ),
+                TextField(
+                  controller: descriptionController,
+                  decoration: const InputDecoration(
+                    labelText: 'Description (optional)',
+                  ),
+                ),
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: numerator,
+                  decoration: const InputDecoration(labelText: 'Metric'),
+                  items: [
+                    if (!metricKeys.contains(numerator) && numerator.isNotEmpty)
+                      DropdownMenuItem(
+                        value: numerator,
+                        child: Text(numerator),
+                      ),
+                    for (final metric in metrics)
+                      DropdownMenuItem(
+                        value: metric.key,
+                        child: Text(metric.label),
+                      ),
+                  ],
+                  onChanged: (value) =>
+                      setLocal(() => numerator = value ?? numerator),
+                ),
+                DropdownButtonFormField<String?>(
+                  isExpanded: true,
+                  initialValue: denominator,
+                  decoration: const InputDecoration(
+                    labelText: 'Denominator (optional, % ratio)',
+                  ),
+                  items: [
+                    const DropdownMenuItem(child: Text('None')),
+                    if (denominator != null &&
+                        !metricKeys.contains(denominator))
+                      DropdownMenuItem<String?>(
+                        value: denominator,
+                        child: Text(denominator ?? ''),
+                      ),
+                    for (final metric in metrics)
+                      DropdownMenuItem(
+                        value: metric.key,
+                        child: Text(metric.label),
+                      ),
+                  ],
+                  onChanged: (value) => setLocal(() => denominator = value),
+                ),
+                TextField(
+                  controller: scaleController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Formula scale (100 for %)',
+                  ),
+                ),
+                TextField(
+                  controller: unitController,
+                  decoration: const InputDecoration(
+                    labelText: 'Unit (optional)',
+                  ),
+                ),
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: direction,
+                  decoration: const InputDecoration(labelText: 'Direction'),
+                  items: const [
+                    DropdownMenuItem(
+                      value: 'higher_better',
+                      child: Text('Higher is better'),
+                    ),
+                    DropdownMenuItem(
+                      value: 'lower_better',
+                      child: Text('Lower is better'),
+                    ),
+                  ],
+                  onChanged: (value) =>
+                      setLocal(() => direction = value ?? direction),
+                ),
+                TextField(
+                  controller: targetController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Target (optional)',
+                  ),
+                ),
+                TextField(
+                  controller: warningController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  decoration: const InputDecoration(
+                    labelText: 'Warning threshold (optional)',
+                  ),
+                ),
+                TextField(
+                  controller: periodController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Period (days)'),
+                ),
+                SwitchListTile(
+                  dense: true,
+                  title: const Text('Active'),
+                  subtitle: const Text('Inactive KPIs leave the values list'),
+                  value: isActive,
+                  onChanged: (value) => setLocal(() => isActive = value),
+                ),
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    'A target or warning threshold, once set, '
+                    'cannot be cleared — the server keeps the '
+                    'stored value when the field is omitted.',
+                  ),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Save'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    final name = nameController.text.trim();
+    if (name.isEmpty) {
+      showSnack(context, 'Name cannot be empty.');
+      return;
+    }
+    final periodDays = int.tryParse(periodController.text.trim());
+    if (periodDays == null || periodDays < 1 || periodDays > 366) {
+      showSnack(context, 'Period must be 1–366 days.');
+      return;
+    }
+    double? parseOptional(String text) =>
+        text.trim().isEmpty ? null : double.tryParse(text.trim());
+    final targetText = targetController.text.trim();
+    final warningText = warningController.text.trim();
+    final target = parseOptional(targetText);
+    final warning = parseOptional(warningText);
+    if ((targetText.isNotEmpty && target == null) ||
+        (warningText.isNotEmpty && warning == null)) {
+      showSnack(context, 'Target and warning must be numbers.');
+      return;
+    }
+    if ((targetText.isEmpty && def.targetValue != null) ||
+        (warningText.isEmpty && def.warningThreshold != null)) {
+      showSnack(
+        context,
+        'Target/warning cannot be cleared once set; '
+        'enter a new value instead.',
+      );
+      return;
+    }
+    final scale = double.tryParse(scaleController.text.trim());
+    if (scale == null || !scale.isFinite || scale == 0) {
+      showSnack(context, 'Scale must be a non-zero number.');
+      return;
+    }
+    // PATCH is COALESCE server-side: send only what changed. The
+    // formula replaces wholesale when sent, so it carries the
+    // full numerator/denominator/scale; omitting denominator
+    // inside it is how a denominator is removed.
+    final formulaChanged =
+        numerator != (def.numerator ?? '') ||
+        denominator != def.denominator ||
+        scale != originalScale;
+    final description = descriptionController.text.trim();
+    final unit = unitController.text.trim();
+    final result = await ref
+        .read(biRepositoryProvider)
+        .updateKpi(
+          def.id,
+          name: name == def.name ? null : name,
+          description: description == (def.description ?? '')
+              ? null
+              : description,
+          formula: formulaChanged
+              ? {
+                  'numerator': numerator,
+                  'denominator': ?denominator,
+                  'scale': scale,
+                }
+              : null,
+          unit: unit == def.unit ? null : unit,
+          direction: direction == (def.direction ?? 'higher_better')
+              ? null
+              : direction,
+          targetValue: target == def.targetValue ? null : target,
+          warningThreshold: warning == def.warningThreshold ? null : warning,
+          periodDays: periodDays == def.periodDays ? null : periodDays,
+          isActive: isActive == def.isActive ? null : isActive,
+        );
+    if (!mounted) return;
+    if (result.isOk) {
+      ref.invalidate(kpiValuesProvider);
+      ref.invalidate(kpiHistoryProvider(def.id));
+      showSnack(context, 'KPI updated.');
+    } else {
+      showSnack(context, result.failureOrNull!.message);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final item = widget.item;
+    final def = item.definition;
+    return Column(
+      children: [
+        ListTile(
+          minTileHeight: 56,
+          title: Text(def.name),
+          subtitle: Text(
+            item.isMissing
+                ? 'Unavailable — source data missing for this period'
+                : '${formatDelta(item.deltaPct)} · '
+                      '${Fmt.humanize(item.targetStatus)}'
+                      '${def.targetValue == null ? '' : ' · target ${formatKpiValue(def.targetValue, def.unit)}'}',
+          ),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                formatKpiValue(item.value, def.unit),
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              if (widget.canView)
+                IconButton(
+                  tooltip: 'KPI history',
+                  icon: Icon(
+                    _showHistory ? Icons.expand_less : Icons.history_outlined,
+                  ),
+                  onPressed: () => setState(() => _showHistory = !_showHistory),
+                ),
+              if (widget.canManage)
+                IconButton(
+                  tooltip: 'Edit KPI',
+                  icon: const Icon(Icons.edit_outlined),
+                  onPressed: _edit,
+                ),
+              if (widget.canManage)
+                IconButton(
+                  tooltip: 'Delete KPI',
+                  icon: const Icon(Icons.delete_outline),
+                  onPressed: () async {
+                    final ok = await confirmDialog(
+                      context,
+                      title: 'Delete KPI?',
+                      message: '"${def.name}" will be removed.',
+                      confirmLabel: 'Delete',
+                    );
+                    if (!ok || !context.mounted) return;
+                    final result = await ref
+                        .read(biRepositoryProvider)
+                        .deleteKpi(def.id);
+                    if (!context.mounted) return;
+                    if (result.isOk) {
+                      ref.invalidate(kpiValuesProvider);
+                    } else {
+                      showSnack(context, result.failureOrNull!.message);
+                    }
+                  },
+                ),
+            ],
+          ),
+        ),
+        if (_showHistory && widget.canView)
+          ref
+              .watch(kpiHistoryProvider(def.id))
+              .when(
+                data: (history) => history.items.isEmpty
+                    ? const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: Text(
+                          'No snapshots yet — history accumulates '
+                          'from real computations when KPI values '
+                          'are calculated.',
+                        ),
+                      )
+                    : Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 4,
+                            ),
+                            child: Text(
+                              history.total > history.items.length
+                                  ? 'Snapshot history (newest first) — '
+                                        'showing latest '
+                                        '${history.items.length} of '
+                                        '${history.total}'
+                                  : 'Snapshot history (newest first)',
+                            ),
+                          ),
+                          for (final snap in history.items)
+                            ListTile(
+                              dense: true,
+                              title: Text(
+                                '${Fmt.date(snap.periodStart)} – '
+                                '${Fmt.date(snap.periodEnd)}',
+                              ),
+                              subtitle: Text(
+                                '${Fmt.humanize(snap.dataStatus)}'
+                                '${snap.sampleSize == null ? '' : ' · sample ${snap.sampleSize}'}'
+                                '${snap.computedAt == null ? '' : ' · computed ${Fmt.dateTime(snap.computedAt)}'}',
+                              ),
+                              trailing: Text(
+                                snap.isMissing
+                                    ? 'Unavailable'
+                                    : formatKpiValue(snap.value, def.unit),
+                              ),
+                            ),
+                        ],
+                      ),
+                loading: () => const LoadingState(),
+                error: (error, _) => biErrorState(
+                  error,
+                  () => ref.invalidate(kpiHistoryProvider(def.id)),
+                ),
+              ),
       ],
     );
   }
