@@ -115,6 +115,61 @@ final class OperationsRemoteDataSource {
   Future<Result<JsonMap>> rescheduleAdminBooking(String id, JsonMap body) =>
       _api.postMap('/api/v1/bookings/$id/reschedule', body: body);
 
+  // Booking catalog depth (wave 56). Guard keys verified against
+  // rbac_guard.rs + handlers: reads bookings.view (+ platform
+  // workspace), catalog writes bookings.manage (+ platform-admin),
+  // complete/no-show bookings.manage (+ platform workspace, only
+  // from confirmed). Hosts/event-types/busy-blocks list responses
+  // are bare JSON arrays; waitlist/stats are flat objects.
+  Future<Result<JsonMap>> completeBooking(String id) =>
+      _api.postMap('/api/v1/bookings/$id/complete');
+
+  Future<Result<JsonMap>> noShowBooking(String id) =>
+      _api.postMap('/api/v1/bookings/$id/no-show');
+
+  Future<Result<JsonMap>> bookingStats() =>
+      _api.getMap('/api/v1/bookings/stats');
+
+  Future<Result<Object?>> bookingHosts() =>
+      _api.getRaw('/api/v1/bookings/hosts');
+
+  Future<Result<JsonMap>> createBookingHost(JsonMap body) =>
+      _api.postMap('/api/v1/bookings/hosts', body: body);
+
+  Future<Result<JsonMap>> updateBookingHost(String id, JsonMap body) =>
+      _api.putMap('/api/v1/bookings/hosts/$id', body: body);
+
+  Future<Result<Object?>> bookingEventTypes() =>
+      _api.getRaw('/api/v1/bookings/event-types');
+
+  Future<Result<JsonMap>> createBookingEventType(JsonMap body) =>
+      _api.postMap('/api/v1/bookings/event-types', body: body);
+
+  Future<Result<JsonMap>> updateBookingEventType(String id, JsonMap body) =>
+      _api.putMap('/api/v1/bookings/event-types/$id', body: body);
+
+  Future<Result<Object?>> bookingBusyBlocks(String hostId) =>
+      _api.getRaw('/api/v1/bookings/hosts/$hostId/busy-blocks');
+
+  Future<Result<JsonMap>> createBookingBusyBlock(String hostId, JsonMap body) =>
+      _api.postMap('/api/v1/bookings/hosts/$hostId/busy-blocks', body: body);
+
+  Future<Result<void>> deleteBookingBusyBlock(String hostId, String blockId) =>
+      _api.deleteVoid('/api/v1/bookings/hosts/$hostId/busy-blocks/$blockId');
+
+  Future<Result<JsonMap>> bookingWaitlist(
+    String? status,
+    int limit,
+    int offset,
+  ) => _api.getMap(
+    '/api/v1/bookings/waitlist',
+    query: {
+      if (status != null && status.isNotEmpty) 'status': status,
+      'limit': limit,
+      'offset': offset,
+    },
+  );
+
   Future<Result<JsonMap>> adminInvoices(int limit, int offset) => _api.getMap(
     '/api/v1/invoices',
     query: {'limit': limit, 'offset': offset},

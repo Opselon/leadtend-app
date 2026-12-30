@@ -113,6 +113,65 @@ abstract interface class OperationsRepository {
   /// `POST /api/v1/bookings/{id}/reschedule` (bookings.manage).
   Future<Result<Booking>> rescheduleAdminBooking(String id, DateTime slotStart);
 
+  // --- Booking catalog depth (wave 56) ----------------------------
+  // Reads bookings.view (+ platform workspace server-side); catalog
+  // writes bookings.manage (+ platform-admin); complete/no-show
+  // bookings.manage (+ platform workspace, confirmed only).
+
+  /// `POST /api/v1/bookings/{id}/complete` (bookings.manage).
+  Future<Result<Booking>> completeBooking(String id);
+
+  /// `POST /api/v1/bookings/{id}/no-show` (bookings.manage).
+  Future<Result<Booking>> noShowBooking(String id);
+
+  /// `GET /api/v1/bookings/stats` (bookings.view).
+  Future<Result<BookingStats>> bookingStats();
+
+  /// `GET /api/v1/bookings/hosts` (bookings.view, bare array).
+  Future<Result<List<BookingHost>>> bookingHosts();
+
+  /// `POST /api/v1/bookings/hosts` (bookings.manage, 201).
+  Future<Result<BookingHost>> createBookingHost(BookingHost host);
+
+  /// `PUT /api/v1/bookings/hosts/{id}` (bookings.manage).
+  Future<Result<BookingHost>> updateBookingHost(BookingHost host);
+
+  /// `GET /api/v1/bookings/event-types` (bookings.view, bare array).
+  Future<Result<List<BookingEventType>>> bookingEventTypes();
+
+  /// `POST /api/v1/bookings/event-types` (bookings.manage, 201).
+  Future<Result<BookingEventType>> createBookingEventType(
+    BookingEventType eventType,
+  );
+
+  /// `PUT /api/v1/bookings/event-types/{id}` (bookings.manage).
+  Future<Result<BookingEventType>> updateBookingEventType(
+    BookingEventType eventType,
+  );
+
+  /// `GET /api/v1/bookings/hosts/{id}/busy-blocks` (bookings.view).
+  Future<Result<List<BookingBusyBlock>>> bookingBusyBlocks(String hostId);
+
+  /// `POST /api/v1/bookings/hosts/{id}/busy-blocks` (bookings.manage).
+  Future<Result<BookingBusyBlock>> createBookingBusyBlock(
+    String hostId, {
+    required DateTime startsAt,
+    required DateTime endsAt,
+    String? summary,
+  });
+
+  /// `DELETE /api/v1/bookings/hosts/{id}/busy-blocks/{block_id}`
+  /// (bookings.manage, manual blocks only, 204).
+  Future<Result<void>> deleteBookingBusyBlock(String hostId, String blockId);
+
+  /// `GET /api/v1/bookings/waitlist` (bookings.view). Visitor PII:
+  /// live-only, never cached.
+  Future<Result<Page<BookingWaitlistEntry>>> bookingWaitlist({
+    String? status,
+    int limit = 50,
+    int offset = 0,
+  });
+
   // --- Staff invoices (wave 39) -----------------------------------
   // Reads payments.view, writes payments.manage (rbac_guard.rs).
   // PUT/PATCH take the full InvoiceInput and edit drafts only;

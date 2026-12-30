@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.57.0 — bookings depth (wave 56)
+
+- Thirteen previously unwired booking operations wired
+  end-to-end in the staff Bookings tab, now segmented into
+  Bookings / Catalog / Waitlist (catalog and waitlist fetch
+  only when their segment is selected): booking statistics
+  (GET /bookings/stats, honest null no-show rate), hosts
+  (GET/POST /bookings/hosts, PUT /bookings/hosts/{id}),
+  event types (GET/POST /bookings/event-types,
+  PUT /bookings/event-types/{id}), busy blocks
+  (GET/POST /bookings/hosts/{id}/busy-blocks,
+  DELETE .../busy-blocks/{block_id}, manual blocks only),
+  the staff waitlist (GET /bookings/waitlist with status
+  filter and pagination), and attendance marking
+  (POST /bookings/{id}/complete and /no-show, confirmed
+  bookings only). Reads need bookings.view, writes
+  bookings.manage; the backend additionally requires the
+  platform workspace (catalog writes platform-admin)
+  server-side and its refusals surface verbatim. Responses
+  are flat, host/event-type/busy-block lists are bare arrays
+  (verified in the handlers). Calendar-sync credentials are
+  write-only server-side and are never entered in the app:
+  saving a host omits them (absent keeps the stored secret)
+  and round-trips the sync provider/username. Waitlist
+  names/emails are visitor PII: live-only, never cached.
+  Payments untouched.
+
 ## 0.56.0 — mail delivery ledger (wave 55)
 
 - Four previously unwired operations: the platform mail

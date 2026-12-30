@@ -267,6 +267,135 @@ final class OperationsRepositoryImpl implements OperationsRepository {
   }
 
   @override
+  Future<Result<Booking>> completeBooking(String id) async {
+    final result = await _remote.completeBooking(id);
+    return result.fold((json) => Ok(OperationsModels.booking(json)), Err.new);
+  }
+
+  @override
+  Future<Result<Booking>> noShowBooking(String id) async {
+    final result = await _remote.noShowBooking(id);
+    return result.fold((json) => Ok(OperationsModels.booking(json)), Err.new);
+  }
+
+  @override
+  Future<Result<BookingStats>> bookingStats() async {
+    final result = await _remote.bookingStats();
+    return result.fold(
+      (json) => Ok(OperationsModels.bookingStats(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<List<BookingHost>>> bookingHosts() async {
+    final result = await _remote.bookingHosts();
+    return result.fold(
+      (raw) => Ok(OperationsModels.bookingHosts(raw)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<BookingHost>> createBookingHost(BookingHost host) async {
+    final result = await _remote.createBookingHost(host.toPayload());
+    return result.fold(
+      (json) => Ok(OperationsModels.bookingHost(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<BookingHost>> updateBookingHost(BookingHost host) async {
+    final result = await _remote.updateBookingHost(host.id, host.toPayload());
+    return result.fold(
+      (json) => Ok(OperationsModels.bookingHost(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<List<BookingEventType>>> bookingEventTypes() async {
+    final result = await _remote.bookingEventTypes();
+    return result.fold(
+      (raw) => Ok(OperationsModels.bookingEventTypes(raw)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<BookingEventType>> createBookingEventType(
+    BookingEventType eventType,
+  ) async {
+    final result = await _remote.createBookingEventType(eventType.toPayload());
+    return result.fold(
+      (json) => Ok(OperationsModels.bookingEventType(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<BookingEventType>> updateBookingEventType(
+    BookingEventType eventType,
+  ) async {
+    final result = await _remote.updateBookingEventType(
+      eventType.id,
+      eventType.toPayload(),
+    );
+    return result.fold(
+      (json) => Ok(OperationsModels.bookingEventType(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<List<BookingBusyBlock>>> bookingBusyBlocks(
+    String hostId,
+  ) async {
+    final result = await _remote.bookingBusyBlocks(hostId);
+    return result.fold(
+      (raw) => Ok(OperationsModels.bookingBusyBlocks(raw)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<BookingBusyBlock>> createBookingBusyBlock(
+    String hostId, {
+    required DateTime startsAt,
+    required DateTime endsAt,
+    String? summary,
+  }) async {
+    final trimmed = summary?.trim();
+    final result = await _remote.createBookingBusyBlock(hostId, {
+      'starts_at': startsAt.toUtc().toIso8601String(),
+      'ends_at': endsAt.toUtc().toIso8601String(),
+      'summary': (trimmed == null || trimmed.isEmpty) ? null : trimmed,
+    });
+    return result.fold(
+      (json) => Ok(OperationsModels.bookingBusyBlock(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<void>> deleteBookingBusyBlock(String hostId, String blockId) =>
+      _remote.deleteBookingBusyBlock(hostId, blockId);
+
+  @override
+  Future<Result<Page<BookingWaitlistEntry>>> bookingWaitlist({
+    String? status,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final result = await _remote.bookingWaitlist(status, limit, offset);
+    return result.fold(
+      (json) => Ok(OperationsModels.bookingWaitlist(json)),
+      Err.new,
+    );
+  }
+
+  @override
   Future<Result<Page<AdminInvoice>>> adminInvoices({
     int limit = 50,
     int offset = 0,

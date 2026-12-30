@@ -287,6 +287,37 @@ final bookingSettingsProvider = FutureProvider.autoDispose<BookingSettings>((
   return settings;
 });
 
+/// Booking catalog depth (wave 56); watched only by the bookings
+/// tab's Catalog segment (bookings.view), so customers and the
+/// default Bookings segment trigger zero catalog fetches.
+final bookingStatsProvider = FutureProvider.autoDispose<BookingStats>((
+  ref,
+) async {
+  final result = await ref.watch(operationsRepositoryProvider).bookingStats();
+  final stats = result.valueOrNull;
+  if (stats == null) throw result.failureOrNull!;
+  return stats;
+});
+
+final bookingHostsProvider = FutureProvider.autoDispose<List<BookingHost>>((
+  ref,
+) async {
+  final result = await ref.watch(operationsRepositoryProvider).bookingHosts();
+  final hosts = result.valueOrNull;
+  if (hosts == null) throw result.failureOrNull!;
+  return hosts;
+});
+
+final bookingEventTypesProvider =
+    FutureProvider.autoDispose<List<BookingEventType>>((ref) async {
+      final result = await ref
+          .watch(operationsRepositoryProvider)
+          .bookingEventTypes();
+      final eventTypes = result.valueOrNull;
+      if (eventTypes == null) throw result.failureOrNull!;
+      return eventTypes;
+    });
+
 /// Staff invoices; watched only by the invoices tab
 /// (payments.view), so customers trigger zero invoice-admin calls.
 final adminInvoicesProvider = FutureProvider.autoDispose<Page<AdminInvoice>>((

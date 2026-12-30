@@ -430,6 +430,172 @@ final class FakeOperationsRepository implements OperationsRepository {
     return Ok(next);
   }
 
+  // --- Booking catalog depth (wave 56) test state ------------------
+  BookingStats bookingStatsValue = const BookingStats(
+    byStatus: [],
+    completed: 0,
+    noShow: 0,
+    waitlistWaiting: 0,
+    waitlistOffered: 0,
+    waitlistConverted: 0,
+    remindersScheduled: 0,
+    remindersSent: 0,
+    remindersFailed: 0,
+    hosts: 0,
+    eventTypes: 0,
+  );
+  List<BookingHost> bookingHostItems = [];
+  List<BookingEventType> bookingEventTypeItems = [];
+  List<BookingBusyBlock> bookingBusyBlockItems = [];
+  List<BookingWaitlistEntry> bookingWaitlistItems = [];
+  int bookingStatsCalls = 0;
+  int bookingHostsCalls = 0;
+  int bookingEventTypesCalls = 0;
+  int bookingBusyBlocksCalls = 0;
+  int bookingWaitlistCalls = 0;
+  final List<BookingHost> savedBookingHosts = [];
+  final List<BookingEventType> savedBookingEventTypes = [];
+  final List<(String, DateTime, DateTime, String?)> createdBusyBlocks = [];
+  final List<String> deletedBusyBlocks = [];
+
+  @override
+  Future<Result<Booking>> completeBooking(String id) async {
+    if (bookingActionFailure != null) return Err(bookingActionFailure!);
+    return Ok(_transitioned(id, 'completed'));
+  }
+
+  @override
+  Future<Result<Booking>> noShowBooking(String id) async {
+    if (bookingActionFailure != null) return Err(bookingActionFailure!);
+    return Ok(_transitioned(id, 'no_show'));
+  }
+
+  @override
+  Future<Result<BookingStats>> bookingStats() async {
+    bookingStatsCalls++;
+    return Ok(bookingStatsValue);
+  }
+
+  @override
+  Future<Result<List<BookingHost>>> bookingHosts() async {
+    bookingHostsCalls++;
+    return Ok(bookingHostItems);
+  }
+
+  @override
+  Future<Result<BookingHost>> createBookingHost(BookingHost host) async {
+    if (bookingActionFailure != null) return Err(bookingActionFailure!);
+    savedBookingHosts.add(host);
+    bookingHostItems = [...bookingHostItems, host];
+    return Ok(host);
+  }
+
+  @override
+  Future<Result<BookingHost>> updateBookingHost(BookingHost host) async {
+    if (bookingActionFailure != null) return Err(bookingActionFailure!);
+    savedBookingHosts.add(host);
+    bookingHostItems = [
+      for (final item in bookingHostItems) item.id == host.id ? host : item,
+    ];
+    return Ok(host);
+  }
+
+  @override
+  Future<Result<List<BookingEventType>>> bookingEventTypes() async {
+    bookingEventTypesCalls++;
+    return Ok(bookingEventTypeItems);
+  }
+
+  @override
+  Future<Result<BookingEventType>> createBookingEventType(
+    BookingEventType eventType,
+  ) async {
+    if (bookingActionFailure != null) return Err(bookingActionFailure!);
+    savedBookingEventTypes.add(eventType);
+    bookingEventTypeItems = [...bookingEventTypeItems, eventType];
+    return Ok(eventType);
+  }
+
+  @override
+  Future<Result<BookingEventType>> updateBookingEventType(
+    BookingEventType eventType,
+  ) async {
+    if (bookingActionFailure != null) return Err(bookingActionFailure!);
+    savedBookingEventTypes.add(eventType);
+    bookingEventTypeItems = [
+      for (final item in bookingEventTypeItems)
+        item.id == eventType.id ? eventType : item,
+    ];
+    return Ok(eventType);
+  }
+
+  @override
+  Future<Result<List<BookingBusyBlock>>> bookingBusyBlocks(
+    String hostId,
+  ) async {
+    bookingBusyBlocksCalls++;
+    return Ok([
+      for (final block in bookingBusyBlockItems)
+        if (block.hostId == hostId) block,
+    ]);
+  }
+
+  @override
+  Future<Result<BookingBusyBlock>> createBookingBusyBlock(
+    String hostId, {
+    required DateTime startsAt,
+    required DateTime endsAt,
+    String? summary,
+  }) async {
+    if (bookingActionFailure != null) return Err(bookingActionFailure!);
+    createdBusyBlocks.add((hostId, startsAt, endsAt, summary));
+    final block = BookingBusyBlock(
+      id: 'block-${createdBusyBlocks.length}',
+      hostId: hostId,
+      startsAt: startsAt,
+      endsAt: endsAt,
+      source: 'manual',
+      summary: summary,
+    );
+    bookingBusyBlockItems = [...bookingBusyBlockItems, block];
+    return Ok(block);
+  }
+
+  @override
+  Future<Result<void>> deleteBookingBusyBlock(
+    String hostId,
+    String blockId,
+  ) async {
+    if (bookingActionFailure != null) return Err(bookingActionFailure!);
+    deletedBusyBlocks.add('$hostId/$blockId');
+    bookingBusyBlockItems = [
+      for (final block in bookingBusyBlockItems)
+        if (block.id != blockId) block,
+    ];
+    return const Ok(null);
+  }
+
+  @override
+  Future<Result<Page<BookingWaitlistEntry>>> bookingWaitlist({
+    String? status,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    bookingWaitlistCalls++;
+    final filtered = [
+      for (final entry in bookingWaitlistItems)
+        if (status == null || entry.status == status) entry,
+    ];
+    return Ok(
+      Page(
+        items: filtered.skip(offset).take(limit).toList(growable: false),
+        total: filtered.length,
+        limit: limit,
+        offset: offset,
+      ),
+    );
+  }
+
   // --- Staff invoices (wave 39) test state -------------------------
   List<AdminInvoice> invoiceItems = [];
   Failure? invoiceFailure;

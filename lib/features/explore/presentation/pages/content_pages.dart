@@ -824,6 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Bookings depth for staff: hosts, event types, busy blocks, '
+      'waitlist and attendance marking behind booking permissions',
   'Mail delivery ledger for platform admins: delivery summary, '
       'status filter, dispatch and retry behind mail permissions '
       'with step-up confirmation',
@@ -831,8 +833,4 @@ const _whatsNewLines = <String>[
       'All/Unread filter, mark read and mark all read',
   'CRM depth: contact decision maker, opportunity forecast and '
       'legal evidence — each behind its own permission',
-  'Staff commerce: move orders through their status lifecycle, '
-      'check quote text against approved pricing ranges, and '
-      'browse the services catalog — each behind its own '
-      'permission',
 ];
