@@ -458,6 +458,10 @@ final class FakeOperationsRepository implements OperationsRepository {
   final List<(String, DateTime, DateTime, String?)> createdBusyBlocks = [];
   final List<String> deletedBusyBlocks = [];
 
+  /// Test hook: hold the waitlist response for one status filter
+  /// until the completer completes (superseded-response race).
+  final Map<String?, Completer<void>> bookingWaitlistGates = {};
+
   @override
   Future<Result<Booking>> completeBooking(String id) async {
     if (bookingActionFailure != null) return Err(bookingActionFailure!);
@@ -582,6 +586,8 @@ final class FakeOperationsRepository implements OperationsRepository {
     int offset = 0,
   }) async {
     bookingWaitlistCalls++;
+    final gate = bookingWaitlistGates[status];
+    if (gate != null) await gate.future;
     final filtered = [
       for (final entry in bookingWaitlistItems)
         if (status == null || entry.status == status) entry,

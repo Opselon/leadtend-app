@@ -38,6 +38,7 @@ class _BookingsAdminTabState extends ConsumerState<BookingsAdminTab> {
   /// 0 = bookings, 1 = catalog (stats/hosts/event types),
   /// 2 = waitlist. Catalog/waitlist fetch only when selected.
   int _segment = 0;
+  final _waitlistKey = GlobalKey<BookingWaitlistSectionState>();
 
   @override
   Widget build(BuildContext context) {
@@ -46,6 +47,7 @@ class _BookingsAdminTabState extends ConsumerState<BookingsAdminTab> {
     final bookings = ref.watch(adminBookingsProvider);
     return RefreshIndicator(
       onRefresh: () async {
+        if (_segment == 2) await _waitlistKey.currentState?.reload();
         ref.invalidate(adminBookingsProvider);
         ref.invalidate(bookingSettingsProvider);
         ref.invalidate(bookingStatsProvider);
@@ -75,7 +77,7 @@ class _BookingsAdminTabState extends ConsumerState<BookingsAdminTab> {
                 if (_segment == 1)
                   BookingCatalogSection(canManage: canManage)
                 else if (_segment == 2)
-                  const BookingWaitlistSection()
+                  BookingWaitlistSection(key: _waitlistKey)
                 else ...[
                   SearchField(
                     hint: 'Search name, company, email or service',

@@ -675,8 +675,15 @@ Future<void> _editEventType(
   final hold = TextEditingController(
     text: current?.holdMinutes?.toString() ?? '',
   );
+  // Blank = inherit (null), 'off' = explicit empty list, otherwise
+  // a comma list. Prefilling 'off' preserves an explicit
+  // reminders-off value through unrelated edits (review P2).
   final reminders = TextEditingController(
-    text: current?.reminderOffsetsMinutes?.join(', ') ?? '',
+    text: switch (current?.reminderOffsetsMinutes) {
+      null => '',
+      [] => 'off',
+      final offsets => offsets.join(', '),
+    },
   );
   final sortOrder = TextEditingController(text: '${current?.sortOrder ?? 0}');
   var enabled = current?.enabled ?? true;
@@ -711,12 +718,14 @@ Future<void> _editEventType(
     leadTimeHours: optionalInt(lead),
     horizonDays: optionalInt(horizon),
     holdMinutes: optionalInt(hold),
-    reminderOffsetsMinutes: reminders.text.trim().isEmpty
-        ? null
-        : [
-            for (final part in reminders.text.split(','))
-              int.tryParse(part.trim()) ?? -1,
-          ],
+    reminderOffsetsMinutes: switch (reminders.text.trim().toLowerCase()) {
+      '' => null,
+      'off' => const [],
+      _ => [
+        for (final part in reminders.text.split(','))
+          int.tryParse(part.trim()) ?? -1,
+      ],
+    },
     enabled: enabled,
     sortOrder: int.tryParse(sortOrder.text.trim()) ?? 0,
   );
@@ -795,8 +804,8 @@ Future<void> _editEventType(
           TextField(
             controller: reminders,
             decoration: const InputDecoration(
-              labelText: 'Reminder offsets, minutes (blank = inherit)',
-              hintText: '1440, 60',
+              labelText: 'Reminder offsets (blank = inherit, off = none)',
+              hintText: '1440, 60 or off',
             ),
           ),
           const SizedBox(height: 12),
@@ -858,10 +867,10 @@ class BookingWaitlistSection extends ConsumerStatefulWidget {
 
   @override
   ConsumerState<BookingWaitlistSection> createState() =>
-      _BookingWaitlistSectionState();
+      BookingWaitlistSectionState();
 }
 
-class _BookingWaitlistSectionState
+class BookingWaitlistSectionState
     extends ConsumerState<BookingWaitlistSection> {
   String? _status;
   List<BookingWaitlistEntry> _items = const [];
@@ -870,6 +879,14 @@ class _BookingWaitlistSectionState
   bool _loadingMore = false;
   Failure? _failure;
 
+  /// Monotonic request id: a response from a superseded request
+  /// (older filter/page) is discarded instead of overwriting the
+  /// rows of the current filter (review P2).
+  int _requestGeneration = 0;
+
+  /// Pull-to-refresh entry point from the bookings tab.
+  Future<void> reload() => _load(reset: true);
+
   @override
   void initState() {
     super.initState();
@@ -877,6 +894,7 @@ class _BookingWaitlistSectionState
   }
 
   Future<void> _load({required bool reset}) async {
+    final generation = ++_requestGeneration;
     setState(() {
       if (reset) {
         _loading = true;
@@ -889,7 +907,7 @@ class _BookingWaitlistSectionState
     final result = await ref
         .read(operationsRepositoryProvider)
         .bookingWaitlist(status: _status, offset: offset);
-    if (!mounted) return;
+    if (!mounted || generation != _requestGeneration) return;
     setState(() {
       _loading = false;
       _loadingMore = false;

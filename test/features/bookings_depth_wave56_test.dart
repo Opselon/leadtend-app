@@ -8,6 +8,7 @@
 // complete/no-show bookings.manage, confirmed only; flat responses,
 // bare arrays for hosts/event-types/busy-blocks). Widget tests
 // prove segment-lazy fetching and permission gating with counts.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -455,6 +456,103 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Waiting Visitor'), findsOneWidget);
       expect(find.text('Queue position 1'), findsOneWidget);
+    });
+
+    testWidgets('review P2: editing preserves explicit reminders-off', (
+      tester,
+    ) async {
+      final repo = FakeOperationsRepository()
+        ..bookingHostItems = [
+          const BookingHost(
+            id: 'host-1',
+            slug: 'jane-doe',
+            displayName: 'Jane Doe',
+            timezone: 'Europe/Berlin',
+            workingHours: 'mon-fri:09:00-17:00',
+            enabled: true,
+            sortOrder: 0,
+            syncProvider: 'none',
+            syncStatus: 'not_configured',
+            busyBlockCount: 0,
+          ),
+        ]
+        ..bookingEventTypeItems = [
+          const BookingEventType(
+            id: 'et-1',
+            hostId: 'host-1',
+            slug: 'intro-call',
+            name: 'Intro call',
+            durationMinutes: 30,
+            reminderOffsetsMinutes: [],
+            enabled: true,
+            sortOrder: 0,
+          ),
+        ];
+      await tester.pumpWidget(
+        _harness(repo, const [Perm.bookingsView, Perm.bookingsManage]),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Catalog'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Edit event type'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(find.text('Edit event type'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit event type'));
+      await tester.pumpAndSettle();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      // The reminders field is prefilled 'off', not blank.
+      final fieldTexts = tester
+          .widgetList<TextField>(find.byType(TextField))
+          .map((field) => field.controller?.text)
+          .toList();
+      expect(fieldTexts, contains('off'));
+      await tester.tap(find.text('Save event type'));
+      await tester.pumpAndSettle();
+      expect(
+        repo.savedBookingEventTypes.single.reminderOffsetsMinutes,
+        <int>[],
+      );
+    });
+
+    testWidgets('review P2: superseded waitlist response is discarded', (
+      tester,
+    ) async {
+      final gate = Completer<void>();
+      final repo = FakeOperationsRepository()
+        ..bookingWaitlistItems = [
+          const BookingWaitlistEntry(
+            id: 'wl-1',
+            status: 'waiting',
+            name: 'Waiting Visitor',
+            email: 'waiting@example.test',
+          ),
+          const BookingWaitlistEntry(
+            id: 'wl-2',
+            status: 'offered',
+            name: 'Offered Visitor',
+            email: 'offered@example.test',
+          ),
+        ]
+        ..bookingWaitlistGates['waiting'] = gate;
+      await tester.pumpWidget(_harness(repo, const [Perm.bookingsView]));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Waitlist'));
+      await tester.pumpAndSettle();
+      // Start a slow 'waiting' request, then switch to 'offered'.
+      await tester.tap(find.text('waiting'));
+      await tester.pump();
+      await tester.tap(find.text('offered'));
+      await tester.pumpAndSettle();
+      expect(find.text('Offered Visitor'), findsOneWidget);
+      // The stale 'waiting' response lands last and must not win.
+      gate.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Offered Visitor'), findsOneWidget);
+      expect(find.text('Waiting Visitor'), findsNothing);
     });
   });
 }
