@@ -186,16 +186,21 @@ typedef LeadBulkEditDraft = ({
 
 /// Bulk-edit patch form (`POST /leads/bulk-update`). The caller
 /// dry-runs first and shows the server preview before applying.
-/// Without `tags.view` the tag catalog is never fetched.
+/// Tag changes additionally need `tags.assign` server-side, so
+/// the tag controls render only with both `tags.view` (catalog
+/// fetch) and `tags.assign` (mutation); without them the catalog
+/// is never fetched and an honest notice shows instead.
 Future<LeadBulkEditDraft?> showLeadBulkEditDialog(
   BuildContext context, {
   required int selectedCount,
   required bool canViewTags,
+  required bool canAssignTags,
 }) => showDialog<LeadBulkEditDraft>(
   context: context,
   builder: (_) => _LeadBulkEditDialog(
     selectedCount: selectedCount,
     canViewTags: canViewTags,
+    canAssignTags: canAssignTags,
   ),
 );
 
@@ -203,10 +208,12 @@ class _LeadBulkEditDialog extends ConsumerStatefulWidget {
   const _LeadBulkEditDialog({
     required this.selectedCount,
     required this.canViewTags,
+    required this.canAssignTags,
   });
 
   final int selectedCount;
   final bool canViewTags;
+  final bool canAssignTags;
 
   @override
   ConsumerState<_LeadBulkEditDialog> createState() =>
@@ -302,12 +309,17 @@ class _LeadBulkEditDialogState extends ConsumerState<_LeadBulkEditDialog> {
               ),
               const SizedBox(height: 16),
               Text('Tags', style: Theme.of(context).textTheme.titleSmall),
-              if (!widget.canViewTags)
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
+              if (!widget.canViewTags || !widget.canAssignTags)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
                   child: Text(
-                    'Tags cannot be listed without the tags.view '
-                    'permission, so tag changes are unavailable here.',
+                    !widget.canViewTags
+                        ? 'Tags cannot be listed without the tags.view '
+                              'permission, so tag changes are '
+                              'unavailable here.'
+                        : 'Tag changes need the tags.assign '
+                              'permission, so they are unavailable '
+                              'here. Other fields can still be edited.',
                   ),
                 )
               else

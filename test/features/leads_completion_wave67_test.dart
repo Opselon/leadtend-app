@@ -498,6 +498,30 @@ void main() {
       expect(find.byType(Checkbox), findsNothing);
     });
 
+    testWidgets('bulk tag controls need tags.assign, not just tags.view', (
+      tester,
+    ) async {
+      final leads = _FakeLeadsRepo();
+      await pumpLeads(
+        tester,
+        leads,
+        _caps([Perm.leadsView, Perm.leadsBulkUpdate, Perm.tagsView]),
+      );
+      await tester.tap(find.byKey(const Key('leads-select-toggle')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('lead-select-lead-1')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('bulk-edit-button')));
+      await tester.pumpAndSettle();
+      // Catalog not fetched, no tag checkboxes, honest notice.
+      expect(leads.allTagsCalls, 0);
+      expect(find.byKey(const Key('bulk-edit-add-tag-tag-1')), findsNothing);
+      expect(
+        find.textContaining('Tag changes need the tags.assign'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('bulk edit preview with errors offers no apply', (
       tester,
     ) async {

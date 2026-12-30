@@ -161,6 +161,7 @@ class _LeadsPageState extends ConsumerState<LeadsPage> {
       context,
       selectedCount: selected.length,
       canViewTags: capabilities.has(Perm.tagsView),
+      canAssignTags: capabilities.has(Perm.tagsAssign),
     );
     if (draft == null || !mounted) return;
     final repo = ref.read(leadsRepositoryProvider);
