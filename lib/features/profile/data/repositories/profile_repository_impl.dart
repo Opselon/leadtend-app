@@ -196,8 +196,13 @@ final class ProfileRepositoryImpl implements ProfileRepository {
   Future<Result<WebhookDeliveryList>> webhookDeliveries(
     String endpointId, {
     String? status,
+    int offset = 0,
   }) async {
-    final result = await _remote.webhookDeliveries(endpointId, status: status);
+    final result = await _remote.webhookDeliveries(
+      endpointId,
+      status: status,
+      offset: offset,
+    );
     return result.fold((json) => Ok(WebhookModels.deliveries(json)), Err.new);
   }
 

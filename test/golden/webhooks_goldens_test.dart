@@ -127,6 +127,7 @@ final class _FakeProfileRepository implements ProfileRepository {
   Future<Result<WebhookDeliveryList>> webhookDeliveries(
     String endpointId, {
     String? status,
+    int offset = 0,
   }) => throw UnimplementedError();
   @override
   Future<Result<WebhookQueued>> replayWebhookDelivery(

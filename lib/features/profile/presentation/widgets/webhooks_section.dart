@@ -189,6 +189,9 @@ class _WebhooksSectionState extends ConsumerState<WebhooksSection> {
     final queued = await _mutate(() => repo.testWebhookEndpoint(endpoint.id));
     if (queued != null && mounted) {
       showSnack(context, 'Test event queued for delivery.');
+      // An expanded delivery panel must show the queued test
+      // delivery without being closed and reopened (Codex P2).
+      ref.invalidate(webhookDeliveriesProvider);
     }
   }
 
@@ -480,6 +483,25 @@ class _DeliveriesPanel extends ConsumerStatefulWidget {
 class _DeliveriesPanelState extends ConsumerState<_DeliveriesPanel> {
   String? _status;
 
+  /// Pages beyond the first, appended via "Load more" (the
+  /// server pages with limit/offset; older dead deliveries must
+  /// stay reachable for replay — Codex P2).
+  final _extra = <WebhookDelivery>[];
+  bool _loadingMore = false;
+
+  Future<void> _loadMore(int shown) async {
+    setState(() => _loadingMore = true);
+    final result = await ref
+        .read(profileRepositoryProvider)
+        .webhookDeliveries(widget.endpoint.id, status: _status, offset: shown);
+    if (!mounted) return;
+    setState(() => _loadingMore = false);
+    result.fold(
+      (page) => setState(() => _extra.addAll(page.items)),
+      (failure) => showSnack(context, failure.message),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final key = (widget.endpoint.id, _status);
@@ -494,7 +516,10 @@ class _DeliveriesPanelState extends ConsumerState<_DeliveriesPanel> {
               key: Key('webhook-delivery-filter-all-${widget.endpoint.id}'),
               label: const Text('All'),
               selected: _status == null,
-              onSelected: (_) => setState(() => _status = null),
+              onSelected: (_) => setState(() {
+                _status = null;
+                _extra.clear();
+              }),
             ),
             for (final status in webhookDeliveryStatuses)
               ChoiceChip(
@@ -503,7 +528,10 @@ class _DeliveriesPanelState extends ConsumerState<_DeliveriesPanel> {
                 ),
                 label: Text(Fmt.humanize(status)),
                 selected: _status == status,
-                onSelected: (_) => setState(() => _status = status),
+                onSelected: (_) => setState(() {
+                  _status = status;
+                  _extra.clear();
+                }),
               ),
           ],
         ),
@@ -525,7 +553,8 @@ class _DeliveriesPanelState extends ConsumerState<_DeliveriesPanel> {
   }
 
   Widget _body(BuildContext context, WebhookDeliveryList list) {
-    if (list.items.isEmpty) {
+    final items = [...list.items, ..._extra];
+    if (items.isEmpty) {
       return EmptyState(
         icon: Icons.receipt_long_outlined,
         title: 'No deliveries',
@@ -538,14 +567,14 @@ class _DeliveriesPanelState extends ConsumerState<_DeliveriesPanel> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (list.total > list.items.length) ...[
+        if (list.total > items.length) ...[
           Text(
-            'Showing ${list.items.length} of ${list.total} deliveries.',
+            'Showing ${items.length} of ${list.total} deliveries.',
             style: theme.textTheme.bodySmall,
           ),
           const SizedBox(height: 8),
         ],
-        for (final (index, delivery) in list.items.indexed) ...[
+        for (final (index, delivery) in items.indexed) ...[
           if (index > 0) const Divider(height: 20),
           Row(
             children: [
@@ -595,6 +624,18 @@ class _DeliveriesPanelState extends ConsumerState<_DeliveriesPanel> {
               ),
             ),
           ],
+        ],
+        if (list.total > items.length) ...[
+          const SizedBox(height: 12),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              key: Key('webhook-deliveries-more-${widget.endpoint.id}'),
+              onPressed: _loadingMore ? null : () => _loadMore(items.length),
+              icon: const Icon(Icons.expand_more),
+              label: Text(_loadingMore ? 'Loading…' : 'Load more deliveries'),
+            ),
+          ),
         ],
       ],
     );

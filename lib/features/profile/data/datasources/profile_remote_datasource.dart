@@ -104,9 +104,10 @@ final class ProfileRemoteDataSource {
   Future<Result<JsonMap>> webhookDeliveries(
     String endpointId, {
     String? status,
+    int offset = 0,
   }) => _api.getMap(
     '/api/v1/webhook-endpoints/${Uri.encodeComponent(endpointId)}/deliveries',
-    query: {'status': ?status},
+    query: {'status': ?status, if (offset > 0) 'offset': offset},
   );
 
   Future<Result<JsonMap>> replayWebhookDelivery(

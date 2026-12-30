@@ -114,6 +114,7 @@ abstract interface class ProfileRepository {
   Future<Result<WebhookDeliveryList>> webhookDeliveries(
     String endpointId, {
     String? status,
+    int offset = 0,
   });
 
   /// Re-queue a dead delivery (requires `developer.manage` +

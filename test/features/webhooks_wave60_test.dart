@@ -133,6 +133,8 @@ final class _FakeProfileRepository implements ProfileRepository {
   final List<(String, int)> rotateCalls = [];
   final List<String> testCalls = [];
   final List<(String, String?)> deliveryCalls = [];
+  final List<int> deliveryOffsets = [];
+  int deliveryPageSize = 50;
   final List<(String, String)> replayCalls = [];
   List<WebhookDelivery> deliveries = [
     _delivery('del-1', 'dead'),
@@ -243,17 +245,20 @@ final class _FakeProfileRepository implements ProfileRepository {
   Future<Result<WebhookDeliveryList>> webhookDeliveries(
     String endpointId, {
     String? status,
+    int offset = 0,
   }) async {
     deliveryCalls.add((endpointId, status));
-    final items = status == null
+    deliveryOffsets.add(offset);
+    final filtered = status == null
         ? deliveries
         : deliveries.where((d) => d.status == status).toList();
+    final items = filtered.skip(offset).take(deliveryPageSize).toList();
     return Ok(
       WebhookDeliveryList(
         items: items,
-        total: items.length,
-        limit: 50,
-        offset: 0,
+        total: filtered.length,
+        limit: deliveryPageSize,
+        offset: offset,
       ),
     );
   }
@@ -512,15 +517,26 @@ void main() {
       expect(dead.valueOrNull?.items.single.lastStatusCode, 500);
       expect(dead.valueOrNull?.total, 1);
       await repo.webhookDeliveries('wh-1');
+      adapter.responses.insert(0, (
+        200,
+        jsonEncode({
+          'items': <Object?>[],
+          'total': 60,
+          'limit': 50,
+          'offset': 50,
+        }),
+      ));
+      await repo.webhookDeliveries('wh-1', status: 'dead', offset: 50);
+      expect(adapter.calls.last.$4, {'status': 'dead', 'offset': 50});
       final replayed = await repo.replayWebhookDelivery('wh-1', 'del-1');
       expect(replayed.valueOrNull?.status, 'pending');
       expect(adapter.calls[0].$1, 'GET');
       expect(adapter.calls[0].$2, '/api/v1/webhook-endpoints/wh-1/deliveries');
       expect(adapter.calls[0].$4, {'status': 'dead'});
       expect(adapter.calls[1].$4, isEmpty);
-      expect(adapter.calls[2].$1, 'POST');
+      expect(adapter.calls[3].$1, 'POST');
       expect(
-        adapter.calls[2].$2,
+        adapter.calls[3].$2,
         '/api/v1/webhook-endpoints/wh-1/deliveries/del-1/replay',
       );
     });
@@ -827,6 +843,49 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.replayCalls, [('wh-1', 'del-1')]);
       expect(find.text('Delivery queued for replay.'), findsOneWidget);
+    });
+
+    testWidgets('deliveries page with load more (Codex P2)', (tester) async {
+      final repo = _FakeProfileRepository()
+        ..deliveryPageSize = 1
+        ..deliveries = [
+          _delivery('del-1', 'succeeded'),
+          _delivery('del-2', 'dead'),
+        ];
+      await _pump(tester, repo, const [
+        Perm.developerView,
+        Perm.developerManage,
+      ], sectionOnly: true);
+      await tester.tap(find.byKey(const Key('webhook-deliveries-wh-1')));
+      await tester.pumpAndSettle();
+      expect(find.text('Showing 1 of 2 deliveries.'), findsOneWidget);
+      expect(find.byKey(const Key('webhook-replay-del-2')), findsNothing);
+      await tester.tap(find.byKey(const Key('webhook-deliveries-more-wh-1')));
+      await tester.pumpAndSettle();
+      expect(repo.deliveryOffsets, [0, 1]);
+      // Older dead delivery is now reachable for replay.
+      expect(find.byKey(const Key('webhook-replay-del-2')), findsOneWidget);
+      expect(
+        find.byKey(const Key('webhook-deliveries-more-wh-1')),
+        findsNothing,
+      );
+    });
+
+    testWidgets('test ping refreshes expanded deliveries (Codex P2)', (
+      tester,
+    ) async {
+      final repo = _FakeProfileRepository();
+      await _pump(tester, repo, const [
+        Perm.developerView,
+        Perm.developerManage,
+      ], sectionOnly: true);
+      await tester.tap(find.byKey(const Key('webhook-deliveries-wh-1')));
+      await tester.pumpAndSettle();
+      final before = repo.deliveryCalls.length;
+      await tester.tap(find.byKey(const Key('webhook-test-wh-1')));
+      await tester.pumpAndSettle();
+      expect(repo.testCalls, ['wh-1']);
+      expect(repo.deliveryCalls.length, greaterThan(before));
     });
 
     testWidgets('empty list and empty deliveries are honest', (tester) async {
