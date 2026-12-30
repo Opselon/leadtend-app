@@ -72,6 +72,10 @@ final class Capabilities {
   /// caller's businesses and remains the boundary.
   bool get hasB2b => hasBusinesses || has('customer.b2b.view');
 
+  /// May trade (create RFQs, invite, quote, lifecycle actions).
+  /// Exact backend key; never inferred from the customer role.
+  bool get hasB2bManage => has('customer.b2b.manage');
+
   /// True when the session can see any internal CRM module. Derived from
   /// permissions only, never from the role name alone.
   bool get hasCrmAccess => hasAny(const [
@@ -417,6 +421,7 @@ abstract final class Perm {
   // Content engine + business registration (backend ADR 0045).
   static const contentArticlesView = 'content.articles.view';
   static const customerB2bView = 'customer.b2b.view';
+  static const customerB2bManage = 'customer.b2b.manage';
   static const contentArticlesManage = 'content.articles.manage';
   static const contentArticlesPublish = 'content.articles.publish';
   static const contentArticlesModerate = 'content.articles.moderate';

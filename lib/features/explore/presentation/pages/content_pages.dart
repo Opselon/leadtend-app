@@ -824,6 +824,9 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'B2B trading: create requests for quotation, invite verified '
+      'suppliers, open RFQ details and submit priced quotations '
+      'from the app',
   'Continue with Google now signs you in inside the app on '
       'Android and iOS: finish in your browser and you return '
       'here signed in, two-factor included',
@@ -834,7 +837,4 @@ const _whatsNewLines = <String>[
       'unread badge shows on the phone bar, staff land on CRM '
       'and Operations first, and brand colors are consistent '
       'in light and dark',
-  'Two-factor authentication: protect your account with an '
-      'authenticator code, set up and managed in Profile, asked '
-      'for after your password when you sign in',
 ];
