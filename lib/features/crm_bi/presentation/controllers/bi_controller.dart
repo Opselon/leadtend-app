@@ -66,3 +66,8 @@ final usageSummaryProvider = FutureProvider.autoDispose
       (ref, days) =>
           _unwrap(ref.watch(biRepositoryProvider).usageSummary(days: days)),
     );
+
+final kpiHistoryProvider = FutureProvider.autoDispose
+    .family<KpiHistory, String>(
+      (ref, id) => _unwrap(ref.watch(biRepositoryProvider).kpiHistory(id)),
+    );

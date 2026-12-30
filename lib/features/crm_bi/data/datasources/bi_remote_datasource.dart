@@ -17,6 +17,10 @@ final class BiRemoteDataSource {
       _api.postMap('/api/v1/kpis', body: body);
   Future<Result<void>> deleteKpi(String id) =>
       _api.deleteVoid('/api/v1/kpis/$id');
+  Future<Result<JsonMap>> updateKpi(String id, JsonMap body) =>
+      _api.patchMap('/api/v1/kpis/$id', body: body);
+  Future<Result<JsonMap>> kpiHistory(String id) =>
+      _api.getMap('/api/v1/kpis/$id/history', query: {'limit': 50});
   Future<Result<JsonMap>> series(String metric, int days) =>
       _api.getMap('/api/v1/bi/query', query: {'metric': metric, 'days': days});
   Future<Result<JsonMap>> forecast(String metric, int days, int horizon) =>
@@ -29,11 +33,15 @@ final class BiRemoteDataSource {
       _api.postMap('/api/v1/bi/dashboards', body: body);
   Future<Result<void>> deleteDashboard(String id) =>
       _api.deleteVoid('/api/v1/bi/dashboards/$id');
+  Future<Result<JsonMap>> updateDashboard(String id, JsonMap body) =>
+      _api.patchMap('/api/v1/bi/dashboards/$id', body: body);
   Future<Result<JsonMap>> reports() => _api.getMap('/api/v1/bi/reports');
   Future<Result<JsonMap>> createReport(JsonMap body) =>
       _api.postMap('/api/v1/bi/reports', body: body);
   Future<Result<void>> deleteReport(String id) =>
       _api.deleteVoid('/api/v1/bi/reports/$id');
+  Future<Result<JsonMap>> updateReport(String id, JsonMap body) =>
+      _api.patchMap('/api/v1/bi/reports/$id', body: body);
   Future<Result<JsonMap>> runReport(String id) =>
       _api.postMap('/api/v1/bi/reports/$id/run');
   Future<Result<JsonMap>> reportRuns(String id) =>

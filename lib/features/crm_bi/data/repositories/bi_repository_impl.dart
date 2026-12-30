@@ -1,3 +1,4 @@
+import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/crm_bi/data/datasources/bi_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_bi/data/models/bi_models.dart';
@@ -56,6 +57,38 @@ final class BiRepositoryImpl implements BiRepository {
   @override
   Future<Result<void>> deleteKpi(String id) => _remote.deleteKpi(id);
 
+  // PATCH bodies carry only changed fields: the server COALESCEs
+  // omitted/null to the stored value, so echoing unchanged fields
+  // would risk clobbering a concurrent edit for no benefit.
+  @override
+  Future<Result<KpiDefinition>> updateKpi(
+    String id, {
+    String? name,
+    String? description,
+    JsonMap? formula,
+    String? unit,
+    String? direction,
+    double? targetValue,
+    double? warningThreshold,
+    int? periodDays,
+    bool? isActive,
+  }) async => (await _remote.updateKpi(id, {
+    'name': ?name,
+    'description': ?description,
+    'formula': ?formula,
+    'unit': ?unit,
+    'direction': ?direction,
+    'target_value': ?targetValue,
+    'warning_threshold': ?warningThreshold,
+    'period_days': ?periodDays,
+    'is_active': ?isActive,
+  })).fold((json) => Ok(KpiDefinition(json)), Err.new);
+
+  @override
+  Future<Result<KpiHistory>> kpiHistory(String id) async =>
+      (await _remote.kpiHistory(id))
+          .fold((json) => Ok(KpiHistory(json)), Err.new);
+
   @override
   Future<Result<BiSeries>> series({
     required String metric,
@@ -100,6 +133,18 @@ final class BiRepositoryImpl implements BiRepository {
       _remote.deleteDashboard(id);
 
   @override
+  Future<Result<BiDashboard>> updateDashboard(
+    String id, {
+    String? name,
+    String? visibility,
+    JsonMap? layout,
+  }) async => (await _remote.updateDashboard(id, {
+    'name': ?name,
+    'visibility': ?visibility,
+    'layout': ?layout,
+  })).fold((json) => Ok(BiDashboard(json)), Err.new);
+
+  @override
   Future<Result<List<BiReport>>> reports() async => (await _remote.reports())
       .fold((json) => Ok(BiModels.reports(json)), Err.new);
 
@@ -122,6 +167,29 @@ final class BiRepositoryImpl implements BiRepository {
 
   @override
   Future<Result<void>> deleteReport(String id) => _remote.deleteReport(id);
+
+  @override
+  Future<Result<BiReport>> updateReport(
+    String id, {
+    String? name,
+    List<String>? metricKeys,
+    int? periodDays,
+    String? format,
+    String? scheduleCron,
+    bool clearSchedule = false,
+    String? visibility,
+    bool? isActive,
+  }) async => (await _remote.updateReport(id, {
+    'name': ?name,
+    'metric_keys': ?metricKeys,
+    'period_days': ?periodDays,
+    'format': ?format,
+    // Present-but-empty is the server's explicit "clear schedule"
+    // signal; omitting the key leaves the schedule untouched.
+    if (clearSchedule) 'schedule_cron': '' else 'schedule_cron': ?scheduleCron,
+    'visibility': ?visibility,
+    'is_active': ?isActive,
+  })).fold((json) => Ok(BiReport(json)), Err.new);
 
   @override
   Future<Result<BiReportRun>> runReport(String id) async =>

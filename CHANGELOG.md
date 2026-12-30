@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.69.0 — BI/KPI editing and KPI history (wave 68)
+
+- Dashboards, reports and KPI definitions are now editable, and
+  KPI snapshot history is viewable: four previously unwired
+  operations wired end-to-end — edit a dashboard
+  (PATCH /api/v1/bi/dashboards/{id}, kpi.manage, owner only;
+  name/visibility/metric selection prefilled, layout merged so
+  unedited layout keys survive and filters is never sent), edit
+  a report (PATCH /api/v1/bi/reports/{id}, kpi.manage, owner
+  only; metrics/period/format/visibility/active prefilled, and
+  emptying the cron field uses the server's explicit
+  clear-schedule signal), edit a KPI (PATCH /api/v1/kpis/{id},
+  kpi.manage; name/description/formula/unit/direction/target/
+  warning/period/active prefilled), and KPI history
+  (GET /api/v1/kpis/{id}/history, kpi.view; real persisted
+  snapshots newest-first, fetched only when expanded, missing
+  periods render unavailable, never zero). All three PATCHes
+  are COALESCE server-side — omitted/null means unchanged — so
+  only fields the user actually changed are sent; a KPI
+  target/warning threshold cannot be cleared once set and the
+  dialog says so instead of silently keeping it. View-only
+  (kpi.view) sessions see no edit/delete/create controls.
+  Denominator 489/688 -> 493/688 wired. Manifest still only
+  INTERNET + USE_BIOMETRIC, cleartext off. Payments untouched.
+
 ## 0.68.0 — Lead completion: create, delete, intelligence, bulk edit (wave 67)
 
 - The wave-66 candidate (accounts/contacts contact-points) turned

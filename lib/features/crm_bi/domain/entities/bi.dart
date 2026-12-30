@@ -36,6 +36,38 @@ final class KpiDefinition {
   bool get isActive => fields.boolean('is_active') ?? true;
   String? get numerator => fields.nested('formula').str('numerator');
   String? get denominator => fields.nested('formula').str('denominator');
+
+  /// Formula multiplier; null means the server default (1).
+  double? get scale => fields.nested('formula').decimal('scale');
+}
+
+/// One persisted KPI snapshot from GET /kpis/{id}/history.
+/// Snapshots accumulate only from real computations server-side;
+/// [value] is null when that period's data was missing — render
+/// unavailable, never a fabricated zero.
+final class KpiSnapshot {
+  const KpiSnapshot(this.fields);
+  final JsonMap fields;
+  String get id => fields.str('id') ?? '';
+  DateTime? get periodStart => fields.date('period_start');
+  DateTime? get periodEnd => fields.date('period_end');
+  double? get value => fields.decimal('value');
+  double? get numerator => fields.decimal('numerator');
+  double? get denominator => fields.decimal('denominator');
+  int? get sampleSize => fields.integer('sample_size');
+  String get dataStatus => fields.str('data_status') ?? 'missing';
+  DateTime? get computedAt => fields.date('computed_at');
+  bool get isMissing => value == null || dataStatus == 'missing';
+}
+
+/// Paginated snapshot history, newest period first (server order).
+final class KpiHistory {
+  const KpiHistory(this.fields);
+  final JsonMap fields;
+  String get definitionId => fields.str('definition_id') ?? '';
+  List<KpiSnapshot> get items =>
+      fields.nestedList('items').map(KpiSnapshot.new).toList(growable: false);
+  int get total => fields.integer('total') ?? items.length;
 }
 
 final class KpiValue {
