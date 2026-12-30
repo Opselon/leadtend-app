@@ -263,6 +263,7 @@ final class _FakeRepository implements CrmCompletenessRepository {
     required String entityType,
     required String format,
     bool includeCustomFields = true,
+    String? viewId,
   }) async {
     exportCalls++;
     return Ok(
@@ -304,6 +305,32 @@ final class _FakeRepository implements CrmCompletenessRepository {
       ),
     );
   }
+
+  // Saved views (wave 62) are covered by their own test
+  // file; this fake only satisfies the interface.
+  @override
+  Future<Result<List<SavedView>>> listViews({String? entityType}) async =>
+      const Ok([]);
+
+  @override
+  Future<Result<SavedView>> createView(CreateSavedViewInput input) =>
+      throw UnimplementedError('createView');
+
+  @override
+  Future<Result<SavedView>> getView(String id) =>
+      throw UnimplementedError('getView');
+
+  @override
+  Future<Result<SavedView>> patchView(String id, PatchSavedViewInput input) =>
+      throw UnimplementedError('patchView');
+
+  @override
+  Future<Result<void>> deleteView(String id) =>
+      throw UnimplementedError('deleteView');
+
+  @override
+  Future<Result<SavedView>> setDefaultView(String id) =>
+      throw UnimplementedError('setDefaultView');
 }
 
 final class _FakeProfileRepository implements ProfileRepository {

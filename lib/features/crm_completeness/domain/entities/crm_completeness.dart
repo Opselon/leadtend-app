@@ -205,3 +205,169 @@ final class CrmExportFile {
   final int? rows;
   final bool? truncated;
 }
+
+/// Saved-view visibility values accepted by the backend.
+const savedViewVisibilities = ['private', 'shared'];
+
+/// Filter keys a saved view may carry per entity type — the
+/// backend's exact allowlist (`view_filter_keys`). Every value
+/// is a non-blank string of at most 200 chars, except
+/// `do_not_contact`, which is a boolean.
+const savedViewFilterKeys = <String, List<String>>{
+  'lead': [
+    'search',
+    'status',
+    'segment',
+    'country',
+    'city',
+    'assigned_to',
+    'do_not_contact',
+    'tag_id',
+  ],
+  'account': ['search', 'industry', 'country', 'city'],
+  'contact': ['search', 'account_id'],
+};
+
+/// Column keys a saved view may pin per entity type — the
+/// backend's exact allowlist (`view_column_keys`); a
+/// `custom_<key>` column is additionally accepted server-side.
+const savedViewColumnKeys = <String, List<String>>{
+  'lead': [
+    'business_name',
+    'segment',
+    'status',
+    'city',
+    'country_code',
+    'category',
+    'rating',
+    'review_count',
+    'phone',
+    'email',
+    'website_url',
+    'proposed_price_usd',
+    'assigned_to',
+    'do_not_contact',
+    'created_at',
+    'updated_at',
+  ],
+  'account': [
+    'name',
+    'domain',
+    'industry',
+    'city',
+    'country_code',
+    'created_at',
+    'updated_at',
+  ],
+  'contact': [
+    'full_name',
+    'job_title',
+    'account_id',
+    'created_at',
+    'updated_at',
+  ],
+};
+
+/// Sort fields a saved view may carry per entity type — the
+/// backend's exact allowlist (`view_sort_keys`); direction is
+/// `asc` or `desc`.
+const savedViewSortKeys = <String, List<String>>{
+  'lead': ['priority_rank', 'created_at', 'updated_at', 'business_name'],
+  'account': ['name', 'created_at', 'updated_at'],
+  'contact': ['full_name', 'created_at', 'updated_at'],
+};
+
+/// One saved CRM list view (wave 62). Definitions carry no
+/// record data: applying a view still runs through the
+/// caller's record scope server-side, so sharing a view never
+/// widens anyone's data access. A private view belongs to its
+/// owner; another user's private view answers 404.
+final class SavedView {
+  const SavedView({
+    required this.id,
+    required this.workspaceId,
+    required this.ownerUserId,
+    required this.entityType,
+    required this.name,
+    required this.visibility,
+    required this.isDefault,
+    required this.filters,
+    required this.columns,
+    required this.sort,
+    this.createdAt,
+    this.updatedAt,
+  });
+  final String id;
+  final String workspaceId;
+  final String ownerUserId;
+  final String entityType;
+  final String name;
+
+  /// `private` (owner only) or `shared` (whole workspace).
+  final String visibility;
+
+  /// The owner's default view for this entity type (at most
+  /// one per owner and entity type, enforced server-side).
+  final bool isDefault;
+
+  /// Allowlisted filter object (see [savedViewFilterKeys]).
+  final Map<String, Object?> filters;
+
+  /// Pinned display columns (see [savedViewColumnKeys]).
+  final List<String> columns;
+
+  /// `{field, direction}` sort object; either key may be
+  /// absent when the server stored an empty sort.
+  final Map<String, Object?> sort;
+  final DateTime? createdAt;
+  final DateTime? updatedAt;
+
+  bool get shared => visibility == 'shared';
+  String? get sortField => sort['field'] as String?;
+  String? get sortDirection => sort['direction'] as String?;
+}
+
+/// Create inputs (`CreateSavedViewRequest`). Shared views
+/// need `crm.views.manage` at all scope server-side; private
+/// views need own scope or better. At most 50 views per owner
+/// and entity type.
+final class CreateSavedViewInput {
+  const CreateSavedViewInput({
+    required this.entityType,
+    required this.name,
+    this.visibility = 'private',
+    this.isDefault = false,
+    this.filters = const {},
+    this.columns = const [],
+    this.sort = const {},
+  });
+  final String entityType;
+  final String name;
+  final String visibility;
+  final bool isDefault;
+  final Map<String, Object?> filters;
+  final List<String> columns;
+  final Map<String, Object?> sort;
+}
+
+/// Patch inputs (`PatchSavedViewRequest`): presence is write
+/// intent, so the editor sends every field explicitly —
+/// clearing filters/columns/sort sends the empty value, which
+/// the server stores (an omitted key would keep the old one).
+/// Entity type and owner are immutable server-side.
+final class PatchSavedViewInput {
+  const PatchSavedViewInput({
+    required this.name,
+    required this.visibility,
+    required this.isDefault,
+    required this.filters,
+    required this.columns,
+    required this.sort,
+  });
+  final String name;
+  final String visibility;
+  final bool isDefault;
+  final Map<String, Object?> filters;
+  final List<String> columns;
+  final Map<String, Object?> sort;
+}

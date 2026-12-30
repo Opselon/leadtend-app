@@ -79,3 +79,16 @@ final crmExportsProvider = FutureProvider.autoDispose
         ref.watch(crmCompletenessRepositoryProvider).exports(offset: offset),
       );
     });
+
+/// Saved views (wave 62): shared + own private, optionally
+/// filtered by entity type. Only watched after the caller's
+/// `crm.views.view` check.
+final savedViewsProvider = FutureProvider.autoDispose
+    .family<List<SavedView>, String?>((ref, entityType) {
+      _workspaceId(ref);
+      return _unwrap(
+        ref
+            .watch(crmCompletenessRepositoryProvider)
+            .listViews(entityType: entityType),
+      );
+    });

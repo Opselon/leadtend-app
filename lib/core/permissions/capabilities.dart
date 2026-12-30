@@ -115,6 +115,8 @@ final class Capabilities {
     'crm.custom_fields.manage',
     'crm.timeline.view',
     'crm.export',
+    'crm.views.view',
+    'crm.views.manage',
   ]);
 
   /// BI hub (dashboards/reports/KPIs/usage, contract issue #58):
@@ -211,18 +213,22 @@ final class Capabilities {
   bool get hasLibraryAccess =>
       hasAny(const ['tags.view', 'tags.manage', 'media.view', 'media.manage']);
 
-  /// CRM completeness hub (wave 61): visible with any of its
-  /// four keys; each section then gates on its own exact key
-  /// (definitions list `crm.custom_fields.view`, schema writes
-  /// `crm.custom_fields.manage`, ledger/download `crm.export`)
-  /// and fetches nothing without it. Record values/timeline
-  /// live on the lead/account/contact detail pages and
-  /// additionally need the entity view/update keys there.
+  /// CRM completeness hub (waves 61–62): visible with any of
+  /// its six keys; each section then gates on its own exact
+  /// key (definitions list `crm.custom_fields.view`, schema
+  /// writes `crm.custom_fields.manage`, saved views
+  /// `crm.views.view`/`crm.views.manage`, ledger/download
+  /// `crm.export`) and fetches nothing without it. Record
+  /// values/timeline live on the lead/account/contact detail
+  /// pages and additionally need the entity view/update keys
+  /// there.
   bool get hasCrmCompletenessAccess => hasAny(const [
     'crm.custom_fields.view',
     'crm.custom_fields.manage',
     'crm.timeline.view',
     'crm.export',
+    'crm.views.view',
+    'crm.views.manage',
   ]);
 }
 
@@ -464,4 +470,10 @@ abstract final class Perm {
   static const crmCustomFieldsManage = 'crm.custom_fields.manage';
   static const crmTimelineView = 'crm.timeline.view';
   static const crmExport = 'crm.export';
+  // CRM saved views (wave 62, exact rbac_guard keys): list/get
+  // crm.views.view; create/patch/delete/default
+  // crm.views.manage (shared writes additionally need manage
+  // at all scope, enforced server-side; no step-up).
+  static const crmViewsView = 'crm.views.view';
+  static const crmViewsManage = 'crm.views.manage';
 }
