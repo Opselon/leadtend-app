@@ -44,7 +44,7 @@ parameters. The app uses the real handler parameters.
 | Feature | Source of truth | States verified |
 | --- | --- | --- |
 | Registration / login / password reset / email verify / invitation | `/auth/register|login|password/*|email/*|invitations/accept`, session cookie in secure storage | loading, validation, server error envelope verbatim, unverified-email path |
-| Google sign-in | `/auth/providers` (`google_enabled`) | Honest notice: completes on website; native needs backend deep-link one-time-code exchange. Never fakes a session. |
+| Google sign-in | `/auth/providers` (`google_enabled`), `/auth/google/start?client=app` + `/auth/google/exchange` (ADR 0064) | Native Android/iOS PKCE deep-link flow, MFA second factor reused, stable error guidance; Windows honest website fallback. Never fakes a session. |
 | Session lifecycle | `/auth/me|sessions|logout|logout-all|workspace`, 401 anywhere signs out via unauthorized bus | session list/revoke, workspace switch, expiry |
 | Profile & privacy | `/customer/profile`, `/auth/identities`, `/legal/consent|marketing-consent` | permission-gated route, linked identities, consent toggles; no documents/addresses/branding endpoint exists — not rendered |
 | Workspaces / team / roles | `/workspaces`, `/team`, `/team/invitations`, `/roles`, `/permissions/*` | permission-gated tabs and writes |
@@ -92,13 +92,11 @@ parameters. The app uses the real handler parameters.
 
 ## Known blockers (exact)
 
-1. Native Google sign-in: backend deep-link one-time-code exchange
-   does not exist yet.
-2. Customer workspace + support chat + public articles endpoints are
+1. Customer workspace + support chat + public articles endpoints are
    absent from backend OpenAPI (app degrades honestly).
-3. Support tickets depth (categories, priority, assignment,
+2. Support tickets depth (categories, priority, assignment,
    attachments, SLA, satisfaction): no backend endpoints.
-4. Social channel connection (WhatsApp/Instagram/Facebook/X inboxes):
+3. Social channel connection (WhatsApp/Instagram/Facebook/X inboxes):
    no backend integration endpoints in contract except
    `GET /integrations/status` (staff, unused); platform app review
    and credentials are prerequisites. Sender profiles are identity

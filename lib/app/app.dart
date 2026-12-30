@@ -9,6 +9,7 @@ import 'package:leadtend_app/core/design_system/motion.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
+import 'package:leadtend_app/features/auth/presentation/controllers/google_sign_in_controller.dart';
 import 'package:leadtend_app/features/settings/domain/entities/app_settings.dart';
 import 'package:leadtend_app/features/settings/presentation/controllers/settings_controller.dart';
 import 'package:material_ui/material_ui.dart';
@@ -72,6 +73,21 @@ class _LeadTendAppState extends ConsumerState<LeadTendApp>
   Widget build(BuildContext context) {
     final router = ref.watch(routerProvider);
     final settings = ref.watch(settingsControllerProvider);
+    // Activate the Google deep-link listener from the first frame so
+    // a cold start from tech.leadtend.app://auth completes even
+    // before the login page builds. MFA/error outcomes belong on
+    // the login page; success lands via the router redirect.
+    ref.watch(googleSignInControllerProvider);
+    ref.listen(googleSignInControllerProvider, (_, next) {
+      final needsLogin =
+          next is GoogleSignInMfaRequired ||
+          (next is GoogleSignInFailed && next.fromPendingFlow);
+      if (!needsLogin) return;
+      if (ref.read(authControllerProvider) is AuthSignedIn) return;
+      if (router.state.matchedLocation != '/login') {
+        router.go('/login');
+      }
+    });
     final themeMode = switch (settings.themeMode) {
       AppThemeMode.dark => ThemeMode.dark,
       AppThemeMode.light => ThemeMode.light,

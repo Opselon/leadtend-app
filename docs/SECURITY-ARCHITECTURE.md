@@ -39,9 +39,13 @@ Anything embedded in a shipped binary (APK/IPA/EXE) is extractable with
   are never logged; verbose network logging is absent in release builds.
 - Optional biometric app lock (device biometrics/PIN) on top of the
   session. It is a local convenience gate, not an authentication factor.
-- Google sign-in completes on the website until the backend provides a
-  native deep-link one-time-code exchange (tracked issue). The app says
-  so instead of faking a flow.
+- Native Google sign-in (Android/iOS) uses the backend deep-link
+  one-time-code exchange (ADR 0064) with PKCE S256: the verifier is
+  persisted only in secure storage with a 10-minute expiry, the start
+  URL opens in the system browser (never an in-app webview), and the
+  `tech.leadtend.app://auth` callback is honored only while a flow
+  this app started is pending. Windows keeps the honest website
+  fallback instead of starting a flow that cannot return.
 
 ## Authorization
 
@@ -79,7 +83,6 @@ protection requiring CI, private vulnerability reporting (SECURITY.md).
 
 ## Backend follow-ups (tracked as issues)
 
-- Native Google sign-in deep-link one-time-code exchange
 - Customer work-plan / progress endpoint (timeline is derived today)
 - Device/session naming for the sessions list
 - Payment provider activation (checkout shows honest disabled state)

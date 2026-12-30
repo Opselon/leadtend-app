@@ -4,9 +4,11 @@ import 'package:leadtend_app/core/cache/cache.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
 import 'package:leadtend_app/core/platform/platform_info.dart';
 import 'package:leadtend_app/core/storage/secure_cookie_store.dart';
+import 'package:leadtend_app/features/auth/data/datasources/app_links_google_deep_link_source.dart';
 import 'package:leadtend_app/features/auth/data/datasources/auth_remote_datasource.dart';
 import 'package:leadtend_app/features/auth/data/repositories/auth_repository_impl.dart';
 import 'package:leadtend_app/features/auth/domain/repositories/auth_repository.dart';
+import 'package:leadtend_app/features/auth/domain/repositories/google_deep_link_source.dart';
 import 'package:leadtend_app/features/b2b_commerce/data/b2b_datasource.dart';
 import 'package:leadtend_app/features/b2b_commerce/domain/b2b_repository.dart';
 import 'package:leadtend_app/features/billing/data/datasources/billing_remote_datasource.dart';
@@ -111,6 +113,7 @@ import 'package:leadtend_app/features/support/data/repositories/support_reposito
 import 'package:leadtend_app/features/support/domain/repositories/support_chat_repository.dart';
 import 'package:leadtend_app/features/support/domain/repositories/support_repository.dart';
 import 'package:leadtend_app/platform/shared/local_auth_biometric_gate.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 /// Riverpod 3 retries failing providers automatically (up to 10 times).
 /// LeadTend keeps the pre-3.0 behavior: a failure surfaces immediately as
@@ -164,6 +167,22 @@ final apiClientProvider = Provider<ApiClient>(
 final authRepositoryProvider = Provider<AuthRepository>(
   (ref) =>
       AuthRepositoryImpl(AuthRemoteDataSource(ref.watch(apiClientProvider))),
+);
+
+/// Incoming deep links for the native Google sign-in callback.
+/// Tests override with a fake source.
+final googleDeepLinkSourceProvider = Provider<GoogleDeepLinkSource>(
+  (ref) => AppLinksGoogleDeepLinkSource(),
+);
+
+/// Opens a URL in the system browser (custom tab / external app).
+/// Google OAuth must never run in an in-app webview. Tests override
+/// with a recording fake.
+typedef ExternalUrlLauncher = Future<bool> Function(Uri uri);
+
+final externalUrlLauncherProvider = Provider<ExternalUrlLauncher>(
+  (ref) =>
+      (uri) => launchUrl(uri, mode: LaunchMode.externalApplication),
 );
 
 final ordersRepositoryProvider = Provider<OrdersRepository>(

@@ -85,16 +85,33 @@ final class AuthController extends Notifier<AuthState> {
       ref.read(authRepositoryProvider),
     )();
     if (!ref.mounted) return;
-    result.fold(
-      _signedIn,
-      (failure) => _signedOut(
+    result.fold(_signedIn, (failure) {
+      // A sign-in that completed while restore was in flight (the
+      // Google deep link cold-starts the app and exchanges before
+      // /auth/me answers) must not be overwritten by the stale 401.
+      if (state is AuthSignedIn) return;
+      _signedOut(
         message: failure is UnauthorizedFailure ? null : failure.message,
         // A 401 means the session is gone: wipe. A network failure may
         // be transient, so the returning account keeps its cache.
         wipeCache: failure is UnauthorizedFailure,
-      ),
-    );
+      );
+    });
   }
+
+  /// Applies a first-factor outcome (password or Google exchange).
+  ({bool mfaRequired, Failure? failure}) _applyLoginOutcome(
+    Result<LoginOutcome> result,
+  ) => result.fold(
+    (outcome) => switch (outcome) {
+      LoginSignedIn(:final session) => () {
+        _signedIn(session);
+        return (mfaRequired: false, failure: null);
+      }(),
+      LoginMfaRequired() => (mfaRequired: true, failure: null),
+    },
+    (failure) => (mfaRequired: false, failure: failure),
+  );
 
   /// First factor. `mfaRequired` is true when the account has
   /// two-factor enabled: no session exists yet and the caller
@@ -107,16 +124,12 @@ final class AuthController extends Notifier<AuthState> {
       identifier,
       password,
     );
-    return result.fold(
-      (outcome) => switch (outcome) {
-        LoginSignedIn(:final session) => () {
-          _signedIn(session);
-          return (mfaRequired: false, failure: null);
-        }(),
-        LoginMfaRequired() => (mfaRequired: true, failure: null),
-      },
-      (failure) => (mfaRequired: false, failure: failure),
-    );
+    final outcome = _applyLoginOutcome(result);
+    if (outcome.failure == null && !outcome.mfaRequired) {
+      // Password sign-in won: any pending Google flow is moot.
+      _discardPendingGoogleBestEffort();
+    }
+    return outcome;
   }
 
   /// Second factor: returns null on success (now signed in), or
@@ -128,8 +141,45 @@ final class AuthController extends Notifier<AuthState> {
         .completeMfaLogin(code);
     return result.fold((session) {
       _signedIn(session);
+      _discardPendingGoogleBestEffort();
       return null;
     }, (failure) => failure);
+  }
+
+  /// Starts native Google sign-in; returns the start URL to open in
+  /// the system browser, or the failure to display.
+  Future<({Uri? uri, Failure? failure})> beginGoogleSignIn() async {
+    final result = await ref.read(authRepositoryProvider).beginGoogleSignIn();
+    return result.fold(
+      (uri) => (uri: uri, failure: null),
+      (failure) => (uri: null, failure: failure),
+    );
+  }
+
+  /// Exchanges the Google deep-link one-time code. Same outcome
+  /// contract as [login]: Google is only the first factor, so an
+  /// MFA account still completes via [completeMfaLogin].
+  Future<({bool mfaRequired, Failure? failure})> exchangeGoogleCode(
+    String code,
+  ) async => _applyLoginOutcome(
+    await ref.read(authRepositoryProvider).exchangeGoogleCode(code),
+  );
+
+  Future<bool> hasPendingGoogleSignIn() =>
+      ref.read(authRepositoryProvider).hasPendingGoogleSignIn();
+
+  Future<void> discardPendingGoogleSignIn() =>
+      ref.read(authRepositoryProvider).discardPendingGoogleSignIn();
+
+  /// Cleanup after a completed sign-in must never break that
+  /// sign-in; a leftover pending entry expires on its own.
+  void _discardPendingGoogleBestEffort() {
+    unawaited(
+      ref
+          .read(authRepositoryProvider)
+          .discardPendingGoogleSignIn()
+          .onError((Object _, StackTrace _) {}),
+    );
   }
 
   Future<({RegisterOutcome? outcome, Failure? failure})> register({

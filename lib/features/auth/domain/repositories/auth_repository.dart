@@ -12,6 +12,28 @@ abstract interface class AuthRepository {
   /// authenticator or recovery code (challenge cookie set by
   /// [login], 5-minute window, attempt-capped server-side).
   Future<Result<Session>> completeMfaLogin(String code);
+
+  /// Starts native Google sign-in: generates a PKCE pair, persists
+  /// the verifier in secure storage (short expiry, survives a cold
+  /// start from the deep link), and returns the backend start URL
+  /// to open in the system browser.
+  Future<Result<Uri>> beginGoogleSignIn();
+
+  /// Exchanges the deep-link one-time code using the pending PKCE
+  /// verifier. Fails without any network call when no pending flow
+  /// exists (spoofed/stale link). The pending verifier is cleared
+  /// before the attempt: the code is single-use, so a retry always
+  /// starts a fresh flow. Google is only the first factor —
+  /// [LoginMfaRequired] still completes via [completeMfaLogin].
+  Future<Result<LoginOutcome>> exchangeGoogleCode(String code);
+
+  /// Whether a Google flow started by this app is still pending.
+  /// Deep links are only honored when this is true.
+  Future<bool> hasPendingGoogleSignIn();
+
+  /// Drops any pending Google flow (error deep link, browser could
+  /// not open, password sign-in won the race).
+  Future<void> discardPendingGoogleSignIn();
   Future<Result<RegisterOutcome>> register({
     required String email,
     required String password,

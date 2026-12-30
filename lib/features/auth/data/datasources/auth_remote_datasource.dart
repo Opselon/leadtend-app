@@ -21,6 +21,29 @@ final class AuthRemoteDataSource {
   Future<Result<JsonMap>> loginMfa(String code) =>
       _api.postMap('/api/v1/auth/login/mfa', body: {'code': code});
 
+  /// Native Google sign-in start URL (backend ADR 0064): opened in
+  /// the system browser — never an in-app webview, which Google
+  /// OAuth forbids. `client=app` tells the backend to redirect back
+  /// to the app deep link with a one-time code bound to this PKCE
+  /// S256 [codeChallenge].
+  Uri googleStartUri(String codeChallenge) => Uri.parse(_api.baseUrl)
+      .resolve('/api/v1/auth/google/start')
+      .replace(
+        queryParameters: {'client': 'app', 'code_challenge': codeChallenge},
+      );
+
+  /// Exchanges the deep-link one-time [code] plus the PKCE
+  /// [codeVerifier] for the same login response shape as [login];
+  /// the session (or MFA challenge) cookie arrives via Set-Cookie
+  /// and is captured by the API client exactly like password login.
+  Future<Result<JsonMap>> exchangeGoogleCode({
+    required String code,
+    required String codeVerifier,
+  }) => _api.postMap(
+    '/api/v1/auth/google/exchange',
+    body: {'code': code, 'code_verifier': codeVerifier},
+  );
+
   Future<Result<JsonMap>> register(JsonMap body) =>
       _api.postMap('/api/v1/auth/register', body: body);
 
