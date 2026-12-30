@@ -4,6 +4,7 @@ import 'package:leadtend_app/features/profile/domain/entities/api_keys.dart';
 import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
 import 'package:leadtend_app/features/profile/domain/entities/mfa.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
+import 'package:leadtend_app/features/profile/domain/entities/webhooks.dart';
 
 abstract interface class ProfileRepository {
   Future<Result<CustomerProfile>> profile();
@@ -72,6 +73,56 @@ abstract interface class ProfileRepository {
   /// Delete a key and its usage history (requires
   /// `developer.manage` + fresh step-up).
   Future<Result<void>> deleteApiKey(String id);
+
+  /// Workspace webhook endpoints (wave 60, requires
+  /// `developer.view`).
+  Future<Result<WebhookEndpointList>> webhookEndpoints();
+
+  /// Create an endpoint (requires `developer.manage` + fresh
+  /// step-up). The returned signing secret is shown once and
+  /// never stored. 503 when server signing is not configured.
+  Future<Result<WebhookEndpointSecret>> createWebhookEndpoint(
+    CreateWebhookInput input,
+  );
+
+  /// Partial update (requires `developer.manage` + fresh
+  /// step-up); re-enabling resets the failure counter and clears
+  /// the disabled reason server-side.
+  Future<Result<WebhookEndpoint>> updateWebhookEndpoint(
+    String id,
+    UpdateWebhookInput input,
+  );
+
+  /// Delete an endpoint; its deliveries cascade (requires
+  /// `developer.manage` + fresh step-up).
+  Future<Result<void>> deleteWebhookEndpoint(String id);
+
+  /// Rotate the signing secret (requires `developer.manage` +
+  /// fresh step-up); the previous secret stays signable for
+  /// [graceHours] (0 = immediate cutover).
+  Future<Result<WebhookEndpointSecret>> rotateWebhookSecret(
+    String id,
+    int graceHours,
+  );
+
+  /// Queue a `webhook.test` delivery (requires
+  /// `developer.manage` + fresh step-up); 409 when disabled.
+  Future<Result<WebhookQueued>> testWebhookEndpoint(String id);
+
+  /// Delivery log for one endpoint (requires `developer.view`),
+  /// optionally filtered by [status].
+  Future<Result<WebhookDeliveryList>> webhookDeliveries(
+    String endpointId, {
+    String? status,
+    int offset = 0,
+  });
+
+  /// Re-queue a dead delivery (requires `developer.manage` +
+  /// fresh step-up); only dead deliveries replay (409 otherwise).
+  Future<Result<WebhookQueued>> replayWebhookDelivery(
+    String endpointId,
+    String deliveryId,
+  );
 
   /// Caller's two-factor state (wave 59, authenticated-only:
   /// own account, no permission key).

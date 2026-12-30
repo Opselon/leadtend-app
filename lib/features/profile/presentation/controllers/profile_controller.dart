@@ -5,6 +5,7 @@ import 'package:leadtend_app/features/profile/domain/entities/api_keys.dart';
 import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
 import 'package:leadtend_app/features/profile/domain/entities/mfa.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
+import 'package:leadtend_app/features/profile/domain/entities/webhooks.dart';
 
 final profileProvider = FutureProvider.autoDispose<CustomerProfile>((
   ref,
@@ -57,3 +58,27 @@ final mfaStatusProvider = FutureProvider.autoDispose<MfaStatus>((ref) async {
   if (value == null) throw result.failureOrNull!;
   return value;
 });
+
+/// Workspace webhook endpoints. Watched only when the session
+/// holds `developer.view`; nothing is fetched without it.
+final webhookEndpointsProvider =
+    FutureProvider.autoDispose<WebhookEndpointList>((ref) async {
+      final result = await ref
+          .watch(profileRepositoryProvider)
+          .webhookEndpoints();
+      final value = result.valueOrNull;
+      if (value == null) throw result.failureOrNull!;
+      return value;
+    });
+
+/// Delivery log for one endpoint, optionally status-filtered.
+/// Key is `(endpointId, status)` with status null for all.
+final webhookDeliveriesProvider = FutureProvider.autoDispose
+    .family<WebhookDeliveryList, (String, String?)>((ref, key) async {
+      final result = await ref
+          .watch(profileRepositoryProvider)
+          .webhookDeliveries(key.$1, status: key.$2);
+      final value = result.valueOrNull;
+      if (value == null) throw result.failureOrNull!;
+      return value;
+    });

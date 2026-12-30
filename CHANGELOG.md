@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.61.0 — webhooks (wave 60)
+
+- Eight previously unwired webhook-endpoint operations wired
+  end-to-end in Profile, rendered only with `developer.view` or
+  `developer.manage` (the list and delivery logs fetch only with
+  `developer.view`; a manage-only session sees an honest notice
+  and can still create): list (GET /webhook-endpoints), create
+  (POST /webhook-endpoints with name 1–120, HTTPS URL on the
+  default port, event types from the server's closed catalog),
+  edit/enable/disable (PATCH /webhook-endpoints/{id};
+  re-enabling resets the failure counter server-side), delete
+  (DELETE /webhook-endpoints/{id}, deliveries cascade), rotate
+  signing secret (POST /webhook-endpoints/{id}/rotate-secret
+  with 0–72h grace), test ping
+  (POST /webhook-endpoints/{id}/test, enabled endpoints only),
+  delivery log with status filter
+  (GET /webhook-endpoints/{id}/deliveries) and replay of dead
+  deliveries (POST .../deliveries/{delivery_id}/replay). Every
+  mutation needs `developer.manage` plus a fresh step-up
+  server-side; a `step_up_required` answer prompts for
+  password/TOTP and retries once. A created or rotated signing
+  secret is shown exactly once (copy/share sheet) and then
+  dropped — never cached, logged or stored. When the server has
+  no signing key configured its 503 is shown honestly, never
+  faked. Payments untouched.
+
 ## 0.60.0 — two-factor authentication (wave 59)
 
 - Six previously unwired MFA operations wired end-to-end.
