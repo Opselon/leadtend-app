@@ -245,6 +245,32 @@ void main() {
       expect(fake.updateCalls.single.$3['theme'], 'Clean light');
       expect(fake.updateCalls.single.$3['notes'], 'Keep logo');
     });
+
+    testWidgets('unrepresented customization values are preserved', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(900, 1600);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final json = _orderJson()
+        ..['customization'] = {
+          'theme': 'Service-specific theme',
+          'future_field': 'keep-me',
+        };
+      final fake = _FakeOrdersRepository(json);
+      await tester.pumpWidget(
+        _harness(fake, ['orders.view', 'orders.update'], userId: 'u1'),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Edit order'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Review & save'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Save changes'));
+      await tester.pumpAndSettle();
+      expect(fake.updateCalls.single.$3['theme'], 'Service-specific theme');
+      expect(fake.updateCalls.single.$3['future_field'], 'keep-me');
+    });
   });
 }
 

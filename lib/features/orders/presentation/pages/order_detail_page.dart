@@ -613,6 +613,27 @@ class _EditOrderDialogState extends State<_EditOrderDialog> {
   bool get _submit =>
       widget.order.isPendingPayment || (widget.isOwn && _submitDraft);
 
+  /// PATCH replaces customization wholesale, so values this
+  /// dialog does not represent (unknown keys, or a select value
+  /// outside the known options) are preserved verbatim; only
+  /// represented fields the user cleared are dropped.
+  Map<String, String> _resultCustomization() {
+    final original = widget.order.customization;
+    return {
+      for (final e in original.entries)
+        if (!_selects.containsKey(e.key) && !_texts.contains(e.key))
+          e.key: e.value,
+      for (final e in _selectValues.entries)
+        if (e.value != null)
+          e.key: e.value!
+        else if (original[e.key] != null &&
+            !_selects[e.key]!.contains(original[e.key]))
+          e.key: original[e.key]!,
+      for (final e in _textControllers.entries)
+        if (e.value.text.trim().isNotEmpty) e.key: e.value.text.trim(),
+    };
+  }
+
   @override
   void dispose() {
     _requirements.dispose();
@@ -708,12 +729,7 @@ class _EditOrderDialogState extends State<_EditOrderDialog> {
         FilledButton(
           onPressed: () => Navigator.of(context).pop((
             requirements: _requirements.text,
-            customization: {
-              for (final e in _selectValues.entries)
-                if (e.value != null) e.key: e.value!,
-              for (final e in _textControllers.entries)
-                if (e.value.text.trim().isNotEmpty) e.key: e.value.text.trim(),
-            },
+            customization: _resultCustomization(),
             submit: _submit,
           )),
           child: Text(_submit ? 'Review & submit' : 'Review & save'),
