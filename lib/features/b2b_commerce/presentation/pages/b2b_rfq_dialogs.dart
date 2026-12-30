@@ -209,6 +209,10 @@ class _CreateRfqDialogState extends State<_CreateRfqDialog> {
   }
 
   Future<void> _submit() async {
+    if (_budget.text.trim().isNotEmpty && _minorOf(_budget.text) == null) {
+      setState(() => _error = 'Budget must be a number.');
+      return;
+    }
     final payload = buildRfqPayload(
       buyerBusinessId: _buyerId,
       title: _title.text,
@@ -599,6 +603,11 @@ class _RfqDetailDialogState extends State<_RfqDetailDialog> {
   }
 
   Future<void> _quote() async {
+    if (_leadTime.text.trim().isNotEmpty &&
+        int.tryParse(_leadTime.text.trim()) == null) {
+      setState(() => _error = 'Lead time must be a whole number of days.');
+      return;
+    }
     final payload = buildQuotationPayload(
       supplierBusinessId: _quoteBusinessId,
       submitted: _quoteSubmitted,

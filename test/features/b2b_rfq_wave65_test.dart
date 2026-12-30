@@ -479,4 +479,30 @@ void main() {
     expect(find.text('Verified business'), findsOneWidget);
     expect(find.textContaining('Industrial supplies'), findsOneWidget);
   });
+
+  testWidgets('malformed budget is rejected, never silently '
+      'dropped (Codex P2)', (tester) async {
+    final fake = _FakeB2b();
+    await _pump(tester, fake, const [
+      'customer.b2b.view',
+      'customer.b2b.manage',
+    ]);
+    await tester.tap(find.text('RFQs'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('New RFQ'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.widgetWithText(TextField, 'Title'), 'Desks');
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Item 1 name'),
+      'Desk',
+    );
+    await tester.enterText(
+      find.widgetWithText(TextField, 'Budget (optional)'),
+      'not-a-number',
+    );
+    await tester.tap(find.text('Create draft'));
+    await tester.pumpAndSettle();
+    expect(find.text('Budget must be a number.'), findsOneWidget);
+    expect(fake.createdRfq, isNull);
+  });
 }
