@@ -4,6 +4,7 @@ import 'package:leadtend_app/features/profile/domain/entities/api_keys.dart';
 import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
 import 'package:leadtend_app/features/profile/domain/entities/mfa.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
+import 'package:leadtend_app/features/profile/domain/entities/webhooks.dart';
 
 abstract final class ProfileModels {
   static CustomerProfile profile(JsonMap json) => CustomerProfile(
@@ -154,4 +155,62 @@ abstract final class MfaModels {
   /// `{recovery_codes: [...]}` — returned exactly once.
   static List<String> recoveryCodes(JsonMap json) =>
       json.stringList('recovery_codes');
+}
+
+abstract final class WebhookModels {
+  static WebhookEndpoint endpoint(JsonMap json) => WebhookEndpoint(
+    id: json.str('id') ?? '',
+    name: json.str('name') ?? '',
+    url: json.str('url') ?? '',
+    eventTypes: json.stringList('event_types'),
+    enabled: json.boolean('enabled') ?? false,
+    secretVersion: json.integer('secret_version') ?? 0,
+    consecutiveFailures: json.integer('consecutive_failures') ?? 0,
+    disabledReason: json.str('disabled_reason'),
+    createdAt: json.date('created_at'),
+    updatedAt: json.date('updated_at'),
+  );
+
+  /// Flat `{items, total}` list (capped server-side).
+  static WebhookEndpointList list(JsonMap json) => WebhookEndpointList(
+    items: json.nestedList('items').map(endpoint).toList(growable: false),
+    total: json.integer('total') ?? 0,
+  );
+
+  /// `{endpoint, signing_secret}` — the secret exists only in
+  /// this response.
+  static WebhookEndpointSecret secret(JsonMap json) => WebhookEndpointSecret(
+    endpoint: endpoint(json.nested('endpoint')),
+    signingSecret: json.str('signing_secret') ?? '',
+  );
+
+  static WebhookDelivery delivery(JsonMap json) => WebhookDelivery(
+    id: json.str('id') ?? '',
+    endpointId: json.str('endpoint_id') ?? '',
+    eventId: json.str('event_id') ?? '',
+    eventType: json.str('event_type') ?? '',
+    status: json.str('status') ?? 'unknown',
+    attempts: json.integer('attempts') ?? 0,
+    nextAttemptAt: json.date('next_attempt_at'),
+    lastStatusCode: json.integer('last_status_code'),
+    lastError: json.str('last_error'),
+    deliveredAt: json.date('delivered_at'),
+    createdAt: json.date('created_at'),
+    updatedAt: json.date('updated_at'),
+  );
+
+  /// `{items, total, limit, offset}` delivery log page.
+  static WebhookDeliveryList deliveries(JsonMap json) => WebhookDeliveryList(
+    items: json.nestedList('items').map(delivery).toList(growable: false),
+    total: json.integer('total') ?? 0,
+    limit: json.integer('limit') ?? 0,
+    offset: json.integer('offset') ?? 0,
+  );
+
+  /// 202 `{event_id, delivery_id, status}` acknowledgement.
+  static WebhookQueued queued(JsonMap json) => WebhookQueued(
+    eventId: json.str('event_id') ?? '',
+    deliveryId: json.str('delivery_id') ?? '',
+    status: json.str('status') ?? '',
+  );
 }

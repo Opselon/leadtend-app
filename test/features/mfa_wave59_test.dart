@@ -32,6 +32,7 @@ import 'package:leadtend_app/features/profile/domain/entities/api_keys.dart';
 import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
 import 'package:leadtend_app/features/profile/domain/entities/mfa.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
+import 'package:leadtend_app/features/profile/domain/entities/webhooks.dart';
 import 'package:leadtend_app/features/profile/domain/repositories/profile_repository.dart';
 import 'package:leadtend_app/features/profile/presentation/widgets/mfa_section.dart';
 import 'package:material_ui/material_ui.dart';
@@ -125,6 +126,39 @@ final class _FakeProfileRepository implements ProfileRepository {
   final List<({String? password, String? code})> disableCalls = [];
   final List<({String? password, String? code})> regenerateCalls = [];
 
+  @override
+  Future<Result<WebhookEndpointList>> webhookEndpoints() =>
+      throw UnimplementedError();
+  @override
+  Future<Result<WebhookEndpointSecret>> createWebhookEndpoint(
+    CreateWebhookInput input,
+  ) => throw UnimplementedError();
+  @override
+  Future<Result<WebhookEndpoint>> updateWebhookEndpoint(
+    String id,
+    UpdateWebhookInput input,
+  ) => throw UnimplementedError();
+  @override
+  Future<Result<void>> deleteWebhookEndpoint(String id) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<WebhookEndpointSecret>> rotateWebhookSecret(
+    String id,
+    int graceHours,
+  ) => throw UnimplementedError();
+  @override
+  Future<Result<WebhookQueued>> testWebhookEndpoint(String id) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<WebhookDeliveryList>> webhookDeliveries(
+    String endpointId, {
+    String? status,
+  }) => throw UnimplementedError();
+  @override
+  Future<Result<WebhookQueued>> replayWebhookDelivery(
+    String endpointId,
+    String deliveryId,
+  ) => throw UnimplementedError();
   @override
   Future<Result<MfaStatus>> mfaStatus() async {
     statusCalls++;

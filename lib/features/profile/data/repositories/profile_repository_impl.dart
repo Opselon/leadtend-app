@@ -6,6 +6,7 @@ import 'package:leadtend_app/features/profile/domain/entities/api_keys.dart';
 import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
 import 'package:leadtend_app/features/profile/domain/entities/mfa.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
+import 'package:leadtend_app/features/profile/domain/entities/webhooks.dart';
 import 'package:leadtend_app/features/profile/domain/repositories/profile_repository.dart';
 
 final class ProfileRepositoryImpl implements ProfileRepository {
@@ -137,6 +138,77 @@ final class ProfileRepositoryImpl implements ProfileRepository {
 
   @override
   Future<Result<void>> deleteApiKey(String id) => _remote.deleteApiKey(id);
+
+  @override
+  Future<Result<WebhookEndpointList>> webhookEndpoints() async {
+    final result = await _remote.webhookEndpoints();
+    return result.fold((json) => Ok(WebhookModels.list(json)), Err.new);
+  }
+
+  @override
+  Future<Result<WebhookEndpointSecret>> createWebhookEndpoint(
+    CreateWebhookInput input,
+  ) async {
+    final result = await _remote.createWebhookEndpoint({
+      'name': input.name,
+      'url': input.url,
+      'event_types': input.eventTypes,
+    });
+    return result.fold((json) => Ok(WebhookModels.secret(json)), Err.new);
+  }
+
+  @override
+  Future<Result<WebhookEndpoint>> updateWebhookEndpoint(
+    String id,
+    UpdateWebhookInput input,
+  ) async {
+    final result = await _remote.updateWebhookEndpoint(id, {
+      if (input.name != null) 'name': input.name,
+      if (input.url != null) 'url': input.url,
+      if (input.eventTypes != null) 'event_types': input.eventTypes,
+      if (input.enabled != null) 'enabled': input.enabled,
+    });
+    return result.fold((json) => Ok(WebhookModels.endpoint(json)), Err.new);
+  }
+
+  @override
+  Future<Result<void>> deleteWebhookEndpoint(String id) =>
+      _remote.deleteWebhookEndpoint(id);
+
+  @override
+  Future<Result<WebhookEndpointSecret>> rotateWebhookSecret(
+    String id,
+    int graceHours,
+  ) async {
+    final result = await _remote.rotateWebhookSecret(id, {
+      'grace_hours': graceHours,
+    });
+    return result.fold((json) => Ok(WebhookModels.secret(json)), Err.new);
+  }
+
+  @override
+  Future<Result<WebhookQueued>> testWebhookEndpoint(String id) async {
+    final result = await _remote.testWebhookEndpoint(id);
+    return result.fold((json) => Ok(WebhookModels.queued(json)), Err.new);
+  }
+
+  @override
+  Future<Result<WebhookDeliveryList>> webhookDeliveries(
+    String endpointId, {
+    String? status,
+  }) async {
+    final result = await _remote.webhookDeliveries(endpointId, status: status);
+    return result.fold((json) => Ok(WebhookModels.deliveries(json)), Err.new);
+  }
+
+  @override
+  Future<Result<WebhookQueued>> replayWebhookDelivery(
+    String endpointId,
+    String deliveryId,
+  ) async {
+    final result = await _remote.replayWebhookDelivery(endpointId, deliveryId);
+    return result.fold((json) => Ok(WebhookModels.queued(json)), Err.new);
+  }
 
   @override
   Future<Result<MfaStatus>> mfaStatus() async {

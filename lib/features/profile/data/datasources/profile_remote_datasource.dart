@@ -72,6 +72,51 @@ final class ProfileRemoteDataSource {
   Future<Result<void>> deleteApiKey(String id) =>
       _api.deleteVoid('/api/v1/api-keys/${Uri.encodeComponent(id)}');
 
+  // Webhook endpoints (wave 60). List/deliveries are reads;
+  // create/rotate return the signing secret exactly once. Every
+  // mutation requires a fresh step-up server-side; a
+  // `step_up_required` failure prompts for proof via [stepUp]
+  // and the caller retries once.
+  Future<Result<JsonMap>> webhookEndpoints() =>
+      _api.getMap('/api/v1/webhook-endpoints');
+
+  Future<Result<JsonMap>> createWebhookEndpoint(JsonMap body) =>
+      _api.postMap('/api/v1/webhook-endpoints', body: body);
+
+  Future<Result<JsonMap>> updateWebhookEndpoint(String id, JsonMap body) =>
+      _api.patchMap(
+        '/api/v1/webhook-endpoints/${Uri.encodeComponent(id)}',
+        body: body,
+      );
+
+  Future<Result<void>> deleteWebhookEndpoint(String id) =>
+      _api.deleteVoid('/api/v1/webhook-endpoints/${Uri.encodeComponent(id)}');
+
+  Future<Result<JsonMap>> rotateWebhookSecret(String id, JsonMap body) =>
+      _api.postMap(
+        '/api/v1/webhook-endpoints/${Uri.encodeComponent(id)}/rotate-secret',
+        body: body,
+      );
+
+  Future<Result<JsonMap>> testWebhookEndpoint(String id) =>
+      _api.postMap('/api/v1/webhook-endpoints/${Uri.encodeComponent(id)}/test');
+
+  Future<Result<JsonMap>> webhookDeliveries(
+    String endpointId, {
+    String? status,
+  }) => _api.getMap(
+    '/api/v1/webhook-endpoints/${Uri.encodeComponent(endpointId)}/deliveries',
+    query: {'status': ?status},
+  );
+
+  Future<Result<JsonMap>> replayWebhookDelivery(
+    String endpointId,
+    String deliveryId,
+  ) => _api.postMap(
+    '/api/v1/webhook-endpoints/${Uri.encodeComponent(endpointId)}'
+    '/deliveries/${Uri.encodeComponent(deliveryId)}/replay',
+  );
+
   // Two-factor authentication (wave 59). Every operation is
   // authenticated-only (own account, no permission key); enroll
   // needs a fresh step-up, verify/disable/recovery-codes carry

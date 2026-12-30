@@ -10,6 +10,7 @@ import 'package:leadtend_app/features/profile/presentation/controllers/profile_c
 import 'package:leadtend_app/features/profile/presentation/widgets/api_keys_section.dart';
 import 'package:leadtend_app/features/profile/presentation/widgets/data_rights_section.dart';
 import 'package:leadtend_app/features/profile/presentation/widgets/mfa_section.dart';
+import 'package:leadtend_app/features/profile/presentation/widgets/webhooks_section.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Sign-in & privacy (wave 13): the caller's own linked identities and
@@ -147,7 +148,12 @@ class _AccountPrivacySectionState extends ConsumerState<AccountPrivacySection> {
           const SizedBox(height: 16),
           const DataRightsSection(),
         ],
-        if (canApiKeys) ...[const SizedBox(height: 16), const ApiKeysSection()],
+        if (canApiKeys) ...[
+          const SizedBox(height: 16),
+          const ApiKeysSection(),
+          const SizedBox(height: 16),
+          const WebhooksSection(),
+        ],
       ],
     );
   }

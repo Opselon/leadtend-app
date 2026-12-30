@@ -428,10 +428,11 @@ abstract final class Perm {
   // enforced server-side.
   static const dataExport = 'data.export';
   static const dataErasureRequest = 'data.erasure.request';
-  // Developer platform API keys (wave 58, exact rbac_guard keys):
-  // GET /api-keys developer.view; create/rotate/revoke/delete
-  // developer.manage. Every mutation additionally requires a
-  // fresh step-up, enforced server-side.
+  // Developer platform API keys + webhooks (waves 58/60, exact
+  // rbac_guard keys): GET /api-keys and /webhook-endpoints
+  // developer.view; every mutation developer.manage. Every
+  // mutation additionally requires a fresh step-up, enforced
+  // server-side.
   static const developerView = 'developer.view';
   static const developerManage = 'developer.manage';
 }

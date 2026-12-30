@@ -824,6 +824,9 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Webhooks in Profile: signed event deliveries to your HTTPS '
+      'endpoint, with delivery log, replay and the signing secret '
+      'shown exactly once, behind developer permissions',
   'Two-factor authentication: protect your account with an '
       'authenticator code, set up and managed in Profile, asked '
       'for after your password when you sign in',
@@ -832,6 +835,4 @@ const _whatsNewLines = <String>[
       'secret shown exactly once',
   'Your data, your call: export your data and request account '
       'or workspace erasure from Profile, with step-up confirmation',
-  'Bookings depth for staff: hosts, event types, busy blocks, '
-      'waitlist and attendance marking behind booking permissions',
 ];
