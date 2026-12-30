@@ -103,7 +103,7 @@ class _DefinitionDialogState extends State<_DefinitionDialog> {
         context,
         PatchCustomFieldInput(
           label: label,
-          options: options,
+          options: _needsOptions ? options : null,
           required: _required,
           helpText: _help.text.trim(),
           position: position!,

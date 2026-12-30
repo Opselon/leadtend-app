@@ -104,13 +104,16 @@ final class CreateCustomFieldInput {
 final class PatchCustomFieldInput {
   const PatchCustomFieldInput({
     required this.label,
-    required this.options,
+    this.options,
     required this.required,
     required this.helpText,
     required this.position,
   });
   final String label;
-  final List<String> options;
+
+  /// Null omits the key (non-select types carry no options;
+  /// the server keeps the stored list when omitted).
+  final List<String>? options;
   final bool required;
   final String helpText;
   final int position;

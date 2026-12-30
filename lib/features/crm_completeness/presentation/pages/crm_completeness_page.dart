@@ -485,11 +485,26 @@ class _CrmCompletenessPageState extends ConsumerState<CrmCompletenessPage> {
                 ),
               ),
             if (error != null)
-              Text(
-                error is Failure
-                    ? (error! as Failure).message
-                    : error.toString(),
-                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      error is Failure
+                          ? (error! as Failure).message
+                          : error.toString(),
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                    ),
+                  ),
+                  TextButton.icon(
+                    key: const Key('exports-retry-page'),
+                    onPressed: () =>
+                        ref.invalidate(crmExportsProvider(errorOffset ?? 0)),
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Retry'),
+                  ),
+                ],
               ),
             if (total != null && records.length < total!)
               Align(

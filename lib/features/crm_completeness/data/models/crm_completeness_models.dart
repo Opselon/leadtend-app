@@ -43,10 +43,8 @@ abstract final class CrmCompletenessModels {
       'key': input.key.trim(),
       'label': input.label.trim(),
       'field_type': input.fieldType,
-      'options':
-          (input.fieldType == 'select' || input.fieldType == 'multi_select')
-          ? input.options
-          : const <String>[],
+      if (input.fieldType == 'select' || input.fieldType == 'multi_select')
+        'options': input.options,
       'required': input.required,
       'help_text': help.isEmpty ? null : help,
       'position': ?input.position,
@@ -57,7 +55,7 @@ abstract final class CrmCompletenessModels {
   /// present because presence is write intent.
   static JsonMap patchBody(PatchCustomFieldInput input) => {
     'label': input.label.trim(),
-    'options': input.options,
+    'options': ?input.options,
     'required': input.required,
     'help_text': input.helpText.trim(),
     'position': input.position,

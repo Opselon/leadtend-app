@@ -451,13 +451,26 @@ class _CrmTimelineSectionState extends ConsumerState<CrmTimelineSection> {
                     ),
                   ),
                 if (error != null)
-                  Text(
-                    error is Failure
-                        ? (error! as Failure).message
-                        : error.toString(),
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    ),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          error is Failure
+                              ? (error! as Failure).message
+                              : error.toString(),
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ),
+                      TextButton.icon(
+                        key: const Key('timeline-retry-page'),
+                        onPressed: () =>
+                            ref.invalidate(crmTimelineProvider(errorArgs!)),
+                        icon: const Icon(Icons.refresh),
+                        label: const Text('Retry'),
+                      ),
+                    ],
                   ),
                 if (total != null && entries.length < total!)
                   Align(

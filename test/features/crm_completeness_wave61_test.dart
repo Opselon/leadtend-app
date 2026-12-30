@@ -127,6 +127,7 @@ final class _FakeRepository implements CrmCompletenessRepository {
   List<String> lastTimelineKinds = const [];
   final List<int> timelineOffsets = [];
   int timelineTotal = 1;
+  final Set<int> timelineFailOffsets = {};
 
   @override
   Future<Result<List<CustomFieldDefinition>>> listDefinitions({
@@ -235,6 +236,9 @@ final class _FakeRepository implements CrmCompletenessRepository {
     timelineFetches++;
     lastTimelineKinds = kinds;
     timelineOffsets.add(offset);
+    if (timelineFailOffsets.remove(offset)) {
+      return const Err(ServerFailure('timeline page unavailable'));
+    }
     final count = (timelineTotal - offset).clamp(0, limit);
     return Ok(
       Page(
@@ -388,6 +392,30 @@ void main() {
         'required': true,
         'help_text': null,
       });
+    });
+
+    test('create/patch omit options for non-select types', () async {
+      final adapter = _CaptureAdapter()..responseBody = _definitionJson;
+      final repo = _repo(adapter);
+      await repo.createDefinition(
+        const CreateCustomFieldInput(
+          entityType: 'lead',
+          key: 'notes',
+          label: 'Notes',
+          fieldType: 'text',
+        ),
+      );
+      expect((adapter.calls.single.$3 as Map).containsKey('options'), isFalse);
+      await repo.patchDefinition(
+        'cf-1',
+        const PatchCustomFieldInput(
+          label: 'Notes',
+          required: false,
+          helpText: '',
+          position: 0,
+        ),
+      );
+      expect((adapter.calls.last.$3 as Map).containsKey('options'), isFalse);
     });
 
     test('patch/archive/unarchive hit exact paths', () async {
@@ -787,6 +815,30 @@ void main() {
       await tester.tap(find.byKey(const Key('timeline-kind-audit')));
       await tester.pumpAndSettle();
       expect(repo.lastTimelineKinds, ['audit']);
+    });
+
+    testWidgets('failed later timeline page offers retry', (tester) async {
+      tester.view.physicalSize = const Size(900, 4200);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final repo = _FakeRepository()
+        ..timelineTotal = 60
+        ..timelineFailOffsets.add(50);
+      await tester.pumpWidget(
+        _harness(
+          sections(),
+          repo: repo,
+          permissions: const [Perm.crmTimelineView, Perm.leadsView],
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('timeline-load-more')));
+      await tester.pumpAndSettle();
+      expect(find.text('timeline page unavailable'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('timeline-retry-page')));
+      await tester.pumpAndSettle();
+      expect(repo.timelineOffsets, [0, 50, 50]);
+      expect(find.text('Entry 59'), findsOneWidget);
     });
   });
 }
