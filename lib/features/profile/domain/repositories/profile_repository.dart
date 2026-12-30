@@ -1,5 +1,6 @@
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/profile/domain/entities/account_security.dart';
+import 'package:leadtend_app/features/profile/domain/entities/api_keys.dart';
 import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
 
@@ -48,6 +49,28 @@ abstract interface class ProfileRepository {
   /// Execute a pending erasure request after cooling-off. The
   /// server refuses earlier; its message surfaces verbatim.
   Future<Result<ErasureRequest>> executeErasureRequest(String id);
+
+  /// Workspace API keys, metadata only (wave 58, requires
+  /// `developer.view`).
+  Future<Result<ApiKeyList>> apiKeys();
+
+  /// Create a key (requires `developer.manage` + fresh step-up).
+  /// The returned secret is shown once and never stored.
+  Future<Result<ApiKeySecret>> createApiKey(CreateApiKeyInput input);
+
+  /// Rotate a key's secret (requires `developer.manage` + fresh
+  /// step-up); the previous secret stays valid for [graceHours]
+  /// (0 = immediate cutover). Revoked keys cannot rotate (409,
+  /// surfaced verbatim).
+  Future<Result<ApiKeySecret>> rotateApiKey(String id, int graceHours);
+
+  /// Revoke a key (terminal, idempotent; requires
+  /// `developer.manage` + fresh step-up).
+  Future<Result<ApiKeyInfo>> revokeApiKey(String id);
+
+  /// Delete a key and its usage history (requires
+  /// `developer.manage` + fresh step-up).
+  Future<Result<void>> deleteApiKey(String id);
 
   /// Fresh password-or-TOTP proof (`POST /api/v1/auth/step-up`);
   /// sent once, never stored.

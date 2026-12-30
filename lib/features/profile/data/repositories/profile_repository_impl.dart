@@ -2,6 +2,7 @@ import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/profile/data/datasources/profile_remote_datasource.dart';
 import 'package:leadtend_app/features/profile/data/models/profile_models.dart';
 import 'package:leadtend_app/features/profile/domain/entities/account_security.dart';
+import 'package:leadtend_app/features/profile/domain/entities/api_keys.dart';
 import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
 import 'package:leadtend_app/features/profile/domain/repositories/profile_repository.dart';
@@ -103,6 +104,38 @@ final class ProfileRepositoryImpl implements ProfileRepository {
     final result = await _remote.executeErasureRequest(id);
     return result.fold((json) => Ok(DataRightsModels.request(json)), Err.new);
   }
+
+  @override
+  Future<Result<ApiKeyList>> apiKeys() async {
+    final result = await _remote.apiKeys();
+    return result.fold((json) => Ok(ApiKeyModels.list(json)), Err.new);
+  }
+
+  @override
+  Future<Result<ApiKeySecret>> createApiKey(CreateApiKeyInput input) async {
+    final result = await _remote.createApiKey({
+      'name': input.name,
+      'scopes': input.scopes,
+      'expires_in_days': input.expiresInDays,
+      'rate_limit_per_minute': input.rateLimitPerMinute,
+    });
+    return result.fold((json) => Ok(ApiKeyModels.secret(json)), Err.new);
+  }
+
+  @override
+  Future<Result<ApiKeySecret>> rotateApiKey(String id, int graceHours) async {
+    final result = await _remote.rotateApiKey(id, {'grace_hours': graceHours});
+    return result.fold((json) => Ok(ApiKeyModels.secret(json)), Err.new);
+  }
+
+  @override
+  Future<Result<ApiKeyInfo>> revokeApiKey(String id) async {
+    final result = await _remote.revokeApiKey(id);
+    return result.fold((json) => Ok(ApiKeyModels.key(json)), Err.new);
+  }
+
+  @override
+  Future<Result<void>> deleteApiKey(String id) => _remote.deleteApiKey(id);
 
   @override
   Future<Result<void>> stepUp({String? password, String? code}) async {

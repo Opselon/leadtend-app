@@ -96,6 +96,7 @@ class _ProfilePageState extends ConsumerState<ProfilePage> {
                   ref.invalidate(profileProvider);
                   ref.invalidate(identitiesProvider);
                   ref.invalidate(consentProvider);
+                  ref.invalidate(apiKeysProvider);
                 },
                 child: ListView(
                   physics: const AlwaysScrollableScrollPhysics(),

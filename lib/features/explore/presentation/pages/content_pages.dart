@@ -824,6 +824,9 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'API keys in Profile: create, rotate, revoke and delete '
+      'workspace keys behind developer permissions, with the '
+      'secret shown exactly once',
   'Your data, your call: export your data and request account '
       'or workspace erasure from Profile, with step-up confirmation',
   'Bookings depth for staff: hosts, event types, busy blocks, '
@@ -831,6 +834,4 @@ const _whatsNewLines = <String>[
   'Mail delivery ledger for platform admins: delivery summary, '
       'status filter, dispatch and retry behind mail permissions '
       'with step-up confirmation',
-  'Activity is now your real notification inbox: unread badge, '
-      'All/Unread filter, mark read and mark all read',
 ];

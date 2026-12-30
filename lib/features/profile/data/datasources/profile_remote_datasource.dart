@@ -52,6 +52,26 @@ final class ProfileRemoteDataSource {
     '/api/v1/data-rights/erasure-requests/${Uri.encodeComponent(id)}/execute',
   );
 
+  // API keys (wave 58). List is metadata only; create/rotate
+  // return the raw secret exactly once. Every mutation requires
+  // a fresh step-up server-side; a `step_up_required` failure
+  // prompts for proof via [stepUp] and the caller retries once.
+  Future<Result<JsonMap>> apiKeys() => _api.getMap('/api/v1/api-keys');
+
+  Future<Result<JsonMap>> createApiKey(JsonMap body) =>
+      _api.postMap('/api/v1/api-keys', body: body);
+
+  Future<Result<JsonMap>> rotateApiKey(String id, JsonMap body) => _api.postMap(
+    '/api/v1/api-keys/${Uri.encodeComponent(id)}/rotate',
+    body: body,
+  );
+
+  Future<Result<JsonMap>> revokeApiKey(String id) =>
+      _api.postMap('/api/v1/api-keys/${Uri.encodeComponent(id)}/revoke');
+
+  Future<Result<void>> deleteApiKey(String id) =>
+      _api.deleteVoid('/api/v1/api-keys/${Uri.encodeComponent(id)}');
+
   Future<Result<JsonMap>> stepUp(JsonMap body) =>
       _api.postMap('/api/v1/auth/step-up', body: body);
 }
