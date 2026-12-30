@@ -24,10 +24,15 @@ class _LoginPageState extends ConsumerState<LoginPage> {
   bool _submitted = false;
   String? _error;
 
+  /// Second factor pending: password proven, no session yet.
+  bool _mfaRequired = false;
+  final _mfaCode = TextEditingController();
+
   @override
   void dispose() {
     _identifier.dispose();
     _password.dispose();
+    _mfaCode.dispose();
     super.dispose();
   }
 
@@ -38,9 +43,39 @@ class _LoginPageState extends ConsumerState<LoginPage> {
       _busy = true;
       _error = null;
     });
-    final failure = await ref
+    final outcome = await ref
         .read(authControllerProvider.notifier)
         .login(_identifier.text, _password.text);
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _mfaRequired = outcome.mfaRequired;
+      _error = outcome.failure == null
+          ? null
+          : humanizeAuthFailure(outcome.failure!);
+    });
+    if (outcome.failure == null && !outcome.mfaRequired) {
+      TextInput.finishAutofillContext();
+    }
+    // Router redirect handles navigation on success.
+  }
+
+  Future<void> _submitMfa() async {
+    final code = _mfaCode.text.trim();
+    if (code.isEmpty) {
+      setState(
+        () =>
+            _error = 'Enter the 6-digit authenticator code or a recovery code.',
+      );
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final failure = await ref
+        .read(authControllerProvider.notifier)
+        .completeMfaLogin(code);
     if (!mounted) return;
     setState(() {
       _busy = false;
@@ -73,115 +108,157 @@ class _LoginPageState extends ConsumerState<LoginPage> {
           NoticeBanner(message: _error!, isError: true),
           const SizedBox(height: 14),
         ],
-        Form(
-          key: _formKey,
-          autovalidateMode: _submitted
-              ? AutovalidateMode.onUserInteraction
-              : AutovalidateMode.disabled,
-          child: AutofillGroup(
-            child: Column(
+        if (_mfaRequired) ...[
+          const NoticeBanner(
+            message:
+                'Two-factor authentication is on for this account. '
+                'Enter the code from your authenticator app to '
+                'finish signing in.',
+          ),
+          const SizedBox(height: 14),
+          TextFormField(
+            key: const Key('login-mfa-code'),
+            controller: _mfaCode,
+            autocorrect: false,
+            autofillHints: const [AutofillHints.oneTimeCode],
+            textInputAction: TextInputAction.done,
+            decoration: const InputDecoration(
+              labelText: 'Authenticator or recovery code',
+              prefixIcon: Icon(Icons.phonelink_lock_outlined),
+            ),
+            onFieldSubmitted: (_) => _busy ? null : _submitMfa(),
+          ),
+          const SizedBox(height: 14),
+          AuthSubmitButton(
+            key: const Key('login-mfa-submit'),
+            label: 'Verify and sign in',
+            busy: _busy,
+            onPressed: _submitMfa,
+          ),
+          TextButton(
+            key: const Key('login-mfa-back'),
+            onPressed: _busy
+                ? null
+                : () => setState(() {
+                    _mfaRequired = false;
+                    _mfaCode.clear();
+                    _error = null;
+                  }),
+            child: const Text('Back to password sign-in'),
+          ),
+        ] else ...[
+          Form(
+            key: _formKey,
+            autovalidateMode: _submitted
+                ? AutovalidateMode.onUserInteraction
+                : AutovalidateMode.disabled,
+            child: AutofillGroup(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  TextFormField(
+                    key: const Key('login-identifier'),
+                    controller: _identifier,
+                    keyboardType: TextInputType.emailAddress,
+                    autofillHints: const [
+                      AutofillHints.username,
+                      AutofillHints.email,
+                    ],
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      labelText: 'Email or username',
+                      prefixIcon: Icon(Icons.person_outline),
+                    ),
+                    validator: (value) =>
+                        (value == null || value.trim().isEmpty)
+                        ? 'Enter your email or username.'
+                        : null,
+                  ),
+                  const SizedBox(height: 14),
+                  PasswordField(
+                    fieldKey: const Key('login-password'),
+                    controller: _password,
+                    label: 'Password',
+                    onFieldSubmitted: (_) => _submit(),
+                    validator: (value) => (value == null || value.isEmpty)
+                        ? 'Enter your password.'
+                        : null,
+                  ),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: TextButton(
+                      onPressed: () => context.push('/forgot-password'),
+                      child: const Text('Forgot password?'),
+                    ),
+                  ),
+                  AuthSubmitButton(
+                    key: const Key('login-submit'),
+                    label: 'Sign in',
+                    busy: _busy,
+                    onPressed: _submit,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+        const SizedBox(height: 18),
+        if (!_mfaRequired)
+          providers.when(
+            data: (data) => Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextFormField(
-                  key: const Key('login-identifier'),
-                  controller: _identifier,
-                  keyboardType: TextInputType.emailAddress,
-                  autofillHints: const [
-                    AutofillHints.username,
-                    AutofillHints.email,
-                  ],
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: 'Email or username',
-                    prefixIcon: Icon(Icons.person_outline),
+                if (data.googleEnabled) ...[
+                  const OrDivider(),
+                  const SizedBox(height: 14),
+                  OutlinedButton(
+                    onPressed: () => _googleNotice(context),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'G',
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            color: theme.colorScheme.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        const Flexible(child: Text('Continue with Google')),
+                      ],
+                    ),
                   ),
-                  validator: (value) => (value == null || value.trim().isEmpty)
-                      ? 'Enter your email or username.'
-                      : null,
-                ),
-                const SizedBox(height: 14),
-                PasswordField(
-                  fieldKey: const Key('login-password'),
-                  controller: _password,
-                  label: 'Password',
-                  onFieldSubmitted: (_) => _submit(),
-                  validator: (value) => (value == null || value.isEmpty)
-                      ? 'Enter your password.'
-                      : null,
-                ),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: TextButton(
-                    onPressed: () => context.push('/forgot-password'),
-                    child: const Text('Forgot password?'),
+                  const SizedBox(height: 6),
+                  Text(
+                    'Google sign-in opens on the LeadTend website for now.',
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
                   ),
-                ),
-                AuthSubmitButton(
-                  key: const Key('login-submit'),
-                  label: 'Sign in',
-                  busy: _busy,
-                  onPressed: _submit,
+                  const SizedBox(height: 8),
+                ],
+                if (data.registrationEnabled)
+                  TextButton(
+                    onPressed: () => context.push('/register'),
+                    child: const Text('New to LeadTend? Create an account'),
+                  ),
+                TextButton(
+                  onPressed: () => context.push('/accept-invitation'),
+                  child: const Text('Have a workspace invitation?'),
                 ),
               ],
             ),
+            loading: () => const Padding(
+              padding: EdgeInsets.all(8),
+              child: Center(child: CircularProgressIndicator()),
+            ),
+            error: (_, _) => Text(
+              'Could not reach LeadTend to check sign-in options. '
+              'Email sign-in above still works when you are online.',
+              textAlign: TextAlign.center,
+              style: theme.textTheme.bodySmall,
+            ),
           ),
-        ),
-        const SizedBox(height: 18),
-        providers.when(
-          data: (data) => Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              if (data.googleEnabled) ...[
-                const OrDivider(),
-                const SizedBox(height: 14),
-                OutlinedButton(
-                  onPressed: () => _googleNotice(context),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'G',
-                        style: theme.textTheme.titleMedium?.copyWith(
-                          color: theme.colorScheme.primary,
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      const Flexible(child: Text('Continue with Google')),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  'Google sign-in opens on the LeadTend website for now.',
-                  textAlign: TextAlign.center,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 8),
-              ],
-              if (data.registrationEnabled)
-                TextButton(
-                  onPressed: () => context.push('/register'),
-                  child: const Text('New to LeadTend? Create an account'),
-                ),
-              TextButton(
-                onPressed: () => context.push('/accept-invitation'),
-                child: const Text('Have a workspace invitation?'),
-              ),
-            ],
-          ),
-          loading: () => const Padding(
-            padding: EdgeInsets.all(8),
-            child: Center(child: CircularProgressIndicator()),
-          ),
-          error: (_, _) => Text(
-            'Could not reach LeadTend to check sign-in options. '
-            'Email sign-in above still works when you are online.',
-            textAlign: TextAlign.center,
-            style: theme.textTheme.bodySmall,
-          ),
-        ),
         const SizedBox(height: 10),
         const Divider(),
         Wrap(

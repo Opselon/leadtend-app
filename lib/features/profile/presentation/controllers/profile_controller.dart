@@ -3,6 +3,7 @@ import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/features/profile/domain/entities/account_security.dart';
 import 'package:leadtend_app/features/profile/domain/entities/api_keys.dart';
 import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
+import 'package:leadtend_app/features/profile/domain/entities/mfa.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
 
 final profileProvider = FutureProvider.autoDispose<CustomerProfile>((
@@ -43,6 +44,15 @@ final dataRightsStatusProvider = FutureProvider.autoDispose<DataRightsStatus>((
 /// session holds `developer.view`; nothing is fetched without it.
 final apiKeysProvider = FutureProvider.autoDispose<ApiKeyList>((ref) async {
   final result = await ref.watch(profileRepositoryProvider).apiKeys();
+  final value = result.valueOrNull;
+  if (value == null) throw result.failureOrNull!;
+  return value;
+});
+
+/// Caller's two-factor state. Authenticated-only server-side
+/// (own account), so it is fetched for every signed-in session.
+final mfaStatusProvider = FutureProvider.autoDispose<MfaStatus>((ref) async {
+  final result = await ref.watch(profileRepositoryProvider).mfaStatus();
   final value = result.valueOrNull;
   if (value == null) throw result.failureOrNull!;
   return value;

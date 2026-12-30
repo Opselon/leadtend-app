@@ -15,6 +15,12 @@ final class AuthRemoteDataSource {
         body: {'identifier': identifier, 'password': password},
       );
 
+  /// Second-factor completion: the challenge travels in the
+  /// HttpOnly `mfa_challenge` cookie set by [login]; only the
+  /// code is posted.
+  Future<Result<JsonMap>> loginMfa(String code) =>
+      _api.postMap('/api/v1/auth/login/mfa', body: {'code': code});
+
   Future<Result<JsonMap>> register(JsonMap body) =>
       _api.postMap('/api/v1/auth/register', body: body);
 

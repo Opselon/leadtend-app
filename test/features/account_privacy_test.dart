@@ -21,6 +21,7 @@ import 'package:leadtend_app/features/profile/data/repositories/profile_reposito
 import 'package:leadtend_app/features/profile/domain/entities/account_security.dart';
 import 'package:leadtend_app/features/profile/domain/entities/api_keys.dart';
 import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
+import 'package:leadtend_app/features/profile/domain/entities/mfa.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
 import 'package:leadtend_app/features/profile/domain/repositories/profile_repository.dart';
 import 'package:leadtend_app/features/profile/presentation/widgets/account_privacy_section.dart';
@@ -154,6 +155,28 @@ final class _FakeProfileRepository implements ProfileRepository {
   @override
   Future<Result<void>> deleteApiKey(String id) async => const Ok(null);
 
+  @override
+  Future<Result<MfaStatus>> mfaStatus() async => const Ok(
+    MfaStatus(
+      configured: true,
+      enabled: false,
+      pending: false,
+      recoveryCodesRemaining: 0,
+    ),
+  );
+  @override
+  Future<Result<MfaEnrollment>> mfaEnroll() => throw UnimplementedError();
+  @override
+  Future<Result<List<String>>> mfaEnrollVerify(String code) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<void>> mfaDisable({String? password, String? code}) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<List<String>>> mfaRegenerateRecoveryCodes({
+    String? password,
+    String? code,
+  }) => throw UnimplementedError();
   @override
   Future<Result<void>> stepUp({String? password, String? code}) async =>
       const Ok(null);

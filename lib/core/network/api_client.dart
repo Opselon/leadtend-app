@@ -43,6 +43,29 @@ final class ApiClient {
 
   String get baseUrl => _dio.options.baseUrl;
 
+  /// Proof endpoints answer 401 for a wrong password/code while
+  /// the session (or the MFA login challenge) is still valid:
+  /// `invalid_mfa_code` anywhere, and any 401 from step-up / MFA
+  /// proof routes. Those must not clear cookies or sign the user
+  /// out — a mistyped authenticator code would otherwise destroy
+  /// the challenge (and the live session) on the first attempt.
+  /// A genuinely expired session on those routes still surfaces
+  /// as the failure itself; the next ordinary request signs out.
+  static bool _isProofFailure(String path, Failure failure) =>
+      failure.code == 'invalid_mfa_code' ||
+      path.endsWith('/auth/step-up') ||
+      path.endsWith('/auth/login/mfa') ||
+      path.endsWith('/auth/mfa/enroll/verify') ||
+      path.endsWith('/auth/mfa/disable') ||
+      path.endsWith('/auth/mfa/recovery-codes');
+
+  Future<void> _handleUnauthorized(String path, Failure failure) async {
+    if (failure is UnauthorizedFailure && !_isProofFailure(path, failure)) {
+      await _cookies.clear();
+      _onUnauthorized?.call();
+    }
+  }
+
   void _applyCertPinIfConfigured() {
     const pin = AppConfig.certSha256Pin;
     if (pin.isEmpty) return;
@@ -165,10 +188,7 @@ final class ApiClient {
         decoded = null;
       }
       final failure = failureFromEnvelope(status, decoded);
-      if (failure is UnauthorizedFailure) {
-        await _cookies.clear();
-        _onUnauthorized?.call();
-      }
+      await _handleUnauthorized(path, failure);
       return Err(failure);
     } on DioException catch (e) {
       return Err(_mapDioError(e));
@@ -216,10 +236,7 @@ final class ApiClient {
         decoded = null;
       }
       final failure = failureFromEnvelope(status, decoded);
-      if (failure is UnauthorizedFailure) {
-        await _cookies.clear();
-        _onUnauthorized?.call();
-      }
+      await _handleUnauthorized(path, failure);
       return Err(failure);
     } on DioException catch (e) {
       return Err(_mapDioError(e));
@@ -330,10 +347,7 @@ final class ApiClient {
       final status = response.statusCode ?? 0;
       if (status >= 200 && status < 300) return Ok(response.data);
       final failure = failureFromEnvelope(status, response.data);
-      if (failure is UnauthorizedFailure) {
-        await _cookies.clear();
-        _onUnauthorized?.call();
-      }
+      await _handleUnauthorized(path, failure);
       return Err(failure);
     } on DioException catch (e) {
       return Err(_mapDioError(e));

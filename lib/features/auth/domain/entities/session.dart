@@ -92,3 +92,22 @@ final class UserSessionInfo {
   final bool current;
   final String? userAgent;
 }
+
+/// Outcome of the first sign-in factor (wave 59). When the
+/// account has two-factor enabled, the password alone creates no
+/// session: the server sets a short-lived HttpOnly challenge
+/// cookie and answers `mfa_required` with no identity fields.
+/// The client collects an authenticator/recovery code and posts
+/// it to `/auth/login/mfa` to complete sign-in.
+sealed class LoginOutcome {
+  const LoginOutcome();
+}
+
+final class LoginSignedIn extends LoginOutcome {
+  const LoginSignedIn(this.session);
+  final Session session;
+}
+
+final class LoginMfaRequired extends LoginOutcome {
+  const LoginMfaRequired();
+}

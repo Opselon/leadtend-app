@@ -7,7 +7,7 @@ final class LoginUseCase {
   const LoginUseCase(this._repository);
   final AuthRepository _repository;
 
-  Future<Result<Session>> call(String identifier, String password) {
+  Future<Result<LoginOutcome>> call(String identifier, String password) {
     if (identifier.trim().isEmpty) {
       return Future.value(
         const Err(ValidationFailure('Enter your email or username.')),

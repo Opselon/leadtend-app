@@ -824,6 +824,9 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Two-factor authentication: protect your account with an '
+      'authenticator code, set up and managed in Profile, asked '
+      'for after your password when you sign in',
   'API keys in Profile: create, rotate, revoke and delete '
       'workspace keys behind developer permissions, with the '
       'secret shown exactly once',
@@ -831,7 +834,4 @@ const _whatsNewLines = <String>[
       'or workspace erasure from Profile, with step-up confirmation',
   'Bookings depth for staff: hosts, event types, busy blocks, '
       'waitlist and attendance marking behind booking permissions',
-  'Mail delivery ledger for platform admins: delivery summary, '
-      'status filter, dispatch and retry behind mail permissions '
-      'with step-up confirmation',
 ];

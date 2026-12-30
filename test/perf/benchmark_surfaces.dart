@@ -199,7 +199,10 @@ final class _BenchmarkAuthRepository implements AuthRepository {
   Future<Result<Session>> currentSession() async =>
       const Err(UnauthorizedFailure('Signed out'));
   @override
-  Future<Result<Session>> login(String identifier, String password) =>
+  Future<Result<LoginOutcome>> login(String identifier, String password) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<Session>> completeMfaLogin(String code) =>
       throw UnimplementedError();
   @override
   Future<Result<RegisterOutcome>> register({

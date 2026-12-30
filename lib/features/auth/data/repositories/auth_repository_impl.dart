@@ -28,8 +28,22 @@ final class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
-  Future<Result<Session>> login(String identifier, String password) async =>
-      _sessionFrom(await _remote.login(identifier, password));
+  Future<Result<LoginOutcome>> login(String identifier, String password) async {
+    final result = await _remote.login(identifier, password);
+    final json = result.valueOrNull;
+    if (json == null) return Err(result.failureOrNull!);
+    if (json.boolean('mfa_required') ?? false) {
+      // No session yet: the challenge cookie is already stored by
+      // the API client; identity fields are absent by design.
+      return const Ok(LoginMfaRequired());
+    }
+    final session = await _sessionFrom(Ok(json));
+    return session.fold((s) => Ok(LoginSignedIn(s)), Err.new);
+  }
+
+  @override
+  Future<Result<Session>> completeMfaLogin(String code) async =>
+      _sessionFrom(await _remote.loginMfa(code.trim()));
 
   @override
   Future<Result<RegisterOutcome>> register({
