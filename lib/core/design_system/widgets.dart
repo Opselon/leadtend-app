@@ -639,13 +639,44 @@ class StatusChip extends StatelessWidget {
                   : Fmt.humanize(status),
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: color,
+                // Tint-safe shade: base status colour on its own
+                // 14% tint is below 4.5:1 for 12px text.
+                color: statusTextColor(context, status),
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Non-interactive label tag (API-key scopes, webhook event types).
+/// Deliberately NOT a Chip: chips look tappable and pollute TalkBack
+/// traversal with dead stops. Plain pill, text carries the meaning.
+class LtTag extends StatelessWidget {
+  const LtTag({super.key, required this.label});
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(LtRadius.pill),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          color: scheme.onSurfaceVariant,
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
@@ -1254,9 +1285,20 @@ class StaleDataBanner extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(Icons.cloud_off_outlined, size: 20),
+            Icon(
+              Icons.cloud_off_outlined,
+              size: 20,
+              color: Theme.of(context).colorScheme.onSecondaryContainer,
+            ),
             const SizedBox(width: 10),
-            Expanded(child: Text(messageFor(fetchedAt))),
+            Expanded(
+              child: Text(
+                messageFor(fetchedAt),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSecondaryContainer,
+                ),
+              ),
+            ),
             if (onRetry != null)
               TextButton(onPressed: onRetry, child: const Text('Retry')),
           ],

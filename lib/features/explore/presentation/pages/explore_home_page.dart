@@ -260,16 +260,19 @@ class _QuickActions extends StatelessWidget {
               onTap: () => context.push('/status'),
             ),
           ];
-          return GridView.count(
-            crossAxisCount: columns,
+          return GridView.builder(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+              crossAxisCount: columns,
+              mainAxisSpacing: 12,
+              crossAxisSpacing: 12,
+              // Extent (not aspect ratio) so tiles grow with the
+              // system text scale instead of overflowing at 2x.
+              mainAxisExtent: textScaledExtent(context, 148),
+            ),
             shrinkWrap: true,
             physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            // 0.82 overflowed the tile column by 1.5px at phone width
-            // with real Roboto (benchmark layout exception).
-            childAspectRatio: 0.78,
-            children: tiles,
+            itemCount: tiles.length,
+            itemBuilder: (_, i) => tiles[i],
           );
         },
       ),
@@ -310,7 +313,7 @@ class _FeaturedServices extends ConsumerWidget {
               ),
             ),
           SizedBox(
-            height: 196,
+            height: textScaledExtent(context, 196),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 20),

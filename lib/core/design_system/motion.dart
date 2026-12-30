@@ -2,6 +2,32 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+/// In-app text-size factor composed with the platform scaler.
+/// Multiplying the platform's own curve (instead of sampling
+/// scale(1) into a linear scaler) preserves Android 14+
+/// nonlinear accessibility scaling at every font size.
+final class LtMultipliedTextScaler extends TextScaler {
+  const LtMultipliedTextScaler(this.base, this.factor) : assert(factor >= 0);
+  final TextScaler base;
+  final double factor;
+
+  @override
+  double scale(double fontSize) => base.scale(fontSize) * factor;
+
+  @override
+  // ignore: deprecated_member_use
+  double get textScaleFactor => base.scale(1) * factor;
+
+  @override
+  bool operator ==(Object other) =>
+      other is LtMultipliedTextScaler &&
+      other.base == base &&
+      other.factor == factor;
+
+  @override
+  int get hashCode => Object.hash(base, factor);
+}
+
 /// Motion + spacing + radius tokens. Every animation in the app uses these
 /// durations/curves so movement feels like one product, and every screen
 /// respects the platform "reduce motion" setting.

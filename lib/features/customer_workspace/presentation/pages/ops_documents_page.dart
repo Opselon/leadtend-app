@@ -256,6 +256,9 @@ class _DocumentsPageState extends ConsumerState<DocumentsPage> {
                             ' · balance ${_money(doc, 'balance_minor')}',
                           ),
                           trailing: PopupMenuButton<String>(
+                            tooltip:
+                                'Actions for ${Fmt.humanize(kind)} '
+                                '${doc.str('number') ?? ''}',
                             onSelected: (action) {
                               switch (action) {
                                 case 'payment':
@@ -428,6 +431,7 @@ class _DocumentCreateDialogState extends ConsumerState<_DocumentCreateDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: _kind,
                 decoration: const InputDecoration(labelText: 'Type'),
                 items: const [
@@ -453,6 +457,7 @@ class _DocumentCreateDialogState extends ConsumerState<_DocumentCreateDialog> {
                         'create documents for them.',
                       )
                     : DropdownButtonFormField<String>(
+                        isExpanded: true,
                         initialValue: _partyId,
                         decoration: const InputDecoration(
                           labelText: 'Customer / supplier',
@@ -641,6 +646,9 @@ class TradeOrdersPage extends ConsumerWidget {
                             '${Fmt.humanize(status)} · total ${_money(order, 'total_minor')}',
                           ),
                           trailing: PopupMenuButton<String>(
+                            tooltip:
+                                'Actions for ${Fmt.humanize(kind)} order '
+                                '${order.str('number') ?? ''}',
                             onSelected: (action) => transition(order, action),
                             itemBuilder: (_) => [
                               if (status == 'draft')
@@ -761,6 +769,7 @@ class _OrderCreateDialogState extends ConsumerState<_OrderCreateDialog> {
         data: (rows) => rows.isEmpty && !optional
             ? Text('Add $label first (CRM / Inventory).')
             : DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: value,
                 decoration: InputDecoration(labelText: label),
                 items: [
@@ -787,6 +796,7 @@ class _OrderCreateDialogState extends ConsumerState<_OrderCreateDialog> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: _kind,
                 decoration: const InputDecoration(labelText: 'Type'),
                 items: const [

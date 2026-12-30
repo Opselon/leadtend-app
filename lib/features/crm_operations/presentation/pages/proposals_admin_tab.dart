@@ -352,6 +352,7 @@ final class _ProposalForm {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String?>(
+          isExpanded: true,
           initialValue: status,
           decoration: const InputDecoration(labelText: 'Status'),
           items: [

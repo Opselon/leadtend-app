@@ -146,6 +146,7 @@ Widget _dropdown({
   return Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: DropdownButtonFormField<String?>(
+      isExpanded: true,
       initialValue: value,
       decoration: InputDecoration(
         labelText: label,
@@ -325,6 +326,7 @@ Future<bool> showSenderProfileForm(
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: channel,
               decoration: const InputDecoration(
                 labelText: 'Channel *',

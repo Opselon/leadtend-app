@@ -744,6 +744,7 @@ Future<void> _editEventType(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: hostId,
             decoration: const InputDecoration(labelText: 'Host'),
             items: [

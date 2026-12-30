@@ -169,6 +169,7 @@ Future<bool> showContactForm(
             Padding(
               padding: const EdgeInsets.only(bottom: 12),
               child: DropdownButtonFormField<String?>(
+                isExpanded: true,
                 initialValue: accountId,
                 decoration: const InputDecoration(
                   labelText: 'Account',
@@ -272,6 +273,7 @@ Future<bool> showContactPointForm(
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: channel,
               decoration: const InputDecoration(
                 labelText: 'Channel',

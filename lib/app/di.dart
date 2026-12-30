@@ -77,6 +77,9 @@ import 'package:leadtend_app/features/crm_prospecting/domain/repositories/prospe
 import 'package:leadtend_app/features/crm_sender_profiles/data/datasources/sender_profiles_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_sender_profiles/data/repositories/sender_profiles_repository_impl.dart';
 import 'package:leadtend_app/features/crm_sender_profiles/domain/repositories/sender_profiles_repository.dart';
+import 'package:leadtend_app/features/customer_onboarding/data/datasources/customer_onboarding_remote_datasource.dart';
+import 'package:leadtend_app/features/customer_onboarding/data/repositories/customer_onboarding_repository_impl.dart';
+import 'package:leadtend_app/features/customer_onboarding/domain/repositories/customer_onboarding_repository.dart';
 import 'package:leadtend_app/features/customer_workspace/data/datasources/workspace_remote_datasource.dart';
 import 'package:leadtend_app/features/customer_workspace/data/migration_repository.dart';
 import 'package:leadtend_app/features/customer_workspace/data/ops_repository.dart';
@@ -199,6 +202,15 @@ final profileRepositoryProvider = Provider<ProfileRepository>(
     ProfileRemoteDataSource(ref.watch(apiClientProvider)),
   ),
 );
+
+/// Customer onboarding (wave 63). Live-only: email/phone are PII
+/// and are never written to the offline cache.
+final customerOnboardingRepositoryProvider =
+    Provider<CustomerOnboardingRepository>(
+      (ref) => CustomerOnboardingRepositoryImpl(
+        CustomerOnboardingRemoteDataSource(ref.watch(apiClientProvider)),
+      ),
+    );
 
 final supportRepositoryProvider = Provider<SupportRepository>(
   (ref) => SupportRepositoryImpl(

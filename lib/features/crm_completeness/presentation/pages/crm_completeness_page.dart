@@ -760,6 +760,7 @@ class _CrmCompletenessPageState extends ConsumerState<CrmCompletenessPage> {
             return Padding(
               padding: const EdgeInsets.only(bottom: 8),
               child: DropdownButtonFormField<String>(
+                isExpanded: true,
                 key: const Key('export-view'),
                 initialValue: _exportViewId ?? '',
                 decoration: const InputDecoration(

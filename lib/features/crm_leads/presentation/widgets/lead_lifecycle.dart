@@ -457,6 +457,7 @@ class _GenerateDraftDialogState extends State<_GenerateDraftDialog> {
                 const SizedBox(height: 12),
               ],
               DropdownButtonFormField<String?>(
+                isExpanded: true,
                 key: const Key('lead-draft-channel'),
                 initialValue: _channel,
                 decoration: const InputDecoration(labelText: 'Channel'),

@@ -36,6 +36,7 @@ class BiDashboardsTab extends ConsumerWidget {
                   decoration: const InputDecoration(labelText: 'Name'),
                 ),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: visibility,
                   decoration: const InputDecoration(labelText: 'Visibility'),
                   items: const [
@@ -211,6 +212,7 @@ class BiReportsTab extends ConsumerWidget {
                   decoration: const InputDecoration(labelText: 'Name'),
                 ),
                 DropdownButtonFormField<int>(
+                  isExpanded: true,
                   initialValue: periodDays,
                   decoration: const InputDecoration(labelText: 'Period'),
                   items: const [
@@ -222,6 +224,7 @@ class BiReportsTab extends ConsumerWidget {
                       setLocal(() => periodDays = value ?? 30),
                 ),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: format,
                   decoration: const InputDecoration(labelText: 'Format'),
                   items: const [
@@ -231,6 +234,7 @@ class BiReportsTab extends ConsumerWidget {
                   onChanged: (value) => setLocal(() => format = value ?? 'csv'),
                 ),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: visibility,
                   decoration: const InputDecoration(labelText: 'Visibility'),
                   items: const [

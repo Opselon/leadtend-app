@@ -601,6 +601,7 @@ Widget _periodAndType({
     children: [
       Expanded(
         child: DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: billingPeriod,
           decoration: const InputDecoration(labelText: 'Billing period'),
           items: const [
@@ -617,6 +618,7 @@ Widget _periodAndType({
       const SizedBox(width: 12),
       Expanded(
         child: DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: priceType,
           decoration: const InputDecoration(labelText: 'Price type'),
           items: const [

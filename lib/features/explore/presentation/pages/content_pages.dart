@@ -824,12 +824,13 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'Saved CRM views for staff: named lead, account and '
-      'contact filters with pinned columns and sort, private '
-      'or shared, with a per-user default and export by view',
-  'CRM records for staff: typed custom fields, a unified '
-      'record timeline, and permission-scoped export with an '
-      'audit ledger',
+  'Guided onboarding for customers: verify your email, add '
+      'your phone, claim your business and tell us your needs, '
+      'with real progress and matched services',
+  'Android polish: your system font size is respected, the '
+      'unread badge shows on the phone bar, staff land on CRM '
+      'and Operations first, and brand colors are consistent '
+      'in light and dark',
   'Two-factor authentication: protect your account with an '
       'authenticator code, set up and managed in Profile, asked '
       'for after your password when you sign in',

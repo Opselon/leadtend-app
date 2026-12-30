@@ -171,6 +171,7 @@ class _QueueJobDialogState extends ConsumerState<_QueueJobDialog> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: _kind,
                 decoration: const InputDecoration(
                   labelText: 'Kind',
@@ -302,6 +303,7 @@ class _PatchJobDialogState extends ConsumerState<_PatchJobDialog> {
               ),
               const SizedBox(height: 16),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: _status,
                 decoration: const InputDecoration(
                   labelText: 'Status',

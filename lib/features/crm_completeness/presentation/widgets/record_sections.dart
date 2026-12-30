@@ -263,6 +263,7 @@ class _ValuesDialogState extends State<_ValuesDialog> {
     switch (definition.fieldType) {
       case 'boolean':
         return DropdownButtonFormField<Object?>(
+          isExpanded: true,
           key: Key('cf-value-${definition.key}'),
           initialValue: _choice[definition.key],
           decoration: InputDecoration(
@@ -278,6 +279,7 @@ class _ValuesDialogState extends State<_ValuesDialog> {
         );
       case 'select':
         return DropdownButtonFormField<Object?>(
+          isExpanded: true,
           key: Key('cf-value-${definition.key}'),
           initialValue: _choice[definition.key],
           decoration: InputDecoration(

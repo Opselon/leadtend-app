@@ -106,6 +106,7 @@ class _RecordEmailDomainCheckDialogState
     required String value,
     required ValueChanged<String> onChanged,
   }) => DropdownButtonFormField<String>(
+    isExpanded: true,
     initialValue: value,
     decoration: InputDecoration(
       labelText: label,

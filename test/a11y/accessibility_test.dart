@@ -438,6 +438,76 @@ void main() {
     });
   });
 
+  test('status chip text passes 4.5:1 on its own 14% tint', () {
+    // Wave 63: base status colours on their tints measured
+    // 4.09-4.49:1; statusTextColor shades must pass on the tint
+    // over both card surfaces.
+    for (final (name, text, base, surface) in [
+      (
+        'dark emerald',
+        LtColors.emeraldBright,
+        LtColors.emerald,
+        LtColors.graphite700,
+      ),
+      (
+        'dark amber',
+        LtColors.amberBright,
+        LtColors.amber,
+        LtColors.graphite700,
+      ),
+      ('dark red', LtColors.redBright, LtColors.red, LtColors.graphite700),
+      ('dark blue', LtColors.blueBright, LtColors.blue, LtColors.graphite700),
+      (
+        'light emerald',
+        LtColors.emeraldDeep,
+        LtColors.emeraldDark,
+        Colors.white,
+      ),
+      ('light amber', LtColors.amberDeep, LtColors.amberDark, Colors.white),
+      ('light red', LtColors.redDeep, LtColors.redDark, Colors.white),
+      ('light blue', LtColors.blueDeep, LtColors.blueDark, Colors.white),
+    ]) {
+      final tint = Color.alphaBlend(base.withValues(alpha: 0.14), surface);
+      _expectContrast('$name chip text on tint', text, tint, 4.5);
+    }
+  });
+
+  test('container/inverse roles pass 4.5:1 in both themes', () {
+    // Wave 63: unspecified roles fell back to Material lavender;
+    // every specified on*/container pair must stay readable.
+    for (final (name, theme) in [
+      ('dark', LtTheme.dark()),
+      ('light', LtTheme.light()),
+    ]) {
+      final scheme = theme.colorScheme;
+      for (final (role, fg, bg) in [
+        (
+          'primaryContainer',
+          scheme.onPrimaryContainer,
+          scheme.primaryContainer,
+        ),
+        (
+          'secondaryContainer',
+          scheme.onSecondaryContainer,
+          scheme.secondaryContainer,
+        ),
+        (
+          'tertiaryContainer',
+          scheme.onTertiaryContainer,
+          scheme.tertiaryContainer,
+        ),
+        ('errorContainer', scheme.onErrorContainer, scheme.errorContainer),
+        ('inverseSurface', scheme.onInverseSurface, scheme.inverseSurface),
+        ('error', scheme.onError, scheme.error),
+        ('tertiary', scheme.onTertiary, scheme.tertiary),
+      ]) {
+        _expectContrast('$name $role', fg, bg, 4.5);
+      }
+      // FAB + badge themes read brand roles, never lavender defaults.
+      expect(theme.floatingActionButtonTheme.backgroundColor, scheme.primary);
+      expect(theme.badgeTheme.backgroundColor, scheme.error);
+    }
+  });
   group('accessibility guidelines on key screens', () {
     // Screens audited at mobile size in the default (dark) theme, plus
     // login/services in light theme where contrast defects hid.

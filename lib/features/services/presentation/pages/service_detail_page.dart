@@ -189,6 +189,7 @@ class _ServiceDetailPageState extends ConsumerState<ServiceDetailPage> {
                                 padding: const EdgeInsets.only(bottom: 14),
                                 child: field.options.isNotEmpty
                                     ? DropdownButtonFormField<String>(
+                                        isExpanded: true,
                                         initialValue: _customization[field.key],
                                         decoration: InputDecoration(
                                           labelText: field.label,

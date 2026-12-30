@@ -198,6 +198,7 @@ class _SavedViewDialogState extends State<_SavedViewDialog> {
               )
             else
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 key: const Key('view-entity'),
                 initialValue: _entityType,
                 decoration: const InputDecoration(labelText: 'Applies to'),
@@ -265,6 +266,7 @@ class _SavedViewDialogState extends State<_SavedViewDialog> {
             for (final key in _filterKeys)
               if (key == 'do_not_contact')
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   key: const Key('view-filter-do_not_contact'),
                   initialValue: _doNotContact == null
                       ? 'any'
@@ -325,6 +327,7 @@ class _SavedViewDialogState extends State<_SavedViewDialog> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               key: const Key('view-sort-field'),
               initialValue: _sortField ?? '',
               decoration: const InputDecoration(labelText: 'Sort by'),
