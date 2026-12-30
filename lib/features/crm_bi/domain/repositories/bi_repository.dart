@@ -8,6 +8,10 @@ import 'package:leadtend_app/features/crm_bi/domain/entities/bi.dart';
 abstract interface class BiRepository {
   Future<Result<List<BiMetric>>> metrics();
   Future<Result<List<KpiValue>>> kpiValues();
+
+  /// GET /kpis (kpi.view): all definitions incl. inactive
+  /// (values are active-only server-side).
+  Future<Result<KpiDefinitionList>> kpiDefinitions();
   Future<Result<List<KpiLibraryItem>>> library();
   Future<Result<KpiDefinition>> instantiateLibraryKpi(String key);
   Future<Result<KpiDefinition>> createKpi({
@@ -50,6 +54,10 @@ abstract interface class BiRepository {
     required int horizon,
   });
   Future<Result<List<BiDashboard>>> dashboards();
+
+  /// GET /bi/dashboards/{id} (kpi.view): fresh detail for one
+  /// own or workspace-shared dashboard; 404 otherwise.
+  Future<Result<BiDashboard>> dashboard(String id);
   Future<Result<BiDashboard>> createDashboard({
     required String name,
     required String visibility,

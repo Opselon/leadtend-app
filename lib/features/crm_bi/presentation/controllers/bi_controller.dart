@@ -18,6 +18,10 @@ final kpiValuesProvider = FutureProvider.autoDispose<List<KpiValue>>(
   (ref) => _unwrap(ref.watch(biRepositoryProvider).kpiValues()),
 );
 
+final kpiDefinitionsProvider = FutureProvider.autoDispose<KpiDefinitionList>(
+  (ref) => _unwrap(ref.watch(biRepositoryProvider).kpiDefinitions()),
+);
+
 final kpiLibraryProvider = FutureProvider.autoDispose<List<KpiLibraryItem>>(
   (ref) => _unwrap(ref.watch(biRepositoryProvider).library()),
 );

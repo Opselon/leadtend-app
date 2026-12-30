@@ -117,6 +117,42 @@ final class _FakeBiRepository extends Fake implements BiRepository {
   ]);
 
   @override
+  Future<Result<KpiDefinitionList>> kpiDefinitions() async => const Ok(
+    KpiDefinitionList({
+      'total': 1,
+      'items': [
+        {
+          'id': 'kpi-1',
+          'key': 'win_rate',
+          'name': 'Win rate',
+          'unit': '%',
+          'period_days': 30,
+          'is_active': true,
+          'formula': {
+            'numerator': 'leads_created',
+            'denominator': 'leads_total',
+            'scale': 100.0,
+          },
+        },
+      ],
+    }),
+  );
+
+  @override
+  Future<Result<BiDashboard>> dashboard(String id) async => const Ok(
+    BiDashboard({
+      'id': 'dash-1',
+      'name': 'Sales overview',
+      'visibility': 'workspace',
+      'layout': {
+        'metric_keys': ['leads_created'],
+        'columns': 2,
+      },
+      'filters': {'region': 'eu'},
+    }),
+  );
+
+  @override
   Future<Result<List<KpiLibraryItem>>> library() async => const Ok([]);
 
   @override

@@ -10,6 +10,12 @@ final class BiRemoteDataSource {
 
   Future<Result<JsonMap>> metrics() => _api.getMap('/api/v1/kpis/metrics');
   Future<Result<JsonMap>> kpiValues() => _api.getMap('/api/v1/kpis/values');
+
+  /// GET /kpis (kpi.view): ALL definitions, active and inactive,
+  /// ordered by key server-side. Values are active-only, so this
+  /// is the only way an inactive KPI stays visible/re-activatable.
+  Future<Result<JsonMap>> kpiDefinitions() =>
+      _api.getMap('/api/v1/kpis', query: {'limit': 200});
   Future<Result<JsonMap>> library() => _api.getMap('/api/v1/kpis/library');
   Future<Result<JsonMap>> instantiate(String key) =>
       _api.postMap('/api/v1/kpis/library/$key/instantiate');
@@ -29,6 +35,11 @@ final class BiRemoteDataSource {
         query: {'metric': metric, 'days': days, 'horizon': horizon},
       );
   Future<Result<JsonMap>> dashboards() => _api.getMap('/api/v1/bi/dashboards');
+
+  /// GET /bi/dashboards/{id} (kpi.view): fresh single dashboard;
+  /// server 404s private dashboards of other users.
+  Future<Result<JsonMap>> dashboard(String id) =>
+      _api.getMap('/api/v1/bi/dashboards/$id');
   Future<Result<JsonMap>> createDashboard(JsonMap body) =>
       _api.postMap('/api/v1/bi/dashboards', body: body);
   Future<Result<void>> deleteDashboard(String id) =>

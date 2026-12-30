@@ -39,6 +39,19 @@ final class KpiDefinition {
 
   /// Formula multiplier; null means the server default (1).
   double? get scale => fields.nested('formula').decimal('scale');
+  DateTime? get createdAt => fields.date('created_at');
+  DateTime? get updatedAt => fields.date('updated_at');
+}
+
+/// GET /kpis page: every definition (active AND inactive),
+/// server-ordered by key, capped at the requested limit.
+final class KpiDefinitionList {
+  const KpiDefinitionList(this.fields);
+  final JsonMap fields;
+  List<KpiDefinition> get items =>
+      fields.nestedList('items').map(KpiDefinition.new).toList(growable: false);
+  int get total => fields.integer('total') ?? items.length;
+  int get inactiveCount => items.where((d) => !d.isActive).length;
 }
 
 /// One persisted KPI snapshot from GET /kpis/{id}/history.
@@ -154,6 +167,9 @@ final class BiDashboard {
   String get visibility => fields.str('visibility') ?? 'private';
   JsonMap get layout => fields.nested('layout');
   List<String> get metricKeys => layout.stringList('metric_keys');
+  String? get ownerUserId => fields.str('owner_user_id');
+  JsonMap get filters => fields.nested('filters');
+  DateTime? get createdAt => fields.date('created_at');
   DateTime? get updatedAt => fields.date('updated_at');
 }
 

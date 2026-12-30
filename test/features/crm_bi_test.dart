@@ -166,6 +166,46 @@ final class _FakeBiRepository implements BiRepository {
   ]);
 
   @override
+  Future<Result<KpiDefinitionList>> kpiDefinitions() async => _gate(
+    const KpiDefinitionList({
+      'total': 2,
+      'items': [
+        {
+          'id': 'kpi-1',
+          'key': 'win_rate',
+          'name': 'Win rate',
+          'unit': '%',
+          'period_days': 30,
+          'is_active': true,
+          'formula': {'numerator': 'leads_won', 'denominator': 'leads_created'},
+        },
+        {
+          'id': 'kpi-2',
+          'key': 'leads_30d',
+          'name': 'Leads (30d)',
+          'unit': '',
+          'period_days': 30,
+          'is_active': true,
+          'formula': {'numerator': 'leads_created'},
+        },
+      ],
+    }),
+  );
+
+  @override
+  Future<Result<BiDashboard>> dashboard(String id) async => _gate(
+    const BiDashboard({
+      'id': 'dash-1',
+      'name': 'Sales overview',
+      'visibility': 'workspace',
+      'layout': {
+        'metric_keys': ['leads_created'],
+      },
+      'filters': <String, Object?>{},
+    }),
+  );
+
+  @override
   Future<Result<UsageSummary>> usageSummary({required int days}) async => _gate(
     UsageSummary({
       'scope': 'own',
@@ -277,7 +317,8 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(_harness(_FakeBiRepository()));
     await tester.pumpAndSettle();
-    expect(find.text('Win rate'), findsOneWidget);
+    // Once in KPI values, once in All KPI definitions (wave 69).
+    expect(find.text('Win rate'), findsNWidgets(2));
     expect(find.text('Unavailable'), findsWidgets);
     expect(find.textContaining('source data missing'), findsOneWidget);
     expect(find.textContaining('Forecast unavailable'), findsOneWidget);

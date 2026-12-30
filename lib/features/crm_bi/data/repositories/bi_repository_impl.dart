@@ -23,6 +23,13 @@ final class BiRepositoryImpl implements BiRepository {
       );
 
   @override
+  Future<Result<KpiDefinitionList>> kpiDefinitions() async =>
+      (await _remote.kpiDefinitions()).fold(
+        (json) => Ok(KpiDefinitionList(json)),
+        Err.new,
+      );
+
+  @override
   Future<Result<List<KpiLibraryItem>>> library() async =>
       (await _remote.library()).fold(
         (json) => Ok(BiModels.library(json)),
@@ -115,6 +122,11 @@ final class BiRepositoryImpl implements BiRepository {
         (json) => Ok(BiModels.dashboards(json)),
         Err.new,
       );
+
+  @override
+  Future<Result<BiDashboard>> dashboard(String id) async =>
+      (await _remote.dashboard(id))
+          .fold((json) => Ok(BiDashboard(json)), Err.new);
 
   @override
   Future<Result<BiDashboard>> createDashboard({
