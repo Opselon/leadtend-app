@@ -19,6 +19,7 @@ import 'package:leadtend_app/features/auth/presentation/controllers/auth_control
 import 'package:leadtend_app/features/profile/data/datasources/profile_remote_datasource.dart';
 import 'package:leadtend_app/features/profile/data/repositories/profile_repository_impl.dart';
 import 'package:leadtend_app/features/profile/domain/entities/account_security.dart';
+import 'package:leadtend_app/features/profile/domain/entities/api_keys.dart';
 import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
 import 'package:leadtend_app/features/profile/domain/repositories/profile_repository.dart';
@@ -138,6 +139,21 @@ final class _FakeProfileRepository implements ProfileRepository {
   @override
   Future<Result<ErasureRequest>> executeErasureRequest(String id) =>
       throw UnimplementedError();
+  @override
+  Future<Result<ApiKeyList>> apiKeys() async =>
+      const Ok(ApiKeyList(items: [], total: 0));
+  @override
+  Future<Result<ApiKeySecret>> createApiKey(CreateApiKeyInput input) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<ApiKeySecret>> rotateApiKey(String id, int graceHours) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<ApiKeyInfo>> revokeApiKey(String id) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<void>> deleteApiKey(String id) async => const Ok(null);
+
   @override
   Future<Result<void>> stepUp({String? password, String? code}) async =>
       const Ok(null);

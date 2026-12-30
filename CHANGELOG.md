@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.59.0 — API keys (wave 58)
+
+- Five previously unwired API-key operations wired end-to-end
+  in Profile, rendered only with `developer.view` or
+  `developer.manage` (the list fetches only with
+  `developer.view`; a manage-only session sees an honest notice
+  and can still create): list metadata (GET /api-keys), create
+  (POST /api-keys with name, scopes from the server's closed
+  catalog, expiry 1–365 days, rate limit 10–10000/min), rotate
+  (POST /api-keys/{id}/rotate with 0/24/72h grace), revoke
+  (POST /api-keys/{id}/revoke, terminal) and delete
+  (DELETE /api-keys/{id}, usage history cascades). Every
+  mutation needs `developer.manage` plus a fresh step-up
+  server-side; a `step_up_required` answer prompts for
+  password/TOTP and retries once. A created or rotated secret
+  is shown exactly once (copy/share sheet) and then dropped —
+  never cached, logged or stored. Responses are flat, verified
+  in the backend handler. Payments untouched.
+
 ## 0.58.0 — data rights (wave 57)
 
 - Five previously unwired data-rights operations wired

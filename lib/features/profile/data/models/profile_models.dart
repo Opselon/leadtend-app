@@ -1,5 +1,6 @@
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/features/profile/domain/entities/account_security.dart';
+import 'package:leadtend_app/features/profile/domain/entities/api_keys.dart';
 import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
 
@@ -104,4 +105,31 @@ abstract final class DataRightsModels {
       workspaceLegalHold: _hold(erasure.nested('workspace_legal_hold')),
     );
   }
+}
+
+abstract final class ApiKeyModels {
+  static ApiKeyInfo key(JsonMap json) => ApiKeyInfo(
+    id: json.str('id') ?? '',
+    name: json.str('name') ?? '',
+    keyPrefix: json.str('key_prefix') ?? '',
+    scopes: json.stringList('scopes'),
+    rateLimitPerMinute: json.integer('rate_limit_per_minute') ?? 0,
+    status: json.str('status') ?? 'unknown',
+    expiresAt: json.date('expires_at'),
+    revokedAt: json.date('revoked_at'),
+    lastUsedAt: json.date('last_used_at'),
+    createdAt: json.date('created_at'),
+  );
+
+  /// Flat `{items, total}` list (metadata only, capped server-side).
+  static ApiKeyList list(JsonMap json) => ApiKeyList(
+    items: json.nestedList('items').map(key).toList(growable: false),
+    total: json.integer('total') ?? 0,
+  );
+
+  /// `{key, secret}` — the secret exists only in this response.
+  static ApiKeySecret secret(JsonMap json) => ApiKeySecret(
+    key: key(json.nested('key')),
+    secret: json.str('secret') ?? '',
+  );
 }
