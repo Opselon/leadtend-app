@@ -9,6 +9,7 @@ import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/controllers/operations_controller.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/pages/bookings_catalog_section.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -34,6 +35,11 @@ class _BookingsAdminTabState extends ConsumerState<BookingsAdminTab> {
   String? _statusFilter;
   String _query = '';
 
+  /// 0 = bookings, 1 = catalog (stats/hosts/event types),
+  /// 2 = waitlist. Catalog/waitlist fetch only when selected.
+  int _segment = 0;
+  final _waitlistKey = GlobalKey<BookingWaitlistSectionState>();
+
   @override
   Widget build(BuildContext context) {
     final capabilities = ref.watch(capabilitiesProvider);
@@ -41,8 +47,12 @@ class _BookingsAdminTabState extends ConsumerState<BookingsAdminTab> {
     final bookings = ref.watch(adminBookingsProvider);
     return RefreshIndicator(
       onRefresh: () async {
+        if (_segment == 2) await _waitlistKey.currentState?.reload();
         ref.invalidate(adminBookingsProvider);
         ref.invalidate(bookingSettingsProvider);
+        ref.invalidate(bookingStatsProvider);
+        ref.invalidate(bookingHostsProvider);
+        ref.invalidate(bookingEventTypesProvider);
       },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
@@ -53,72 +63,94 @@ class _BookingsAdminTabState extends ConsumerState<BookingsAdminTab> {
               children: [
                 _SettingsCard(canManage: canManage),
                 const SizedBox(height: 16),
-                SearchField(
-                  hint: 'Search name, company, email or service',
-                  onChanged: (value) => setState(() => _query = value),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  children: [
-                    for (final status in const [
-                      null,
-                      'pending',
-                      'confirmed',
-                      'declined',
-                      'cancelled',
-                      'expired',
-                    ])
-                      ChoiceChip(
-                        label: Text(status ?? 'All'),
-                        selected: _statusFilter == status,
-                        onSelected: (_) =>
-                            setState(() => _statusFilter = status),
-                      ),
+                SegmentedButton<int>(
+                  segments: const [
+                    ButtonSegment(value: 0, label: Text('Bookings')),
+                    ButtonSegment(value: 1, label: Text('Catalog')),
+                    ButtonSegment(value: 2, label: Text('Waitlist')),
                   ],
+                  selected: {_segment},
+                  onSelectionChanged: (selection) =>
+                      setState(() => _segment = selection.first),
                 ),
                 const SizedBox(height: 16),
-                bookings.when(
-                  data: (page) {
-                    final visible = [
-                      for (final booking in page.items)
-                        if (_matches(booking)) booking,
-                    ];
-                    if (page.items.isEmpty) {
-                      return const EmptyState(
-                        icon: Icons.event_outlined,
-                        title: 'No bookings',
-                        message: 'Customer bookings will appear here.',
-                      );
-                    }
-                    if (visible.isEmpty) {
-                      return const EmptyState(
-                        icon: Icons.search_off_outlined,
-                        title: 'No matches',
-                        message:
-                            'No loaded booking matches this filter. '
-                            'Clear the search or pick another status.',
-                      );
-                    }
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (final booking in visible) ...[
-                          _BookingCard(booking: booking, canManage: canManage),
-                          const SizedBox(height: 10),
-                        ],
-                      ],
-                    );
-                  },
-                  loading: () => const LoadingState(),
-                  error: (error, _) => ErrorState(
-                    failure: error is Failure
-                        ? error
-                        : UnknownFailure(error.toString()),
-                    onRetry: () => ref.invalidate(adminBookingsProvider),
+                if (_segment == 1)
+                  BookingCatalogSection(canManage: canManage)
+                else if (_segment == 2)
+                  BookingWaitlistSection(key: _waitlistKey)
+                else ...[
+                  SearchField(
+                    hint: 'Search name, company, email or service',
+                    onChanged: (value) => setState(() => _query = value),
                   ),
-                ),
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (final status in const [
+                        null,
+                        'pending',
+                        'confirmed',
+                        'declined',
+                        'cancelled',
+                        'completed',
+                        'no_show',
+                        'expired',
+                      ])
+                        ChoiceChip(
+                          label: Text(status ?? 'All'),
+                          selected: _statusFilter == status,
+                          onSelected: (_) =>
+                              setState(() => _statusFilter = status),
+                        ),
+                    ],
+                  ),
+                  const SizedBox(height: 16),
+                  bookings.when(
+                    data: (page) {
+                      final visible = [
+                        for (final booking in page.items)
+                          if (_matches(booking)) booking,
+                      ];
+                      if (page.items.isEmpty) {
+                        return const EmptyState(
+                          icon: Icons.event_outlined,
+                          title: 'No bookings',
+                          message: 'Customer bookings will appear here.',
+                        );
+                      }
+                      if (visible.isEmpty) {
+                        return const EmptyState(
+                          icon: Icons.search_off_outlined,
+                          title: 'No matches',
+                          message:
+                              'No loaded booking matches this filter. '
+                              'Clear the search or pick another status.',
+                        );
+                      }
+                      return Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (final booking in visible) ...[
+                            _BookingCard(
+                              booking: booking,
+                              canManage: canManage,
+                            ),
+                            const SizedBox(height: 10),
+                          ],
+                        ],
+                      );
+                    },
+                    loading: () => const LoadingState(),
+                    error: (error, _) => ErrorState(
+                      failure: error is Failure
+                          ? error
+                          : UnknownFailure(error.toString()),
+                      onRetry: () => ref.invalidate(adminBookingsProvider),
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -400,6 +432,16 @@ class _BookingCard extends ConsumerWidget {
           child: const Text('Cancel'),
         ),
       ],
+      if (canManage && status == 'confirmed') ...[
+        FilledButton.tonal(
+          onPressed: () => _attendance(context, ref, complete: true),
+          child: const Text('Mark completed'),
+        ),
+        OutlinedButton(
+          onPressed: () => _attendance(context, ref, complete: false),
+          child: const Text('Mark no-show'),
+        ),
+      ],
     ];
     return Card(
       child: Padding(
@@ -477,6 +519,44 @@ class _BookingCard extends ConsumerWidget {
     if (done && context.mounted) {
       ref.invalidate(adminBookingsProvider);
       showSnack(context, confirm ? 'Booking confirmed.' : 'Booking declined.');
+    }
+  }
+
+  /// Attendance marking (wave 56): confirmed -> completed/no_show
+  /// only, mirrored from the server state machine. No visitor email
+  /// is sent for attendance outcomes.
+  Future<void> _attendance(
+    BuildContext context,
+    WidgetRef ref, {
+    required bool complete,
+  }) async {
+    final done = await showAdminFormDialog(
+      context,
+      title: complete ? 'Mark completed' : 'Mark no-show',
+      submitLabel: complete ? 'Mark completed' : 'Mark no-show',
+      destructive: !complete,
+      builder: () => Text(
+        complete
+            ? 'Mark $_label at ${Fmt.dateTime(booking.slotStart)} as '
+                  'completed? This records that the meeting happened.'
+            : 'Mark $_label at ${Fmt.dateTime(booking.slotStart)} as '
+                  'a no-show? This counts toward the no-show rate.',
+      ),
+      onSubmit: () async {
+        final repo = ref.read(operationsRepositoryProvider);
+        final result = complete
+            ? await repo.completeBooking(booking.id)
+            : await repo.noShowBooking(booking.id);
+        return result.fold((_) => null, (failure) => failure);
+      },
+    );
+    if (done && context.mounted) {
+      ref.invalidate(adminBookingsProvider);
+      ref.invalidate(bookingStatsProvider);
+      showSnack(
+        context,
+        complete ? 'Booking marked completed.' : 'Booking marked no-show.',
+      );
     }
   }
 

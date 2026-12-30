@@ -80,6 +80,114 @@ abstract final class OperationsModels {
     effectiveSource: json.str('effective_source'),
   );
 
+  // Booking catalog depth (wave 56): flat DTOs, lists are bare
+  // arrays (parsed from the raw body, never an envelope guess).
+  static BookingHost bookingHost(JsonMap json) => BookingHost(
+    id: json.str('id') ?? '',
+    slug: json.str('slug') ?? '',
+    displayName: json.str('display_name') ?? '',
+    email: json.str('email'),
+    timezone: json.str('timezone') ?? '',
+    workingHours: json.str('working_hours') ?? '',
+    enabled: json.boolean('enabled') ?? false,
+    sortOrder: json.integer('sort_order') ?? 0,
+    syncProvider: json.str('sync_provider') ?? 'none',
+    syncStatus: json.str('sync_status') ?? 'not_configured',
+    syncDetail: json.str('sync_detail'),
+    syncUrlConfigured: json.boolean('sync_url_configured') ?? false,
+    caldavUsername: json.str('caldav_username'),
+    caldavPasswordConfigured:
+        json.boolean('caldav_password_configured') ?? false,
+    lastSyncedAt: json.date('last_synced_at'),
+    feedConfigured: json.boolean('feed_configured') ?? false,
+    busyBlockCount: json.integer('busy_block_count') ?? 0,
+  );
+
+  static List<BookingHost> bookingHosts(Object? raw) =>
+      asJsonMapList(raw).map(bookingHost).toList(growable: false);
+
+  static BookingEventType bookingEventType(JsonMap json) => BookingEventType(
+    id: json.str('id') ?? '',
+    hostId: json.str('host_id') ?? '',
+    slug: json.str('slug') ?? '',
+    name: json.str('name') ?? '',
+    description: json.str('description'),
+    location: json.str('location'),
+    durationMinutes: json.integer('duration_minutes') ?? 0,
+    bufferMinutes: json.integer('buffer_minutes'),
+    leadTimeHours: json.integer('lead_time_hours'),
+    horizonDays: json.integer('horizon_days'),
+    holdMinutes: json.integer('hold_minutes'),
+    reminderOffsetsMinutes: json['reminder_offsets_minutes'] is List
+        ? [
+            for (final value in json['reminder_offsets_minutes'] as List)
+              if (value is num) value.toInt(),
+          ]
+        : null,
+    enabled: json.boolean('enabled') ?? false,
+    sortOrder: json.integer('sort_order') ?? 0,
+  );
+
+  static List<BookingEventType> bookingEventTypes(Object? raw) =>
+      asJsonMapList(raw).map(bookingEventType).toList(growable: false);
+
+  static BookingBusyBlock bookingBusyBlock(JsonMap json) => BookingBusyBlock(
+    id: json.str('id') ?? '',
+    hostId: json.str('host_id') ?? '',
+    startsAt: json.date('starts_at'),
+    endsAt: json.date('ends_at'),
+    source: json.str('source') ?? '',
+    summary: json.str('summary'),
+  );
+
+  static List<BookingBusyBlock> bookingBusyBlocks(Object? raw) =>
+      asJsonMapList(raw).map(bookingBusyBlock).toList(growable: false);
+
+  static Page<BookingWaitlistEntry> bookingWaitlist(JsonMap json) => Page(
+    items: json
+        .nestedList('items')
+        .map(
+          (item) => BookingWaitlistEntry(
+            id: item.str('id') ?? '',
+            status: item.str('status') ?? '',
+            hostSlug: item.str('host_slug'),
+            hostName: item.str('host_name'),
+            eventTypeSlug: item.str('event_type_slug'),
+            eventTypeName: item.str('event_type_name'),
+            desiredStart: item.date('desired_start'),
+            name: item.str('name') ?? '',
+            email: item.str('email') ?? '',
+            position: item.integer('position'),
+            offeredSlotStart: item.date('offered_slot_start'),
+            offeredSlotEnd: item.date('offered_slot_end'),
+            offerExpiresAt: item.date('offer_expires_at'),
+            createdAt: item.date('created_at'),
+          ),
+        )
+        .toList(growable: false),
+    total: json.integer('total') ?? 0,
+    limit: json.integer('limit') ?? 0,
+    offset: json.integer('offset') ?? 0,
+  );
+
+  static BookingStats bookingStats(JsonMap json) => BookingStats(
+    byStatus: [
+      for (final row in json.nestedList('by_status'))
+        (status: row.str('status') ?? '', count: row.integer('count') ?? 0),
+    ],
+    completed: json.integer('completed') ?? 0,
+    noShow: json.integer('no_show') ?? 0,
+    noShowRate: json.decimal('no_show_rate'),
+    waitlistWaiting: json.integer('waitlist_waiting') ?? 0,
+    waitlistOffered: json.integer('waitlist_offered') ?? 0,
+    waitlistConverted: json.integer('waitlist_converted') ?? 0,
+    remindersScheduled: json.integer('reminders_scheduled') ?? 0,
+    remindersSent: json.integer('reminders_sent') ?? 0,
+    remindersFailed: json.integer('reminders_failed') ?? 0,
+    hosts: json.integer('hosts') ?? 0,
+    eventTypes: json.integer('event_types') ?? 0,
+  );
+
   static List<TeamMember> teamMembers(JsonMap json) => json
       .nestedList('members')
       .map((m) => TeamMember(JsonRecord(m)))

@@ -437,6 +437,304 @@ final class BookingSettings {
   }
 }
 
+// --- Booking catalog depth (wave 56) --------------------------------
+// Backend contract (booking_catalog.rs + booking_waitlist.rs +
+// booking_admin.rs, rbac_guard.rs): reads need bookings.view plus the
+// platform workspace server-side; catalog writes need bookings.manage
+// plus platform-admin; complete/no-show need bookings.manage plus the
+// platform workspace. Responses are flat (no data envelope): hosts,
+// event types and busy blocks are bare JSON arrays, waitlist is
+// {items,total,limit,offset}, stats is one flat object. Host sync
+// credentials are write-only server-side and are never sent by this
+// app: an edit omits sync_url/caldav_password (absent = keep) and
+// round-trips sync_provider/caldav_username verbatim so saving an
+// unrelated field can never unlink calendar sync. Waitlist names and
+// emails are visitor PII: live-only, never cached.
+
+/// Slug rule mirrored from the server `validate_booking_slug`.
+bool isValidBookingSlug(String raw) {
+  final slug = raw.trim();
+  if (slug.length < 2 || slug.length > 64) return false;
+  if (slug.endsWith('-') || slug.contains('--')) return false;
+  final first = slug.codeUnitAt(0);
+  final firstOk =
+      (first >= 0x61 && first <= 0x7a) || (first >= 0x30 && first <= 0x39);
+  if (!firstOk) return false;
+  for (final unit in slug.codeUnits) {
+    final ok =
+        (unit >= 0x61 && unit <= 0x7a) ||
+        (unit >= 0x30 && unit <= 0x39) ||
+        unit == 0x2d;
+    if (!ok) return false;
+  }
+  return true;
+}
+
+/// One booking host (`BookingHostDto`).
+final class BookingHost {
+  const BookingHost({
+    required this.id,
+    required this.slug,
+    required this.displayName,
+    required this.timezone,
+    required this.workingHours,
+    required this.enabled,
+    required this.sortOrder,
+    required this.syncProvider,
+    required this.syncStatus,
+    required this.busyBlockCount,
+    this.email,
+    this.syncDetail,
+    this.syncUrlConfigured = false,
+    this.caldavUsername,
+    this.caldavPasswordConfigured = false,
+    this.lastSyncedAt,
+    this.feedConfigured = false,
+  });
+
+  final String id;
+  final String slug;
+  final String displayName;
+  final String? email;
+  final String timezone;
+  final String workingHours;
+  final bool enabled;
+  final int sortOrder;
+
+  /// `none` | `ics_feed` | `google_ics` | `caldav` (read-only here).
+  final String syncProvider;
+
+  /// `not_configured` | `ok` | `failed`.
+  final String syncStatus;
+  final String? syncDetail;
+  final bool syncUrlConfigured;
+  final String? caldavUsername;
+  final bool caldavPasswordConfigured;
+  final DateTime? lastSyncedAt;
+  final bool feedConfigured;
+  final int busyBlockCount;
+
+  /// Exact create/update body keys (`BookingHostRequest`).
+  /// `sync_url`/`caldav_password` are deliberately absent: absent
+  /// keeps the stored credential server-side, so this app never
+  /// holds or clears a calendar secret. `caldav_username` is sent
+  /// verbatim because the server overwrites it with the body value.
+  JsonMap toPayload() => {
+    'slug': slug.trim(),
+    'display_name': displayName.trim(),
+    'email': (email == null || email!.trim().isEmpty) ? null : email!.trim(),
+    'timezone': timezone.trim(),
+    'working_hours': workingHours.trim(),
+    'enabled': enabled,
+    'sort_order': sortOrder,
+    'sync_provider': syncProvider,
+    'caldav_username': caldavUsername,
+  };
+
+  String? validate() {
+    if (!isValidBookingSlug(slug)) {
+      return 'slug must be 2-64 lowercase letters, digits and single hyphens';
+    }
+    if (displayName.trim().isEmpty || displayName.trim().length > 120) {
+      return 'display_name must be 1-120 characters';
+    }
+    if (timezone.trim().isEmpty) return 'Timezone is required (IANA name).';
+    if (workingHours.trim().isEmpty) {
+      return 'Working hours are required (e.g. mon-fri:09:00-17:00).';
+    }
+    return null;
+  }
+}
+
+/// One bookable event type of a host (`BookingEventTypeDto`). Null
+/// numeric fields inherit the singleton booking settings server-side.
+final class BookingEventType {
+  const BookingEventType({
+    required this.id,
+    required this.hostId,
+    required this.slug,
+    required this.name,
+    required this.durationMinutes,
+    required this.enabled,
+    required this.sortOrder,
+    this.description,
+    this.location,
+    this.bufferMinutes,
+    this.leadTimeHours,
+    this.horizonDays,
+    this.holdMinutes,
+    this.reminderOffsetsMinutes,
+  });
+
+  final String id;
+  final String hostId;
+  final String slug;
+  final String name;
+  final String? description;
+  final String? location;
+  final int durationMinutes;
+  final int? bufferMinutes;
+  final int? leadTimeHours;
+  final int? horizonDays;
+  final int? holdMinutes;
+  final List<int>? reminderOffsetsMinutes;
+  final bool enabled;
+  final int sortOrder;
+
+  JsonMap toPayload() => {
+    'host_id': hostId,
+    'slug': slug.trim(),
+    'name': name.trim(),
+    'description': _blankToNull(description),
+    'location': _blankToNull(location),
+    'duration_minutes': durationMinutes,
+    'buffer_minutes': bufferMinutes,
+    'lead_time_hours': leadTimeHours,
+    'horizon_days': horizonDays,
+    'hold_minutes': holdMinutes,
+    'reminder_offsets_minutes': reminderOffsetsMinutes,
+    'enabled': enabled,
+    'sort_order': sortOrder,
+  };
+
+  /// Client mirror of the server ranges (validate_config via
+  /// duration/buffer/lead/horizon/hold, reminder offsets 5..43200,
+  /// at most 5). The server re-validates; its message wins.
+  String? validate() {
+    if (hostId.isEmpty) return 'Choose a host first.';
+    if (!isValidBookingSlug(slug)) {
+      return 'slug must be 2-64 lowercase letters, digits and single hyphens';
+    }
+    if (name.trim().isEmpty || name.trim().length > 120) {
+      return 'name must be 1-120 characters';
+    }
+    if (durationMinutes < 15 || durationMinutes > 240) {
+      return 'duration_minutes must be between 15 and 240';
+    }
+    if (bufferMinutes != null && (bufferMinutes! < 0 || bufferMinutes! > 240)) {
+      return 'buffer_minutes must be between 0 and 240';
+    }
+    if (leadTimeHours != null && (leadTimeHours! < 0 || leadTimeHours! > 720)) {
+      return 'lead_time_hours must be between 0 and 720';
+    }
+    if (horizonDays != null && (horizonDays! < 1 || horizonDays! > 180)) {
+      return 'horizon_days must be between 1 and 180';
+    }
+    if (holdMinutes != null && (holdMinutes! < 5 || holdMinutes! > 120)) {
+      return 'hold_minutes must be between 5 and 120';
+    }
+    final offsets = reminderOffsetsMinutes;
+    if (offsets != null) {
+      if (offsets.length > 5) {
+        return 'at most 5 reminder offsets are allowed';
+      }
+      for (final offset in offsets) {
+        if (offset < 5 || offset > 43200) {
+          return 'reminder offset $offset must be between 5 and 43200 minutes';
+        }
+      }
+    }
+    return null;
+  }
+}
+
+String? _blankToNull(String? value) =>
+    (value == null || value.trim().isEmpty) ? null : value.trim();
+
+/// One busy block on a host calendar (`BookingBusyBlockDto`).
+/// Only `manual` blocks can be deleted; synced blocks are managed
+/// by calendar sync (server refuses with that message verbatim).
+final class BookingBusyBlock {
+  const BookingBusyBlock({
+    required this.id,
+    required this.hostId,
+    required this.startsAt,
+    required this.endsAt,
+    required this.source,
+    this.summary,
+  });
+
+  final String id;
+  final String hostId;
+  final DateTime? startsAt;
+  final DateTime? endsAt;
+  final String source;
+  final String? summary;
+
+  bool get isManual => source == 'manual';
+}
+
+/// One staff waitlist row (`BookingWaitlistDto`, token fields are
+/// never present in the staff list). Name/email are visitor PII.
+final class BookingWaitlistEntry {
+  const BookingWaitlistEntry({
+    required this.id,
+    required this.status,
+    required this.name,
+    required this.email,
+    this.hostSlug,
+    this.hostName,
+    this.eventTypeSlug,
+    this.eventTypeName,
+    this.desiredStart,
+    this.position,
+    this.offeredSlotStart,
+    this.offeredSlotEnd,
+    this.offerExpiresAt,
+    this.createdAt,
+  });
+
+  final String id;
+
+  /// waiting | offered | converted | declined | expired | cancelled.
+  final String status;
+  final String? hostSlug;
+  final String? hostName;
+  final String? eventTypeSlug;
+  final String? eventTypeName;
+  final DateTime? desiredStart;
+  final String name;
+  final String email;
+  final int? position;
+  final DateTime? offeredSlotStart;
+  final DateTime? offeredSlotEnd;
+  final DateTime? offerExpiresAt;
+  final DateTime? createdAt;
+}
+
+/// Staff booking statistics (`BookingStatsDto`). `noShowRate` is
+/// null until at least one booking is attendance-marked — the UI
+/// shows that honestly instead of an invented 0%.
+final class BookingStats {
+  const BookingStats({
+    required this.byStatus,
+    required this.completed,
+    required this.noShow,
+    required this.waitlistWaiting,
+    required this.waitlistOffered,
+    required this.waitlistConverted,
+    required this.remindersScheduled,
+    required this.remindersSent,
+    required this.remindersFailed,
+    required this.hosts,
+    required this.eventTypes,
+    this.noShowRate,
+  });
+
+  final List<({String status, int count})> byStatus;
+  final int completed;
+  final int noShow;
+  final double? noShowRate;
+  final int waitlistWaiting;
+  final int waitlistOffered;
+  final int waitlistConverted;
+  final int remindersScheduled;
+  final int remindersSent;
+  final int remindersFailed;
+  final int hosts;
+  final int eventTypes;
+}
+
 // --- Staff invoices (wave 39) ---------------------------------------
 // Backend contract (pricing_invoices.rs + rbac_guard.rs): reads need
 // payments.view, writes payments.manage. PUT and PATCH both take the
