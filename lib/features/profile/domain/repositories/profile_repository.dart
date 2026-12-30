@@ -1,5 +1,6 @@
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/profile/domain/entities/account_security.dart';
+import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
 
 abstract interface class ProfileRepository {
@@ -23,4 +24,32 @@ abstract interface class ProfileRepository {
 
   /// Grant or withdraw marketing consent (append-only server-side).
   Future<Result<ConsentStatus>> recordMarketingConsent(bool granted);
+
+  /// Export/erasure capabilities + pending request (wave 57,
+  /// requires `data.export`).
+  Future<Result<DataRightsStatus>> dataRightsStatus();
+
+  /// Download the export bundle bytes (`own`|`workspace`,
+  /// `json`|`csv`). Step-up required server-side; bytes are handed
+  /// to the share sheet only, never cached or logged.
+  Future<Result<List<int>>> exportData(String scope, String format);
+
+  /// Request account/workspace erasure with the exact confirmation
+  /// phrase. Step-up required server-side.
+  Future<Result<ErasureRequest>> createErasureRequest(
+    String kind,
+    String confirmation,
+    String? reason,
+  );
+
+  /// Cancel a pending erasure request. Step-up required.
+  Future<Result<ErasureRequest>> cancelErasureRequest(String id);
+
+  /// Execute a pending erasure request after cooling-off. The
+  /// server refuses earlier; its message surfaces verbatim.
+  Future<Result<ErasureRequest>> executeErasureRequest(String id);
+
+  /// Fresh password-or-TOTP proof (`POST /api/v1/auth/step-up`);
+  /// sent once, never stored.
+  Future<Result<void>> stepUp({String? password, String? code});
 }

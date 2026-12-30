@@ -19,6 +19,7 @@ import 'package:leadtend_app/features/auth/presentation/controllers/auth_control
 import 'package:leadtend_app/features/profile/data/datasources/profile_remote_datasource.dart';
 import 'package:leadtend_app/features/profile/data/repositories/profile_repository_impl.dart';
 import 'package:leadtend_app/features/profile/domain/entities/account_security.dart';
+import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
 import 'package:leadtend_app/features/profile/domain/repositories/profile_repository.dart';
 import 'package:leadtend_app/features/profile/presentation/widgets/account_privacy_section.dart';
@@ -103,6 +104,43 @@ final class _FakeProfileRepository implements ProfileRepository {
     marketingWrites.add(granted);
     return Ok(consentStatus);
   }
+
+  int dataRightsCalls = 0;
+  @override
+  Future<Result<DataRightsStatus>> dataRightsStatus() async {
+    dataRightsCalls++;
+    return const Ok(
+      DataRightsStatus(
+        canOwn: true,
+        canWorkspace: false,
+        formats: ['json', 'csv'],
+        canRequestAccount: true,
+        canRequestWorkspace: false,
+        accountBlockedOwnsSharedWorkspace: false,
+        accountLegalHold: LegalHoldCounts(),
+        workspaceLegalHold: LegalHoldCounts(),
+      ),
+    );
+  }
+
+  @override
+  Future<Result<List<int>>> exportData(String scope, String format) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<ErasureRequest>> createErasureRequest(
+    String kind,
+    String confirmation,
+    String? reason,
+  ) => throw UnimplementedError();
+  @override
+  Future<Result<ErasureRequest>> cancelErasureRequest(String id) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<ErasureRequest>> executeErasureRequest(String id) =>
+      throw UnimplementedError();
+  @override
+  Future<Result<void>> stepUp({String? password, String? code}) async =>
+      const Ok(null);
 }
 
 Capabilities _caps(List<String> keys) => Capabilities(

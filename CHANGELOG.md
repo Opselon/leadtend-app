@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.58.0 — data rights (wave 57)
+
+- Five previously unwired data-rights operations wired
+  end-to-end in Profile privacy, rendered only with
+  `data.export` (nothing fetched without it): status
+  (GET /data-rights/status), export bundle
+  (POST /data-rights/export, own or workspace scope,
+  JSON/CSV), and erasure request create/cancel/execute
+  (POST /data-rights/erasure-requests[/{id}/cancel|execute]).
+  Export and every erasure mutation require a fresh
+  step-up server-side; a `step_up_required` answer prompts
+  for password/TOTP and retries once. The export bundle
+  contains personal data: it goes straight to the platform
+  share sheet and is never cached or logged. Erasure needs
+  the exact typed confirmation phrase, runs through the
+  server cooling-off period (execute appears only after it
+  elapses and stays server-enforced), and shows the
+  legal-hold records preserved anonymized. Account erasure
+  blocked by owning a shared workspace is shown honestly.
+  Payments untouched.
+
 ## 0.57.0 — bookings depth (wave 56)
 
 - Thirteen previously unwired booking operations wired

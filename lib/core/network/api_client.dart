@@ -177,6 +177,57 @@ final class ApiClient {
     }
   }
 
+  /// Authenticated binary POST (e.g. the data-rights export bundle).
+  /// Mirrors [getBytes]: session cookie sent, set-cookie applied,
+  /// error envelopes decoded verbatim, unauthorized clears the
+  /// session. The bytes are returned to the caller only — never
+  /// cached or logged here. Mutations are never retried.
+  Future<Result<List<int>>> postBytes(
+    String path, {
+    required Object? body,
+    required String accept,
+  }) async {
+    try {
+      final cookie = await _cookies.cookieHeader();
+      final response = await _dio.post<List<int>>(
+        path,
+        data: body,
+        options: Options(
+          headers: {
+            'Accept': accept,
+            'Cookie': ?cookie,
+            'Content-Type': 'application/json',
+          },
+          responseType: ResponseType.bytes,
+        ),
+      );
+      final setCookie = response.headers['set-cookie'] ?? const <String>[];
+      if (setCookie.isNotEmpty) {
+        await _cookies.applySetCookieHeaders(setCookie);
+      }
+      final status = response.statusCode ?? 0;
+      if (status >= 200 && status < 300 && response.data != null) {
+        return Ok(response.data!);
+      }
+      Object? decoded;
+      try {
+        decoded = jsonDecode(utf8.decode(response.data ?? const []));
+      } on Object {
+        decoded = null;
+      }
+      final failure = failureFromEnvelope(status, decoded);
+      if (failure is UnauthorizedFailure) {
+        await _cookies.clear();
+        _onUnauthorized?.call();
+      }
+      return Err(failure);
+    } on DioException catch (e) {
+      return Err(_mapDioError(e));
+    } on Object catch (e) {
+      return Err(UnknownFailure('Unexpected error: $e'));
+    }
+  }
+
   Future<Result<JsonMap>> postMap(
     String path, {
     Object? body,

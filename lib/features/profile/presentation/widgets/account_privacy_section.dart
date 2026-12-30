@@ -7,6 +7,7 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/profile/domain/entities/account_security.dart';
 import 'package:leadtend_app/features/profile/presentation/controllers/profile_controller.dart';
+import 'package:leadtend_app/features/profile/presentation/widgets/data_rights_section.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Sign-in & privacy (wave 13): the caller's own linked identities and
@@ -92,6 +93,7 @@ class _AccountPrivacySectionState extends ConsumerState<AccountPrivacySection> {
   Widget build(BuildContext context) {
     final capabilities = ref.watch(capabilitiesProvider);
     final canViewConsent = capabilities.has(Perm.legalConsentView);
+    final canDataRights = capabilities.has(Perm.dataExport);
     final canRecordConsent = capabilities.has(Perm.legalConsentRecord);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -130,6 +132,10 @@ class _AccountPrivacySectionState extends ConsumerState<AccountPrivacySection> {
                   ),
                 ),
           ),
+        ],
+        if (canDataRights) ...[
+          const SizedBox(height: 16),
+          const DataRightsSection(),
         ],
       ],
     );

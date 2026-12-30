@@ -2,6 +2,7 @@ import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/profile/data/datasources/profile_remote_datasource.dart';
 import 'package:leadtend_app/features/profile/data/models/profile_models.dart';
 import 'package:leadtend_app/features/profile/domain/entities/account_security.dart';
+import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
 import 'package:leadtend_app/features/profile/domain/repositories/profile_repository.dart';
 
@@ -65,5 +66,50 @@ final class ProfileRepositoryImpl implements ProfileRepository {
       (json) => Ok(AccountSecurityModels.consent(json)),
       Err.new,
     );
+  }
+
+  @override
+  Future<Result<DataRightsStatus>> dataRightsStatus() async {
+    final result = await _remote.dataRightsStatus();
+    return result.fold((json) => Ok(DataRightsModels.status(json)), Err.new);
+  }
+
+  @override
+  Future<Result<List<int>>> exportData(String scope, String format) =>
+      _remote.exportData(scope, format);
+
+  @override
+  Future<Result<ErasureRequest>> createErasureRequest(
+    String kind,
+    String confirmation,
+    String? reason,
+  ) async {
+    final result = await _remote.createErasureRequest({
+      'kind': kind,
+      'confirmation': confirmation,
+      if (reason != null && reason.isNotEmpty) 'reason': reason,
+    });
+    return result.fold((json) => Ok(DataRightsModels.request(json)), Err.new);
+  }
+
+  @override
+  Future<Result<ErasureRequest>> cancelErasureRequest(String id) async {
+    final result = await _remote.cancelErasureRequest(id);
+    return result.fold((json) => Ok(DataRightsModels.request(json)), Err.new);
+  }
+
+  @override
+  Future<Result<ErasureRequest>> executeErasureRequest(String id) async {
+    final result = await _remote.executeErasureRequest(id);
+    return result.fold((json) => Ok(DataRightsModels.request(json)), Err.new);
+  }
+
+  @override
+  Future<Result<void>> stepUp({String? password, String? code}) async {
+    final result = await _remote.stepUp({
+      if (password != null && password.isNotEmpty) 'password': password,
+      if (code != null && code.isNotEmpty) 'code': code,
+    });
+    return result.fold((_) => const Ok(null), Err.new);
   }
 }
