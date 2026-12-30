@@ -476,4 +476,11 @@ abstract final class Perm {
   // at all scope, enforced server-side; no step-up).
   static const crmViewsView = 'crm.views.view';
   static const crmViewsManage = 'crm.views.manage';
+  // Customer onboarding (wave 63, exact rbac_guard keys):
+  // GET /customer/onboarding customer.onboarding.view; email/
+  // phone OTP, phone save, business lookup/claim and needs save
+  // customer.onboarding.manage (no step-up). The page renders and
+  // fetches only with view; mutation controls only with manage.
+  static const customerOnboardingView = 'customer.onboarding.view';
+  static const customerOnboardingManage = 'customer.onboarding.manage';
 }

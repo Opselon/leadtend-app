@@ -334,6 +334,7 @@ Future<_ContactDraft?> _contactPointDialog(
             children: [
               if (existing == null)
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   key: const Key('lead-contact-channel'),
                   initialValue: channel,
                   decoration: const InputDecoration(labelText: 'Channel'),
@@ -578,6 +579,7 @@ Future<_MediaDraft?> _mediaDialog(BuildContext context) {
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 key: const Key('lead-media-kind'),
                 initialValue: kind,
                 decoration: const InputDecoration(labelText: 'Kind'),

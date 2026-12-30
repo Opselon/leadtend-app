@@ -235,6 +235,9 @@ class _OpsResourcePageState extends ConsumerState<OpsResourcePage> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                         trailing: PopupMenuButton<String>(
+                          tooltip:
+                              'Actions for '
+                              '${row.str(config.titleKey) ?? 'record'}',
                           iconSize: 24,
                           onSelected: (action) {
                             if (action == 'edit') _openEditor(row);
@@ -400,6 +403,7 @@ class _OpsEditorDialogState extends ConsumerState<_OpsEditorDialog> {
                 for (final field in widget.config.fields) ...[
                   if (field.type == OpsFieldType.select)
                     DropdownButtonFormField<String>(
+                      isExpanded: true,
                       initialValue: _selects[field.key],
                       decoration: InputDecoration(labelText: field.label),
                       items: [

@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
+import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/controllers/workspace_controller.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/pages/kpi_section.dart';
@@ -17,6 +18,15 @@ class MyBusinessPage extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final caps = ref.watch(capabilitiesProvider);
     final sections = <(IconData, String, String, String)>[
+      // Same capability as the route guard: without the view
+      // permission there is no tile and the page fetches nothing.
+      if (caps.has(Perm.customerOnboardingView))
+        (
+          Icons.rocket_launch_outlined,
+          'Get set up',
+          'Verify, claim your business, pick your needs',
+          '/my-business/onboarding',
+        ),
       (
         Icons.business_outlined,
         'Business profile',

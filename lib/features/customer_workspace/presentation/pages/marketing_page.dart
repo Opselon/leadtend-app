@@ -529,6 +529,7 @@ class _CampaignFormState extends ConsumerState<CampaignForm> {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: _status,
               decoration: const InputDecoration(labelText: 'Status'),
               items: [

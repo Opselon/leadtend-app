@@ -175,17 +175,20 @@ class SettingsPage extends ConsumerWidget {
                   title: 'Accessibility',
                   icon: Icons.accessibility_new_outlined,
                   subtitle: 'Text size applies across the whole app',
-                  child: SegmentedButton<double>(
-                    segments: const [
-                      ButtonSegment(value: 0.9, label: Text('Small')),
-                      ButtonSegment(value: 1.0, label: Text('Default')),
-                      ButtonSegment(value: 1.15, label: Text('Large')),
-                      ButtonSegment(value: 1.3, label: Text('XL')),
-                    ],
-                    selected: {settings.textScale},
-                    onSelectionChanged: (selection) => ref
-                        .read(settingsControllerProvider.notifier)
-                        .setTextScale(selection.first),
+                  child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    child: SegmentedButton<double>(
+                      segments: const [
+                        ButtonSegment(value: 0.9, label: Text('Small')),
+                        ButtonSegment(value: 1.0, label: Text('Default')),
+                        ButtonSegment(value: 1.15, label: Text('Large')),
+                        ButtonSegment(value: 1.3, label: Text('XL')),
+                      ],
+                      selected: {settings.textScale},
+                      onSelectionChanged: (selection) => ref
+                          .read(settingsControllerProvider.notifier)
+                          .setTextScale(selection.first),
+                    ),
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -492,6 +495,7 @@ class _WorkspaceSwitcher extends ConsumerWidget {
           title: 'Workspace',
           subtitle: 'Switch the active workspace',
           child: DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: current.id,
             decoration: const InputDecoration(labelText: 'Active workspace'),
             items: [

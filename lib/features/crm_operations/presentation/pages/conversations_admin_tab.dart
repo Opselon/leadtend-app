@@ -286,6 +286,7 @@ final class _ConversationForm {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: channel,
           decoration: const InputDecoration(labelText: 'Channel *'),
           items: [
@@ -303,6 +304,7 @@ final class _ConversationForm {
         const Text('Link to one record:'),
         const SizedBox(height: 8),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: linkedType,
           decoration: const InputDecoration(labelText: 'Linked record type'),
           items: [

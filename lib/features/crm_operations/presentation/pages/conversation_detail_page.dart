@@ -293,6 +293,7 @@ final class _MessageForm {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: direction,
           decoration: const InputDecoration(labelText: 'Direction *'),
           items: [
@@ -303,6 +304,7 @@ final class _MessageForm {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String>(
+          isExpanded: true,
           initialValue: status,
           decoration: const InputDecoration(labelText: 'Status'),
           items: [

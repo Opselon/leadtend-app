@@ -285,6 +285,7 @@ class _MembersSection extends ConsumerWidget {
             const SizedBox(height: 12),
             if (canPickRole)
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: roleId,
                 decoration: const InputDecoration(labelText: 'Role'),
                 items: [
@@ -362,6 +363,7 @@ class _MembersSection extends ConsumerWidget {
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(
+              isExpanded: true,
               initialValue: roles.any((r) => r.id == roleId) ? roleId : null,
               decoration: const InputDecoration(labelText: 'New role'),
               items: [

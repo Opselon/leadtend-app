@@ -243,6 +243,7 @@ class _WebhooksSectionState extends ConsumerState<WebhooksSection> {
             _WebhookList(
               canManage: canManage,
               busy: _busy,
+              onCreate: _create,
               onEdit: _edit,
               onSetEnabled: _setEnabled,
               onDelete: _delete,
@@ -260,6 +261,7 @@ class _WebhookList extends ConsumerStatefulWidget {
   const _WebhookList({
     required this.canManage,
     required this.busy,
+    required this.onCreate,
     required this.onEdit,
     required this.onSetEnabled,
     required this.onDelete,
@@ -270,6 +272,7 @@ class _WebhookList extends ConsumerStatefulWidget {
 
   final bool canManage;
   final bool busy;
+  final Future<void> Function() onCreate;
   final Future<void> Function(WebhookEndpoint endpoint) onEdit;
   final Future<void> Function(WebhookEndpoint endpoint, bool enabled)
   onSetEnabled;
@@ -311,6 +314,13 @@ class _WebhookListState extends ConsumerState<_WebhookList> {
                   'events at your own HTTPS URL.'
             : 'No endpoints exist in this workspace. Creating one '
                   'needs the developer manage permission.',
+        action: widget.canManage
+            ? FilledButton.icon(
+                onPressed: widget.busy ? null : widget.onCreate,
+                icon: const Icon(Icons.add),
+                label: const Text('Create webhook'),
+              )
+            : null,
       );
     }
     return Column(
@@ -362,11 +372,7 @@ class _WebhookListState extends ConsumerState<_WebhookList> {
           runSpacing: 6,
           children: [
             for (final eventType in endpoint.eventTypes)
-              Chip(
-                label: Text(eventType),
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
+              LtTag(label: eventType),
           ],
         ),
         const SizedBox(height: 6),

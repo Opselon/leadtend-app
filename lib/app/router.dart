@@ -39,6 +39,7 @@ import 'package:leadtend_app/features/crm_pipeline/presentation/pages/opportunit
 import 'package:leadtend_app/features/crm_pipeline/presentation/pages/pipeline_page.dart';
 import 'package:leadtend_app/features/crm_prospecting/presentation/pages/prospecting_page.dart';
 import 'package:leadtend_app/features/crm_sender_profiles/presentation/pages/sender_profiles_page.dart';
+import 'package:leadtend_app/features/customer_onboarding/customer_onboarding.dart';
 import 'package:leadtend_app/features/customer_workspace/customer_workspace.dart';
 import 'package:leadtend_app/features/dashboard/presentation/pages/customer_dashboard_page.dart';
 import 'package:leadtend_app/features/dashboard/presentation/pages/my_services_page.dart';
@@ -300,6 +301,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         final caps = capabilities();
         final allowed = caps.hasBusinesses;
         return allowed ? null : '/forbidden/${Perm.customerBusinessesView}';
+      }
+      if (location == '/my-business/onboarding') {
+        return guard(Perm.customerOnboardingView, location);
       }
       if (location == '/bookings') {
         final caps = capabilities();
@@ -600,6 +604,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/my-business/business',
             builder: (context, state) => const BusinessPage(),
+          ),
+          GoRoute(
+            path: '/my-business/onboarding',
+            builder: (context, state) => const CustomerOnboardingPage(),
           ),
           GoRoute(
             path: '/my-business/accounting',

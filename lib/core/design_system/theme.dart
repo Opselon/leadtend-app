@@ -34,6 +34,15 @@ abstract final class LtColors {
   static const redDark = Color(0xFFB91C1C);
   static const blueDark = Color(0xFF0369A1);
   static const violetDark = Color(0xFF6D28D9);
+  // Tint-safe status text shades: status colour on a 14% tint of
+  // itself measured 4.09-4.49:1 (below WCAG 4.5:1 for 12px chip
+  // text). These pass >=4.5:1 on their tints; verified in test/a11y.
+  static const amberBright = Color(0xFFFCD34D);
+  static const redBright = Color(0xFFFCA5A5);
+  static const blueBright = Color(0xFF7DD3FC);
+  static const amberDeep = Color(0xFF92400E);
+  static const redDeep = Color(0xFF991B1B);
+  static const blueDeep = Color(0xFF075985);
   // Scaffold backgrounds (also painted behind the transparent
   // system bars by the app frame).
   static const paper = Color(0xFFF4F7F5);
@@ -110,19 +119,44 @@ abstract final class LtTheme {
   }
 
   static ThemeData dark() {
+    // Every role is specified: unspecified roles fall back to
+    // Material lavender/grey-purple defaults that clash with the
+    // graphite/emerald brand (FABs, tonal buttons, snackbars,
+    // badges, pickers all read container/inverse roles).
     const scheme = ColorScheme.dark(
       primary: LtColors.emerald,
       onPrimary: Color(0xFF04150E),
+      primaryContainer: Color(0xFF064E3B),
+      onPrimaryContainer: Color(0xFFA7F3D0),
       secondary: LtColors.emerald,
+      onSecondary: Color(0xFF04150E),
+      secondaryContainer: LtColors.graphite600,
+      onSecondaryContainer: LtColors.mist100,
+      tertiary: LtColors.violet,
+      onTertiary: Color(0xFF1E1B4B),
+      tertiaryContainer: Color(0xFF2E1065),
+      onTertiaryContainer: Color(0xFFDDD6FE),
+      error: LtColors.red,
+      errorContainer: Color(0xFF7F1D1D),
+      onErrorContainer: Color(0xFFFECACA),
       surface: LtColors.graphite800,
       onSurface: LtColors.mist100,
       onSurfaceVariant: LtColors.mist300,
-      surfaceContainerHighest: LtColors.graphite600,
+      surfaceContainerLowest: LtColors.graphite900,
+      surfaceContainerLow: LtColors.graphite800,
+      surfaceContainer: LtColors.graphite700,
+      surfaceContainerHigh: LtColors.graphite600,
+      surfaceContainerHighest: LtColors.graphite500,
+      inverseSurface: LtColors.mist100,
+      onInverseSurface: LtColors.graphite800,
+      inversePrimary: LtColors.emeraldDark,
+      shadow: Colors.black,
+      scrim: Colors.black,
+      surfaceTint: LtColors.emerald,
       // WCAG 1.4.11 non-text contrast: 3.69:1 on graphite800 surface
       // (graphite400 was 1.85:1). Verified in test/a11y.
       outline: Color(0xFF5F7180),
       outlineVariant: LtColors.graphite500,
-      error: LtColors.red,
     );
     return _base(scheme, LtColors.graphite900);
   }
@@ -130,14 +164,33 @@ abstract final class LtTheme {
   static ThemeData light() {
     const scheme = ColorScheme.light(
       primary: LtColors.emeraldDark,
+      primaryContainer: Color(0xFFD1FAE5),
+      onPrimaryContainer: Color(0xFF064E3B),
       secondary: LtColors.emeraldDark,
+      secondaryContainer: Color(0xFFEAF1EE),
+      onSecondaryContainer: Color(0xFF14201B),
+      tertiary: LtColors.violetDark,
+      onTertiary: Colors.white,
+      tertiaryContainer: Color(0xFFEDE9FE),
+      onTertiaryContainer: Color(0xFF4C1D95),
+      error: Color(0xFFB91C1C),
+      errorContainer: Color(0xFFFEE2E2),
+      onErrorContainer: Color(0xFF7F1D1D),
       onSurface: Color(0xFF14201B),
       onSurfaceVariant: Color(0xFF3E554B),
+      surfaceContainerLow: Color(0xFFF8FAF9),
+      surfaceContainer: LtColors.paper,
+      surfaceContainerHigh: Color(0xFFEEF3F0),
       surfaceContainerHighest: Color(0xFFEAF1EE),
+      inverseSurface: Color(0xFF14201B),
+      onInverseSurface: LtColors.paper,
+      inversePrimary: LtColors.emeraldBright,
+      shadow: Colors.black,
+      scrim: Colors.black,
+      surfaceTint: LtColors.emeraldDark,
       // WCAG 1.4.11: 3.75:1 on white surface (was 2.20:1).
       outline: Color(0xFF6E8A7E),
       outlineVariant: Color(0xFFD5E2DC),
-      error: Color(0xFFB91C1C),
     );
     return _base(scheme, LtColors.paper);
   }
@@ -306,6 +359,12 @@ abstract final class LtTheme {
         // default dark selected-label color unreadable on graphite.
         selectedColor: scheme.primary,
         checkmarkColor: scheme.onPrimary,
+        // Selected chip label sits on solid primary: onPrimary
+        // text (the default label colour measured 2.15:1 there).
+        secondaryLabelStyle: TextStyle(
+          color: scheme.onPrimary,
+          fontWeight: FontWeight.w700,
+        ),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
@@ -314,7 +373,9 @@ abstract final class LtTheme {
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
           side: BorderSide(color: scheme.outline),
           selectedBackgroundColor: scheme.primary.withValues(alpha: 0.16),
-          selectedForegroundColor: scheme.primary,
+          selectedForegroundColor: isDark
+              ? LtColors.emeraldBright
+              : LtColors.emeraldDeep,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),
@@ -374,8 +435,43 @@ abstract final class LtTheme {
       ),
       snackBarTheme: SnackBarThemeData(
         behavior: SnackBarBehavior.floating,
+        backgroundColor: scheme.inverseSurface,
+        contentTextStyle: TextStyle(
+          color: scheme.onInverseSurface,
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
+        ),
+        actionTextColor: scheme.inversePrimary,
+        closeIconColor: scheme.onInverseSurface,
         insetPadding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      // FABs are the primary create action on Android: solid emerald
+      // (the default primaryContainer read as Material lavender).
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
+        elevation: 3,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        extendedPadding: const EdgeInsets.symmetric(horizontal: 20),
+        extendedTextStyle: const TextStyle(
+          fontSize: 14,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+      badgeTheme: BadgeThemeData(
+        backgroundColor: scheme.error,
+        textColor: scheme.onError,
+        textStyle: const TextStyle(fontSize: 11, fontWeight: FontWeight.w700),
+      ),
+      tooltipTheme: TooltipThemeData(
+        decoration: BoxDecoration(
+          color: scheme.inverseSurface,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        textStyle: TextStyle(color: scheme.onInverseSurface, fontSize: 12.5),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        waitDuration: const Duration(milliseconds: 400),
       ),
       dialogTheme: DialogThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -514,6 +610,47 @@ Color statusColor(BuildContext context, String? status) {
     'void' ||
     'refunded' => dark ? LtColors.red : LtColors.redDark,
     'new' || 'draft' || 'open' => dark ? LtColors.blue : LtColors.blueDark,
+    _ => scheme.onSurfaceVariant,
+  };
+}
+
+/// Tint-safe text shade for [statusColor] on its own 14% tint
+/// (StatusChip label). The base status colours measure
+/// 4.09-4.49:1 on their tints; these pass >=4.5:1 in both themes.
+Color statusTextColor(BuildContext context, String? status) {
+  final scheme = Theme.of(context).colorScheme;
+  final dark = scheme.brightness == Brightness.dark;
+  return switch ((status ?? '').toLowerCase()) {
+    'paid' ||
+    'completed' ||
+    'complete' ||
+    'won' ||
+    'approved' ||
+    'active' ||
+    'confirmed' ||
+    'delivered' ||
+    'accepted' => dark ? LtColors.emeraldBright : LtColors.emeraldDeep,
+    'pending' ||
+    'awaiting' ||
+    'in_progress' ||
+    'processing' ||
+    'qualified' ||
+    'contacted' ||
+    'follow_up' ||
+    'meeting' ||
+    'proposal' ||
+    'submitted' => dark ? LtColors.amberBright : LtColors.amberDeep,
+    'failed' ||
+    'rejected' ||
+    'cancelled' ||
+    'canceled' ||
+    'lost' ||
+    'overdue' ||
+    'void' ||
+    'refunded' => dark ? LtColors.redBright : LtColors.redDeep,
+    'new' ||
+    'draft' ||
+    'open' => dark ? LtColors.blueBright : LtColors.blueDeep,
     _ => scheme.onSurfaceVariant,
   };
 }

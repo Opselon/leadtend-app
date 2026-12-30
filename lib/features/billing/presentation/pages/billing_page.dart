@@ -92,6 +92,8 @@ class BillingPage extends ConsumerWidget {
             error: (_, _) => const SizedBox.shrink(),
           ),
           const TabBar(
+            isScrollable: true,
+            tabAlignment: TabAlignment.start,
             tabs: [
               Tab(text: 'Invoices'),
               Tab(text: 'Payments'),

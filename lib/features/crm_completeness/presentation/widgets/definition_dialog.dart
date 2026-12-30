@@ -145,6 +145,7 @@ class _DefinitionDialogState extends State<_DefinitionDialog> {
               )
             else ...[
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 key: const Key('cf-entity'),
                 initialValue: _entityType,
                 decoration: const InputDecoration(labelText: 'Applies to'),
@@ -169,6 +170,7 @@ class _DefinitionDialogState extends State<_DefinitionDialog> {
               ),
               const SizedBox(height: 10),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 key: const Key('cf-type'),
                 initialValue: _fieldType,
                 decoration: const InputDecoration(labelText: 'Field type'),

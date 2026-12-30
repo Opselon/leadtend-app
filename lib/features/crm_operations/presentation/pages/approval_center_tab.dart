@@ -501,9 +501,12 @@ class _ApprovalCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     if (canDecide && item.isDecidable)
-                      Checkbox(
-                        value: selected,
-                        onChanged: (_) => onToggleSelection(),
+                      Semantics(
+                        label: 'Select ${item.businessName} for bulk decision',
+                        child: Checkbox(
+                          value: selected,
+                          onChanged: (_) => onToggleSelection(),
+                        ),
                       ),
                     Expanded(
                       child: Column(

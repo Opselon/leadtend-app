@@ -128,6 +128,7 @@ class NegotiationDepth extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: kind,
                     decoration: const InputDecoration(
                       labelText: 'Kind',
@@ -224,6 +225,7 @@ class NegotiationDepth extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: channel,
                     decoration: const InputDecoration(
                       labelText: 'Draft channel',
@@ -317,6 +319,7 @@ class NegotiationDepth extends ConsumerWidget {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<int>(
+                    isExpanded: true,
                     initialValue: turns,
                     decoration: const InputDecoration(
                       labelText: 'Turns',

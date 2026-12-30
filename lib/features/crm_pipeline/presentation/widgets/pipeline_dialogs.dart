@@ -147,6 +147,7 @@ Widget _picker({
   return Padding(
     padding: const EdgeInsets.only(bottom: 12),
     child: DropdownButtonFormField<String?>(
+      isExpanded: true,
       initialValue: options.any((o) => o.id == value) ? value : null,
       decoration: InputDecoration(
         labelText: required ? '$label *' : label,

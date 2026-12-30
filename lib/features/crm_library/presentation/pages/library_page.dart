@@ -694,6 +694,7 @@ class _MediaSectionState extends ConsumerState<_MediaSection> {
             )
           else ...[
             DropdownButtonFormField<String?>(
+              isExpanded: true,
               key: const Key('library-media-filter'),
               initialValue: _filter,
               decoration: const InputDecoration(
@@ -988,6 +989,7 @@ class _MediaAddDialogState extends State<_MediaAddDialog> {
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 key: const Key('library-media-kind'),
                 initialValue: _kind,
                 decoration: const InputDecoration(labelText: 'Media kind'),
@@ -1016,6 +1018,7 @@ class _MediaAddDialogState extends State<_MediaAddDialog> {
               ),
               _field(_sourceUrl, 'Source URL (optional)', hint: 'https://…'),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 key: const Key('library-media-license'),
                 initialValue: _license,
                 decoration: const InputDecoration(labelText: 'License status'),

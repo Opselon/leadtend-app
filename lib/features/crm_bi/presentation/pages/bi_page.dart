@@ -135,6 +135,7 @@ class _KpiTabState extends ConsumerState<_KpiTab> {
                   ),
                 ),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: numerator,
                   decoration: const InputDecoration(labelText: 'Metric'),
                   items: [
@@ -148,6 +149,7 @@ class _KpiTabState extends ConsumerState<_KpiTab> {
                       setLocal(() => numerator = value ?? numerator),
                 ),
                 DropdownButtonFormField<String?>(
+                  isExpanded: true,
                   initialValue: denominator,
                   decoration: const InputDecoration(
                     labelText: 'Denominator (optional, % ratio)',

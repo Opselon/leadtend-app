@@ -194,6 +194,7 @@ class _ApiKeysSectionState extends ConsumerState<ApiKeysSection> {
             _ApiKeyList(
               canManage: canManage,
               busy: _busy,
+              onCreate: _create,
               onRotate: _rotate,
               onRevoke: _revoke,
               onDelete: _delete,
@@ -208,6 +209,7 @@ class _ApiKeyList extends ConsumerWidget {
   const _ApiKeyList({
     required this.canManage,
     required this.busy,
+    required this.onCreate,
     required this.onRotate,
     required this.onRevoke,
     required this.onDelete,
@@ -215,6 +217,7 @@ class _ApiKeyList extends ConsumerWidget {
 
   final bool canManage;
   final bool busy;
+  final Future<void> Function() onCreate;
   final Future<void> Function(ApiKeyInfo key) onRotate;
   final Future<void> Function(ApiKeyInfo key) onRevoke;
   final Future<void> Function(ApiKeyInfo key) onDelete;
@@ -245,6 +248,13 @@ class _ApiKeyList extends ConsumerWidget {
                   'your own systems.'
             : 'No keys exist in this workspace. Creating one needs '
                   'the developer manage permission.',
+        action: canManage
+            ? FilledButton.icon(
+                onPressed: busy ? null : onCreate,
+                icon: const Icon(Icons.add),
+                label: const Text('Create API key'),
+              )
+            : null,
       );
     }
     return Column(
@@ -291,14 +301,7 @@ class _ApiKeyList extends ConsumerWidget {
         Wrap(
           spacing: 6,
           runSpacing: 6,
-          children: [
-            for (final scope in key.scopes)
-              Chip(
-                label: Text(scope),
-                visualDensity: VisualDensity.compact,
-                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              ),
-          ],
+          children: [for (final scope in key.scopes) LtTag(label: scope)],
         ),
         const SizedBox(height: 6),
         Text(

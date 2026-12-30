@@ -179,6 +179,7 @@ class _CreateCommunicationTemplateDialogState
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: _channel,
                 decoration: const InputDecoration(
                   labelText: 'Channel',

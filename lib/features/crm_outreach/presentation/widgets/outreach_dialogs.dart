@@ -146,6 +146,7 @@ Future<bool> showEnqueueForm(
           ),
           const SizedBox(height: 16),
           DropdownButtonFormField<String>(
+            isExpanded: true,
             initialValue: channel,
             decoration: const InputDecoration(labelText: 'Channel'),
             items: [
@@ -209,6 +210,7 @@ Future<bool> showSuppressionForm(
           Text(businessName, style: Theme.of(context).textTheme.titleSmall),
           const SizedBox(height: 16),
           DropdownButtonFormField<String?>(
+            isExpanded: true,
             initialValue: channel,
             decoration: const InputDecoration(labelText: 'Channel'),
             items: [

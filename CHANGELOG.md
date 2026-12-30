@@ -1,5 +1,46 @@
 # Changelog
 
+## 0.64.0 — Android UI/UX flagship + customer onboarding (wave 63)
+
+- New customer onboarding ("Get set up" in My Business, route
+  /my-business/onboarding): all nine previously unwired
+  /customer/onboarding operations wired end-to-end — state
+  with the server progress engine (steps, next actions,
+  offers, labelled timeframe estimate), email OTP request +
+  verify (code by mail, never returned or stored), phone
+  capture with the server's honest SMS state (not configured
+  today: stored, not verified, never a faked text), phone
+  OTP request + verify, exact-match business lookup
+  ("Is this your business?", public facts only), business
+  claim (candidate claims resend the lookup fields so the
+  server re-matches; manual claim supported; ownership stays
+  pending until business verification) and needs/goals/
+  timeframe capture returning matched service offers.
+  Fetching needs `customer.onboarding.view` (no permission,
+  no tile, no fetch); every mutation needs
+  `customer.onboarding.manage`. Own email/phone are live-only
+  and never cached. Denominator 459/687 -> 468/687 wired
+  (string-literal floor).
+- Android UI/UX flagship pass (defect-hunt first): the
+  Android/iOS system font-size setting is no longer discarded
+  (in-app text size multiplies it); both color schemes now
+  specify every container/inverse/error/tertiary role (FABs,
+  tonal buttons, snackbars, badges, tooltips and pickers no
+  longer fall back to Material lavender); status-chip and
+  segmented-button text use tint-safe shades passing 4.5:1
+  on their tints (measured, test-gated); the unread badge
+  renders on the phone bottom bar and in a sectioned More
+  sheet; staff primary phone destinations are Home, CRM,
+  Operations, Activity; Explore tiles/carousel grow with
+  text scale; Billing tabs scroll; 60 dropdowns expand so
+  long labels cannot overflow dialogs; settings text-size
+  selector scrolls; non-interactive scope/event chips became
+  plain tags; empty API-key/webhook states gained create
+  actions; three popup menus and the approval checkbox got
+  identity labels; predictive back opted in. Manifest still
+  only INTERNET + USE_BIOMETRIC, cleartext off. Payments
+  untouched.
+
 ## 0.63.0 — CRM saved views (wave 62)
 
 - Six previously unwired saved-view operations wired

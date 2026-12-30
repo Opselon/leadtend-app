@@ -711,6 +711,7 @@ class LinkCompetitorButton extends ConsumerWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: relation,
                     decoration: const InputDecoration(
                       labelText: 'Relation',
@@ -859,6 +860,7 @@ class EditNegotiationButton extends ConsumerWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: stage,
                     decoration: const InputDecoration(
                       labelText: 'Stage',

@@ -722,6 +722,7 @@ class _ArticleFormDialogState extends ConsumerState<_ArticleFormDialog> {
               field(_seoTitle, 'SEO title'),
               field(_seoDescription, 'SEO description', lines: 2),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: _status,
                 decoration: const InputDecoration(labelText: 'Status'),
                 items: [

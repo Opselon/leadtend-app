@@ -542,8 +542,23 @@ class AppShell extends ConsumerWidget {
         ),
       );
     }
-    final primary = destinations.take(4).toList();
-    final primarySelected = selected < primary.length ? selected : 4;
+    // Staff live in CRM/Operations: when those destinations exist
+    // they take the primary slots instead of customer sections, so
+    // the hub is one tap away on Android, not buried in More.
+    final byPath = {for (final d in destinations) d.path: d};
+    final staffPrimary = [
+      byPath['/home'],
+      byPath['/crm'],
+      byPath['/crm/operations'],
+      byPath['/notifications'],
+    ].whereType<ShellDestination>().toList();
+    final primary = staffPrimary.length == 4
+        ? staffPrimary
+        : destinations.take(4).toList();
+    final primaryIndexes = [for (final d in primary) destinations.indexOf(d)];
+    final primarySelected = primaryIndexes.contains(selected)
+        ? primaryIndexes.indexOf(selected)
+        : 4;
     return Scaffold(
       body: child,
       bottomNavigationBar: _NavBarFrame(
@@ -553,14 +568,20 @@ class AppShell extends ConsumerWidget {
             if (index < primary.length) {
               context.go(primary[index].path);
             } else {
-              _showMore(context, destinations, selected);
+              _showMore(context, destinations, selected, unread);
             }
           },
           destinations: [
             for (final destination in primary)
               NavigationDestination(
-                icon: Icon(destination.icon),
-                selectedIcon: Icon(destination.selectedIcon),
+                // Badged like every other branch: the unread count
+                // must be visible on the phone bar, not only in
+                // the sidebar/rail.
+                icon: badged(destination.icon, destination.path),
+                selectedIcon: badged(
+                  destination.selectedIcon,
+                  destination.path,
+                ),
                 label: destination.label,
               ),
             const NavigationDestination(
@@ -578,39 +599,81 @@ class AppShell extends ConsumerWidget {
     BuildContext context,
     List<ShellDestination> destinations,
     int selected,
+    int? unread,
   ) {
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
-      builder: (sheetContext) => SafeArea(
-        top: false,
-        child: ListView(
-          shrinkWrap: true,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-              child: Text(
-                'All sections',
-                style: Theme.of(sheetContext).textTheme.titleMedium,
-              ),
+      isScrollControlled: true,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        return SafeArea(
+          top: false,
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(sheetContext).height * 0.82,
             ),
-            for (var i = 0; i < destinations.length; i++)
-              ListTile(
-                leading: Icon(
-                  i == selected
-                      ? destinations[i].selectedIcon
-                      : destinations[i].icon,
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.only(bottom: 12),
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                  child: Text(
+                    'All sections',
+                    style: theme.textTheme.titleMedium,
+                  ),
                 ),
-                title: Text(destinations[i].label),
-                selected: i == selected,
-                onTap: () {
-                  Navigator.of(sheetContext).pop();
-                  context.go(destinations[i].path);
-                },
-              ),
-          ],
-        ),
-      ),
+                for (var i = 0; i < destinations.length; i++) ...[
+                  if (i == 0 ||
+                      destinations[i].section != destinations[i - 1].section)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 4),
+                      child: Text(
+                        destinations[i].section.toUpperCase(),
+                        style: theme.textTheme.labelSmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
+                          letterSpacing: 1.2,
+                        ),
+                      ),
+                    ),
+                  ListTile(
+                    minTileHeight: 56,
+                    leading: Badge(
+                      isLabelVisible:
+                          destinations[i].path == '/notifications' &&
+                          (unread ?? 0) > 0,
+                      label: Text(
+                        (unread ?? 0) > 99 ? '99+' : '${unread ?? 0}',
+                      ),
+                      child: Icon(
+                        i == selected
+                            ? destinations[i].selectedIcon
+                            : destinations[i].icon,
+                        color: i == selected
+                            ? theme.colorScheme.primary
+                            : theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    title: Text(destinations[i].label),
+                    selected: i == selected,
+                    trailing: i == selected
+                        ? Icon(
+                            Icons.check_circle,
+                            color: theme.colorScheme.primary,
+                          )
+                        : null,
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      context.go(destinations[i].path);
+                    },
+                  ),
+                ],
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }

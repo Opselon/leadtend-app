@@ -92,9 +92,16 @@ class _LeadTendAppState extends ConsumerState<LeadTendApp>
       themeMode: themeMode,
       routerConfig: router,
       builder: (context, child) {
+        // The in-app text-size factor MULTIPLIES the Android/iOS
+        // system scaler; replacing it discarded the user's system
+        // font-size accessibility setting entirely.
+        final media = MediaQuery.of(context);
         final scaled = MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(settings.textScale)),
+          data: media.copyWith(
+            textScaler: TextScaler.linear(
+              media.textScaler.scale(1) * settings.textScale,
+            ),
+          ),
           child: child ?? const SizedBox.shrink(),
         );
         final framed = LtAppFrame(brightness: brightness, child: scaled);

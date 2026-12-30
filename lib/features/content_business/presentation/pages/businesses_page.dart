@@ -725,6 +725,7 @@ class _DocumentsDialogState extends ConsumerState<_DocumentsDialog> {
               if (widget.canManage) ...[
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
+                  isExpanded: true,
                   initialValue: _kind,
                   decoration: const InputDecoration(labelText: 'Document kind'),
                   items: const [

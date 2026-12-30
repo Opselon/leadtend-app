@@ -346,6 +346,7 @@ final class _ContractForm {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String?>(
+          isExpanded: true,
           initialValue: status,
           decoration: const InputDecoration(labelText: 'Status'),
           items: [
@@ -357,6 +358,7 @@ final class _ContractForm {
         ),
         const SizedBox(height: 12),
         DropdownButtonFormField<String?>(
+          isExpanded: true,
           initialValue: pricingModel,
           decoration: const InputDecoration(labelText: 'Pricing model'),
           items: [
