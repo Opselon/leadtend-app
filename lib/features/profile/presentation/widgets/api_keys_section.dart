@@ -286,10 +286,7 @@ class _ApiKeyList extends ConsumerWidget {
           ],
         ),
         const SizedBox(height: 4),
-        Text(
-          '${key.keyPrefix}...',
-          style: theme.textTheme.bodySmall,
-        ),
+        Text('${key.keyPrefix}...', style: theme.textTheme.bodySmall),
         const SizedBox(height: 6),
         Wrap(
           spacing: 6,
