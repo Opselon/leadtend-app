@@ -111,6 +111,10 @@ final class Capabilities {
     'media.view',
     'media.manage',
     'mail.view',
+    'crm.custom_fields.view',
+    'crm.custom_fields.manage',
+    'crm.timeline.view',
+    'crm.export',
   ]);
 
   /// BI hub (dashboards/reports/KPIs/usage, contract issue #58):
@@ -206,6 +210,20 @@ final class Capabilities {
   /// global library) and fetches nothing without it.
   bool get hasLibraryAccess =>
       hasAny(const ['tags.view', 'tags.manage', 'media.view', 'media.manage']);
+
+  /// CRM completeness hub (wave 61): visible with any of its
+  /// four keys; each section then gates on its own exact key
+  /// (definitions list `crm.custom_fields.view`, schema writes
+  /// `crm.custom_fields.manage`, ledger/download `crm.export`)
+  /// and fetches nothing without it. Record values/timeline
+  /// live on the lead/account/contact detail pages and
+  /// additionally need the entity view/update keys there.
+  bool get hasCrmCompletenessAccess => hasAny(const [
+    'crm.custom_fields.view',
+    'crm.custom_fields.manage',
+    'crm.timeline.view',
+    'crm.export',
+  ]);
 }
 
 /// Well-known permission keys used for UI gating. The catalog itself is
@@ -435,4 +453,15 @@ abstract final class Perm {
   // server-side.
   static const developerView = 'developer.view';
   static const developerManage = 'developer.manage';
+  // CRM completeness (wave 61, exact rbac_guard keys):
+  // definitions list crm.custom_fields.view; schema writes
+  // crm.custom_fields.manage + step-up; values read view +
+  // entity view, values write view (guard floor) + entity
+  // update; timeline crm.timeline.view + entity view; export
+  // download + ledger crm.export (download + entity view,
+  // step-up gated).
+  static const crmCustomFieldsView = 'crm.custom_fields.view';
+  static const crmCustomFieldsManage = 'crm.custom_fields.manage';
+  static const crmTimelineView = 'crm.timeline.view';
+  static const crmExport = 'crm.export';
 }

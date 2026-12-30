@@ -6,6 +6,7 @@ import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
+import 'package:leadtend_app/features/crm_completeness/crm_completeness.dart';
 import 'package:leadtend_app/features/crm_leads/domain/usecases/leads_usecases.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_controller.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_detail_depth.dart';
@@ -200,6 +201,11 @@ class LeadDetailPage extends ConsumerWidget {
                       businessName: lead.businessName,
                       proposedPriceUsd: lead.proposedPriceUsd,
                     ),
+                    CustomFieldValuesSection(
+                      entityType: 'lead',
+                      entityId: leadId,
+                    ),
+                    CrmTimelineSection(entityType: 'lead', entityId: leadId),
                     const SizedBox(height: 16),
                     SectionCard(
                       title: 'Activity timeline',

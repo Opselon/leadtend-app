@@ -207,6 +207,21 @@ final class ApiClient {
     required Object? body,
     required String accept,
   }) async {
+    final result = await postBytesWithHeaders(path, body: body, accept: accept);
+    return result.fold((file) => Ok(file.bytes), Err.new);
+  }
+
+  /// Like [postBytes], but also returns the response headers
+  /// (lower-cased names) so callers can surface server-reported
+  /// download metadata such as `x-export-rows` /
+  /// `x-export-truncated` and the `content-disposition`
+  /// filename instead of guessing them.
+  Future<Result<({List<int> bytes, Map<String, String> headers})>>
+  postBytesWithHeaders(
+    String path, {
+    required Object? body,
+    required String accept,
+  }) async {
     try {
       final cookie = await _cookies.cookieHeader();
       final response = await _dio.post<List<int>>(
@@ -227,7 +242,13 @@ final class ApiClient {
       }
       final status = response.statusCode ?? 0;
       if (status >= 200 && status < 300 && response.data != null) {
-        return Ok(response.data!);
+        return Ok((
+          bytes: response.data!,
+          headers: {
+            for (final entry in response.headers.map.entries)
+              entry.key.toLowerCase(): entry.value.join(', '),
+          },
+        ));
       }
       Object? decoded;
       try {
