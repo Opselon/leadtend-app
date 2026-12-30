@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/shell.dart';
+import 'package:leadtend_app/core/design_system/motion.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/features/auth/domain/entities/session.dart';
@@ -70,6 +71,14 @@ Future<void> _pumpPhone(WidgetTester tester, Session session) async {
 }
 
 void main() {
+  test('multiplied scaler preserves the platform nonlinear curve', () {
+    const scaler = LtMultipliedTextScaler(_NonlinearScaler(), 1.15);
+    // Small text keeps the platform 2x curve, large text 1.2x;
+    // a flattened linear scaler would apply one factor to both.
+    expect(scaler.scale(10), closeTo(23, 0.001));
+    expect(scaler.scale(30), closeTo(41.4, 0.001));
+  });
+
   testWidgets('customer phone bar shows the unread badge', (tester) async {
     await _pumpPhone(
       tester,
@@ -126,4 +135,14 @@ void main() {
     // Badge also inside the sheet (bar badge + sheet badge).
     expect(find.text('7'), findsNWidgets(2));
   });
+}
+
+class _NonlinearScaler extends TextScaler {
+  const _NonlinearScaler();
+  @override
+  double scale(double fontSize) =>
+      fontSize <= 14 ? fontSize * 2 : fontSize * 1.2;
+  @override
+  // ignore: deprecated_member_use
+  double get textScaleFactor => 2;
 }

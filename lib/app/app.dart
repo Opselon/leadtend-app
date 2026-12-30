@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/app/router.dart';
 import 'package:leadtend_app/core/config/app_config.dart';
+import 'package:leadtend_app/core/design_system/motion.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
@@ -98,8 +99,9 @@ class _LeadTendAppState extends ConsumerState<LeadTendApp>
         final media = MediaQuery.of(context);
         final scaled = MediaQuery(
           data: media.copyWith(
-            textScaler: TextScaler.linear(
-              media.textScaler.scale(1) * settings.textScale,
+            textScaler: LtMultipliedTextScaler(
+              media.textScaler,
+              settings.textScale,
             ),
           ),
           child: child ?? const SizedBox.shrink(),
