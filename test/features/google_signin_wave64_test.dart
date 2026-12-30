@@ -131,6 +131,7 @@ final class _FakeAuthRepository implements AuthRepository {
   bool pending = false;
   int beginCalls = 0;
   int exchangeCalls = 0;
+  final List<String> calls = [];
   Result<LoginOutcome> exchangeResult = const Ok(LoginSignedIn(_session));
 
   @override
@@ -171,11 +172,22 @@ final class _FakeAuthRepository implements AuthRepository {
   Future<bool> hasPendingGoogleSignIn() async => pending;
 
   @override
-  Future<void> discardPendingGoogleSignIn() async => pending = false;
+  Future<void> discardPendingGoogleSignIn() async {
+    calls.add('discard');
+    pending = false;
+  }
 
   @override
-  Future<Result<Session>> completeMfaLogin(String code) async =>
-      const Ok(_session);
+  Future<Result<LoginOutcome>> login(String identifier, String password) async {
+    calls.add('login');
+    return const Err(UnauthorizedFailure('Invalid credentials'));
+  }
+
+  @override
+  Future<Result<Session>> completeMfaLogin(String code) async {
+    calls.add('mfa');
+    return const Ok(_session);
+  }
 
   @override
   dynamic noSuchMethod(Invocation invocation) => throw UnimplementedError();
@@ -612,6 +624,36 @@ void main() {
       // Must reset before the test body ends: the binding verifies
       // debug vars before tearDown runs.
       debugDefaultTargetPlatformOverride = null;
+    });
+  });
+
+  group('switching sign-in method abandons Google flow (Codex P2)', () {
+    test('password login discards pending Google flow first', () async {
+      final repository = _FakeAuthRepository()..pending = true;
+      final container = ProviderContainer(
+        retry: noProviderRetry,
+        overrides: [authRepositoryProvider.overrideWithValue(repository)],
+      );
+      addTearDown(container.dispose);
+      await container
+          .read(authControllerProvider.notifier)
+          .login('customer@example.com', 'fixture-password');
+      expect(repository.calls, ['discard', 'login']);
+      expect(repository.pending, isFalse);
+    });
+
+    test('MFA completion discards pending Google flow first', () async {
+      final repository = _FakeAuthRepository()..pending = true;
+      final container = ProviderContainer(
+        retry: noProviderRetry,
+        overrides: [authRepositoryProvider.overrideWithValue(repository)],
+      );
+      addTearDown(container.dispose);
+      await container
+          .read(authControllerProvider.notifier)
+          .completeMfaLogin('123456');
+      expect(repository.calls, ['discard', 'mfa']);
+      expect(repository.pending, isFalse);
     });
   });
 

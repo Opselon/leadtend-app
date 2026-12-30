@@ -120,28 +120,31 @@ final class AuthController extends Notifier<AuthState> {
     String identifier,
     String password,
   ) async {
+    // Switching to password sign-in abandons any in-progress
+    // Google flow BEFORE the attempt: a callback arriving while
+    // this request (or its MFA step) is in flight must not be
+    // exchanged over the active sign-in (Codex P2, PR #103).
+    await _discardPendingGoogleBestEffort();
     final result = await LoginUseCase(ref.read(authRepositoryProvider))(
       identifier,
       password,
     );
-    final outcome = _applyLoginOutcome(result);
-    if (outcome.failure == null && !outcome.mfaRequired) {
-      // Password sign-in won: any pending Google flow is moot.
-      _discardPendingGoogleBestEffort();
-    }
-    return outcome;
+    return _applyLoginOutcome(result);
   }
 
   /// Second factor: returns null on success (now signed in), or
   /// the failure to display. A wrong/expired code does not end
   /// the challenge client-side; the server caps attempts.
   Future<Failure?> completeMfaLogin(String code) async {
+    // Same abandonment as [login]. When MFA came from Google the
+    // pending verifier was already cleared by the exchange, so
+    // this is a no-op then.
+    await _discardPendingGoogleBestEffort();
     final result = await ref
         .read(authRepositoryProvider)
         .completeMfaLogin(code);
     return result.fold((session) {
       _signedIn(session);
-      _discardPendingGoogleBestEffort();
       return null;
     }, (failure) => failure);
   }
@@ -171,15 +174,14 @@ final class AuthController extends Notifier<AuthState> {
   Future<void> discardPendingGoogleSignIn() =>
       ref.read(authRepositoryProvider).discardPendingGoogleSignIn();
 
-  /// Cleanup after a completed sign-in must never break that
-  /// sign-in; a leftover pending entry expires on its own.
-  void _discardPendingGoogleBestEffort() {
-    unawaited(
-      ref
-          .read(authRepositoryProvider)
-          .discardPendingGoogleSignIn()
-          .onError((Object _, StackTrace _) {}),
-    );
+  /// Discarding must never break the sign-in that replaces the
+  /// Google flow; a leftover pending entry expires on its own.
+  Future<void> _discardPendingGoogleBestEffort() async {
+    try {
+      await ref.read(authRepositoryProvider).discardPendingGoogleSignIn();
+    } on Object {
+      // Best effort only.
+    }
   }
 
   Future<({RegisterOutcome? outcome, Failure? failure})> register({
