@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.70.0 — KPI definitions list + dashboard detail (wave 69)
+
+- Inactive KPIs are visible and manageable again, and a single
+  dashboard can be inspected fresh: two previously unwired
+  operations wired end-to-end — all KPI definitions
+  (GET /api/v1/kpis, kpi.view; active AND inactive, ordered by
+  key, limit-bounded at 200 with an honest "showing X of Y"
+  when the workspace has more) and dashboard detail
+  (GET /api/v1/bi/dashboards/{id}, kpi.view; fetched only when
+  tapped, showing visibility, metrics, filters, owner and
+  timestamps exactly as the server returns them; a private
+  dashboard of another user 404s and that error is shown
+  verbatim). KPI values are active-only server-side, so before
+  this wave deactivating a KPI made it vanish from the app with
+  no way back; the new "All KPI definitions" section shows its
+  status and, with kpi.manage, re-activate / edit / delete
+  through the existing PATCH/DELETE, refreshing only after the
+  server confirms. View-only (kpi.view) sessions see statuses
+  and dashboard detail but no mutation controls; sessions
+  without kpi.view fetch nothing. Also fixes version drift:
+  AppConfig.appVersion was still 0.68.0 against pubspec
+  0.69.0+69 — now bumped in lockstep and pinned by a guard test
+  (pubspec = appVersion = CHANGELOG heading). Denominator
+  493/688 -> 495/688 wired. Manifest still only INTERNET +
+  USE_BIOMETRIC, cleartext off. Payments untouched. No GitHub
+  release for this wave (daily release cadence; v0.69.0 was
+  published 2026-12-31 Tehran).
+
 ## 0.69.0 — BI/KPI editing and KPI history (wave 68)
 
 - Dashboards, reports and KPI definitions are now editable, and

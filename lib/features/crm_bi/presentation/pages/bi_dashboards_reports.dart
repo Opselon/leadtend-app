@@ -207,6 +207,83 @@ class BiDashboardsTab extends ConsumerWidget {
     }
   }
 
+  /// GET /bi/dashboards/{id} (kpi.view): fetch the fresh single
+  /// dashboard on tap only — never on list render — and show
+  /// exactly what the server returns (owner, layout metrics,
+  /// filters, timestamps). A private dashboard of another user
+  /// 404s server-side and that error is shown verbatim.
+  Future<void> _view(
+    BuildContext context,
+    WidgetRef ref,
+    BiDashboard item,
+    bool canManage,
+  ) async {
+    final result = await ref.read(biRepositoryProvider).dashboard(item.id);
+    if (!context.mounted) return;
+    final dash = result.valueOrNull;
+    if (dash == null) {
+      showSnack(context, result.failureOrNull!.message);
+      return;
+    }
+    String row(String label, String value) => '$label: $value';
+    final filters = dash.filters.entries
+        .map((e) => '${e.key} = ${e.value}')
+        .join(', ');
+    final edit = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(dash.name),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                row(
+                  'Visibility',
+                  dash.visibility == 'workspace'
+                      ? 'Workspace (shared)'
+                      : 'Private (only me)',
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(
+                row(
+                  'Metrics',
+                  dash.metricKeys.isEmpty
+                      ? 'None selected'
+                      : dash.metricKeys.join(', '),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(row('Filters', filters.isEmpty ? 'None' : filters)),
+              const SizedBox(height: 8),
+              Text(row('Owner', dash.ownerUserId ?? '—')),
+              const SizedBox(height: 8),
+              Text(row('Created', Fmt.dateTime(dash.createdAt))),
+              const SizedBox(height: 8),
+              Text(row('Updated', Fmt.dateTime(dash.updatedAt))),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Close'),
+          ),
+          if (canManage)
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Edit'),
+            ),
+        ],
+      ),
+    );
+    if (edit == true && context.mounted) {
+      await _edit(context, ref, dash);
+    }
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final canManage = ref.watch(capabilitiesProvider).has(Perm.kpiManage);
@@ -250,44 +327,49 @@ class BiDashboardsTab extends ConsumerWidget {
                         '${item.metricKeys.isEmpty ? '' : ' · ${item.metricKeys.join(', ')}'}'
                         '${item.updatedAt == null ? '' : ' · updated ${Fmt.date(item.updatedAt)}'}',
                       ),
-                      trailing: canManage
-                          ? Row(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                IconButton(
-                                  tooltip: 'Edit dashboard',
-                                  icon: const Icon(Icons.edit_outlined),
-                                  onPressed: () => _edit(context, ref, item),
-                                ),
-                                IconButton(
-                                  tooltip: 'Delete dashboard',
-                                  icon: const Icon(Icons.delete_outline),
-                                  onPressed: () async {
-                                    final ok = await confirmDialog(
-                                      context,
-                                      title: 'Delete dashboard?',
-                                      message:
-                                          '"${item.name}" will be removed.',
-                                      confirmLabel: 'Delete',
-                                    );
-                                    if (!ok || !context.mounted) return;
-                                    final result = await ref
-                                        .read(biRepositoryProvider)
-                                        .deleteDashboard(item.id);
-                                    if (!context.mounted) return;
-                                    if (result.isOk) {
-                                      ref.invalidate(biDashboardsProvider);
-                                    } else {
-                                      showSnack(
-                                        context,
-                                        result.failureOrNull!.message,
-                                      );
-                                    }
-                                  },
-                                ),
-                              ],
-                            )
-                          : null,
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'View dashboard',
+                            icon: const Icon(Icons.visibility_outlined),
+                            onPressed: () =>
+                                _view(context, ref, item, canManage),
+                          ),
+                          if (canManage)
+                            IconButton(
+                              tooltip: 'Edit dashboard',
+                              icon: const Icon(Icons.edit_outlined),
+                              onPressed: () => _edit(context, ref, item),
+                            ),
+                          if (canManage)
+                            IconButton(
+                              tooltip: 'Delete dashboard',
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: () async {
+                                final ok = await confirmDialog(
+                                  context,
+                                  title: 'Delete dashboard?',
+                                  message: '"${item.name}" will be removed.',
+                                  confirmLabel: 'Delete',
+                                );
+                                if (!ok || !context.mounted) return;
+                                final result = await ref
+                                    .read(biRepositoryProvider)
+                                    .deleteDashboard(item.id);
+                                if (!context.mounted) return;
+                                if (result.isOk) {
+                                  ref.invalidate(biDashboardsProvider);
+                                } else {
+                                  showSnack(
+                                    context,
+                                    result.failureOrNull!.message,
+                                  );
+                                }
+                              },
+                            ),
+                        ],
+                      ),
                     ),
                 ],
               ),

@@ -41,7 +41,12 @@ final class _UndeployedBiRepository implements BiRepository {
     required int horizon,
   }) async => const Err(_failure);
   @override
+  Future<Result<KpiDefinitionList>> kpiDefinitions() async =>
+      const Err(_failure);
+  @override
   Future<Result<List<BiDashboard>>> dashboards() async => const Err(_failure);
+  @override
+  Future<Result<BiDashboard>> dashboard(String id) async => const Err(_failure);
   @override
   Future<Result<List<BiReport>>> reports() async => const Err(_failure);
   @override

@@ -824,16 +824,16 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'Tasks and trash: open a task to edit or complete it, move it '
-      'to the trash, and restore deleted leads, accounts, contacts '
-      'and tasks from the new Trash tab in Operations',
-  'B2B trading: create requests for quotation, invite verified '
-      'suppliers, open RFQ details and submit priced quotations '
-      'from the app',
-  'Continue with Google now signs you in inside the app on '
-      'Android and iOS: finish in your browser and you return '
-      'here signed in, two-factor included',
-  'Guided onboarding for customers: verify your email, add '
-      'your phone, claim your business and tell us your needs, '
-      'with real progress and matched services',
+  'KPI definitions: every KPI, active or inactive, is listed '
+      'in BI — re-activate, edit or delete inactive KPIs, and '
+      'open any dashboard for its fresh server detail',
+  'BI editing: dashboards, reports and KPIs are editable in '
+      'the app, with real KPI snapshot history — missing '
+      'periods stay unavailable, never zero',
+  'Leads: create leads manually, soft-delete into trash, '
+      'edit intelligence profiles, and bulk-edit leads and '
+      'accounts with a server dry-run preview first',
+  'Tasks and trash: open a task to edit or complete it, move '
+      'it to the trash, and restore deleted leads, accounts, '
+      'contacts and tasks from Operations',
 ];
