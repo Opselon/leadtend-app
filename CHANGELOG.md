@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.80.0 — Warehouse stock adjustments + ops audit trail (wave 79)
+
+- The last two unwired customer-ops operations are wired
+  end-to-end: POST /api/v1/customer/ops/stock-adjustments
+  (`customer.inventory.manage`, no step-up) and GET
+  /api/v1/customer/ops/audit-events (`customer.crm.view`;
+  exact backend RBAC guard keys, owner-scoped rows). Warehouses
+  & variants gains an Adjust stock tab: pick item, warehouse
+  and optional variant, signed fractional delta, movement kind
+  (adjustment/count/transfer/allocation — allocation moves
+  unallocated quantity in without changing the item total),
+  reason up to 300 characters; a confirmation names the record
+  and discloses the linked accounting entry posted for
+  non-allocation movements, server refusals stay verbatim, and
+  stock levels/inventory refresh only after the server confirms
+  the resulting quantity. CRM gains an Audit trail tab:
+  append-only document/order/stock-adjustment events, newest
+  first, filterable by record type, paged over the server
+  total. Without the view key nothing is fetched (manage-only
+  included); view-only sessions cannot adjust. Figures are
+  live-only, never cached. Denominator 520/688 -> 522/688
+  wired. Manifest still only INTERNET + USE_BIOMETRIC,
+  cleartext off. No GitHub release for this wave (daily
+  release cadence; v0.69.0 was published 2026-12-31 Tehran).
+
 ## 0.79.0 — Customer invoice detail + edit (wave 78)
 
 - Contacts & invoices completes the customer sales-invoice

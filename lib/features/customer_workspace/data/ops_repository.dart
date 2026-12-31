@@ -1,6 +1,7 @@
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
+import 'package:leadtend_app/features/customer_workspace/domain/entities/ops_audit_stock.dart';
 
 extension _ResultMap<T> on Result<T> {
   Result<R> map<R>(R Function(T value) convert) =>
@@ -77,6 +78,55 @@ class OpsRepository {
   Future<Result<JsonMap>> report(String path) async {
     final result = await _api.getMap('$_base/$path');
     return result.map(_unwrapItem);
+  }
+
+  /// POST /customer/ops/stock-adjustments
+  /// (`customer.inventory.manage`, no step-up). The server
+  /// confirms with the resulting quantity; nothing is applied
+  /// locally before that confirmation.
+  Future<Result<StockAdjustmentResult>> stockAdjustment(
+    StockAdjustmentDraft draft,
+  ) async {
+    final result = await _api.postMap(
+      '$_base/stock-adjustments',
+      body: draft.toInputJson(),
+    );
+    return result.map(
+      (json) => StockAdjustmentResult.fromJson(_unwrapItem(json)),
+    );
+  }
+
+  /// GET /customer/ops/audit-events (`customer.crm.view`):
+  /// owner-scoped append-only trail, newest first. [kind]
+  /// filters `entity_kind` server-side; limit clamps to
+  /// 1..100 server-side (default 50).
+  Future<Result<Page<OpsAuditEvent>>> auditEvents({
+    String? kind,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    final result = await _api.getRaw(
+      '$_base/audit-events',
+      query: {'limit': limit, 'offset': offset, 'kind': ?kind},
+    );
+    return result.map((raw) {
+      final map = raw is Map
+          ? raw.cast<String, Object?>()
+          : <String, Object?>{};
+      final items = map['items'];
+      final events = <OpsAuditEvent>[
+        if (items is List)
+          for (final item in items)
+            if (item is Map)
+              OpsAuditEvent.fromJson(item.cast<String, Object?>()),
+      ];
+      return Page(
+        items: events,
+        total: map.integer('total') ?? events.length,
+        limit: map.integer('limit') ?? limit,
+        offset: map.integer('offset') ?? offset,
+      );
+    });
   }
 
   JsonMap _unwrapItem(JsonMap json) {

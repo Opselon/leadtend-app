@@ -5,6 +5,7 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/customer_workspace/domain/entities/workspace.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/controllers/ops_controller.dart';
+import 'package:leadtend_app/features/customer_workspace/presentation/pages/ops_audit_stock_page.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/widgets/workspace_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -730,8 +731,9 @@ class CrmCustomizationPage extends StatelessWidget {
       ('Stages', pipelineStagesConfig),
       ('Tags', tagsConfig),
     ];
+    // Wave 79: append-only audit trail (customer.crm.view).
     return DefaultTabController(
-      length: tabs.length,
+      length: tabs.length + 1,
       child: Scaffold(
         body: Column(
           children: [
@@ -741,13 +743,17 @@ class CrmCustomizationPage extends StatelessWidget {
             ),
             TabBar(
               isScrollable: true,
-              tabs: [for (final (label, _) in tabs) Tab(text: label)],
+              tabs: [
+                for (final (label, _) in tabs) Tab(text: label),
+                const Tab(text: 'Audit trail'),
+              ],
             ),
             Expanded(
               child: TabBarView(
                 children: [
                   for (final (_, config) in tabs)
                     OpsResourcePage(config: config, embedded: true),
+                  const OpsAuditTrailTab(),
                 ],
               ),
             ),
@@ -797,14 +803,15 @@ class MarketingDepthPage extends StatelessWidget {
   }
 }
 
-/// Tabbed inventory depth: warehouses, variants, stock levels.
+/// Tabbed inventory depth: warehouses, variants, stock levels
+/// and warehouse stock adjustments (wave 79).
 class InventoryDepthPage extends ConsumerWidget {
   const InventoryDepthPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return const DefaultTabController(
-      length: 3,
+      length: 4,
       child: Scaffold(
         body: Column(
           children: [
@@ -818,6 +825,7 @@ class InventoryDepthPage extends ConsumerWidget {
                 Tab(text: 'Warehouses'),
                 Tab(text: 'Variants'),
                 Tab(text: 'Stock levels'),
+                Tab(text: 'Adjust stock'),
               ],
             ),
             Expanded(
@@ -826,6 +834,7 @@ class InventoryDepthPage extends ConsumerWidget {
                   OpsResourcePage(config: warehousesConfig, embedded: true),
                   OpsResourcePage(config: variantsConfig, embedded: true),
                   _StockLevelsTab(),
+                  StockAdjustmentTab(),
                 ],
               ),
             ),
