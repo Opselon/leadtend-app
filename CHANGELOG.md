@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.90.0 — Business directory profile, document download, record details
+
+- Six unwired operations are wired end-to-end (coverage
+  549/688 → 555/688 backend operations): PUT
+  /api/v1/customer/businesses/{id}/directory
+  (`customer.b2b.manage` + business owner/admin server-side,
+  no step-up) — a "Directory profile" dialog per business
+  sends only the fields the user sets (the backend has no GET
+  for the own profile, so the form starts empty and blank
+  means unchanged), and the server response is shown verbatim
+  including `business_status`; a public listing is claimed
+  only when `is_public` is true and the business is verified.
+  GET /api/v1/customer/businesses/{id}/documents/{document_id}/download
+  (`customer.businesses.view` member) — each registration
+  document row can download its bytes straight to the share
+  sheet; bytes are never cached or persisted. GET
+  /api/v1/customer/accounting/entries/{id}
+  (`customer.accounting.view`), GET
+  /api/v1/customer/contacts/{id} (`customer.contacts.view`),
+  GET /api/v1/customer/inventory/items/{id}
+  (`customer.inventory.view`) and GET
+  /api/v1/customer/marketing/campaigns/{id}
+  (`customer.marketing.view`) — tapping a row opens a detail
+  dialog loaded fresh from the single-record GET, never just
+  the list row.
+- No view/manage key = no affordance and zero fetch for the
+  gated reads; server refusals show verbatim; figures and
+  document bytes are live-only and never cached.
+- No GitHub release for this change (daily release cadence;
+  v0.69.0 remains the sole Latest release).
+
 ## 0.89.0 — Record details + billing-notice dispatch
 
 - Four unwired operations are wired end-to-end (coverage

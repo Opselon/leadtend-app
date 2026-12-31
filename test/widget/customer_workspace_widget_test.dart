@@ -56,6 +56,20 @@ final class FakeWorkspace implements CustomerWorkspaceRepository {
   }) async => failure != null ? _fail() : const Ok([]);
 
   @override
+  Future<Result<AccountingEntry>> accountingEntry(String id) async =>
+      failure != null
+      ? _fail()
+      : Ok(
+          AccountingEntry(
+            id: id,
+            kind: EntryKind.income,
+            category: 'Sales',
+            amountMinor: 10000,
+            occurredOn: '2026-12-01',
+          ),
+        );
+
+  @override
   Future<Result<AccountingEntry>> createAccountingEntry(
     AccountingEntryDraft draft,
   ) async {
@@ -92,6 +106,12 @@ final class FakeWorkspace implements CustomerWorkspaceRepository {
             isLowStock: true,
           ),
         ]);
+
+  @override
+  Future<Result<InventoryItem>> inventoryItem(String id) async =>
+      failure != null
+      ? _fail()
+      : Ok(InventoryItem(id: id, name: 'Gloves', quantity: 3));
 
   @override
   Future<Result<InventoryItem>> createInventoryItem(
@@ -132,6 +152,10 @@ final class FakeWorkspace implements CustomerWorkspaceRepository {
             leadsCount: 0,
           ),
         ]);
+
+  @override
+  Future<Result<Campaign>> campaign(String id) async =>
+      failure != null ? _fail() : Ok(Campaign(id: id, name: 'Spring ads'));
 
   @override
   Future<Result<Campaign>> createCampaign(CampaignDraft draft) async {

@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -10,7 +11,9 @@ import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/content_business/domain/content_business_repository.dart';
+import 'package:leadtend_app/features/content_business/presentation/pages/business_directory_profile_dialog.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
 /// Registered businesses: multiple per account, onboarding
 /// progress, team invitations, documents and verification status.
@@ -197,6 +200,12 @@ class _BusinessesPageState extends ConsumerState<BusinessesPage> {
             _BusinessCard(
               business: business,
               canManage: canManage,
+              canDirectoryProfile: ref
+                  .read(capabilitiesProvider)
+                  .has(Perm.customerB2bManage),
+              canDownloadDocuments: ref
+                  .read(capabilitiesProvider)
+                  .has(Perm.customerBusinessesView),
               onChanged: _load,
             ),
             const SizedBox(height: 12),
@@ -265,10 +274,19 @@ class _BusinessCard extends ConsumerWidget {
   const _BusinessCard({
     required this.business,
     required this.canManage,
+    required this.canDirectoryProfile,
+    required this.canDownloadDocuments,
     required this.onChanged,
   });
   final JsonMap business;
   final bool canManage;
+
+  /// Exact `customer.b2b.manage` key; without it there is no
+  /// directory-profile affordance at all.
+  final bool canDirectoryProfile;
+
+  /// Exact `customer.businesses.view` key for document download.
+  final bool canDownloadDocuments;
   final VoidCallback onChanged;
 
   @override
@@ -341,6 +359,12 @@ class _BusinessCard extends ConsumerWidget {
                 icon: const Icon(Icons.folder_outlined),
                 label: const Text('Documents'),
               ),
+              if (canDirectoryProfile)
+                OutlinedButton.icon(
+                  onPressed: () => _directoryProfile(context),
+                  icon: const Icon(Icons.storefront_outlined),
+                  label: const Text('Directory profile'),
+                ),
               OutlinedButton.icon(
                 onPressed: () => _team(context, ref),
                 icon: const Icon(Icons.group_outlined),
@@ -430,10 +454,20 @@ class _BusinessCard extends ConsumerWidget {
   Future<void> _documents(BuildContext context, WidgetRef ref) async {
     await showDialog<void>(
       context: context,
-      builder: (_) =>
-          _DocumentsDialog(business: business, canManage: canManage),
+      builder: (_) => _DocumentsDialog(
+        business: business,
+        canManage: canManage,
+        canDownload: canDownloadDocuments,
+      ),
     );
     onChanged();
+  }
+
+  Future<void> _directoryProfile(BuildContext context) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => BusinessDirectoryProfileDialog(business: business),
+    );
   }
 
   Future<void> _team(BuildContext context, WidgetRef ref) async {
@@ -668,9 +702,17 @@ class _BusinessFormDialogState extends ConsumerState<_BusinessFormDialog> {
 /// the server verifies magic bytes), delete. No document is ever
 /// shown from local state; the list reloads from the API.
 class _DocumentsDialog extends ConsumerStatefulWidget {
-  const _DocumentsDialog({required this.business, required this.canManage});
+  const _DocumentsDialog({
+    required this.business,
+    required this.canManage,
+    required this.canDownload,
+  });
   final JsonMap business;
   final bool canManage;
+
+  /// Exact `customer.businesses.view` key; without it no
+  /// download affordance is rendered and nothing is fetched.
+  final bool canDownload;
 
   @override
   ConsumerState<_DocumentsDialog> createState() => _DocumentsDialogState();
@@ -746,6 +788,44 @@ class _DocumentsDialogState extends ConsumerState<_DocumentsDialog> {
     );
   }
 
+  /// Downloads the document bytes and hands them straight to
+  /// the platform share sheet. Bytes are never cached or
+  /// persisted; refusals show verbatim in this dialog.
+  Future<void> _download(JsonMap document) async {
+    final documentId = document.str('id');
+    if (documentId == null) return;
+    final result = await ref
+        .read(contentBusinessRepositoryProvider)
+        .downloadDocument(_id, documentId);
+    if (!mounted) return;
+    final bytes = result.valueOrNull;
+    if (bytes == null) {
+      setState(() => _error = result.failureOrNull!.message);
+      return;
+    }
+    final filename = document.str('filename') ?? 'document';
+    final share = await SharePlus.instance.share(
+      ShareParams(
+        files: [
+          XFile.fromData(
+            Uint8List.fromList(bytes),
+            name: filename,
+            mimeType: document.str('content_type'),
+          ),
+        ],
+        subject: filename,
+      ),
+    );
+    if (!mounted) return;
+    if (share.status == ShareResultStatus.unavailable) {
+      setState(
+        () => _error =
+            'Sharing is not available on this device, so the '
+            'document could not be handed to another app.',
+      );
+    }
+  }
+
   Future<void> _delete(JsonMap document) async {
     final documentId = document.str('id');
     if (documentId == null) return;
@@ -788,13 +868,23 @@ class _DocumentsDialogState extends ConsumerState<_DocumentsDialog> {
                       '${document.str('status') ?? ''}'
                       '${document.str('review_note') == null ? '' : ' · ${document.str('review_note')}'}',
                     ),
-                    trailing: widget.canManage
-                        ? IconButton(
+                    trailing: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        if (widget.canDownload)
+                          IconButton(
+                            tooltip: 'Download document',
+                            icon: const Icon(Icons.download_outlined),
+                            onPressed: () => _download(document),
+                          ),
+                        if (widget.canManage)
+                          IconButton(
                             tooltip: 'Delete document',
                             icon: const Icon(Icons.delete_outline),
                             onPressed: () => _delete(document),
-                          )
-                        : null,
+                          ),
+                      ],
+                    ),
                   ),
               if (_error != null) ...[
                 const SizedBox(height: 12),

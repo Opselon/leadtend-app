@@ -61,6 +61,15 @@ final class ContentBusinessDataSource implements ContentBusinessRepository {
   Future<Result<void>> deleteDocument(String id, String documentId) =>
       _api.deleteVoid('/api/v1/customer/businesses/$id/documents/$documentId');
   @override
+  Future<Result<JsonMap>> updateDirectoryProfile(String id, JsonMap body) =>
+      _api.putMap('/api/v1/customer/businesses/$id/directory', body: body);
+  @override
+  Future<Result<List<int>>> downloadDocument(String id, String documentId) =>
+      _api.getBytes(
+        '/api/v1/customer/businesses/$id/documents/$documentId/download',
+        accept: '*/*',
+      );
+  @override
   Future<Result<JsonMap>> updateMemberRole(
     String id,
     String memberId,

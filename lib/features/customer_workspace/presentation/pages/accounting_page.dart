@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
+import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
+import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/customer_workspace/domain/entities/workspace.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/controllers/workspace_controller.dart';
+import 'package:leadtend_app/features/customer_workspace/presentation/widgets/record_detail_dialog.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/widgets/workspace_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -152,6 +155,7 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, i) => _EntryTile(
                       entry: items[i],
+                      onTap: () => _openDetail(items[i]),
                       onEdit: () => _openEditor(items[i]),
                       onDelete: () => _delete(items[i]),
                     ),
@@ -162,6 +166,41 @@ class _AccountingPageState extends ConsumerState<AccountingPage> {
           ],
         ),
       ),
+    );
+  }
+
+  /// Tap a row: fresh single-record detail, gated on the exact
+  /// `customer.accounting.view` key (no key = zero fetch).
+  Future<void> _openDetail(AccountingEntry entry) async {
+    if (!ref.read(capabilitiesProvider).has(Perm.customerAccountingView)) {
+      return;
+    }
+    ref.invalidate(accountingEntryDetailProvider(entry.id));
+    final AccountingEntry fresh;
+    try {
+      fresh = await ref.read(accountingEntryDetailProvider(entry.id).future);
+    } on Object catch (error) {
+      if (!mounted) return;
+      await showRecordRefusalDialog(
+        context,
+        title: 'Entry details',
+        message: asFailure(error, 'Could not load entry.').message,
+      );
+      return;
+    }
+    if (!mounted) return;
+    await showRecordDetailDialog(
+      context,
+      title: 'Entry details',
+      lines: [
+        ('Kind', Fmt.humanize(fresh.kind.wire)),
+        ('Category', fresh.category ?? '—'),
+        ('Amount', Fmt.moneyMinor(fresh.amountMinor, currency: fresh.currency)),
+        ('Description', fresh.description ?? '—'),
+        ('Occurred on', fresh.occurredOn ?? '—'),
+        ('Created', fresh.createdAt?.toIso8601String() ?? '—'),
+        ('Updated', fresh.updatedAt?.toIso8601String() ?? '—'),
+      ],
     );
   }
 
@@ -328,10 +367,12 @@ class _SummaryCard extends StatelessWidget {
 class _EntryTile extends StatelessWidget {
   const _EntryTile({
     required this.entry,
+    required this.onTap,
     required this.onEdit,
     required this.onDelete,
   });
   final AccountingEntry entry;
+  final VoidCallback onTap;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
@@ -341,6 +382,7 @@ class _EntryTile extends StatelessWidget {
     final income = entry.kind == EntryKind.income;
     return Card(
       child: ListTile(
+        onTap: onTap,
         leading: Container(
           width: 44,
           height: 44,

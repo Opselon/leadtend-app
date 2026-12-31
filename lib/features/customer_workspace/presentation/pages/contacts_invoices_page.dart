@@ -10,6 +10,7 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/customer_workspace/domain/entities/customer_invoice.dart';
 import 'package:leadtend_app/features/customer_workspace/domain/entities/migration_models.dart';
+import 'package:leadtend_app/features/customer_workspace/presentation/widgets/record_detail_dialog.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/widgets/workspace_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -317,6 +318,7 @@ class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
             for (final contact in _contacts)
               ListTile(
                 contentPadding: EdgeInsets.zero,
+                onTap: () => _openContactDetail(contact),
                 leading: CircleAvatar(
                   child: Text(
                     (contact.str('name') ?? '?').characters.first.toUpperCase(),
@@ -525,6 +527,41 @@ class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
           ],
         ],
       ),
+    );
+  }
+
+  /// Tap a contact: fresh single-record detail, gated on the
+  /// exact `customer.contacts.view` key (no key = zero fetch;
+  /// the contacts section itself already requires the key).
+  Future<void> _openContactDetail(JsonMap contact) async {
+    if (!_canViewContacts) return;
+    final id = contact.str('id');
+    if (id == null) return;
+    final result = await ref.read(migrationRepositoryProvider).contact(id);
+    if (!mounted) return;
+    final fresh = result.valueOrNull;
+    if (fresh == null) {
+      await showRecordRefusalDialog(
+        context,
+        title: 'Contact details',
+        message: result.failureOrNull!.message,
+      );
+      return;
+    }
+    await showRecordDetailDialog(
+      context,
+      title: 'Contact details',
+      lines: [
+        ('Name', fresh.str('name') ?? '—'),
+        ('Kind', fresh.str('kind') ?? '—'),
+        ('Company', fresh.str('company') ?? '—'),
+        ('Email', fresh.str('email') ?? '—'),
+        ('Phone', fresh.str('phone') ?? '—'),
+        ('Notes', fresh.str('notes') ?? '—'),
+        ('External ref', fresh.str('external_ref') ?? '—'),
+        ('Created', fresh.str('created_at') ?? '—'),
+        ('Updated', fresh.str('updated_at') ?? '—'),
+      ],
     );
   }
 

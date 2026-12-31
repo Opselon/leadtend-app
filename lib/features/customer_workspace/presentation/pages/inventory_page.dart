@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
+import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
+import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/customer_workspace/domain/entities/workspace.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/controllers/workspace_controller.dart';
+import 'package:leadtend_app/features/customer_workspace/presentation/widgets/record_detail_dialog.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/widgets/workspace_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -153,6 +156,7 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, i) => _ItemTile(
                       item: list[i],
+                      onTap: () => _openDetail(list[i]),
                       onEdit: () => _openEditor(list[i]),
                       onDelete: () => _delete(list[i]),
                       onMovement: () => _openMovement(list[i]),
@@ -165,6 +169,47 @@ class _InventoryPageState extends ConsumerState<InventoryPage> {
           ],
         ),
       ),
+    );
+  }
+
+  /// Tap a row: fresh single-record detail, gated on the exact
+  /// `customer.inventory.view` key (no key = zero fetch).
+  Future<void> _openDetail(InventoryItem item) async {
+    if (!ref.read(capabilitiesProvider).has(Perm.customerInventoryView)) {
+      return;
+    }
+    ref.invalidate(inventoryItemDetailProvider(item.id));
+    final InventoryItem fresh;
+    try {
+      fresh = await ref.read(inventoryItemDetailProvider(item.id).future);
+    } on Object catch (error) {
+      if (!mounted) return;
+      await showRecordRefusalDialog(
+        context,
+        title: 'Item details',
+        message: asFailure(error, 'Could not load item.').message,
+      );
+      return;
+    }
+    if (!mounted) return;
+    await showRecordDetailDialog(
+      context,
+      title: 'Item details',
+      lines: [
+        ('Name', fresh.name),
+        ('SKU', fresh.sku ?? '—'),
+        ('Category', fresh.category ?? '—'),
+        ('Quantity', '${fresh.quantity ?? '—'} ${fresh.unit ?? ''}'.trim()),
+        (
+          'Unit cost',
+          Fmt.moneyMinor(fresh.unitCostMinor, currency: fresh.currency),
+        ),
+        ('Low-stock threshold', fresh.lowStockThreshold?.toString() ?? '—'),
+        ('Low stock', fresh.isLowStock ? 'yes' : 'no'),
+        ('Reorder note', fresh.reorderNote ?? '—'),
+        ('Created', fresh.createdAt?.toIso8601String() ?? '—'),
+        ('Updated', fresh.updatedAt?.toIso8601String() ?? '—'),
+      ],
     );
   }
 
@@ -287,12 +332,14 @@ class _SummarySection extends StatelessWidget {
 class _ItemTile extends StatelessWidget {
   const _ItemTile({
     required this.item,
+    required this.onTap,
     required this.onEdit,
     required this.onDelete,
     required this.onMovement,
     required this.onHistory,
   });
   final InventoryItem item;
+  final VoidCallback onTap;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
   final VoidCallback onMovement;
@@ -302,70 +349,73 @@ class _ItemTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(item.name, style: theme.textTheme.titleSmall),
-                      Text(
-                        [
-                          if (item.sku != null) 'SKU ${item.sku}',
-                          if (item.category != null) item.category!,
-                          if (item.valueMinor != null)
-                            'Value ${Fmt.moneyMinor(item.valueMinor, currency: item.currency)}',
-                        ].join(' · '),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(item.name, style: theme.textTheme.titleSmall),
+                        Text(
+                          [
+                            if (item.sku != null) 'SKU ${item.sku}',
+                            if (item.category != null) item.category!,
+                            if (item.valueMinor != null)
+                              'Value ${Fmt.moneyMinor(item.valueMinor, currency: item.currency)}',
+                          ].join(' · '),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-                if (item.isLowStock) ...[
-                  const StatusChip(status: 'Low stock'),
-                  const SizedBox(width: 12),
+                  if (item.isLowStock) ...[
+                    const StatusChip(status: 'Low stock'),
+                    const SizedBox(width: 12),
+                  ],
+                  Text(
+                    '${item.quantity ?? '—'} ${item.unit ?? ''}',
+                    style: theme.textTheme.titleMedium,
+                  ),
                 ],
-                Text(
-                  '${item.quantity ?? '—'} ${item.unit ?? ''}',
-                  style: theme.textTheme.titleMedium,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: onMovement,
-                  icon: const Icon(Icons.swap_vert_outlined),
-                  label: const Text('Stock in/out'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: onHistory,
-                  icon: const Icon(Icons.history_outlined),
-                  label: const Text('History'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: onEdit,
-                  icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Edit'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: onDelete,
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('Delete'),
-                ),
-              ],
-            ),
-          ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: onMovement,
+                    icon: const Icon(Icons.swap_vert_outlined),
+                    label: const Text('Stock in/out'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onHistory,
+                    icon: const Icon(Icons.history_outlined),
+                    label: const Text('History'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onEdit,
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('Edit'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onDelete,
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('Delete'),
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );
