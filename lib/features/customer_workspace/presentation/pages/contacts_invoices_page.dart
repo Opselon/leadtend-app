@@ -1,17 +1,30 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
+import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
+import 'package:leadtend_app/features/auth/auth.dart';
+import 'package:leadtend_app/features/customer_workspace/domain/entities/customer_invoice.dart';
 import 'package:leadtend_app/features/customer_workspace/domain/entities/migration_models.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/widgets/workspace_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Own contacts/customers/suppliers and sales invoices (ADR
-/// 0052). Receivables summary is server-computed per currency;
-/// collection rate renders "—" when nothing is collectable yet
-/// (unavailable is not zero).
+/// 0052/0054). These are the customer's own receivables — what
+/// their buyers owe them — never LeadTend billing, and recording
+/// a status moves no money. Receivables summary is
+/// server-computed per currency; collection rate renders "—"
+/// when nothing is collectable yet (unavailable is not zero).
+///
+/// Permission-gated on the exact backend keys: a section without
+/// its view key fetches nothing (manage-without-view included)
+/// and manage actions appear only with the manage key. Invoice
+/// detail/edit always start from a fresh GET of the single
+/// invoice, never from a possibly stale list row.
 class ContactsInvoicesPage extends ConsumerStatefulWidget {
   const ContactsInvoicesPage({super.key, this.initialTab = 0});
 
@@ -26,12 +39,27 @@ class ContactsInvoicesPage extends ConsumerStatefulWidget {
 class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
   late int _tab = widget.initialTab;
   bool _loading = true;
+  bool _loadingMore = false;
   Object? _loadError;
+
+  /// A refresh after a confirmed change failed: shown data may
+  /// be stale, so manage actions stay disabled until a reload
+  /// succeeds.
+  bool _stale = false;
   List<JsonMap> _contacts = const [];
-  List<JsonMap> _invoices = const [];
+  List<CustomerInvoice> _invoices = const [];
+  int _invoiceTotal = 0;
   List<JsonMap> _summaries = const [];
   String? _kindFilter;
   String? _statusFilter;
+  String _invoiceQuery = '';
+  Timer? _searchDebounce;
+
+  Capabilities get _caps => ref.read(capabilitiesProvider);
+  bool get _canViewContacts => _caps.has(Perm.customerContactsView);
+  bool get _canManageContacts => _caps.has(Perm.customerContactsManage);
+  bool get _canViewInvoices => _caps.has(Perm.customerInvoicesView);
+  bool get _canManageInvoices => _caps.has(Perm.customerInvoicesManage);
 
   @override
   void initState() {
@@ -39,22 +67,65 @@ class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
     _load();
   }
 
+  @override
+  void dispose() {
+    _searchDebounce?.cancel();
+    super.dispose();
+  }
+
   Future<void> _load() async {
     final repo = ref.read(migrationRepositoryProvider);
-    final contacts = await repo.contacts(kind: _kindFilter);
-    final invoices = await repo.invoices(status: _statusFilter);
-    final summary = await repo.invoiceSummary();
+    Object? error;
+    var contacts = _contacts;
+    var invoices = _invoices;
+    var total = _invoiceTotal;
+    var summaries = _summaries;
+    if (_canViewContacts) {
+      final result = await repo.contacts(kind: _kindFilter);
+      error ??= result.failureOrNull;
+      if (result.failureOrNull == null) {
+        contacts = itemsOf(result.valueOrNull);
+      }
+    }
+    if (_canViewInvoices) {
+      final list = await repo.invoices(
+        status: _statusFilter,
+        query: _invoiceQuery.isEmpty ? null : _invoiceQuery,
+      );
+      error ??= list.failureOrNull;
+      if (list.failureOrNull == null) {
+        final envelope = asJsonMap(list.valueOrNull);
+        invoices = itemsOf(list.valueOrNull)
+            .map(CustomerInvoice.fromJson)
+            .toList();
+        total = envelope.integer('total') ?? invoices.length;
+      }
+      final summary = await repo.invoiceSummary();
+      error ??= summary.failureOrNull;
+      if (summary.failureOrNull == null) {
+        summaries = summary.valueOrNull?.nestedList('summaries') ?? const [];
+      }
+    }
     if (!mounted) return;
     setState(() {
       _loading = false;
-      _loadError =
-          contacts.failureOrNull ??
-          invoices.failureOrNull ??
-          summary.failureOrNull;
-      _contacts = itemsOf(contacts.valueOrNull);
-      _invoices = itemsOf(invoices.valueOrNull);
-      _summaries = summary.valueOrNull?.nestedList('summaries') ?? const [];
+      // A failed refresh keeps the last good data visible but
+      // marks it stale; a failed first load shows the error.
+      final hadData = _contacts.isNotEmpty || _invoices.isNotEmpty;
+      _loadError = error != null && !hadData ? error : null;
+      _stale = error != null && hadData;
+      _contacts = contacts;
+      _invoices = invoices;
+      _invoiceTotal = total;
+      _summaries = summaries;
     });
+    if (error != null && _stale) {
+      showSnack(
+        context,
+        'Refresh failed — showing possibly stale data. '
+        '${asFailure(error, 'Could not refresh.').message}',
+      );
+    }
   }
 
   Future<void> _reload() async {
@@ -62,8 +133,39 @@ class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
     await _load();
   }
 
+  Future<void> _loadMoreInvoices() async {
+    if (_loadingMore || !_canViewInvoices) return;
+    setState(() => _loadingMore = true);
+    final result = await ref
+        .read(migrationRepositoryProvider)
+        .invoices(
+          status: _statusFilter,
+          query: _invoiceQuery.isEmpty ? null : _invoiceQuery,
+          offset: _invoices.length,
+        );
+    if (!mounted) return;
+    setState(() => _loadingMore = false);
+    final failure = result.failureOrNull;
+    if (failure != null) {
+      // Keep what is shown; the button stays for a retry.
+      showSnack(context, failure.message);
+      return;
+    }
+    final envelope = asJsonMap(result.valueOrNull);
+    setState(() {
+      _invoices = [
+        ..._invoices,
+        ...itemsOf(result.valueOrNull).map(CustomerInvoice.fromJson),
+      ];
+      _invoiceTotal = envelope.integer('total') ?? _invoices.length;
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
+    final caps = ref.watch(capabilitiesProvider);
+    final canViewContacts = caps.has(Perm.customerContactsView);
+    final canViewInvoices = caps.has(Perm.customerInvoicesView);
     return SafeArea(
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -116,12 +218,32 @@ class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
                               setState(() => _tab = s.first),
                         ),
                         const SizedBox(height: 16),
-                        if (_tab == 0) _contactsCard(context),
-                        if (_tab == 1) ...[
-                          _summaryCard(context),
+                        if (_stale) ...[
+                          _staleBanner(context),
                           const SizedBox(height: 16),
-                          _invoicesCard(context),
                         ],
+                        if (_tab == 0)
+                          canViewContacts
+                              ? _contactsCard(context)
+                              : const _NoPermissionCard(
+                                  section: 'Contacts',
+                                  permission: Perm.customerContactsView,
+                                ),
+                        if (_tab == 1)
+                          canViewInvoices
+                              ? Column(
+                                  crossAxisAlignment:
+                                      CrossAxisAlignment.stretch,
+                                  children: [
+                                    _summaryCard(context),
+                                    const SizedBox(height: 16),
+                                    _invoicesCard(context),
+                                  ],
+                                )
+                              : const _NoPermissionCard(
+                                  section: 'Invoices',
+                                  permission: Perm.customerInvoicesView,
+                                ),
                       ],
                     ),
             ),
@@ -131,15 +253,35 @@ class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
     );
   }
 
+  Widget _staleBanner(BuildContext context) {
+    final theme = Theme.of(context);
+    return SectionCard(
+      title: 'Data may be stale',
+      subtitle:
+          'The last refresh failed, so editing is paused until '
+          'the data reloads.',
+      trailing: TextButton(onPressed: _reload, child: const Text('Retry')),
+      child: Text(
+        'Changes already confirmed by the server are saved.',
+        style: theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+
   Widget _contactsCard(BuildContext context) {
+    final canManage = _canManageContacts && !_stale;
     return SectionCard(
       title: 'Contacts',
       subtitle: '${_contacts.length} shown',
-      trailing: IconButton(
-        tooltip: 'Add contact',
-        onPressed: _addContact,
-        icon: const Icon(Icons.add),
-      ),
+      trailing: canManage
+          ? IconButton(
+              tooltip: 'Add contact',
+              onPressed: _addContact,
+              icon: const Icon(Icons.add),
+            )
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -189,11 +331,13 @@ class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
                     if (contact.str('phone') != null) contact.str('phone')!,
                   ].join(' · '),
                 ),
-                trailing: IconButton(
-                  tooltip: 'Delete contact',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () => _deleteContact(contact),
-                ),
+                trailing: canManage
+                    ? IconButton(
+                        tooltip: 'Delete contact',
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => _deleteContact(contact),
+                      )
+                    : null,
               ),
         ],
       ),
@@ -268,17 +412,37 @@ class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
   }
 
   Widget _invoicesCard(BuildContext context) {
+    final canManage = _canManageInvoices && !_stale;
     return SectionCard(
       title: 'Invoices',
-      subtitle: '${_invoices.length} shown',
-      trailing: IconButton(
-        tooltip: 'Add invoice',
-        onPressed: _addInvoice,
-        icon: const Icon(Icons.add),
-      ),
+      subtitle: '${_invoices.length} of $_invoiceTotal shown',
+      trailing: canManage
+          ? IconButton(
+              key: const Key('invoice-add-button'),
+              tooltip: 'Add invoice',
+              onPressed: () => _invoiceForm(),
+              icon: const Icon(Icons.add),
+            )
+          : null,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          TextField(
+            key: const Key('invoice-search-field'),
+            decoration: const InputDecoration(
+              labelText: 'Search number, customer or email',
+              prefixIcon: Icon(Icons.search),
+            ),
+            onChanged: (value) {
+              _searchDebounce?.cancel();
+              _searchDebounce = Timer(const Duration(milliseconds: 350), () {
+                if (!mounted) return;
+                setState(() => _invoiceQuery = value.trim());
+                _reload();
+              });
+            },
+          ),
+          const SizedBox(height: 12),
           Wrap(
             spacing: 8,
             children: [
@@ -302,27 +466,24 @@ class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
           ),
           const SizedBox(height: 8),
           if (_invoices.isEmpty)
-            const EmptyState(
+            EmptyState(
               icon: Icons.receipt_long_outlined,
               title: 'No invoices yet',
-              message:
-                  'Add an invoice or import your existing invoices '
-                  'from a CSV or Excel file.',
+              message: _invoiceQuery.isNotEmpty || _statusFilter != null
+                  ? 'No invoices match this search or filter.'
+                  : 'Add an invoice or import your existing invoices '
+                        'from a CSV or Excel file.',
             )
-          else
+          else ...[
             for (final invoice in _invoices)
               ListTile(
                 contentPadding: EdgeInsets.zero,
                 leading: const Icon(Icons.receipt_long_outlined),
-                title: Text(
-                  '${invoice.str('number') ?? ''} · '
-                  '${invoice.str('customer_name') ?? ''}',
-                ),
+                title: Text('${invoice.number} · ${invoice.customerName}'),
                 subtitle: Text(
                   [
-                    invoice.str('status') ?? 'draft',
-                    if (invoice.str('due_on') != null)
-                      'due ${invoice.str('due_on')}',
+                    invoice.status.isEmpty ? 'unknown status' : invoice.status,
+                    if (invoice.dueOn != null) 'due ${invoice.dueOn}',
                   ].join(' · '),
                 ),
                 trailing: Row(
@@ -330,18 +491,38 @@ class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
                   children: [
                     Text(
                       Fmt.moneyMinor(
-                        invoice.integer('total_minor'),
-                        currency: invoice.str('currency') ?? 'USD',
+                        invoice.totalMinor,
+                        currency: invoice.currency.isEmpty
+                            ? 'USD'
+                            : invoice.currency,
                       ),
                     ),
-                    IconButton(
-                      tooltip: 'Delete invoice',
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () => _deleteInvoice(invoice),
-                    ),
+                    if (canManage)
+                      IconButton(
+                        tooltip: 'Delete invoice',
+                        icon: const Icon(Icons.delete_outline),
+                        onPressed: () => _deleteInvoice(invoice),
+                      ),
                   ],
                 ),
+                onTap: invoice.id.isEmpty
+                    ? null
+                    : () => _invoiceDetail(invoice.id),
               ),
+            if (_invoices.length < _invoiceTotal) ...[
+              const SizedBox(height: 8),
+              OutlinedButton(
+                key: const Key('invoice-load-more'),
+                onPressed: _loadingMore ? null : _loadMoreInvoices,
+                child: Text(
+                  _loadingMore
+                      ? 'Loading…'
+                      : 'Load more (${_invoiceTotal - _invoices.length} '
+                            'remaining)',
+                ),
+              ),
+            ],
+          ],
         ],
       ),
     );
@@ -350,6 +531,13 @@ class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
   Future<void> _deleteContact(JsonMap contact) async {
     final id = contact.str('id');
     if (id == null) return;
+    final confirmed = await _confirmDelete(
+      title: 'Delete contact?',
+      body:
+          'Delete ${contact.str('name') ?? 'this contact'}? '
+          'This cannot be undone.',
+    );
+    if (!confirmed || !mounted) return;
     final result = await ref
         .read(migrationRepositoryProvider)
         .deleteContact(id);
@@ -358,21 +546,372 @@ class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
       showSnack(context, result.failureOrNull!.message);
       return;
     }
-    await _reload();
+    await _load();
   }
 
-  Future<void> _deleteInvoice(JsonMap invoice) async {
-    final id = invoice.str('id');
-    if (id == null) return;
+  Future<void> _deleteInvoice(CustomerInvoice invoice) async {
+    if (invoice.id.isEmpty) return;
+    final confirmed = await _confirmDelete(
+      title: 'Delete invoice?',
+      body:
+          'Delete invoice ${invoice.number} for '
+          '${invoice.customerName} '
+          '(${Fmt.moneyMinor(invoice.totalMinor, currency: invoice.currency.isEmpty ? 'USD' : invoice.currency)})? '
+          'This cannot be undone.',
+    );
+    if (!confirmed || !mounted) return;
     final result = await ref
         .read(migrationRepositoryProvider)
-        .deleteInvoice(id);
+        .deleteInvoice(invoice.id);
     if (!mounted) return;
     if (result.failureOrNull != null) {
       showSnack(context, result.failureOrNull!.message);
       return;
     }
-    await _reload();
+    await _load();
+  }
+
+  Future<bool> _confirmDelete({
+    required String title,
+    required String body,
+  }) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text(title),
+        content: Text(body),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
+  }
+
+  /// Fresh single-invoice fetch, then a read-only detail view.
+  /// Edit starts from this fetched record only.
+  Future<void> _invoiceDetail(String id) async {
+    final result = await ref.read(migrationRepositoryProvider).invoice(id);
+    if (!mounted) return;
+    final failure = result.failureOrNull;
+    if (failure != null) {
+      showSnack(context, failure.message);
+      return;
+    }
+    final invoice = CustomerInvoice.fromJson(result.valueOrNull ?? const {});
+    final canManage = _canManageInvoices && !_stale;
+    final action = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: Text('Invoice ${invoice.number}'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _detailRow('Customer', invoice.customerName),
+              if (invoice.customerEmail != null)
+                _detailRow('Customer email', invoice.customerEmail!),
+              _detailRow(
+                'Status',
+                invoice.status.isEmpty ? 'unknown' : invoice.status,
+              ),
+              _detailRow(
+                'Subtotal',
+                Fmt.moneyMinor(
+                  invoice.subtotalMinor,
+                  currency: invoice.currency,
+                ),
+              ),
+              _detailRow(
+                'Tax',
+                Fmt.moneyMinor(invoice.taxMinor, currency: invoice.currency),
+              ),
+              _detailRow(
+                'Total',
+                Fmt.moneyMinor(invoice.totalMinor, currency: invoice.currency),
+              ),
+              if (invoice.issuedOn != null)
+                _detailRow('Issued', invoice.issuedOn!),
+              if (invoice.dueOn != null) _detailRow('Due', invoice.dueOn!),
+              if (invoice.paidOn != null) _detailRow('Paid', invoice.paidOn!),
+              if (invoice.externalRef != null)
+                _detailRow('External reference', invoice.externalRef!),
+              if (invoice.notes != null) _detailRow('Notes', invoice.notes!),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Close'),
+          ),
+          if (canManage)
+            FilledButton(
+              key: const Key('invoice-edit-button'),
+              onPressed: () => Navigator.pop(dialogContext, 'edit'),
+              child: const Text('Edit'),
+            ),
+        ],
+      ),
+    );
+    if (action == 'edit' && mounted) {
+      await _invoiceForm(existing: invoice);
+    }
+  }
+
+  Widget _detailRow(String label, String value) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          SizedBox(
+            width: 130,
+            child: Text(
+              label,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+          ),
+          Expanded(child: Text(value)),
+        ],
+      ),
+    );
+  }
+
+  /// Shared create/edit form. [existing] comes from the fresh
+  /// single-invoice GET; the save is a full-replace PUT (or POST
+  /// for a new invoice) and server refusals stay in the dialog
+  /// verbatim.
+  Future<void> _invoiceForm({CustomerInvoice? existing}) async {
+    final draft = existing?.toDraft() ?? const CustomerInvoiceDraft();
+    final number = TextEditingController(text: draft.number);
+    final customer = TextEditingController(text: draft.customerName);
+    final email = TextEditingController(text: draft.customerEmail);
+    final currency = TextEditingController(text: draft.currency);
+    final subtotal = TextEditingController(
+      text: draft.subtotalMinor?.toString() ?? '',
+    );
+    final tax = TextEditingController(text: draft.taxMinor?.toString() ?? '');
+    final issued = TextEditingController(text: draft.issuedOn);
+    final due = TextEditingController(text: draft.dueOn);
+    final paid = TextEditingController(text: draft.paidOn);
+    final notes = TextEditingController(text: draft.notes);
+    final externalRef = TextEditingController(text: draft.externalRef);
+    var status = draft.status;
+    String? contactId = draft.contactId;
+    String? formError;
+    var saving = false;
+
+    final contactOptions = <(String?, String)>[
+      (null, 'No linked contact'),
+      for (final contact in _contacts)
+        if (contact.str('id') != null)
+          (contact.str('id'), contact.str('name') ?? 'Contact'),
+      if (contactId != null && !_contacts.any((c) => c.str('id') == contactId))
+        (contactId, 'Linked contact (unchanged)'),
+    ];
+
+    final saved = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (dialogContext, setDialogState) {
+          int? minorOf(TextEditingController c) =>
+              c.text.trim().isEmpty ? null : int.tryParse(c.text.trim());
+          final subtotalMinor = minorOf(subtotal);
+          final taxMinor = minorOf(tax);
+          final totalPreview =
+              (subtotal.text.trim().isEmpty || subtotalMinor != null) &&
+                  (tax.text.trim().isEmpty || taxMinor != null)
+              ? (subtotalMinor ?? 0) + (taxMinor ?? 0)
+              : null;
+          return AlertDialog(
+            title: Text(existing == null ? 'Add invoice' : 'Edit invoice'),
+            content: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  WorkspaceField(controller: number, label: 'Invoice number'),
+                  const SizedBox(height: 12),
+                  WorkspaceField(controller: customer, label: 'Customer name'),
+                  const SizedBox(height: 12),
+                  WorkspaceField(
+                    controller: email,
+                    label: 'Customer email (optional)',
+                    keyboardType: TextInputType.emailAddress,
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String>(
+                    initialValue: status,
+                    decoration: const InputDecoration(labelText: 'Status'),
+                    items: [
+                      for (final value in customerInvoiceStatuses)
+                        DropdownMenuItem(
+                          value: value,
+                          child: Text(Fmt.humanize(value)),
+                        ),
+                    ],
+                    onChanged: (value) =>
+                        setDialogState(() => status = value ?? status),
+                  ),
+                  const SizedBox(height: 12),
+                  DropdownButtonFormField<String?>(
+                    initialValue: contactId,
+                    decoration: const InputDecoration(
+                      labelText: 'Linked contact',
+                    ),
+                    items: [
+                      for (final (value, label) in contactOptions)
+                        DropdownMenuItem(value: value, child: Text(label)),
+                    ],
+                    onChanged: (value) =>
+                        setDialogState(() => contactId = value),
+                  ),
+                  const SizedBox(height: 12),
+                  WorkspaceField(controller: currency, label: 'Currency'),
+                  const SizedBox(height: 12),
+                  WorkspaceField(
+                    controller: subtotal,
+                    label: 'Subtotal (minor units, 1250 = 12.50)',
+                    keyboardType: TextInputType.number,
+                  ),
+                  const SizedBox(height: 12),
+                  WorkspaceField(
+                    controller: tax,
+                    label: 'Tax (minor units)',
+                    keyboardType: TextInputType.number,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    totalPreview == null
+                        ? 'Total: enter whole minor units'
+                        : 'Total: ${Fmt.moneyMinor(totalPreview, currency: currency.text.trim().toUpperCase())} '
+                              '(subtotal + tax, confirmed by the server)',
+                  ),
+                  const SizedBox(height: 12),
+                  WorkspaceField(
+                    controller: issued,
+                    label: 'Issued date (YYYY-MM-DD, optional)',
+                  ),
+                  const SizedBox(height: 12),
+                  WorkspaceField(
+                    controller: due,
+                    label: 'Due date (YYYY-MM-DD, optional)',
+                  ),
+                  const SizedBox(height: 12),
+                  WorkspaceField(
+                    controller: paid,
+                    label: 'Paid date (YYYY-MM-DD, optional)',
+                  ),
+                  const SizedBox(height: 12),
+                  WorkspaceField(
+                    controller: externalRef,
+                    label: 'External reference (optional)',
+                  ),
+                  const SizedBox(height: 12),
+                  WorkspaceField(
+                    controller: notes,
+                    label: 'Notes (optional)',
+                    maxLines: 3,
+                  ),
+                  if (formError != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      formError!,
+                      style: TextStyle(
+                        color: Theme.of(dialogContext).colorScheme.error,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: saving
+                    ? null
+                    : () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                key: const Key('invoice-save-button'),
+                onPressed: saving
+                    ? null
+                    : () async {
+                        final subtotalMinor = minorOf(subtotal);
+                        final taxMinor = minorOf(tax);
+                        if ((subtotal.text.trim().isNotEmpty &&
+                                subtotalMinor == null) ||
+                            (tax.text.trim().isNotEmpty && taxMinor == null)) {
+                          setDialogState(
+                            () => formError =
+                                'Subtotal and tax must be whole minor units.',
+                          );
+                          return;
+                        }
+                        final next = CustomerInvoiceDraft(
+                          contactId: contactId,
+                          number: number.text,
+                          customerName: customer.text,
+                          customerEmail: email.text,
+                          status: status,
+                          currency: currency.text,
+                          subtotalMinor: subtotalMinor,
+                          taxMinor: taxMinor,
+                          issuedOn: issued.text,
+                          dueOn: due.text,
+                          paidOn: paid.text,
+                          notes: notes.text,
+                          externalRef: externalRef.text,
+                        );
+                        final problem = next.validate();
+                        if (problem != null) {
+                          setDialogState(() => formError = problem);
+                          return;
+                        }
+                        setDialogState(() {
+                          saving = true;
+                          formError = null;
+                        });
+                        final repo = ref.read(migrationRepositoryProvider);
+                        final result = existing == null
+                            ? await repo.createInvoice(next.toInputJson())
+                            : await repo.updateInvoice(
+                                existing.id,
+                                next.toInputJson(),
+                              );
+                        if (!dialogContext.mounted) return;
+                        final failure = result.failureOrNull;
+                        if (failure != null) {
+                          setDialogState(() {
+                            saving = false;
+                            formError = failure.message;
+                          });
+                          return;
+                        }
+                        Navigator.pop(dialogContext, true);
+                      },
+                child: Text(saving ? 'Saving…' : 'Save'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+    if (saved != true || !mounted) return;
+    // Refresh only after the server confirmed the write.
+    await _load();
   }
 
   Future<void> _addContact() async {
@@ -449,91 +988,27 @@ class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
       showSnack(context, result.failureOrNull!.message);
       return;
     }
-    await _reload();
+    await _load();
   }
+}
 
-  Future<void> _addInvoice() async {
-    final number = TextEditingController();
-    final customer = TextEditingController();
-    final total = TextEditingController();
-    final currency = TextEditingController(text: 'USD');
-    var status = 'issued';
-    final saved = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => StatefulBuilder(
-        builder: (dialogContext, setDialogState) => AlertDialog(
-          title: const Text('Add invoice'),
-          content: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                SegmentedButton<String>(
-                  segments: const [
-                    ButtonSegment(value: 'draft', label: Text('Draft')),
-                    ButtonSegment(value: 'issued', label: Text('Issued')),
-                    ButtonSegment(value: 'paid', label: Text('Paid')),
-                  ],
-                  selected: {status},
-                  onSelectionChanged: (s) =>
-                      setDialogState(() => status = s.first),
-                ),
-                const SizedBox(height: 12),
-                WorkspaceField(controller: number, label: 'Invoice number'),
-                const SizedBox(height: 12),
-                WorkspaceField(controller: customer, label: 'Customer name'),
-                const SizedBox(height: 12),
-                WorkspaceField(
-                  controller: total,
-                  label: 'Total (minor units, 1250 = 12.50)',
-                  keyboardType: TextInputType.number,
-                ),
-                const SizedBox(height: 12),
-                WorkspaceField(controller: currency, label: 'Currency'),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Save'),
-            ),
-          ],
-        ),
+class _NoPermissionCard extends StatelessWidget {
+  const _NoPermissionCard({required this.section, required this.permission});
+
+  final String section;
+  final String permission;
+
+  @override
+  Widget build(BuildContext context) {
+    return SectionCard(
+      title: section,
+      child: EmptyState(
+        icon: Icons.lock_outline,
+        title: 'Not available for your account',
+        message:
+            'This section needs the $permission permission, which '
+            'your session does not hold. Nothing was loaded.',
       ),
     );
-    if (saved != true || !mounted) return;
-    final totalMinor = int.tryParse(total.text.trim());
-    if (number.text.trim().isEmpty ||
-        customer.text.trim().isEmpty ||
-        totalMinor == null) {
-      showSnack(
-        context,
-        'Number, customer and an integer total in minor units are required.',
-      );
-      return;
-    }
-    final today = DateTime.now();
-    final todayIso =
-        '${today.year}-${today.month.toString().padLeft(2, '0')}-'
-        '${today.day.toString().padLeft(2, '0')}';
-    final result = await ref.read(migrationRepositoryProvider).createInvoice({
-      'number': number.text.trim(),
-      'customer_name': customer.text.trim(),
-      'status': status,
-      'currency': currency.text.trim().toUpperCase(),
-      'subtotal_minor': totalMinor,
-      'issued_on': todayIso,
-      if (status == 'paid') 'paid_on': todayIso,
-    });
-    if (!mounted) return;
-    if (result.failureOrNull != null) {
-      showSnack(context, result.failureOrNull!.message);
-      return;
-    }
-    await _reload();
   }
 }

@@ -87,21 +87,39 @@ class MigrationRepository {
   Future<Result<void>> deleteContact(String id) =>
       _api.deleteVoid('$_base/contacts/$id');
 
-  Future<Result<Object?>> invoices({String? status, String? query}) =>
-      _api.getRaw(
-        '$_base/invoices',
-        query: {
-          'limit': 100,
-          'status': ?status,
-          if (query != null && query.isNotEmpty) 'q': query,
-        },
-      );
+  /// Own sales invoices (ADR 0054, `customer.invoices.view`).
+  /// Server page size clamps to 100; [offset] pages through the
+  /// server `total`. Overdue is derived server-side at read time.
+  Future<Result<Object?>> invoices({
+    String? status,
+    String? query,
+    int offset = 0,
+  }) => _api.getRaw(
+    '$_base/invoices',
+    query: {
+      'limit': 100,
+      'offset': offset,
+      'status': ?status,
+      if (query != null && query.isNotEmpty) 'q': query,
+    },
+  );
 
   Future<Result<JsonMap>> invoiceSummary() =>
       _api.getMap('$_base/invoices/summary');
 
+  /// One own invoice, fetched fresh before viewing/editing so an
+  /// edit never starts from a stale list row
+  /// (`customer.invoices.view`).
+  Future<Result<JsonMap>> invoice(String id) =>
+      _api.getMap('$_base/invoices/$id');
+
   Future<Result<JsonMap>> createInvoice(JsonMap body) =>
       _api.postMap('$_base/invoices', body: body);
+
+  /// Full replace (`customer.invoices.manage`); the body is the
+  /// exact `CustomerInvoiceInput` shape.
+  Future<Result<JsonMap>> updateInvoice(String id, JsonMap body) =>
+      _api.putMap('$_base/invoices/$id', body: body);
 
   Future<Result<void>> deleteInvoice(String id) =>
       _api.deleteVoid('$_base/invoices/$id');

@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.79.0 — Customer invoice detail + edit (wave 78)
+
+- Contacts & invoices completes the customer sales-invoice
+  surface: the last two unwired operations are wired
+  end-to-end — GET /api/v1/customer/invoices/{id}
+  (`customer.invoices.view`) and PUT
+  /api/v1/customer/invoices/{id} (`customer.invoices.manage`;
+  exact backend RBAC guard keys; list/create/summary/delete
+  were already wired). These are the customer's own
+  receivables, never LeadTend billing, and recording a status
+  moves no money. Tapping an invoice fetches it fresh and
+  shows the full record; edit starts only from that fetched
+  record with the complete form (linked contact, customer
+  email, status incl. overdue/void, currency, subtotal + tax
+  in minor units with the total derived server-side, issued/
+  due/paid dates, notes, external reference). Local validation
+  mirrors the backend rules and server refusals stay in the
+  dialog verbatim. Search (number/customer/email) and
+  load-more page through the server total; deletes now confirm
+  naming the invoice; a failed refresh after a confirmed save
+  marks data stale and pauses editing. View-only sessions are
+  read-only and a manage-only session without the view key
+  fetches nothing. Figures are live-only, never cached.
+  Denominator 518/688 -> 520/688 wired. Manifest still only
+  INTERNET + USE_BIOMETRIC, cleartext off. No GitHub release
+  for this wave (daily release cadence; v0.69.0 was published
+  2026-12-31 Tehran).
+
 ## 0.78.0 — Duplicate-review queue (wave 77)
 
 - Leads duplicates dialog gains the persisted review queue as
