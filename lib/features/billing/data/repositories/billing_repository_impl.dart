@@ -155,4 +155,27 @@ final class BillingRepositoryImpl implements BillingRepository {
     );
     return result.fold((json) => Ok(BillingModels.actionResult(json)), Err.new);
   }
+
+  @override
+  Future<Result<CustomerPaymentsPage>> payments({
+    PaymentLifecycle? status,
+    int limit = 20,
+    int offset = 0,
+  }) async {
+    final result = await _remote.payments(
+      status: status,
+      limit: limit,
+      offset: offset,
+    );
+    return result.fold((json) => Ok(BillingModels.paymentsPage(json)), Err.new);
+  }
+
+  @override
+  Future<Result<List<PurchasedService>>> purchasedServices() async {
+    final result = await _remote.purchasedServices();
+    return result.fold(
+      (json) => Ok(BillingModels.purchasedServices(json)),
+      Err.new,
+    );
+  }
 }

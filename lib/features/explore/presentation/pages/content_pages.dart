@@ -824,6 +824,9 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Billing: payments show their real lifecycle state with a '
+      'filter per state, and a new Services tab lists everything '
+      'you purchased',
   'Billing: manage your own subscription — upgrade, change plan '
       'or cancel from the Subscriptions tab, with real catalog '
       'prices and honest card-billing availability',
@@ -834,7 +837,4 @@ const _whatsNewLines = <String>[
       'customization — with add-ons kept and server repricing; '
       'submit a draft or resubmit a pending order for a fresh '
       'agreement snapshot',
-  'KPI definitions: every KPI, active or inactive, is listed '
-      'in BI — re-activate, edit or delete inactive KPIs, and '
-      'open any dashboard for its fresh server detail',
 ];

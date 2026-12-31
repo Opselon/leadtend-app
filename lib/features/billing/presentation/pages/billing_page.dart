@@ -7,6 +7,7 @@ import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/billing/presentation/controllers/billing_controller.dart';
+import 'package:leadtend_app/features/billing/presentation/widgets/billing_history_tabs.dart';
 import 'package:leadtend_app/features/billing/presentation/widgets/subscription_manage_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -17,14 +18,17 @@ class BillingPage extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final billing = ref.watch(billingProvider);
+    final capabilities = ref.watch(capabilitiesProvider);
+    final canView = capabilities.has(Perm.customerBillingView);
+    final canManage = capabilities.has(Perm.customerBillingManage);
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Column(
         children: [
           const PageHeader(
             eyebrow: 'Customer home',
             title: 'Billing',
-            subtitle: 'Invoices, payments and subscriptions',
+            subtitle: 'Invoices, payments, services and subscriptions',
           ),
           billing.when(
             data: (cached) => Padding(
@@ -100,6 +104,7 @@ class BillingPage extends ConsumerWidget {
             tabs: [
               Tab(text: 'Invoices'),
               Tab(text: 'Payments'),
+              Tab(text: 'Services'),
               Tab(text: 'Subscriptions'),
             ],
           ),
@@ -124,20 +129,11 @@ class BillingPage extends ConsumerWidget {
                         '${r.fields.date('due_date') == null ? '' : ' · Due ${Fmt.date(r.fields.date('due_date'))}'}',
                     portalUrl: cached.value.customerPortalUrl,
                   ),
-                  _RecordList(
-                    icon: Icons.payments_outlined,
-                    onRefresh: () async => ref.invalidate(billingProvider),
-                    records: cached.value.payments,
-                    emptyTitle: 'No payments yet',
-                    emptyMessage: 'Completed payments will appear here.',
-                    titleOf: (r) =>
-                        Fmt.humanize(r.fields.str('provider') ?? 'Payment'),
-                    amountOf: (r) => Fmt.moneyMinor(
-                      r.fields.integer('amount_minor'),
-                      currency: r.fields.str('currency'),
-                    ),
-                    subtitleOf: (r) => Fmt.dateTime(r.createdAt),
-                  ),
+                  // Wave 73: typed lifecycle payments + purchased
+                  // services, live only, gated on
+                  // customer.billing.view (zero fetches without it).
+                  CustomerPaymentsTab(canView: canView),
+                  PurchasedServicesTab(canView: canView, canManage: canManage),
                   _SubscriptionList(
                     records: cached.value.subscriptions,
                     isStale: cached.isStale,

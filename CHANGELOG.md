@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.74.0 — Customer payments + purchased services (wave 73)
+
+- Billing now shows your real payment history and everything you
+  purchased: two previously unwired operations wired end-to-end —
+  GET /api/v1/customer/payments and GET /api/v1/customer/services
+  (both `customer.billing.view`, exact backend RBAC guard key;
+  without it nothing is fetched). The Payments tab lists your own
+  payments newest first with the canonical lifecycle state —
+  pending, successful, failed, expired, partially refunded or
+  refunded — filterable per state and paged with Load more; the
+  raw provider status stays visible for support reference, and a
+  pending payment is never shown as paid (the provider webhook
+  remains the confirming record). The new Services tab lists
+  purchased services — subscriptions plus paid one-time orders —
+  with real catalog titles, tiers and prices, access/dunning
+  state and renewal dates; when the server flags an upgrade as
+  available it opens the subscription manage sheet from the
+  previous wave. Both lists are live only and never cached
+  (provider payment/subscription ids stay out of local storage).
+  Denominator 501/688 -> 503/688 wired. Manifest still only
+  INTERNET + USE_BIOMETRIC, cleartext off. No GitHub release for
+  this wave (daily release cadence; v0.69.0 was published
+  2026-12-31 Tehran).
+
 ## 0.73.0 — Billing subscription actions (wave 72)
 
 - Your own subscriptions can now be managed from Billing:

@@ -62,4 +62,55 @@ abstract final class BillingModels {
         cancelAt: json.date('cancel_at'),
         alreadyCanceled: json.boolean('already_canceled') ?? false,
       );
+
+  static CustomerPaymentsPage paymentsPage(JsonMap json) =>
+      CustomerPaymentsPage(
+        items: json
+            .nestedList('items')
+            .map(
+              (p) => CustomerPayment(
+                provider: p.str('provider') ?? '',
+                providerPaymentId: p.str('provider_payment_id') ?? '',
+                status: p.str('status') ?? '',
+                lifecycle: PaymentLifecycle.parse(p.str('lifecycle_status')),
+                amountMinor: p.integer('amount_minor'),
+                currency: p.str('currency'),
+                planKey: p.str('plan_key'),
+                orderId: p.str('order_id'),
+                invoiceId: p.str('invoice_id'),
+                createdAt: p.date('created_at'),
+                updatedAt: p.date('updated_at'),
+              ),
+            )
+            .toList(),
+        total: json.integer('total') ?? 0,
+        limit: json.integer('limit') ?? 0,
+        offset: json.integer('offset') ?? 0,
+      );
+
+  static List<PurchasedService> purchasedServices(JsonMap json) => json
+      .nestedList('items')
+      .map(
+        (s) => PurchasedService(
+          kind: PurchasedServiceKind.parse(s.str('kind')),
+          serviceCode: s.str('service_code'),
+          serviceTitle: s.str('service_title'),
+          tierKey: s.str('tier_key'),
+          tierName: s.str('tier_name'),
+          billingPeriod: s.str('billing_period'),
+          priceUsd: s.integer('price_usd'),
+          status: s.str('status') ?? '',
+          accessState: s.str('access_state'),
+          dunningState: s.str('dunning_state'),
+          provider: s.str('provider'),
+          providerSubscriptionId: s.str('provider_subscription_id'),
+          orderId: s.str('order_id'),
+          currentPeriodStart: s.date('current_period_start'),
+          currentPeriodEnd: s.date('current_period_end'),
+          cancelAt: s.date('cancel_at'),
+          nextBilledAt: s.date('next_billed_at'),
+          upgradeAvailable: s.boolean('upgrade_available') ?? false,
+        ),
+      )
+      .toList();
 }
