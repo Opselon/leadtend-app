@@ -562,6 +562,33 @@ final pricingRangesProvider = FutureProvider.autoDispose<List<PricingRange>>((
   return value;
 });
 
+/// One service price, fresh (`GET /api/v1/service-prices/{id}`,
+/// pricing.view). Watched only by the detail page after its
+/// pricing.view gate, so no-view staff (manage-only included)
+/// trigger zero fetches. Live-only, never cached.
+final servicePriceDetailProvider = FutureProvider.autoDispose
+    .family<JsonRecord, String>((ref, id) async {
+      final result = await ref
+          .watch(operationsRepositoryProvider)
+          .servicePrice(id);
+      final value = result.valueOrNull;
+      if (value == null) throw result.failureOrNull!;
+      return value;
+    });
+
+/// One approved pricing range, fresh
+/// (`GET /api/v1/pricing-ranges/{id}`, pricing.view). Same
+/// gating and live-only rule as [servicePriceDetailProvider].
+final pricingRangeDetailProvider = FutureProvider.autoDispose
+    .family<PricingRange, String>((ref, id) async {
+      final result = await ref
+          .watch(operationsRepositoryProvider)
+          .pricingRange(id);
+      final value = result.valueOrNull;
+      if (value == null) throw result.failureOrNull!;
+      return value;
+    });
+
 /// Recorded staff payments, keyed by status filter ('' = all).
 /// Watched only by the payments tab's recorded segment
 /// (payments.view), so other segments/customers fetch nothing.

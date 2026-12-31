@@ -9,6 +9,7 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/controllers/operations_controller.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/pages/pricing_item_detail_page.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -256,6 +257,12 @@ class _PricesSectionState extends ConsumerState<_PricesSection> {
                       child: PageBody(
                         child: Card(
                           child: ListTile(
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    ServicePriceDetailPage(id: record.id),
+                              ),
+                            ),
                             title: Text(
                               f.str('service_name') ??
                                   f.str('service_code') ??
@@ -1010,6 +1017,12 @@ class _RangesSection extends ConsumerWidget {
                       child: PageBody(
                         child: Card(
                           child: ListTile(
+                            onTap: () => Navigator.of(context).push(
+                              MaterialPageRoute<void>(
+                                builder: (_) =>
+                                    PricingRangeDetailPage(id: range.id),
+                              ),
+                            ),
                             title: Text(Fmt.humanize(range.serviceCode)),
                             subtitle: Text(
                               '${Fmt.moneyUsd(range.minUsd)} – '

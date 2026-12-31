@@ -1200,6 +1200,21 @@ final class OperationsRepositoryImpl implements OperationsRepository {
   }
 
   @override
+  Future<Result<JsonRecord>> servicePrice(String id) async {
+    final result = await _remote.servicePrice(id);
+    return result.fold((json) => Ok(JsonRecord(json)), Err.new);
+  }
+
+  @override
+  Future<Result<JsonRecord>> replaceServicePrice(
+    String id,
+    ServicePriceInput input,
+  ) async {
+    final result = await _remote.replaceServicePrice(id, _priceBody(input));
+    return result.fold((json) => Ok(JsonRecord(json)), Err.new);
+  }
+
+  @override
   Future<Result<List<PricingConfigEntry>>> pricingConfig() async {
     final result = await _remote.pricingConfig();
     return result.fold(
@@ -1252,6 +1267,38 @@ final class OperationsRepositoryImpl implements OperationsRepository {
   Future<Result<void>> deletePricingRange(String id) async {
     final result = await _remote.deletePricingRange(id);
     return result.fold((_) => const Ok(null), Err.new);
+  }
+
+  @override
+  Future<Result<PricingRange>> pricingRange(String id) async {
+    final result = await _remote.pricingRange(id);
+    return result.fold(
+      (json) => Ok(OperationsModels.pricingRange(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<PricingRange>> replacePricingRange(
+    String id, {
+    required int minUsd,
+    required int maxUsd,
+    String? notes,
+    required bool isActive,
+  }) async {
+    // Full replacement: exactly the UpdatePricingRangeRequest
+    // fields, notes explicit (null clears) — service_code is
+    // immutable server-side and never sent.
+    final result = await _remote.replacePricingRange(id, {
+      'min_usd': minUsd,
+      'max_usd': maxUsd,
+      'notes': (notes == null || notes.trim().isEmpty) ? null : notes.trim(),
+      'is_active': isActive,
+    });
+    return result.fold(
+      (json) => Ok(OperationsModels.pricingRange(json)),
+      Err.new,
+    );
   }
 
   @override
