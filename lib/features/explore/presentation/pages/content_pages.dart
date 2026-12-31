@@ -824,8 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'Leads: duplicate review queue with both records',
-  'Leads: scan for duplicates into the queue',
-  'Leads: merge duplicates keeping your chosen record',
-  'Leads: dismiss pairs that are not duplicates',
+  'My Business: full sales-invoice detail view',
+  'My Business: edit invoices, tax and dates',
+  'My Business: search and page through invoices',
+  'My Business: deletes ask before removing',
 ];
