@@ -56,4 +56,26 @@ final class InsightsRepositoryImpl implements InsightsRepository {
         (json) => Ok(InsightsModels.integrationsStatus(json)),
         Err.new,
       );
+
+  @override
+  Future<Result<DiscoveryBudgetOverview>> discoveryBudget() async =>
+      (await _remote.discoveryBudget()).fold(
+        (json) => Ok(InsightsModels.discoveryBudget(json)),
+        Err.new,
+      );
+
+  @override
+  Future<Result<DiscoveryBudgetOverview>> updateDiscoveryBudget(
+    String provider,
+    DiscoveryBudgetInput input,
+  ) async => (await _remote.updateDiscoveryBudget(
+    provider,
+    input,
+  )).fold((json) => Ok(InsightsModels.discoveryBudget(json)), Err.new);
+
+  @override
+  Future<Result<DiscoveryCostLedger>> discoveryCostLedger({
+    int limit = 50,
+  }) async => (await _remote.discoveryCostLedger(limit))
+      .fold((json) => Ok(InsightsModels.discoveryCostLedger(json)), Err.new);
 }

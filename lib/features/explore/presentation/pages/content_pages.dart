@@ -824,8 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Insights: discovery budgets per provider',
+  'Insights: edit discovery caps with confirmation',
+  'Insights: discovery cost ledger and run costs',
   'AI: budget caps, usage and guardrails in one tab',
-  'AI: admins edit the token budget with confirmation',
-  'Operations: platform usage totals for admins',
-  'Operations: platform admins manage erasure requests',
 ];

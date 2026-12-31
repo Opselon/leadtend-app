@@ -166,6 +166,75 @@ final class _FakeRepo implements InsightsRepository {
   );
 
   @override
+  Future<Result<DiscoveryBudgetOverview>> discoveryBudget() async => const Ok(
+    DiscoveryBudgetOverview(
+      providers: [
+        DiscoveryProviderBudget(
+          provider: 'google_places',
+          configured: true,
+          enabled: true,
+          dailyUnitCap: 500,
+          monthlyUnitCap: 10000,
+          effectiveDailyUnitCap: 500,
+          effectiveMonthlyUnitCap: 10000,
+          unitCostMicros: 17000,
+          dailyUnitsUsed: 42,
+          monthlyUnitsUsed: 900,
+          dailyUnitsRemaining: 458,
+          monthlyUnitsRemaining: 9100,
+          dailyEstimatedCostMicros: 714000,
+          monthlyEstimatedCostMicros: 15300000,
+          unpricedEntriesThisMonth: 0,
+          blockedAttemptsToday: 1,
+          blockedAttemptsThisMonth: 3,
+          budgetFieldsKnown: true,
+        ),
+        DiscoveryProviderBudget(
+          provider: 'geoapify',
+          configured: false,
+          enabled: true,
+          budgetFieldsKnown: true,
+        ),
+      ],
+      basis: 'Units are provider calls reserved in the cost ledger.',
+    ),
+  );
+
+  @override
+  Future<Result<DiscoveryBudgetOverview>> updateDiscoveryBudget(
+    String provider,
+    DiscoveryBudgetInput input,
+  ) async => discoveryBudget();
+
+  @override
+  Future<Result<DiscoveryCostLedger>> discoveryCostLedger({
+    int limit = 50,
+  }) async => const Ok(
+    DiscoveryCostLedger(
+      entries: [
+        DiscoveryCostLedgerEntry(
+          provider: 'google_places',
+          operation: 'text_search',
+          units: 1,
+          estimatedCostMicros: 17000,
+          status: 'succeeded',
+          sliceLabel: 'Austin bakeries',
+        ),
+      ],
+      perRun: [
+        DiscoveryRunCost(
+          sliceLabel: 'Austin bakeries',
+          provider: 'google_places',
+          units: 40,
+          estimatedCostMicros: 680000,
+          blockedAttempts: 0,
+        ),
+      ],
+      basis: 'Append-only cost ledger.',
+    ),
+  );
+
+  @override
   Future<Result<IntegrationsStatus>> integrationsStatus() async => const Ok(
     IntegrationsStatus({
       'database': {'status': 'ok'},
