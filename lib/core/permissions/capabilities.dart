@@ -505,4 +505,9 @@ abstract final class Perm {
   // fetches only with view; mutation controls only with manage.
   static const customerOnboardingView = 'customer.onboarding.view';
   static const customerOnboardingManage = 'customer.onboarding.manage';
+  // Workspace creation (wave 71, exact rbac_guard key):
+  // POST /workspaces workspace.create; GET /workspaces is
+  // authenticated-only. Customer role is denied this key
+  // server-side, so customers never see the create control.
+  static const workspaceCreate = 'workspace.create';
 }

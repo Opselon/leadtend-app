@@ -86,6 +86,15 @@ final class AuthRemoteDataSource {
 
   Future<Result<JsonMap>> workspaces() => _api.getMap('/api/v1/workspaces');
 
+  Future<Result<JsonMap>> createWorkspace(String name, String? slug) =>
+      _api.postMap(
+        '/api/v1/workspaces',
+        body: {
+          'name': name.trim(),
+          if (slug != null && slug.trim().isNotEmpty) 'slug': slug.trim(),
+        },
+      );
+
   Future<Result<JsonMap>> switchWorkspace(String workspaceId) => _api.postMap(
     '/api/v1/auth/workspace',
     body: {'workspace_id': workspaceId},

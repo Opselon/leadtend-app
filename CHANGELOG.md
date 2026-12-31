@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.72.0 — Workspace creation (wave 71)
+
+- A new workspace can be created from Settings: one previously
+  unwired operation wired end-to-end — POST /api/v1/workspaces
+  (`workspace.create`, verified in the backend RBAC guard; the
+  customer role is denied this key server-side, so customers
+  never see the create control, and with a single workspace they
+  see no workspace section at all, as before). Name is required
+  (1–120 characters); slug is optional and derived from the name
+  by the server when left blank, with the server's slug rules
+  mirrored in the form. Server refusals — a taken slug (409), a
+  reserved slug, an invalid name — show verbatim inside the
+  dialog, which stays open so the slug can be fixed. The list
+  refreshes only after the server confirms; creation does not
+  move the session, so the app then asks explicitly whether to
+  switch to the new workspace (where the creator is owner) or
+  stay. The customer/ops PUT+DELETE pairs suggested for this
+  wave were already wired through the generic ops editor, so
+  workspace creation was the next coherent unwired slice.
+  Denominator 496/688 -> 497/688 wired. Manifest still only
+  INTERNET + USE_BIOMETRIC, cleartext off. Payments untouched.
+  No GitHub release for this wave (daily release cadence;
+  v0.69.0 was published 2026-12-31 Tehran).
+
 ## 0.71.0 — Order editing (wave 70)
 
 - Draft and pending-payment orders can be edited from the order

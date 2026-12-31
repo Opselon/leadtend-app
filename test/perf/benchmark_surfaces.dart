@@ -260,6 +260,12 @@ final class _BenchmarkAuthRepository implements AuthRepository {
   @override
   Future<Result<List<Workspace>>> workspaces() async => const Ok([]);
   @override
+  Future<Result<Workspace>> createWorkspace({
+    required String name,
+    String? slug,
+  }) => throw UnimplementedError();
+
+  @override
   Future<Result<Session>> switchWorkspace(String workspaceId) =>
       throw UnimplementedError();
 }

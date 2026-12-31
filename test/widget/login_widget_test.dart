@@ -115,6 +115,12 @@ final class FakeAuthRepository implements AuthRepository {
   @override
   Future<Result<List<Workspace>>> workspaces() async => const Ok([]);
   @override
+  Future<Result<Workspace>> createWorkspace({
+    required String name,
+    String? slug,
+  }) async => const Err(UnauthorizedFailure('Signed out'));
+
+  @override
   Future<Result<Session>> switchWorkspace(String workspaceId) async =>
       const Ok(_session);
 }

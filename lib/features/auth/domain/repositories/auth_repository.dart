@@ -73,5 +73,14 @@ abstract interface class AuthRepository {
   Future<Result<void>> verifyEmail(String token);
   Future<Result<void>> resendVerification(String email);
   Future<Result<List<Workspace>>> workspaces();
+
+  /// Create a new workspace; the caller becomes its owner
+  /// (`workspace.create`). The session stays in the current
+  /// workspace until [switchWorkspace] is called. [slug] is
+  /// optional: the server derives it from [name] when omitted.
+  Future<Result<Workspace>> createWorkspace({
+    required String name,
+    String? slug,
+  });
   Future<Result<Session>> switchWorkspace(String workspaceId);
 }
