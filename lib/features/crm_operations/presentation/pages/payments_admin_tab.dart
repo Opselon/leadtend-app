@@ -7,12 +7,14 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/controllers/operations_controller.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/pages/checkout_catalog_refunds_sections.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Staff payments: recorded payments against contracts,
-/// the platform checkout ledger, and unreconciled provider webhook
-/// events with reprocess.
+/// the platform checkout ledger with catalog sync and refund
+/// executions, and unreconciled provider webhook events with
+/// reprocess.
 ///
 /// The tab renders — and fetches — only with `payments.view`;
 /// recording and reprocessing need `payments.manage`. Each segment
@@ -584,14 +586,26 @@ class _RecordPaymentDialogState extends ConsumerState<_RecordPaymentDialog> {
 // Checkout ledger (platform-admin only server-side)
 // ---------------------------------------------------------------------
 
-class _CheckoutSegment extends ConsumerWidget {
+class _CheckoutSegment extends ConsumerStatefulWidget {
   const _CheckoutSegment();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_CheckoutSegment> createState() => _CheckoutSegmentState();
+}
+
+class _CheckoutSegmentState extends ConsumerState<_CheckoutSegment> {
+  /// Bumped on pull-to-refresh so the catalog-sync and refund
+  /// sections reload with the ledger.
+  int _epoch = 0;
+
+  @override
+  Widget build(BuildContext context) {
     final ledger = ref.watch(checkoutLedgerProvider);
     return RefreshIndicator(
-      onRefresh: () async => ref.invalidate(checkoutLedgerProvider),
+      onRefresh: () async {
+        setState(() => _epoch++);
+        ref.invalidate(checkoutLedgerProvider);
+      },
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
         children: [
@@ -615,7 +629,19 @@ class _CheckoutSegment extends ConsumerWidget {
                 ),
                 const SizedBox(height: 16),
                 ledger.when(
-                  data: (data) => _ledgerBody(context, data),
+                  data: (data) => Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _ledgerBody(context, data),
+                      const SizedBox(height: 20),
+                      // Catalog sync + refunds load only once the
+                      // platform-admin ledger loaded, so a refused
+                      // role sees one honest error, not three.
+                      CatalogSyncSection(epoch: _epoch),
+                      const SizedBox(height: 16),
+                      RefundExecutionsSection(epoch: _epoch),
+                    ],
+                  ),
                   loading: () => const SkeletonList(shrinkWrap: true),
                   error: (error, _) => ErrorState(
                     failure: error is Failure
@@ -670,6 +696,7 @@ class _CheckoutSegment extends ConsumerWidget {
                 subtitle: Text(
                   [
                     if (payment.buyerEmail != null) payment.buyerEmail!,
+                    if (payment.orderId != null) 'order ${payment.orderId}',
                     Fmt.dateTime(payment.createdAt),
                     if ((payment.refundedMinor ?? 0) > 0)
                       'refunded ${Fmt.moneyMinor(payment.refundedMinor, currency: payment.currency)}',

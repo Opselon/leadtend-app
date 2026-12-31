@@ -1,6 +1,7 @@
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/features/bookings/bookings.dart';
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
+import 'package:leadtend_app/features/crm_operations/domain/entities/checkout_catalog_refunds.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/observability_summary.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 
@@ -384,6 +385,20 @@ abstract final class OperationsModels {
   );
 
   static ReprocessResult reprocessResult(JsonMap json) => ReprocessResult(json);
+
+  static CatalogSyncStatus catalogSyncStatus(JsonMap json) =>
+      CatalogSyncStatus(json);
+
+  static CatalogSyncRunResult catalogSyncRun(JsonMap json) =>
+      CatalogSyncRunResult(json);
+
+  static List<RefundExecution> refundExecutions(JsonMap json) => json
+      .nestedList('refunds')
+      .map(RefundExecution.new)
+      .toList(growable: false);
+
+  static RefundExecutionResult refundExecution(JsonMap json) =>
+      RefundExecutionResult(json);
 
   static List<AdminErasureRequest> adminErasureRequests(JsonMap json) => json
       .nestedList('items')

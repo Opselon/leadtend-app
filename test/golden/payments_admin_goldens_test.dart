@@ -81,6 +81,52 @@ void main() {
       light: true,
     );
   });
+  Future<void> checkoutShot(
+    WidgetTester tester,
+    String name, {
+    required Size size,
+    required bool light,
+  }) async {
+    tester.view.physicalSize = size;
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(_harness(light: light));
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 300)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Checkout'));
+    await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Catalog sync'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull, reason: '$name layout exception');
+    expect(find.text('Catalog sync'), findsOneWidget);
+    expect(
+      find.textContaining('Paddle sync is not configured'),
+      findsOneWidget,
+    );
+    await expectLater(
+      find.byType(MaterialApp),
+      matchesGoldenFile('goldens/$name.png'),
+    );
+  }
+
+  testWidgets('checkout catalog refunds light mobile', (tester) async {
+    await checkoutShot(
+      tester,
+      'checkout-catalog-refunds-mobile-light',
+      size: const Size(430, 932),
+      light: true,
+    );
+  });
+  testWidgets('checkout catalog refunds dark desktop', (tester) async {
+    await checkoutShot(
+      tester,
+      'checkout-catalog-refunds-desktop-dark',
+      size: const Size(1280, 820),
+      light: false,
+    );
+  });
   testWidgets('payments admin dark desktop', (tester) async {
     await shot(
       tester,

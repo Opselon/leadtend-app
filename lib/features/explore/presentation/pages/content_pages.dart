@@ -824,8 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'AI: whole-workspace analysis coverage summary with buckets',
-  'AI: recent coverage failures and token-budget state',
-  'My businesses: your business counts at a glance',
-  'Verification queue: full business detail before deciding',
+  'Payments: provider catalog sync state and runs',
+  'Payments: run a catalog sync with fresh confirmation',
+  'Payments: refund executions against paid orders',
+  'Payments: execute a refund with idempotent retry safety',
 ];

@@ -1,6 +1,7 @@
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
+import 'package:leadtend_app/features/crm_operations/domain/entities/checkout_catalog_refunds.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/observability_summary.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 
@@ -402,6 +403,29 @@ abstract interface class OperationsRepository {
   Future<Result<ReprocessResult>> reprocessUnreconciled(
     String provider,
     String eventId,
+  );
+
+  /// `GET /api/v1/payments/checkout/catalog-sync`
+  /// (payments.view + platform admin): provider sync/checkout
+  /// configuration honesty, link counts, latest runs. Live-only.
+  Future<Result<CatalogSyncStatus>> catalogSyncStatus();
+
+  /// `POST /api/v1/payments/checkout/catalog-sync`
+  /// (payments.manage + platform admin + fresh step-up).
+  /// Dry-run validates only; a provider without keys answers
+  /// a `disabled` run, never a faked success.
+  Future<Result<CatalogSyncRunResult>> syncCatalog(CatalogSyncInput input);
+
+  /// `GET /api/v1/payments/checkout/refunds` (payments.view +
+  /// platform admin): latest 100 executions, newest first.
+  Future<Result<List<RefundExecution>>> refundExecutions();
+
+  /// `POST /api/v1/payments/checkout/refunds`
+  /// (payments.manage + platform admin + fresh step-up).
+  /// Idempotency-key replay returns the existing execution;
+  /// reconciliation happens only via the provider webhook.
+  Future<Result<RefundExecutionResult>> executeRefund(
+    RefundExecutionInput input,
   );
 
   Future<Result<Page<JsonRecord>>> pricingAdmin({

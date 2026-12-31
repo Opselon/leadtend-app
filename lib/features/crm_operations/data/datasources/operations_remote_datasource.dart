@@ -426,6 +426,21 @@ final class OperationsRemoteDataSource {
     '/api/v1/payments/checkout/unreconciled/$provider/$eventId/reprocess',
   );
 
+  // Checkout catalog sync + refund executions: reads
+  // payments.view, writes payments.manage — all four also
+  // platform-admin server-side, writes fresh step-up gated.
+  Future<Result<JsonMap>> catalogSyncStatus() =>
+      _api.getMap('/api/v1/payments/checkout/catalog-sync');
+
+  Future<Result<JsonMap>> syncCatalog(JsonMap body) =>
+      _api.postMap('/api/v1/payments/checkout/catalog-sync', body: body);
+
+  Future<Result<JsonMap>> refundExecutions() =>
+      _api.getMap('/api/v1/payments/checkout/refunds');
+
+  Future<Result<JsonMap>> executeRefund(JsonMap body) =>
+      _api.postMap('/api/v1/payments/checkout/refunds', body: body);
+
   Future<Result<JsonMap>> pricingAdmin(int limit, int offset) => _api.getMap(
     '/api/v1/service-prices',
     query: {'limit': limit, 'offset': offset},
