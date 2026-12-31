@@ -5,6 +5,7 @@ import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
 import 'package:leadtend_app/features/crm_operations/data/datasources/operations_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_operations/data/models/operations_models.dart';
+import 'package:leadtend_app/features/crm_operations/domain/entities/checkout_catalog_refunds.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/observability_summary.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 import 'package:leadtend_app/features/crm_operations/domain/repositories/operations_repository.dart';
@@ -936,6 +937,56 @@ final class OperationsRepositoryImpl implements OperationsRepository {
     final result = await _remote.reprocessUnreconciled(provider, eventId);
     return result.fold(
       (json) => Ok(OperationsModels.reprocessResult(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<CatalogSyncStatus>> catalogSyncStatus() async {
+    final result = await _remote.catalogSyncStatus();
+    return result.fold(
+      (json) => Ok(OperationsModels.catalogSyncStatus(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<CatalogSyncRunResult>> syncCatalog(
+    CatalogSyncInput input,
+  ) async {
+    final result = await _remote.syncCatalog({
+      'provider': input.provider,
+      'dry_run': input.dryRun,
+      if (input.catalogKey != null && input.catalogKey!.isNotEmpty)
+        'catalog_key': input.catalogKey,
+    });
+    return result.fold(
+      (json) => Ok(OperationsModels.catalogSyncRun(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<List<RefundExecution>>> refundExecutions() async {
+    final result = await _remote.refundExecutions();
+    return result.fold(
+      (json) => Ok(OperationsModels.refundExecutions(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<RefundExecutionResult>> executeRefund(
+    RefundExecutionInput input,
+  ) async {
+    final result = await _remote.executeRefund({
+      'order_id': input.orderId,
+      if (input.amountMinor != null) 'amount_minor': input.amountMinor,
+      'reason': input.reason,
+      'idempotency_key': input.idempotencyKey,
+    });
+    return result.fold(
+      (json) => Ok(OperationsModels.refundExecution(json)),
       Err.new,
     );
   }

@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.87.0 — Checkout catalog sync + refund executions
+
+- Four unwired operations are wired end-to-end (coverage
+  537/688 → 541/688 backend operations): GET + POST
+  /api/v1/payments/checkout/catalog-sync and GET + POST
+  /api/v1/payments/checkout/refunds, in the staff Payments
+  Checkout segment. Reads need `payments.view`, writes
+  `payments.manage`; all four are platform-admin only
+  server-side and writes are fresh step-up gated (prompted
+  and retried once). Catalog sync shows each provider's
+  sync/checkout configuration honestly (disabled reason
+  verbatim — Paddle/MoonPay stay disabled until activated),
+  link counts and the latest runs, and can run a dry-run or
+  live sync, optionally for one catalog key. Refunds list
+  the latest executions and execute a refund against a paid
+  order with a per-dialog idempotency key; crypto refunds
+  stay `manual_required` and reconciliation happens only
+  via the provider webhook, never assumed.
+- No view key = zero fetch (manage-only included); staff
+  figures are live-only and never cached; server refusals
+  show verbatim in the dialog; a failed refresh keeps stale
+  rows visible and pauses mutations until a retry succeeds.
+- No GitHub release for this change (daily release cadence;
+  v0.69.0 remains the sole Latest release).
+
 ## 0.86.0 — Analysis coverage summary + customer business stats
 
 - Three unwired operations are wired end-to-end (coverage

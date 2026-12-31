@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
+import 'package:leadtend_app/features/crm_operations/domain/entities/checkout_catalog_refunds.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/observability_summary.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 import 'package:leadtend_app/features/crm_operations/domain/repositories/operations_repository.dart';
@@ -964,6 +965,31 @@ final class FakeOperationsRepository implements OperationsRepository {
   final List<ContractInput> createdContracts = [];
   final List<(String, ContractInput)> patchedContracts = [];
   final List<(String, String)> reprocessedEvents = [];
+  CatalogSyncStatus catalogSyncData = const CatalogSyncStatus({
+    'providers': {
+      'paddle': {
+        'sync_configured': false,
+        'disabled_reason': 'Paddle sync is not configured',
+        'checkout_enabled': false,
+      },
+      'moonpay': {
+        'sync_configured': false,
+        'disabled_reason': 'MoonPay sync is not configured',
+        'checkout_enabled': false,
+      },
+    },
+    'links': [],
+    'runs': [],
+  });
+  List<RefundExecution> refundItems = [];
+  Failure? catalogSyncFailure;
+  Failure? refundFailure;
+  Failure? catalogSyncRefreshFailure;
+  Failure? refundRefreshFailure;
+  int catalogSyncCalls = 0;
+  int refundCalls = 0;
+  final List<CatalogSyncInput> catalogSyncRuns = [];
+  final List<RefundExecutionInput> executedRefunds = [];
 
   @override
   Future<Result<Page<AdminPayment>>> adminPayments({
@@ -1384,6 +1410,78 @@ final class FakeOperationsRepository implements OperationsRepository {
         'event_id': eventId,
         'reconciliation': reprocessNote,
         'status': reprocessStatus,
+      }),
+    );
+  }
+
+  @override
+  Future<Result<CatalogSyncStatus>> catalogSyncStatus() async {
+    catalogSyncCalls++;
+    if (catalogSyncFailure != null) return Err(catalogSyncFailure!);
+    if (catalogSyncRuns.isNotEmpty && catalogSyncRefreshFailure != null) {
+      return Err(catalogSyncRefreshFailure!);
+    }
+    return Ok(catalogSyncData);
+  }
+
+  @override
+  Future<Result<CatalogSyncRunResult>> syncCatalog(
+    CatalogSyncInput input,
+  ) async {
+    if (catalogSyncFailure != null) return Err(catalogSyncFailure!);
+    catalogSyncRuns.add(input);
+    return Ok(
+      CatalogSyncRunResult({
+        'run_id': 'run-${catalogSyncRuns.length}',
+        'provider': input.provider,
+        'dry_run': input.dryRun,
+        'status': 'disabled',
+        'summary': {
+          'total': 0,
+          'created': 0,
+          'validated': 0,
+          'would_create': 0,
+          'mismatch': 0,
+          'errors': 0,
+          'disabled': 0,
+        },
+      }),
+    );
+  }
+
+  @override
+  Future<Result<List<RefundExecution>>> refundExecutions() async {
+    refundCalls++;
+    if (refundFailure != null) return Err(refundFailure!);
+    if (executedRefunds.isNotEmpty && refundRefreshFailure != null) {
+      return Err(refundRefreshFailure!);
+    }
+    return Ok(refundItems);
+  }
+
+  @override
+  Future<Result<RefundExecutionResult>> executeRefund(
+    RefundExecutionInput input,
+  ) async {
+    if (refundFailure != null) return Err(refundFailure!);
+    executedRefunds.add(input);
+    final refund = RefundExecution({
+      'id': 'refund-${executedRefunds.length}',
+      'order_id': input.orderId,
+      'provider': 'paddle',
+      'amount_minor': input.amountMinor,
+      'currency': 'USD',
+      'reason': input.reason,
+      'status': 'pending_approval',
+      'created_at': '2026-12-31T10:00:00Z',
+    });
+    refundItems = [refund, ...refundItems];
+    return Ok(
+      RefundExecutionResult({
+        'refund': refund.fields,
+        'confirmation':
+            'A refund is reconciled only when the provider '
+            'adjustment webhook applies it to the order.',
       }),
     );
   }
