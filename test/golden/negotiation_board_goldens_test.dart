@@ -1,7 +1,7 @@
 @Tags(['golden'])
 library;
 
-// Golden screenshots of the wave 47 negotiation board with fixture
+// Golden screenshots of the negotiation board with fixture
 // data (tests only).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

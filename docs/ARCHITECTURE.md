@@ -1,6 +1,6 @@
 # Architecture — Clean Architecture + DDD, modular, platform-separated
 
-This is the binding architecture contract for every wave. Violations fail
+This is the binding architecture contract for every change. Violations fail
 CI via `test/architecture_test.dart` — they are not conventions.
 
 ## Layers and dependency rule
@@ -177,7 +177,7 @@ CI stays green and simple.
 - **ADR-8 Modular monolith**: barrels + architecture test now, packages
   only when earned.
 - **ADR-9 Dependabot majors**: riverpod 3.x, Gradle 9.x, AGP 9.x,
-  Kotlin 2.5+ are evaluated in dedicated waves with full CI, never
+  Kotlin 2.5+ are evaluated in dedicated changes with full CI, never
   merged blindly.
 
 - **ADR-10 Offline cache**: network-first reads with labelled stale

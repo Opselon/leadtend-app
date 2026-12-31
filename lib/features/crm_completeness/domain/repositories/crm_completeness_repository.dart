@@ -2,7 +2,7 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/crm_completeness/domain/entities/crm_completeness.dart';
 
-/// CRM completeness port (16 backend operations, waves 61–62).
+/// CRM completeness port (16 backend operations).
 /// Exact rbac_guard keys: definitions list
 /// `crm.custom_fields.view`; create/patch/archive/unarchive
 /// `crm.custom_fields.manage` plus a fresh step-up server-side;

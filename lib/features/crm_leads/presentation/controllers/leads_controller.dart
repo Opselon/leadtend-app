@@ -90,7 +90,7 @@ final leadAnalysisJobsProvider = _subresource<List<AnalysisJob>>(
   (repo, id) => repo.analysisJobs(id),
 );
 
-// Lead intelligence & sharing (wave 44). Context export is NOT a
+// Lead intelligence & sharing. Context export is NOT a
 // provider: it is fetched only when staff tap "Load" (heavy payload).
 final leadNextBestActionProvider = _subresource<NextBestAction>(
   (repo, id) => repo.nextBestAction(id),
@@ -105,7 +105,7 @@ final leadNegotiationSessionProvider = _subresource<NegotiationSession?>(
   (repo, id) => repo.negotiationSession(id),
 );
 
-// Lead detail depth (wave 48). Each provider is watched only by a
+// Lead detail depth. Each provider is watched only by a
 // section holding the exact view permission, so no request fires
 // without it (write-only sessions fetch nothing).
 final leadContactPointsProvider = _subresource<List<LeadContactPoint>>(

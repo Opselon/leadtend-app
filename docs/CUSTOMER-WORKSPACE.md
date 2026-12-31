@@ -1,4 +1,4 @@
-# Customer workspace & support chat (wave 19)
+# Customer workspace & support chat
 
 The customer's own CRM inside the app: business registration/profile,
 accounting, inventory, marketing, KPI/health dashboard, online support

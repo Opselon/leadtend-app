@@ -39,7 +39,7 @@ class _B2bPageState extends ConsumerState<B2bPage> {
   List<JsonMap> _ownBusinesses = const [];
 
   /// True when a relationship mutation succeeded server-side
-  /// but the follow-up list refresh failed (wave 81): the
+  /// but the follow-up list refresh failed: the
   /// list may be stale and manage actions pause until a
   /// refresh succeeds.
   bool _relationshipsStale = false;
@@ -60,7 +60,7 @@ class _B2bPageState extends ConsumerState<B2bPage> {
 
   Future<void> _load() async {
     // No customer.b2b.view = zero fetch, manage-only included
-    // (wave 80); the body renders an honest lock state.
+    //; the body renders an honest lock state.
     if (!_canView) {
       setState(() => _loading = false);
       return;
@@ -586,7 +586,7 @@ class _B2bPageState extends ConsumerState<B2bPage> {
     );
   }
 
-  /// Qualify/re-qualify one supplier relationship (wave 80,
+  /// Qualify/re-qualify one supplier relationship (
   /// customer.b2b.manage, no step-up): confirm, then the
   /// server recomputes the score from stored facts only and
   /// returns the fresh relationship with its breakdown.
@@ -618,7 +618,7 @@ class _B2bPageState extends ConsumerState<B2bPage> {
   }
 
   /// Refresh only the relationships list after a
-  /// server-confirmed mutation (wave 81). A failed refresh
+  /// server-confirmed mutation. A failed refresh
   /// keeps the confirmed row, marks the list stale and
   /// pauses manage actions until a refresh succeeds.
   Future<void> _refreshRelationships() async {
@@ -819,7 +819,7 @@ class _B2bPageState extends ConsumerState<B2bPage> {
 }
 
 /// Confirm + result dialog for relationship qualification
-/// (wave 80). The breakdown shown is the server's own:
+///. The breakdown shown is the server's own:
 /// formula and per-factor points verbatim, never recomputed
 /// or invented in the app.
 class _QualifyDialog extends StatefulWidget {

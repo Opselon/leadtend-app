@@ -2,11 +2,11 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
 
-/// Real endpoints only (backend wave-32 audit,
-/// communication-templates 0/2 before this wave). List answers
+/// Real endpoints only (backend audit,
+/// communication-templates 0/2 previously). List answers
 /// the bare `{items,total}` envelope; create (201) answers
 /// `{data: row}`. There is no update or delete endpoint. The
-/// channel filter is sent as the shared Wave6 `status` query
+/// channel filter is sent as the shared shared `status` query
 /// parameter, which the backend SQL compares against the
 /// template's channel (verified in the postgres adapter, not
 /// just the OpenAPI description).

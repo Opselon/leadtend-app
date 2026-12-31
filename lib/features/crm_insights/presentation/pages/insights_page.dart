@@ -11,7 +11,7 @@ import 'package:leadtend_app/features/crm_insights/domain/entities/insights.dart
 import 'package:leadtend_app/features/crm_insights/presentation/pages/discovery_budget_sections.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Staff insights & global search (waves 49, 76): one destination,
+/// Staff insights & global search: one destination,
 /// independently permission-gated sections. A section renders and
 /// fetches only when the session holds its exact backend key
 /// (`search.view`, `revenue.view`, `tasks.view`, `geo.view`,

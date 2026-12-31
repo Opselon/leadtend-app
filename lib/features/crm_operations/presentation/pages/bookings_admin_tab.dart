@@ -13,7 +13,7 @@ import 'package:leadtend_app/features/crm_operations/presentation/pages/bookings
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Booking administration (wave 35): staff transitions and the
+/// Booking administration: staff transitions and the
 /// availability settings singleton.
 ///
 /// The tab renders — and fetches — only with `bookings.view`; writes
@@ -522,7 +522,7 @@ class _BookingCard extends ConsumerWidget {
     }
   }
 
-  /// Attendance marking (wave 56): confirmed -> completed/no_show
+  /// Attendance marking: confirmed -> completed/no_show
   /// only, mirrored from the server state machine. No visitor email
   /// is sent for attendance outcomes.
   Future<void> _attendance(

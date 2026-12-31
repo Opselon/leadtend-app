@@ -489,7 +489,7 @@ class _WorkspaceSwitcher extends ConsumerWidget {
   const _WorkspaceSwitcher({required this.current, required this.canCreate});
   final Workspace current;
 
-  /// Exact backend key `workspace.create` (wave 71). Customers are
+  /// Exact backend key `workspace.create`. Customers are
   /// denied it server-side and never see the create control; with a
   /// single workspace they see no section at all, as before.
   final bool canCreate;
@@ -676,7 +676,7 @@ class _CreateWorkspaceDialogState
     // barrierDismissible:false only blocks outside taps; system
     // Back must not pop the dialog while the POST is pending, or
     // a successful creation would be discarded by the caller
-    // (no list refresh, no switch prompt). Codex P2, wave 71.
+    // (no list refresh, no switch prompt). Codex P2,.
     return PopScope(
       canPop: !_busy,
       child: AlertDialog(

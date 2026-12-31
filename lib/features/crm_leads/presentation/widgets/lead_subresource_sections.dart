@@ -327,7 +327,7 @@ class _IntelligenceSection extends ConsumerWidget {
     );
   }
 
-  /// Full-profile upsert (wave 67, `intelligence.update`): the
+  /// Full-profile upsert (`intelligence.update`): the
   /// dialog echoes the current server profile so unedited
   /// fields survive the PUT.
   Future<void> _editIntelligence(
@@ -732,7 +732,7 @@ class _AnalysisPointsSection extends ConsumerWidget {
                       if (point.source != null) Fmt.humanize(point.source),
                     ].join(' · '),
                   ),
-                  // Delete (wave 52, fields.lead.ai.update):
+                  // Delete (fields.lead.ai.update):
                   // confirm first; server refusal verbatim.
                   trailing:
                       capabilities.has(Perm.leadAiFieldsUpdate) &&
@@ -837,7 +837,7 @@ class _AnalysisJobsSection extends ConsumerWidget {
                   ].join(' · '),
                 ),
                 trailing: StatusChip(status: job.status),
-                // Job detail (wave 48): fetched only on tap; this
+                // Job detail: fetched only on tap; this
                 // section already requires ai.analysis.view.
                 onTap: job.id.isEmpty
                     ? null
@@ -973,7 +973,7 @@ class _TagsSection extends ConsumerWidget {
   }
 }
 
-/// Printable proposal (wave 52, `GET /proposal-drafts/{id}/print`,
+/// Printable proposal (`GET /proposal-drafts/{id}/print`,
 /// proposals.view — this section already requires that key).
 /// Fetched only on tap; the HTML is shown as readable text with
 /// the verbatim source copyable. Nothing is sent anywhere.

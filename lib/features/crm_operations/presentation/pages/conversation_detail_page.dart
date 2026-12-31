@@ -10,7 +10,7 @@ import 'package:leadtend_app/features/crm_operations/presentation/controllers/op
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// One conversation's recorded messages (wave 42), newest
+/// One conversation's recorded messages, newest
 /// first. Record-only: recording a message stores it as an
 /// internal record — nothing is sent, and approving a
 /// message never sends it. Recording needs
@@ -32,7 +32,7 @@ class _ConversationDetailPageState
   String? _loadMoreError;
 
   /// Bumped on refresh/record so a load-more response for a
-  /// stale list is discarded (wave 41 review pattern).
+  /// stale list is discarded (review pattern).
   int _generation = 0;
 
   String get _conversationId => widget.conversation.id;

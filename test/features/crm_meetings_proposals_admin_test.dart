@@ -1,4 +1,4 @@
-// Wave 43: staff meetings + proposals (groups 3/3 + 3/3).
+//: staff meetings + proposals (groups 3/3 + 3/3).
 // Payload-contract tests capture the exact method/path/body;
 // widget tests prove customers fetch zero meeting/proposal
 // calls, a session with only meetings.view or only

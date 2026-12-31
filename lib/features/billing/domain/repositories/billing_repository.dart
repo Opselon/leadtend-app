@@ -43,7 +43,7 @@ abstract interface class BillingRepository {
   });
 
   /// Own payments with canonical lifecycle states
-  /// (`customer.billing.view`, wave 73). Live only, never cached:
+  /// (`customer.billing.view`). Live only, never cached:
   /// provider payment ids stay out of local storage, and a pending
   /// payment must never be shown stale as settled.
   Future<Result<CustomerPaymentsPage>> payments({
@@ -52,7 +52,7 @@ abstract interface class BillingRepository {
     int offset = 0,
   });
 
-  /// Own purchased services (`customer.billing.view`, wave 73):
+  /// Own purchased services (`customer.billing.view`):
   /// subscriptions plus paid one-time orders with catalog
   /// titles/prices and the server's upgrade-available flag. Live
   /// only, never cached (provider subscription ids).

@@ -8,7 +8,7 @@ import 'package:leadtend_app/features/auth/domain/entities/google_sign_in.dart';
 import 'package:leadtend_app/features/auth/domain/usecases/auth_usecases.dart';
 import 'package:leadtend_app/features/auth/presentation/controllers/auth_controller.dart';
 
-/// Native Google sign-in flow state (wave 64). The login page
+/// Native Google sign-in flow state. The login page
 /// renders these; the app shell navigates to /login when a cold
 /// start lands in [GoogleSignInMfaRequired] or a flow-owned
 /// [GoogleSignInFailed].

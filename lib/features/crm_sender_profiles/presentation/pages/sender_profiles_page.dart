@@ -9,7 +9,7 @@ import 'package:leadtend_app/features/crm_sender_profiles/presentation/controlle
 import 'package:leadtend_app/features/crm_sender_profiles/presentation/widgets/sender_profile_dialogs.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Staff sender profiles (wave 34): display-identity profiles
+/// Staff sender profiles: display-identity profiles
 /// per channel (WhatsApp, Instagram, email). Exact
 /// rbac_guard keys: `sender_profiles.view` (list),
 /// `sender_profiles.manage` (create/update/delete). A
@@ -169,7 +169,7 @@ class _ProfileList extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Actions in their own row so they never squeeze
-              // the subtitle on phones (wave-30 golden lesson).
+              // the subtitle on phones (golden lesson).
               Wrap(
                 spacing: 8,
                 runSpacing: 8,

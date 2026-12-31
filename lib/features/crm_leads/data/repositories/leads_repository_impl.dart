@@ -692,7 +692,7 @@ final class LeadsRepositoryImpl implements LeadsRepository {
     return result.fold((json) => Ok(LeadModels.proposalDraft(json)), Err.new);
   }
 
-  // Lead completion (wave 67).
+  // Lead completion.
   @override
   Future<Result<Lead>> createLead({
     required String businessName,

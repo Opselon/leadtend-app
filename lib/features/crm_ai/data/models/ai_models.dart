@@ -3,7 +3,7 @@ import 'package:leadtend_app/features/crm_ai/domain/entities/ai.dart';
 
 /// Anti-corruption mappers: OpenAPI DTOs -> domain entities.
 /// Bare typed objects everywhere except `GET /ai/overview`
-/// (Wave6 `{data:{...}}`); lists are `{items,total,limit,offset}`.
+/// (`{data:{...}}`); lists are `{items,total,limit,offset}`.
 /// Missing fields stay null; nothing is invented.
 abstract final class AiModels {
   static AiEngineRun engineRun(JsonMap json) => AiEngineRun(
@@ -191,7 +191,7 @@ abstract final class AiModels {
     offset: json.integer('offset') ?? 0,
   );
 
-  /// Wave6 envelope: `{data: {approval_queue, analysis_jobs,
+  /// data envelope: `{data: {approval_queue, analysis_jobs,
   /// prompt_versions_in_use}}` (verified against the backend
   /// `ai_overview_data` query, not just the OpenAPI description).
   static AiCenterOverview centerOverview(JsonMap json) {
@@ -279,7 +279,7 @@ abstract final class AiModels {
     'force': ?force,
   };
 
-  /// Budget overview: Wave6 `{data:{...}}` envelope. Missing
+  /// Budget overview: `{data:{...}}` envelope. Missing
   /// figures stay null (unknown), never invented as zero.
   static AiBudget budget(JsonMap json) {
     final r = json.nested('data').isEmpty ? json : json.nested('data');

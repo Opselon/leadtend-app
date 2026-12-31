@@ -9,7 +9,7 @@ import 'package:leadtend_app/features/profile/presentation/controllers/profile_c
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// Two-factor authentication (wave 59): TOTP enrollment and
+/// Two-factor authentication: TOTP enrollment and
 /// management for the caller's own account. The backend gates
 /// every operation on authentication only (no workspace
 /// permission), so this section renders for every signed-in

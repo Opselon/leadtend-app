@@ -1,6 +1,6 @@
 // Version drift guard: AppConfig.appVersion is a hand-maintained
 // constant shown in Settings / What's new, and it silently fell
-// behind pubspec once (0.68.0 vs 0.69.0+69, found wave 69).
+// behind pubspec once (0.68.0 vs 0.69.0+69, found).
 // This test pins the constant, the pubspec version and the
 // CHANGELOG heading together so a bump cannot drift again.
 import 'dart:io';

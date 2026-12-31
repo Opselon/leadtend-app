@@ -222,7 +222,7 @@ final profileRepositoryProvider = Provider<ProfileRepository>(
   ),
 );
 
-/// Customer onboarding (wave 63). Live-only: email/phone are PII
+/// Customer onboarding. Live-only: email/phone are PII
 /// and are never written to the offline cache.
 final customerOnboardingRepositoryProvider =
     Provider<CustomerOnboardingRepository>(
@@ -270,7 +270,7 @@ final directoryRepositoryProvider = Provider<DirectoryRepository>(
   ),
 );
 
-/// Growth hub (master wave). No offline cache: triage submissions
+/// Growth hub. No offline cache: triage submissions
 /// are pre-tenant PII.
 final growthRepositoryProvider = Provider<GrowthRepository>(
   (ref) => GrowthRepositoryImpl(
@@ -278,7 +278,7 @@ final growthRepositoryProvider = Provider<GrowthRepository>(
   ),
 );
 
-/// Outreach planner (wave 25). No offline cache: staff planning
+/// Outreach planner. No offline cache: staff planning
 /// data is never stored on device.
 final outreachRepositoryProvider = Provider<OutreachRepository>(
   (ref) => OutreachRepositoryImpl(
@@ -286,7 +286,7 @@ final outreachRepositoryProvider = Provider<OutreachRepository>(
   ),
 );
 
-/// Enrichment (wave 26). No offline cache: staff audit/decision-maker
+/// Enrichment. No offline cache: staff audit/decision-maker
 /// data is never stored on device.
 final enrichmentRepositoryProvider = Provider<EnrichmentRepository>(
   (ref) => EnrichmentRepositoryImpl(
@@ -294,7 +294,7 @@ final enrichmentRepositoryProvider = Provider<EnrichmentRepository>(
   ),
 );
 
-/// Enrichment jobs (wave 31). No offline cache: staff queue data
+/// Enrichment jobs. No offline cache: staff queue data
 /// is never stored on device.
 final enrichmentJobsRepositoryProvider = Provider<EnrichmentJobsRepository>(
   (ref) => EnrichmentJobsRepositoryImpl(
@@ -302,13 +302,13 @@ final enrichmentJobsRepositoryProvider = Provider<EnrichmentJobsRepository>(
   ),
 );
 
-/// AI center (wave 27). No offline cache: staff AI data is never
+/// AI center. No offline cache: staff AI data is never
 /// stored on device.
 final aiRepositoryProvider = Provider<AiRepository>(
   (ref) => AiRepositoryImpl(AiRemoteDataSource(ref.watch(apiClientProvider))),
 );
 
-/// Prospecting (wave 28). No offline cache: transient provider
+/// Prospecting. No offline cache: transient provider
 /// results and staff search history are never stored on device.
 final prospectingRepositoryProvider = Provider<ProspectingRepository>(
   (ref) => ProspectingRepositoryImpl(
@@ -328,7 +328,7 @@ final analyticsRepositoryProvider = Provider<AnalyticsRepository>(
   ),
 );
 
-/// Email templates (wave 30). No offline cache: staff templates
+/// Email templates. No offline cache: staff templates
 /// are never stored on device.
 final emailTemplatesRepositoryProvider = Provider<EmailTemplatesRepository>(
   (ref) => EmailTemplatesRepositoryImpl(
@@ -336,7 +336,7 @@ final emailTemplatesRepositoryProvider = Provider<EmailTemplatesRepository>(
   ),
 );
 
-/// Communication templates (wave 32). No offline cache: staff
+/// Communication templates. No offline cache: staff
 /// templates are never stored on device.
 final communicationTemplatesRepositoryProvider =
     Provider<CommunicationTemplatesRepository>(
@@ -345,7 +345,7 @@ final communicationTemplatesRepositoryProvider =
       ),
     );
 
-/// Email domain checks (wave 33). No offline cache: staff
+/// Email domain checks. No offline cache: staff
 /// domain-check records are never stored on device.
 final emailDomainChecksRepositoryProvider =
     Provider<EmailDomainChecksRepository>(
@@ -354,7 +354,7 @@ final emailDomainChecksRepositoryProvider =
       ),
     );
 
-/// CRM completeness (wave 61): custom fields, record
+/// CRM completeness: custom fields, record
 /// timeline, list export + ledger. No offline cache: staff
 /// record data and export files are never stored on device.
 final crmCompletenessRepositoryProvider = Provider<CrmCompletenessRepository>(
@@ -363,7 +363,7 @@ final crmCompletenessRepositoryProvider = Provider<CrmCompletenessRepository>(
   ),
 );
 
-/// Sender profiles (wave 34). No offline cache: staff
+/// Sender profiles. No offline cache: staff
 /// display identities are never stored on device.
 final senderProfilesRepositoryProvider = Provider<SenderProfilesRepository>(
   (ref) => SenderProfilesRepositoryImpl(
@@ -377,7 +377,7 @@ final biRepositoryProvider = Provider<BiRepository>(
   (ref) => BiRepositoryImpl(BiRemoteDataSource(ref.watch(apiClientProvider))),
 );
 
-/// Staff insights & global search (wave 49). No offline cache:
+/// Staff insights & global search. No offline cache:
 /// staff search hits, revenue figures and graph labels are never
 /// stored on device.
 final insightsRepositoryProvider = Provider<InsightsRepository>(
@@ -386,7 +386,7 @@ final insightsRepositoryProvider = Provider<InsightsRepository>(
   ),
 );
 
-/// Tag management & media library (wave 51). No offline cache:
+/// Tag management & media library. No offline cache:
 /// staff tag/media data is never stored on device.
 final libraryRepositoryProvider = Provider<LibraryRepository>(
   (ref) => LibraryRepositoryImpl(
@@ -410,7 +410,7 @@ final exploreRepositoryProvider = Provider<ExploreRepository>(
   ),
 );
 
-/// Customer's own business workspace (wave 19). No offline cache:
+/// Customer's own business workspace. No offline cache:
 /// accounting/inventory/marketing figures are never stored on device.
 /// Business-operations depth repository (ADR 0045).
 final opsRepositoryProvider = Provider<OpsRepository>(
@@ -439,7 +439,7 @@ final customerWorkspaceRepositoryProvider =
       ),
     );
 
-/// Online support chat (wave 19). Chat content is never cached.
+/// Online support chat. Chat content is never cached.
 final supportChatRepositoryProvider = Provider<SupportChatRepository>(
   (ref) => SupportChatRepositoryImpl(
     SupportChatRemoteDataSource(ref.watch(apiClientProvider)),

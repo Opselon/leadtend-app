@@ -32,7 +32,7 @@ abstract interface class OperationsRepository {
   Future<Result<ApprovalReview>> reject(String kind, String id, {String? note});
 
   /// `POST /api/v1/approval-queue/{kind}/{id}/approve`
-  /// (approvals.decide, no step-up, wave 82) — quick triage
+  /// (approvals.decide, no step-up) — quick triage
   /// decision from the queue row without opening the review
   /// page. Body field is `review_note` (not `note`); approval
   /// never sends (`sent: false` in the response).
@@ -43,7 +43,7 @@ abstract interface class OperationsRepository {
   });
 
   /// `POST /api/v1/approval-queue/{kind}/{id}/reject`
-  /// (approvals.decide, no step-up, wave 82) with optional
+  /// (approvals.decide, no step-up) with optional
   /// `review_note`. Never sends anything.
   Future<Result<ApprovalQueueDecision>> queueReject(
     String kind,
@@ -97,7 +97,7 @@ abstract interface class OperationsRepository {
   });
   Future<Result<void>> completeTask(String id);
 
-  // --- Task detail/edit/trash + restore (wave 66) -----------------
+  // --- Task detail/edit/trash + restore -----------------
   // GET task: tasks.view. PATCH: tasks.update. DELETE/restore
   // task: tasks.delete. GET trash: trash.view. Restore
   // lead/account/contact: leads/accounts/contacts.delete.
@@ -140,7 +140,7 @@ abstract interface class OperationsRepository {
     int limit = 50,
     int offset = 0,
   });
-  // --- Booking administration (wave 35) ---------------------------
+  // --- Booking administration ---------------------------
   // Settings read: bookings.view. Settings save + transitions:
   // bookings.manage (settings save also needs platform-admin
   // server-side). Transitions mirror the server state machine:
@@ -165,7 +165,7 @@ abstract interface class OperationsRepository {
   /// `POST /api/v1/bookings/{id}/reschedule` (bookings.manage).
   Future<Result<Booking>> rescheduleAdminBooking(String id, DateTime slotStart);
 
-  // --- Booking catalog depth (wave 56) ----------------------------
+  // --- Booking catalog depth ----------------------------
   // Reads bookings.view (+ platform workspace server-side); catalog
   // writes bookings.manage (+ platform-admin); complete/no-show
   // bookings.manage (+ platform workspace, confirmed only).
@@ -202,16 +202,16 @@ abstract interface class OperationsRepository {
   );
 
   /// `POST /api/v1/bookings/hosts/{id}/feed-token`
-  /// (bookings.manage + platform-admin server-side, no step-up,
-  /// wave 80). Creates or rotates the host ICS feed token: any
+  /// (bookings.manage + platform-admin server-side, no step-up.
+  /// Creates or rotates the host ICS feed token: any
   /// previous feed URL stops working immediately and the new
   /// URL (embedding the plaintext token) is returned once only.
   /// There is no revoke endpoint; rotating again replaces it.
   Future<Result<BookingFeedToken>> rotateBookingHostFeedToken(String hostId);
 
   /// `POST /api/v1/bookings/hosts/{id}/sync` (bookings.manage
-  /// + platform-admin server-side, no step-up, no body,
-  /// wave 82). Fetches the host's external calendar and
+  /// + platform-admin server-side, no step-up, no body.
+  /// Fetches the host's external calendar and
   /// replaces that provider's busy blocks; provider `none`
   /// returns `not_configured` and a fetch failure returns
   /// `failed` with the reason — both HTTP 200 outcomes.
@@ -240,7 +240,7 @@ abstract interface class OperationsRepository {
     int offset = 0,
   });
 
-  // --- Staff invoices (wave 39) -----------------------------------
+  // --- Staff invoices -----------------------------------
   // Reads payments.view, writes payments.manage (rbac_guard.rs).
   // PUT/PATCH take the full InvoiceInput and edit drafts only;
   // DELETE is draft-only; order-linked invoices are refused by the
@@ -286,12 +286,12 @@ abstract interface class OperationsRepository {
   /// `POST /api/v1/invoices/{id}/status` with `{status}`
   /// (payments.manage); transitions are server-enforced.
   Future<Result<AdminInvoice>> setAdminInvoiceStatus(String id, String status);
-  // --- Staff payments (wave 40) ------------------------------------
+  // --- Staff payments ------------------------------------
   // Recorded payments: payments.view reads, payments.manage writes.
   // Checkout ledger / unreconciled / reprocess additionally require
   // platform-admin server-side; non-platform staff get 403 and the
   // error surfaces verbatim. Contracts list is contracts.view and
-  // is only the record-payment picker this wave.
+  // is only the record-payment picker for now.
 
   /// `GET /api/v1/payments` (payments.view).
   Future<Result<Page<AdminPayment>>> adminPayments({
@@ -568,7 +568,7 @@ abstract interface class OperationsRepository {
   Future<Result<MailOutboxItem>> retryMail(String id);
 
   /// `GET /api/v1/admin/erasure-requests` (`data.erasure.admin`
-  /// + platform admin server-side, wave 74). Latest 100, newest
+  /// + platform admin server-side). Latest 100, newest
   /// first. Live-only: subject ids/reasons are staff PII and are
   /// never cached.
   Future<Result<List<AdminErasureRequest>>> adminErasureRequests();
@@ -601,12 +601,12 @@ abstract interface class OperationsRepository {
   Future<Result<AdminErasureRequest>> rejectAdminErasureRequest(String id);
 
   /// `GET /api/v1/admin/dead-letter` (`usage.view` + platform
-  /// admin server-side, wave 74). Unavailable sources are named
+  /// admin server-side). Unavailable sources are named
   /// by the server and never reported as zero.
   Future<Result<DeadLetterSummary>> deadLetter();
 
   /// `GET /api/v1/admin/usage` (`usage.view` + platform admin
-  /// server-side, wave 75). Aggregates only; unmeasured
+  /// server-side). Aggregates only; unmeasured
   /// dimensions are named by the server, never zero.
   Future<Result<PlatformUsage>> platformUsage({int days = 30});
 

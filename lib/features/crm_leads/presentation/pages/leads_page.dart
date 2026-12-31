@@ -31,7 +31,7 @@ class _LeadsPageState extends ConsumerState<LeadsPage> {
   late String? _status = widget.initialStatus;
   Timer? _debounce;
 
-  // Multi-select (wave 45, bulk edit wave 67): only reachable
+  // Multi-select (bulk edit): only reachable
   // with leads.bulk_assign, leads.bulk_tag or leads.bulk_update. Selection is cleared whenever the filter
   // changes so bulk actions never act on leads no longer shown.
   bool _selecting = false;
@@ -151,7 +151,7 @@ class _LeadsPageState extends ConsumerState<LeadsPage> {
     );
   }
 
-  /// Bulk edit (wave 67): collect the patch, dry-run it on the
+  /// Bulk edit: collect the patch, dry-run it on the
   /// server, show the exact preview, and only then apply. A
   /// validation failure at either step writes nothing.
   Future<void> _bulkEdit(Capabilities capabilities) async {

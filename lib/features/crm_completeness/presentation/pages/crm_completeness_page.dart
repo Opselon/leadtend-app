@@ -16,7 +16,7 @@ import 'package:leadtend_app/features/crm_completeness/presentation/widgets/step
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// CRM records hub (waves 61–62): custom-field definitions,
+/// CRM records hub: custom-field definitions,
 /// saved list views and permission-scoped list export with
 /// its ledger. Exact rbac_guard keys: definitions list
 /// `crm.custom_fields.view`, schema writes

@@ -9,7 +9,7 @@ import 'package:leadtend_app/features/crm_enrichment_jobs/presentation/controlle
 import 'package:leadtend_app/features/crm_enrichment_jobs/presentation/widgets/enrichment_job_dialogs.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Staff enrichment jobs (wave 31): the durable
+/// Staff enrichment jobs: the durable
 /// enrichment/verification queue — all 3 backend operations.
 /// Exact rbac_guard keys: `enrichment_jobs.view` (list),
 /// `enrichment_jobs.manage` (queue/patch). A manage-without-view
@@ -161,7 +161,7 @@ class _JobList extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Actions in their own row so the subtitle is never
-              // squeezed on phones (wave-30 golden defect hunt).
+              // squeezed on phones (golden defect hunt).
               Wrap(
                 spacing: 8,
                 runSpacing: 8,

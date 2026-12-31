@@ -1,4 +1,4 @@
-/// Enrichment-jobs domain (wave 31): the durable
+/// Enrichment-jobs domain: the durable
 /// enrichment/verification queue (`prospecting.enrichment_jobs`).
 /// Jobs are staff workspace records; the workers that drain the
 /// queue run server-side only. Nothing here is cached on device.

@@ -10,7 +10,7 @@ abstract interface class CommunicationTemplatesRepository {
   /// One page of templates (`{items,total}` envelope), ordered
   /// by name server-side. [channel] filters server-side; null
   /// means all channels. (On the wire the channel filter rides
-  /// the shared Wave6 `status` query parameter: the repository
+  /// the shared shared `status` query parameter: the repository
   /// SQL compares it against `t.channel`.)
   Future<Result<CommunicationTemplatePage>> list({
     String? channel,

@@ -1,7 +1,7 @@
 @Tags(['golden'])
 library;
 
-// Golden screenshot of the wave 58 API-keys section (light
+// Golden screenshot of the API-keys section (light
 // mobile) with fixture metadata only — no secret ever appears in
 // a golden. One active key with actions, one revoked key.
 import 'package:flutter_riverpod/flutter_riverpod.dart';

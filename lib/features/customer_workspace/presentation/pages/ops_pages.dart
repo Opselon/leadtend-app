@@ -731,7 +731,7 @@ class CrmCustomizationPage extends StatelessWidget {
       ('Stages', pipelineStagesConfig),
       ('Tags', tagsConfig),
     ];
-    // Wave 79: append-only audit trail (customer.crm.view).
+    //: append-only audit trail (customer.crm.view).
     return DefaultTabController(
       length: tabs.length + 1,
       child: Scaffold(
@@ -804,7 +804,7 @@ class MarketingDepthPage extends StatelessWidget {
 }
 
 /// Tabbed inventory depth: warehouses, variants, stock levels
-/// and warehouse stock adjustments (wave 79).
+/// and warehouse stock adjustments.
 class InventoryDepthPage extends ConsumerWidget {
   const InventoryDepthPage({super.key});
 

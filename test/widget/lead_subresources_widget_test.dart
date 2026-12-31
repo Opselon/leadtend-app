@@ -200,7 +200,7 @@ final class _FakeLeadsRepository implements LeadsRepository {
     required bool rerun,
   }) async => const Err(NotFoundFailure('not used'));
 
-  // Wave 44 intelligence & sharing — not exercised here.
+  // intelligence & sharing — not exercised here.
   @override
   Future<Result<NextBestAction>> nextBestAction(String id) async =>
       const Err(NotFoundFailure('not used'));

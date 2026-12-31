@@ -1,4 +1,4 @@
-// Wave 51: tag management & global media library (5 operations).
+//: tag management & global media library (5 operations).
 // Payload-contract tests capture the exact method/path/body the
 // real repository emits (verified against the backend handlers,
 // contracts and rbac_guard keys); widget tests prove permission
@@ -146,7 +146,7 @@ void main() {
       expect(result.isOk, isTrue);
     });
 
-    test('list media sends filters, parses Wave6 envelope', () async {
+    test('list media sends filters, parses data envelope', () async {
       final adapter = _CaptureAdapter()
         ..responseBody = {
           'items': [_mediaJson],

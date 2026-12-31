@@ -9,7 +9,7 @@ import 'package:leadtend_app/features/crm_communication_templates/presentation/c
 import 'package:leadtend_app/features/crm_communication_templates/presentation/widgets/communication_template_dialogs.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Staff communication templates (wave 32): list and create —
+/// Staff communication templates: list and create —
 /// both backend operations, record-only (nothing is sent here;
 /// no update/delete endpoint exists). Exact rbac_guard keys:
 /// `templates.view` (list), `templates.manage` (create). A
@@ -170,7 +170,7 @@ class _TemplateList extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Actions in their own row so they never squeeze
-              // the subtitle on phones (wave-30 golden lesson).
+              // the subtitle on phones (golden lesson).
               Wrap(
                 spacing: 8,
                 runSpacing: 8,

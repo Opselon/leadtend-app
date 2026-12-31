@@ -1,7 +1,7 @@
 @Tags(['golden'])
 library;
 
-// Golden screenshot of the wave 63 customer onboarding page
+// Golden screenshot of the customer onboarding page
 // (light mobile) with fixture state only: progress header with
 // the steps checklist, verified email, phone with the honest
 // SMS-not-available note, and a pending business claim. Fixture

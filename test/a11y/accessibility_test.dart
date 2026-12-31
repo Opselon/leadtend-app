@@ -454,7 +454,7 @@ void main() {
   });
 
   test('status chip text passes 4.5:1 on its own 14% tint', () {
-    // Wave 63: base status colours on their tints measured
+    //: base status colours on their tints measured
     // 4.09-4.49:1; statusTextColor shades must pass on the tint
     // over both card surfaces.
     for (final (name, text, base, surface) in [
@@ -488,7 +488,7 @@ void main() {
   });
 
   test('container/inverse roles pass 4.5:1 in both themes', () {
-    // Wave 63: unspecified roles fell back to Material lavender;
+    //: unspecified roles fell back to Material lavender;
     // every specified on*/container pair must stay readable.
     for (final (name, theme) in [
       ('dark', LtTheme.dark()),

@@ -9,7 +9,7 @@ import 'package:leadtend_app/features/crm_ai/domain/entities/ai.dart';
 import 'package:leadtend_app/features/crm_ai/presentation/controllers/ai_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// AI token budget tab (wave 75): `GET /ai/budget`
+/// AI token budget tab: `GET /ai/budget`
 /// (`ai.usage.view`) and full-replacement `PUT /ai/budget`
 /// (`ai.budgets.manage` + fresh step-up, prompted and retried
 /// once). Without the view key nothing is fetched — a

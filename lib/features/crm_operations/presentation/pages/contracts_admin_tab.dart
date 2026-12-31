@@ -10,8 +10,8 @@ import 'package:leadtend_app/features/crm_operations/presentation/controllers/op
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Staff contracts (wave 41): completes the contracts group
-/// (list 1/3 from wave 40 + create + patch = 3/3).
+/// Staff contracts: completes the contracts group
+/// (list 1/3 from + create + patch = 3/3).
 ///
 /// The tab renders — and fetches — only with `contracts.view`;
 /// create/edit need `contracts.manage`. Values are whole USD.

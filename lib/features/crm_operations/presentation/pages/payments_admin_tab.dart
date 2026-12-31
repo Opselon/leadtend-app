@@ -10,7 +10,7 @@ import 'package:leadtend_app/features/crm_operations/presentation/controllers/op
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Staff payments (wave 40): recorded payments against contracts,
+/// Staff payments: recorded payments against contracts,
 /// the platform checkout ledger, and unreconciled provider webhook
 /// events with reprocess.
 ///

@@ -116,7 +116,7 @@ final class DirectoryRepositoryImpl implements DirectoryRepository {
       limit: limit,
       offset: offset,
     );
-    // Wave6 envelope has no limit/offset echo; report the page asked.
+    // data envelope has no limit/offset echo; report the page asked.
     return result.fold(
       (json) => Ok(
         Page(
@@ -155,7 +155,7 @@ final class DirectoryRepositoryImpl implements DirectoryRepository {
         decisionRole: decisionRole,
       ),
     );
-    // Wave6ObjectResponse envelope: the row lives under `data`.
+    // object-response envelope envelope: the row lives under `data`.
     return result.fold(
       (json) => Ok(DirectoryModels.contact(json.nested('data'))),
       Err.new,

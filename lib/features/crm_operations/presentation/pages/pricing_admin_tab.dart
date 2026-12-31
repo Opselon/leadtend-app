@@ -1203,7 +1203,7 @@ class _RangesSection extends ConsumerWidget {
   }
 }
 
-/// Quote guardrail check (wave 52,
+/// Quote guardrail check (
 /// `POST /api/v1/pricing-config/check`, pricing.view — the tab
 /// itself already requires that key). The text is checked
 /// against approved ranges only; nothing is sent or stored.
@@ -1312,7 +1312,7 @@ class _QuoteCheckSectionState extends ConsumerState<_QuoteCheckSection> {
   }
 }
 
-/// Marketed-services catalog (wave 52, `GET /api/v1/services`,
+/// Marketed-services catalog (`GET /api/v1/services`,
 /// services.view). Pricing model types only — the backend
 /// deliberately carries no prices here. Without `services.view`
 /// this fetches nothing and says so.

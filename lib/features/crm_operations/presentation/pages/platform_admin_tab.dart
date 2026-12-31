@@ -9,7 +9,7 @@ import 'package:leadtend_app/features/crm_operations/domain/entities/operations.
 import 'package:leadtend_app/features/crm_operations/presentation/controllers/operations_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Platform-admin erasure + dead-letter surface (wave 74).
+/// Platform-admin erasure + dead-letter surface.
 ///
 /// Each section renders and fetches only with its exact backend
 /// key: erasure needs `data.erasure.admin`, dead-letter needs
@@ -231,7 +231,7 @@ class _PlatformAdminTabState extends ConsumerState<PlatformAdminTab> {
   void _snack(String message) => showSnack(context, message);
 }
 
-/// Platform usage totals (wave 75): aggregates only. Storage
+/// Platform usage totals: aggregates only. Storage
 /// bytes and any dimension the server names as missing render
 /// as unknown, never zero.
 class _PlatformUsageSection extends ConsumerWidget {

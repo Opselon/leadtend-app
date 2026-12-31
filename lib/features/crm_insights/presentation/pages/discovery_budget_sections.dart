@@ -8,7 +8,7 @@ import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_insights/domain/entities/insights.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Discovery budget + cost ledger (wave 76): `GET
+/// Discovery budget + cost ledger: `GET
 /// /discovery/budget` and `GET /discovery/cost-ledger`
 /// (`discovery.view`), full-replacement `PUT
 /// /discovery/budget/{provider}` (`discovery.manage` + fresh

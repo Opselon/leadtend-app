@@ -2,8 +2,8 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
 
-/// Real endpoints only (backend wave-33 audit,
-/// email-domain-checks 0/3 before this wave). List answers
+/// Real endpoints only (backend audit,
+/// email-domain-checks 0/3 previously). List answers
 /// `{items, checklist}`; record is a PUT upsert answering the
 /// bare row; delete answers 204. Recording a status changes
 /// no DNS and sends no mail.

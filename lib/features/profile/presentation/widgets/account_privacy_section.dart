@@ -14,7 +14,7 @@ import 'package:leadtend_app/features/profile/presentation/widgets/mfa_section.d
 import 'package:leadtend_app/features/profile/presentation/widgets/webhooks_section.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Sign-in & privacy (wave 13): the caller's own linked identities and
+/// Sign-in & privacy: the caller's own linked identities and
 /// legal/marketing consent, straight from the real backend. Consent is
 /// fetched only with `legal.consent.view`; writes need
 /// `legal.consent.record`. Nothing here is cached or invented — every

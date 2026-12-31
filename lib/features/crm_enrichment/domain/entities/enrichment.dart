@@ -1,4 +1,4 @@
-/// Enrichment domain (wave 26): workspace website-audit coverage,
+/// Enrichment domain: workspace website-audit coverage,
 /// decision makers evidenced on leads' own websites, relationship
 /// edges from stored records, per-lead audits and enrichment runs.
 /// Runs enqueue jobs that drain asynchronously — a created run is

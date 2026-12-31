@@ -1,7 +1,7 @@
 @Tags(['golden'])
 library;
 
-// Golden screenshots of the wave 50 lead lifecycle section
+// Golden screenshots of the lead lifecycle section
 // (convert / generate draft / generate proposal actions).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

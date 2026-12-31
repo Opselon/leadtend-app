@@ -10,7 +10,7 @@ import 'package:leadtend_app/features/crm_library/domain/entities/library.dart';
 import 'package:leadtend_app/features/crm_library/domain/repositories/library_repository.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Tag management & global media library (wave 51): one staff
+/// Tag management & global media library: one staff
 /// destination, two independently permission-gated sections.
 ///
 /// Tags: list/detail need `tags.view`; rename/recolor/delete need

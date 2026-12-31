@@ -1,4 +1,4 @@
-// Wave 13: account sign-in & privacy. Payload-contract tests capture
+//: account sign-in & privacy. Payload-contract tests capture
 // the exact method/path/body the real repository emits (verified
 // OpenAPI schemas); widget tests prove consent is fetched only with
 // `legal.consent.view`, writes need `legal.consent.record`, and the

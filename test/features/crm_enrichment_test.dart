@@ -1,8 +1,8 @@
-// Wave 26: enrichment (7 backend operations, previously 0/7 in
+//: enrichment (7 backend operations, previously 0/7 in
 // the OpenAPI audit of 333 operations / 253 paths; the separate
 // enrichment-jobs 0/3 is deliberately not wired).
 // Payload-contract tests capture the exact method/path/query/body
-// the real repository emits against the Wave6 envelopes
+// the real repository emits against the data envelopes
 // ({data:{...}} objects, {items,total} lists); widget tests prove
 // the page fetches nothing without enrichment.view, write actions
 // render only with enrichment.run, tabs fetch lazily, and the

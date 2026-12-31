@@ -9,7 +9,7 @@ import 'package:leadtend_app/features/crm_outreach/presentation/controllers/outr
 import 'package:leadtend_app/features/crm_outreach/presentation/widgets/outreach_dialogs.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Staff outreach planner (wave 25): planned queue, first-batch
+/// Staff outreach planner: planned queue, first-batch
 /// candidates, suppressions and settings — all 9 backend outreach
 /// operations. Renders and fetches only with `outreach.view`; write
 /// actions only with `outreach.manage` (exact backend rbac_guard

@@ -2,7 +2,7 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
 
-/// Real endpoints only (backend OpenAPI, master-wave audit):
+/// Real endpoints only (backend OpenAPI, endpoint audit):
 /// contact-submissions (5), saved-segments (7), sender-profiles (4).
 final class GrowthRemoteDataSource {
   const GrowthRemoteDataSource(this._api);

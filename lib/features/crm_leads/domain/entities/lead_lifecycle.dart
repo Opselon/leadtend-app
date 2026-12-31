@@ -1,8 +1,8 @@
 import 'package:leadtend_app/core/domain/json_record.dart';
 
-/// Lead lifecycle results (wave 50). Shapes mirror the real backend
+/// Lead lifecycle results. Shapes mirror the real backend
 /// contracts verified in the private backend source:
-/// `GET /leads/duplicates` (Wave6ObjectResponse `{data: {...}}`),
+/// `GET /leads/duplicates` (object-response envelope `{data: {...}}`),
 /// `POST /leads/import` (CsvImportResponse),
 /// `POST /leads/{id}/convert` (ConvertLeadResponse). Draft and
 /// proposal generation reuse [MessageDraft] / [ProposalDraft] from

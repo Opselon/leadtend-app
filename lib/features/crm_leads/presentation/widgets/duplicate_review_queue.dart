@@ -12,7 +12,7 @@ typedef DuplicateStepUp = Future<Result<void>> Function({
   String? code,
 });
 
-/// Persisted duplicate-review queue (wave 77).
+/// Persisted duplicate-review queue.
 ///
 /// Rendered only with `leads.duplicates.view` (the parent gates
 /// it); a manage-only session never reaches this widget, so it

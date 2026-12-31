@@ -1,4 +1,4 @@
-// Wave 39: staff invoice lifecycle (8 backend operations beyond
+//: staff invoice lifecycle (8 backend operations beyond
 // the existing list: create, detail, PUT replace, PATCH, DELETE,
 // print HTML, send, status). Payload-contract tests capture the
 // exact method/path/body the real repository emits; widget tests

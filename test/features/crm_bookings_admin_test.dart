@@ -1,4 +1,4 @@
-// Wave 35: booking administration (6 backend operations:
+//: booking administration (6 backend operations:
 // settings GET/PUT, confirm, decline, cancel, reschedule).
 // Payload-contract tests capture the exact method/path/body
 // the real repository emits; widget tests prove the tab

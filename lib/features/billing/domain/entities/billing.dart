@@ -32,7 +32,7 @@ final class Billing {
       .fold(0, (sum, i) => sum + (i.fields.integer('total_minor') ?? 0));
 }
 
-/// When a cancellation takes effect (server enum, wave 72).
+/// When a cancellation takes effect (server enum).
 enum CancelEffectiveFrom {
   nextBillingPeriod('next_billing_period'),
   immediately('immediately');
@@ -135,7 +135,7 @@ final class SubscriptionActionResult {
   final bool alreadyCanceled;
 }
 
-/// Canonical payment lifecycle (server enum, wave 73): the
+/// Canonical payment lifecycle (server enum): the
 /// provider-agnostic state of one of the caller's own payments.
 /// Confirmation comes only from a verified provider webhook; a
 /// `pending` payment is never shown as paid. [unknown] keeps a
@@ -213,7 +213,7 @@ final class CustomerPaymentsPage {
   bool get hasMore => offset + items.length < total;
 }
 
-/// Kind of purchased service (server enum, wave 73).
+/// Kind of purchased service (server enum).
 enum PurchasedServiceKind {
   subscription('subscription'),
   oneTimeOrder('one_time_order'),
@@ -232,7 +232,7 @@ enum PurchasedServiceKind {
 /// or a paid one-time order, joined to real catalog titles/prices.
 /// [upgradeAvailable] is true only when a higher active tier of the
 /// same service exists and the subscription is self-serve (Paddle);
-/// the upgrade itself runs through the wave-72 manage sheet.
+/// the upgrade itself runs through the subscription manage sheet.
 final class PurchasedService {
   const PurchasedService({
     required this.kind,

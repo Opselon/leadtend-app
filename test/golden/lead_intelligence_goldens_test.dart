@@ -1,7 +1,7 @@
 @Tags(['golden'])
 library;
 
-// Golden screenshots of the wave 44 lead intelligence & sharing
+// Golden screenshots of the lead intelligence & sharing
 // sections with OpenAPI-shaped fixture data (tests only).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

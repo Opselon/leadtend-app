@@ -80,7 +80,7 @@ final crmExportsProvider = FutureProvider.autoDispose
       );
     });
 
-/// Saved views (wave 62): shared + own private, optionally
+/// Saved views: shared + own private, optionally
 /// filtered by entity type. Only watched after the caller's
 /// `crm.views.view` check.
 final savedViewsProvider = FutureProvider.autoDispose

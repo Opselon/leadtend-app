@@ -1,7 +1,7 @@
 @Tags(['golden'])
 library;
 
-// Golden screenshot of the wave 60 webhooks section (light
+// Golden screenshot of the webhooks section (light
 // mobile) with fixture metadata only — no signing secret ever
 // appears in a golden. One enabled endpoint with actions, one
 // auto-disabled endpoint showing its reason.

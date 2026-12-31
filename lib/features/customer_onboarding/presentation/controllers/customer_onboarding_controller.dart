@@ -2,7 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/features/customer_onboarding/domain/entities/onboarding.dart';
 
-/// Onboarding state (wave 63). Watched only when the session
+/// Onboarding state. Watched only when the session
 /// holds `customer.onboarding.view`; nothing is fetched without
 /// it. Server responses are the source of truth — mutations either
 /// apply the returned state ([applyServerState], needs save) or

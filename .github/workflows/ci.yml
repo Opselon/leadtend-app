@@ -23,6 +23,9 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
+      # Naming law (AGENTS.md): fail fast on sequence-numbered names.
+      - name: Meaningful-names guard
+        run: bash tool/check_meaningful_names.sh
       - uses: subosito/flutter-action@v2
         with:
           flutter-version: ${{ env.FLUTTER_VERSION }}

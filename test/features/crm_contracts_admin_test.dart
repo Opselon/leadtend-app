@@ -1,5 +1,5 @@
-// Wave 41: staff contracts (create + patch complete the group
-// 3/3; list arrived wave 40). Payload-contract tests capture the
+//: staff contracts (create + patch complete the group
+// 3/3; list arrived). Payload-contract tests capture the
 // exact method/path/body; widget tests prove customers fetch
 // zero contract calls, view-only has no write buttons, manage
 // can create/edit, and load-more passes page 1.

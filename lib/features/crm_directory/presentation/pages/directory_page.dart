@@ -258,7 +258,7 @@ class _AccountsTab extends ConsumerStatefulWidget {
 class _AccountsTabState extends ConsumerState<_AccountsTab> {
   Timer? _debounce;
 
-  // Multi-select for bulk edit (wave 67): only reachable with
+  // Multi-select for bulk edit: only reachable with
   // accounts.bulk_update. Selection clears on search/filter
   // changes so bulk edits never act on accounts no longer shown.
   bool _selecting = false;
@@ -284,7 +284,7 @@ class _AccountsTabState extends ConsumerState<_AccountsTab> {
     }
   });
 
-  /// Bulk edit (wave 67): dry-run preview first, apply only on
+  /// Bulk edit: dry-run preview first, apply only on
   /// explicit confirmation; a validation failure writes nothing.
   Future<void> _bulkEdit() async {
     final messenger = ScaffoldMessenger.of(context);
@@ -700,8 +700,8 @@ class _CountLabel extends StatelessWidget {
   }
 }
 
-/// Account bulk-edit patch form (`POST /accounts/bulk-update`,
-/// wave 67). Blank fields stay unchanged; the caller dry-runs
+/// Account bulk-edit patch form (`POST /accounts/bulk-update`.
+/// Blank fields stay unchanged; the caller dry-runs
 /// first and shows the server preview before applying.
 class _AccountBulkEditDialog extends StatefulWidget {
   const _AccountBulkEditDialog({required this.selectedCount});

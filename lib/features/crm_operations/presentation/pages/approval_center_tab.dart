@@ -61,7 +61,7 @@ class _ApprovalCenterTabState extends ConsumerState<ApprovalCenterTab> {
     final state = queue.value;
     // Quick/bulk decisions need approvals.decide exactly, and
     // pause while the loaded rows are stale (failed refresh)
-    // until a retry refresh succeeds (wave 82).
+    // until a retry refresh succeeds.
     final canDecide =
         capabilities.has(Perm.approvalsDecide) && state?.refreshFailure == null;
 
@@ -283,7 +283,7 @@ class _ApprovalCenterTabState extends ConsumerState<ApprovalCenterTab> {
     );
   }
 
-  /// Quick decision straight from the queue row (wave 82) via
+  /// Quick decision straight from the queue row via
   /// POST /approval-queue/{kind}/{id}/approve|reject
   /// (approvals.decide, optional `review_note`). The confirm
   /// names the item, discloses approval never sends, and a

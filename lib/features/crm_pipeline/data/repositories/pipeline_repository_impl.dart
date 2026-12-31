@@ -87,7 +87,7 @@ final class PipelineRepositoryImpl implements PipelineRepository {
         serviceCode: serviceCode,
       ),
     );
-    // Wave6ObjectResponse envelope: the row lives under `data`.
+    // object-response envelope envelope: the row lives under `data`.
     return result.fold(
       (json) => Ok(PipelineModels.opportunity(json.nested('data'))),
       Err.new,

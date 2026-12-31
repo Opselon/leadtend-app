@@ -1,4 +1,4 @@
-/// Email-template domain (wave 30). Templates are staff workspace
+/// Email-template domain. Templates are staff workspace
 /// records; [EmailTemplate.variables] are extracted by the server
 /// from the body on save (deduped and sorted) and are display-only
 /// here — the client never computes them authoritatively. Nothing

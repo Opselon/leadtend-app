@@ -29,7 +29,7 @@ abstract interface class ProfileRepository {
   /// Grant or withdraw marketing consent (append-only server-side).
   Future<Result<ConsentStatus>> recordMarketingConsent(bool granted);
 
-  /// Export/erasure capabilities + pending request (wave 57,
+  /// Export/erasure capabilities + pending request (
   /// requires `data.export`).
   Future<Result<DataRightsStatus>> dataRightsStatus();
 
@@ -53,7 +53,7 @@ abstract interface class ProfileRepository {
   /// server refuses earlier; its message surfaces verbatim.
   Future<Result<ErasureRequest>> executeErasureRequest(String id);
 
-  /// Workspace API keys, metadata only (wave 58, requires
+  /// Workspace API keys, metadata only (requires
   /// `developer.view`).
   Future<Result<ApiKeyList>> apiKeys();
 
@@ -83,7 +83,7 @@ abstract interface class ProfileRepository {
   /// `developer.manage` + fresh step-up).
   Future<Result<void>> deleteApiKey(String id);
 
-  /// Workspace webhook endpoints (wave 60, requires
+  /// Workspace webhook endpoints (requires
   /// `developer.view`).
   Future<Result<WebhookEndpointList>> webhookEndpoints();
 
@@ -133,7 +133,7 @@ abstract interface class ProfileRepository {
     String deliveryId,
   );
 
-  /// Caller's two-factor state (wave 59, authenticated-only:
+  /// Caller's two-factor state (authenticated-only:
   /// own account, no permission key).
   Future<Result<MfaStatus>> mfaStatus();
 

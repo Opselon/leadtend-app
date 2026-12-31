@@ -40,7 +40,7 @@ abstract interface class AiRepository {
   Future<Result<Page<AiUsageEvent>>> usage({int limit = 50, int offset = 0});
   Future<Result<AiCenterOverview>> centerOverview();
 
-  /// `GET /api/v1/ai/budget` (`ai.usage.view`, wave 75).
+  /// `GET /api/v1/ai/budget` (`ai.usage.view`).
   /// Live-only, never cached.
   Future<Result<AiBudget>> budget();
 

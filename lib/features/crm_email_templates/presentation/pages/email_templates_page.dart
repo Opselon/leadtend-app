@@ -9,7 +9,7 @@ import 'package:leadtend_app/features/crm_email_templates/presentation/controlle
 import 'package:leadtend_app/features/crm_email_templates/presentation/widgets/email_template_dialogs.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Staff email templates (wave 30): list, create, edit and
+/// Staff email templates: list, create, edit and
 /// delete — all 4 backend email-template operations. Exact
 /// rbac_guard keys: `templates.view` (list), `templates.manage`
 /// (create/update/delete). A manage-without-view session reaches

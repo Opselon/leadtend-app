@@ -2,7 +2,7 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
 
-/// Customer onboarding endpoints (wave 63). Flat JSON envelopes,
+/// Customer onboarding endpoints. Flat JSON envelopes,
 /// no step-up. OTP codes travel only in verify bodies and are
 /// never logged or stored by the client.
 final class CustomerOnboardingRemoteDataSource {

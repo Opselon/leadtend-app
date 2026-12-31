@@ -95,7 +95,7 @@ abstract final class CrmCompletenessModels {
   /// Exact `CrmExportRequest` keys for a whole-list export.
   /// Filters/ids are omitted (server defaults), never sent as
   /// invented empties; `view_id` is sent only when the user
-  /// picked a saved view (wave 62).
+  /// picked a saved view.
   static JsonMap exportBody({
     required String entityType,
     required String format,

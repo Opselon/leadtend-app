@@ -1,7 +1,7 @@
 @Tags(['golden'])
 library;
 
-// Golden screenshots of the wave 52 pricing tab sections
+// Golden screenshots of the pricing tab sections
 // (quote check + services catalog) with fixture data
 // (tests only).
 import 'package:flutter_riverpod/flutter_riverpod.dart';

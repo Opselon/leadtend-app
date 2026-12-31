@@ -1,0 +1,38 @@
+path,issue,severity,action,new_path_or_name,status
+test/features/ai_budget_admin_usage_wave75_test.dart,development-sequence number in file name,medium,git mv,test/features/ai_budget_admin_usage_test.dart,done
+test/features/api_keys_wave58_test.dart,development-sequence number in file name,medium,git mv,test/features/api_keys_test.dart,done
+test/features/b2b_relationship_lifecycle_wave81_test.dart,development-sequence number in file name,medium,git mv,test/features/b2b_relationship_lifecycle_test.dart,done
+test/features/b2b_rfq_wave65_test.dart,development-sequence number in file name,medium,git mv,test/features/b2b_rfq_test.dart,done
+test/features/bi_kpi_definitions_wave69_test.dart,development-sequence number in file name,medium,git mv,test/features/bi_kpi_definitions_test.dart,done
+test/features/bi_kpi_edit_wave68_test.dart,development-sequence number in file name,medium,git mv,test/features/bi_kpi_edit_test.dart,done
+test/features/billing_payments_services_wave73_test.dart,development-sequence number in file name,medium,git mv,test/features/billing_payments_services_test.dart,done
+test/features/billing_subscription_actions_wave72_test.dart,development-sequence number in file name,medium,git mv,test/features/billing_subscription_actions_test.dart,done
+test/features/bookings_depth_wave56_test.dart,development-sequence number in file name,medium,git mv,test/features/bookings_depth_test.dart,done
+test/features/bookings_feed_token_b2b_qualify_wave80_test.dart,development-sequence number in file name,medium,git mv,test/features/bookings_feed_token_b2b_qualify_test.dart,done
+test/features/bookings_host_sync_approval_quick_decide_wave82_test.dart,development-sequence number in file name,medium,git mv,test/features/bookings_host_sync_approval_quick_decide_test.dart,done
+test/features/crm_completeness_wave61_test.dart,development-sequence number in file name,medium,git mv,test/features/crm_completeness_test.dart,done
+test/features/crm_decision_forecast_evidence_wave53_test.dart,development-sequence number in file name,medium,git mv,test/features/crm_decision_forecast_evidence_test.dart,done
+test/features/crm_saved_views_wave62_test.dart,development-sequence number in file name,medium,git mv,test/features/crm_saved_views_test.dart,done
+test/features/customer_invoice_detail_wave78_test.dart,development-sequence number in file name,medium,git mv,test/features/customer_invoice_detail_test.dart,done
+test/features/customer_onboarding_wave63_test.dart,development-sequence number in file name,medium,git mv,test/features/customer_onboarding_test.dart,done
+test/features/customer_ops_audit_stock_wave79_test.dart,development-sequence number in file name,medium,git mv,test/features/customer_ops_audit_stock_test.dart,done
+test/features/data_rights_wave57_test.dart,development-sequence number in file name,medium,git mv,test/features/data_rights_test.dart,done
+test/features/discovery_budget_cost_ledger_wave76_test.dart,development-sequence number in file name,medium,git mv,test/features/discovery_budget_cost_ledger_test.dart,done
+test/features/duplicate_review_queue_wave77_test.dart,development-sequence number in file name,medium,git mv,test/features/duplicate_review_queue_test.dart,done
+test/features/google_signin_wave64_test.dart,development-sequence number in file name,medium,git mv,test/features/google_signin_test.dart,done
+test/features/leads_completion_wave67_test.dart,development-sequence number in file name,medium,git mv,test/features/leads_completion_test.dart,done
+test/features/mail_outbox_wave55_test.dart,development-sequence number in file name,medium,git mv,test/features/mail_outbox_test.dart,done
+test/features/mfa_wave59_test.dart,development-sequence number in file name,medium,git mv,test/features/mfa_test.dart,done
+test/features/notifications_inbox_wave54_test.dart,development-sequence number in file name,medium,git mv,test/features/notifications_inbox_test.dart,done
+test/features/order_edit_wave70_test.dart,development-sequence number in file name,medium,git mv,test/features/order_edit_test.dart,done
+test/features/platform_admin_wave74_test.dart,development-sequence number in file name,medium,git mv,test/features/platform_admin_test.dart,done
+test/features/staff_commerce_wave52_test.dart,development-sequence number in file name,medium,git mv,test/features/staff_commerce_test.dart,done
+test/features/tasks_trash_wave66_test.dart,development-sequence number in file name,medium,git mv,test/features/tasks_trash_test.dart,done
+test/features/wave14_ics_contact_invitation_test.dart,development-sequence number in file name,medium,git mv,test/features/ics_contact_invitation_test.dart,done
+test/features/webhooks_wave60_test.dart,development-sequence number in file name,medium,git mv,test/features/webhooks_test.dart,done
+test/features/workspace_create_wave71_test.dart,development-sequence number in file name,medium,git mv,test/features/workspace_create_test.dart,done
+test/widget/shell_android_nav_wave63_test.dart,development-sequence number in file name,medium,git mv,test/widget/shell_android_nav_test.dart,done
+lib/features/dashboard/data/datasources/dashboard_remote_datasource.dart,orphan dead file (see broken-orphan.csv),medium,delete,,done
+lib/features/dashboard/data/models/dashboard_models.dart,orphan dead file (see broken-orphan.csv),medium,delete,,done
+lib/features/billing/presentation/widgets/.gitkeep,redundant empty-directory placeholder,low,delete,,done
+lib/features/crm_operations/presentation/widgets/.gitkeep,redundant empty-directory placeholder,low,delete,,done

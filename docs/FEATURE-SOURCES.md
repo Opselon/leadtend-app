@@ -1,10 +1,10 @@
 # Feature sources of truth & integrity audit
 
-Production-readiness audit (master wave, 2026-12-27). Every feature
+Production-readiness audit (2026-12-27). Every feature
 below was verified against the code in this repo and the backend
 contract (`Opselon/leadgen-crm-platform`,
 `packages/api-client/openapi.json` at origin/main `bf2885e`), not
-against prior wave reports. Priority order: reliability >
+against prior audit reports. Priority order: reliability >
 completeness > performance > cosmetic.
 
 ## API coverage (denominator stated)
@@ -12,18 +12,18 @@ completeness > performance > cosmetic.
 Backend OpenAPI: **356 operations** (273 paths). Method+path match
 against every datasource call in `lib/`:
 
-- Before this wave: **152/356 used** (142 literal path matches + 8
+- Before this audit: **152/356 used** (142 literal path matches + 8
   contact-points calls built from a target base + 2 proposal-draft
   approve/reject built from a verb interpolation).
-- This wave adds contact-submissions **5/5**, saved-segments
+- This audit added contact-submissions **5/5**, saved-segments
   **7/7**, sender-profiles **4/4** (all previously 0).
-- After this wave: **168/356 used** (158 literal + 10 dynamic).
+- After this audit: **168/356 used** (158 literal + 10 dynamic).
 
 Unused groups are deliberate or blocked, not forgotten: webhooks
 (server-to-server, never called by a client), health probes,
 payments/admin/erasure execution, outreach/enrichment/prospecting
 engines, MFA enrolment, invoices admin depth, contracts, meetings,
-media, templates. Each needs its own permission-scoped wave; none is
+media, templates. Each needs its own permission-scoped change; none is
 rendered as a placeholder screen in the app.
 
 App-ahead-of-contract endpoints (called by the app, absent from the
@@ -34,7 +34,7 @@ chat `/customer/support/conversations` + `/support/conversations`,
 public articles `/public/articles[/{slug}]` (RSS fallback exists).
 These are backend gaps, tracked as issues on the backend repo.
 
-Contract gap found this wave: `GET /contact-submissions` accepts
+Contract gap found in this audit: `GET /contact-submissions` accepts
 `status/search/limit/offset` in the handler
 (`ContactTriageQuery`) but the generated OpenAPI declares no query
 parameters. The app uses the real handler parameters.
@@ -53,9 +53,9 @@ parameters. The app uses the real handler parameters.
 | Directory | `/contacts`, `/accounts`, `*/contact-points` (18 ops) | contact values only with `fields.lead.contact.view` |
 | Pipeline | `/opportunities/*`, `/pipeline-stages/*` | virtualized board/list, move with server confirmation |
 | Operations | approval-center (8), tasks, pricing admin, audit-logs, ai-engine status | bulk decisions, history, permission tabs |
-| Growth (this wave) | contact-submissions (5), saved-segments (7), sender-profiles (4) | see below |
+| Growth | contact-submissions (5), saved-segments (7), sender-profiles (4) | see below |
 | Orders / contract / invoice | `/orders/*` (9 ops) | checkout only when provider configured server-side; refund-request, contract accept |
-| Billing | `/customer/billing`, `/customer/payments`, `/customer/services`, `/customer/billing/subscriptions/{id}/*` | totals from server; typed payment lifecycle + purchased services (wave 73); subscription upgrade/plan-change/cancel wired (wave 72), webhook confirms |
+| Billing | `/customer/billing`, `/customer/payments`, `/customer/services`, `/customer/billing/subscriptions/{id}/*` | totals from server; typed payment lifecycle + purchased services; subscription upgrade/plan-change/cancel wired, webhook confirms |
 | Bookings | `/customer/bookings/*`, `/public/booking/availability` | slot picker ready; honest state when booking unconfigured server-side; .ics download |
 | My Business (accounting/inventory/marketing/KPIs) | app-ahead endpoints above | honest not-available state until backend lands; figures never cached on device |
 | Support center | `/public/support/channels`, `/public/contact`, legal docs; chat app-ahead | human vs automation: chat sender role is labelled per message; no ticket category/priority/SLA/attachment/satisfaction endpoint exists — not rendered, backend gap filed |
@@ -76,7 +76,7 @@ parameters. The app uses the real handler parameters.
 | AI budget (0.76.0) | `/ai/budget` GET (`ai.usage.view`) + PUT (`ai.budgets.manage` + step-up) | caps/usage/guardrails/decisions live-only, never cached; null cap = uncapped, unreported cost unknown never $0; manage-without-view fetches nothing |
 | BI & Market (0.22.0) | `/analytics/funnel` for builder; device-only saved views/searches; TAM calculator user inputs | estimates labelled + methodology; competitor/RFQ/quotation/PO/supplier/unified-inbox unavailable, issue #58; no external send without authorization, human/AI labelled |
 
-## Integrity checks run this wave
+## Integrity checks run in this audit
 
 - Dead buttons: grep for `onPressed: null`, empty handlers, TODO /
   FIXME / "coming soon" in `lib/` — none (only comments stating the

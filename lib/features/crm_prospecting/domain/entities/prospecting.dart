@@ -1,4 +1,4 @@
-/// Prospecting domain (wave 28). Provider results are transient:
+/// Prospecting domain. Provider results are transient:
 /// shown to staff and persisted only when a prospect is explicitly
 /// saved as a lead server-side. Nothing here is cached on device.
 library;

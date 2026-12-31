@@ -1,7 +1,7 @@
 @Tags(['golden'])
 library;
 
-// Golden screenshot of the wave 55 mail delivery ledger (light
+// Golden screenshot of the mail delivery ledger (light
 // mobile) with fixture data (tests only): summary card with the
 // honest encryption-not-configured notice, one failed row with
 // Retry and one sent row without.

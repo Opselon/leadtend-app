@@ -1,4 +1,4 @@
-// Wave 45: staff lead bulk actions (3 ops). Payload-contract
+//: staff lead bulk actions (3 ops). Payload-contract
 // tests capture exact method/path/body (including
 // `assigned_to: null` for unassign); widget tests prove
 // permission gating with zero picker fetch, assign/tag/purge

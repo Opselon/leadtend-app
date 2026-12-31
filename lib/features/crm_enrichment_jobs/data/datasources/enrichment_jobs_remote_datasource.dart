@@ -2,8 +2,8 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
 
-/// Real endpoints only (backend OpenAPI wave-31 audit,
-/// enrichment-jobs 0/3 before this wave). List answers the bare
+/// Real endpoints only (backend OpenAPI audit,
+/// enrichment-jobs 0/3 previously). List answers the bare
 /// `{items,total}` envelope; create (201) and patch (200) answer
 /// `{data: row}`.
 final class EnrichmentJobsRemoteDataSource {

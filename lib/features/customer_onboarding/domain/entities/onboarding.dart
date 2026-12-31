@@ -1,4 +1,4 @@
-// Pure-Dart customer onboarding entities (wave 63): email OTP,
+// Pure-Dart customer onboarding entities: email OTP,
 // phone capture, business lookup/claim, needs capture and the
 // deterministic setup engine.
 //

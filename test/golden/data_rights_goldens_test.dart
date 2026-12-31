@@ -1,7 +1,7 @@
 @Tags(['golden'])
 library;
 
-// Golden screenshot of the wave 57 data-rights section (light
+// Golden screenshot of the data-rights section (light
 // mobile) with fixture data (tests only): export card with the
 // personal-data warning and the erasure request card.
 import 'package:flutter_riverpod/flutter_riverpod.dart';

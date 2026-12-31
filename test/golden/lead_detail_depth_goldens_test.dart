@@ -1,7 +1,7 @@
 @Tags(['golden'])
 library;
 
-// Golden screenshots of the wave 48 lead detail depth sections
+// Golden screenshots of the lead detail depth sections
 // (contact points, media references, provenance) with fixture
 // data (tests only).
 import 'package:flutter_riverpod/flutter_riverpod.dart';

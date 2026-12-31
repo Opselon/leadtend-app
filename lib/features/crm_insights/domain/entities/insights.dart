@@ -1,7 +1,7 @@
 import 'package:leadtend_app/core/domain/json_record.dart';
 
-/// Staff insights & global search (wave 49). Every entity wraps the
-/// backend's documented JSON object verbatim (Wave6ObjectResponse
+/// Staff insights & global search. Every entity wraps the
+/// backend's documented JSON object verbatim (object-response envelope
 /// `data`, GlobalSearchResponse, TaskListResponse); a missing field
 /// stays null and the UI shows an honest empty state — nothing is
 /// invented or summed client-side.
@@ -213,7 +213,7 @@ final class IntegrationsStatus {
 }
 
 /// Per-provider discovery spend budget (`GET /discovery/budget`,
-/// `discovery.view`, wave 76). Providers are the governed places
+/// `discovery.view`). Providers are the governed places
 /// sources (`google_places`, `geoapify`); a null cap means
 /// uncapped for that window (still ledgered), a null unit price
 /// means cost is unknown — never shown as $0. [budgetFieldsKnown]

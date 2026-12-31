@@ -1,6 +1,6 @@
 # Roadmap
 
-Prioritized backlog. Each item is also a GitHub issue; waves pick from the
+Prioritized backlog. Each item is also a GitHub issue; changes pick from the
 top. No mock data, no fake screens — a module ships wired to the real API
 or not at all.
 

@@ -1,7 +1,7 @@
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/features/crm_insights/domain/entities/insights.dart';
 
-/// Anti-corruption mappers: Wave6ObjectResponse wraps its read
+/// Anti-corruption mappers: object-response envelope wraps its read
 /// model in `data`; GlobalSearchResponse and TaskListResponse are
 /// top-level. Payloads pass through verbatim — no invented fields.
 abstract final class InsightsModels {

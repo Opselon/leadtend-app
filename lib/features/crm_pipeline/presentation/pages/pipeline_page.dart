@@ -44,7 +44,7 @@ class _PipelinePageState extends ConsumerState<PipelinePage> {
     final segment = _segment ?? (canOpportunities ? 0 : 1);
     final width = MediaQuery.sizeOf(context).width;
     final inset = width > 1220 ? (width - 1180) / 2 : 0.0;
-    // Virtualized slivers (UI/UX + performance wave): opportunity and
+    // Virtualized slivers (UI/UX + performance): opportunity and
     // stage tiles build lazily instead of all up front in a Column.
     return CustomScrollView(
       slivers: [

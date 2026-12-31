@@ -52,7 +52,7 @@ final class BillingRemoteDataSource {
   );
 
   /// Own payments, newest first, canonical lifecycle states
-  /// (`customer.billing.view`, wave 73). [status] filters by
+  /// (`customer.billing.view`). [status] filters by
   /// lifecycle; null lists every state.
   Future<Result<JsonMap>> payments({
     PaymentLifecycle? status,
@@ -70,7 +70,7 @@ final class BillingRemoteDataSource {
   }
 
   /// Own purchased services: subscriptions plus paid one-time
-  /// orders (`customer.billing.view`, wave 73).
+  /// orders (`customer.billing.view`).
   Future<Result<JsonMap>> purchasedServices() =>
       _api.getMap('/api/v1/customer/services');
 }

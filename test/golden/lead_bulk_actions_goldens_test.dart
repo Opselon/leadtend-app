@@ -1,7 +1,7 @@
 @Tags(['golden'])
 library;
 
-// Golden screenshots of the wave 45 lead bulk-action selection
+// Golden screenshots of the lead bulk-action selection
 // state with fixture data (tests only).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';

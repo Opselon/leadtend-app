@@ -1,4 +1,4 @@
-/// Email-domain-check domain (wave 33): operator-recorded
+/// Email-domain-check domain: operator-recorded
 /// SPF/DKIM/DMARC status per sending domain. The system never
 /// changes DNS and never sends mail from here, and a recorded
 /// status is not a live verification — it is what an operator

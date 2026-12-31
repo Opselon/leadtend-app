@@ -1,7 +1,7 @@
 @Tags(['golden'])
 library;
 
-// Golden screenshot of the wave 54 notification inbox (light
+// Golden screenshot of the notification inbox (light
 // mobile) with fixture data (tests only): one unread booking
 // notification, one read payment notification, All/Unread
 // filter and mark-all-read.

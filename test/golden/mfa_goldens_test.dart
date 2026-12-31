@@ -1,7 +1,7 @@
 @Tags(['golden'])
 library;
 
-// Golden screenshot of the wave 59 two-factor section (light
+// Golden screenshot of the two-factor section (light
 // mobile) in its enabled state — status metadata only, no
 // secret or recovery code ever appears in a golden.
 import 'package:flutter_riverpod/flutter_riverpod.dart';

@@ -12,7 +12,7 @@ import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_c
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/lead_subresource_actions.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Lead intelligence & sharing sections (wave 44): next best action,
+/// Lead intelligence & sharing sections: next best action,
 /// context export, shareable analysis link, analysis coverage.
 ///
 /// Each section is built — and its request fired — only when the

@@ -1765,7 +1765,7 @@ class LtRefresh extends StatelessWidget {
   }
 }
 
-/// Bulk-edit outcome dialog (wave 67): shows the server's exact
+/// Bulk-edit outcome dialog: shows the server's exact
 /// per-item verdicts. On a dry run nothing was written yet and
 /// the dialog offers Apply (returns true); when validation
 /// failed for any item the server applied nothing and only

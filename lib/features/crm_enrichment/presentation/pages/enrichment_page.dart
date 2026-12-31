@@ -9,7 +9,7 @@ import 'package:leadtend_app/features/crm_enrichment/presentation/controllers/en
 import 'package:leadtend_app/features/crm_enrichment/presentation/widgets/enrichment_dialogs.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Staff enrichment (wave 26): coverage, decision makers,
+/// Staff enrichment: coverage, decision makers,
 /// relationship edges, per-lead audits and runs — all 7 backend
 /// enrichment operations. Renders and fetches only with
 /// `enrichment.view`; write actions only with `enrichment.run`
@@ -70,7 +70,7 @@ class _EnrichmentPageState extends ConsumerState<EnrichmentPage> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
                   // Segmented labels wrap mid-word on phones
-                  // (wave-25 golden defect hunt); narrow widths get
+                  // (golden defect hunt); narrow widths get
                   // single-line choice chips instead.
                   child: width < 640
                       ? Wrap(

@@ -28,7 +28,7 @@ final opsReportProvider = FutureProvider.autoDispose.family<JsonMap, String>((
   return value;
 });
 
-/// Inventory items for order/document line pickers (wave-19 API).
+/// Inventory items for order/document line pickers (API).
 final opsItemsProvider = FutureProvider.autoDispose<List<JsonMap>>((ref) async {
   final api = ref.watch(apiClientProvider);
   final result = await api.getRaw(
