@@ -824,8 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'Insights: discovery budgets per provider',
-  'Insights: edit discovery caps with confirmation',
-  'Insights: discovery cost ledger and run costs',
-  'AI: budget caps, usage and guardrails in one tab',
+  'Leads: duplicate review queue with both records',
+  'Leads: scan for duplicates into the queue',
+  'Leads: merge duplicates keeping your chosen record',
+  'Leads: dismiss pairs that are not duplicates',
 ];

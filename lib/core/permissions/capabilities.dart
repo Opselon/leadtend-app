@@ -282,6 +282,9 @@ abstract final class Perm {
   // duplicates:102, import:98, convert:116, drafts/generate:152,
   // proposals/generate:156 (proposalsCreate below already exists).
   static const leadsDuplicatesView = 'leads.duplicates.view';
+  // Duplicate-review queue writes (wave 77): scan/dismiss/merge;
+  // merge additionally needs a fresh step-up (middleware).
+  static const leadsDuplicatesManage = 'leads.duplicates.manage';
   static const leadsImport = 'leads.import';
   static const leadsConvert = 'leads.convert';
   static const aiDraftsGenerate = 'ai.drafts.generate';

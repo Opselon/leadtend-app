@@ -273,6 +273,37 @@ abstract interface class LeadsRepository {
   /// server-side; load-more raises [limit].
   Future<Result<DuplicateCandidates>> duplicateCandidates({int limit = 50});
 
+  /// `GET /leads/duplicates/reviews` (`leads.duplicates.view`) —
+  /// persisted review queue. [status] is pending|merged|dismissed
+  /// when given; server clamps [limit] to 1..200.
+  Future<Result<DuplicateReviewQueue>> duplicateReviews({
+    String? status,
+    int limit = 100,
+  });
+
+  /// `POST /leads/duplicates/scan` (`leads.duplicates.manage`) —
+  /// sync candidate pairs into the queue; decided pairs are
+  /// never resurrected. No body, no step-up.
+  Future<Result<DuplicateScanResult>> scanDuplicates();
+
+  /// `POST /leads/duplicates/{id}/dismiss`
+  /// (`leads.duplicates.manage`, no step-up). 409 when the pair
+  /// was already decided. [note] max 500 chars server-side.
+  Future<Result<DuplicateDecisionResult>> dismissDuplicate(
+    String reviewId, {
+    String? note,
+  });
+
+  /// `POST /leads/duplicates/{id}/merge`
+  /// (`leads.duplicates.manage` + fresh step-up; a stale step-up
+  /// answers `step_up_required`, prompt and retry once).
+  /// [keepLeadId] must be one of the pair; the other lead moves
+  /// to trash with merge provenance. Human-confirmed only.
+  Future<Result<DuplicateDecisionResult>> mergeDuplicate(
+    String reviewId, {
+    required String keepLeadId,
+  });
+
   /// `POST /leads/import` (`leads.import`), raw `text/csv` body.
   /// Valid rows import even when others fail; duplicates are
   /// skipped, never overwritten.

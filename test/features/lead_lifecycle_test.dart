@@ -166,6 +166,20 @@ final class _FakeLeads extends Fake implements LeadsRepository {
   }
 
   @override
+  Future<Result<DuplicateReviewQueue>> duplicateReviews({
+    String? status,
+    int limit = 100,
+  }) async {
+    totalCalls++;
+    return const Ok(
+      DuplicateReviewQueue({
+        'items': <Object?>[],
+        'quality': {'pending': 0, 'merged': 0, 'dismissed': 0},
+      }),
+    );
+  }
+
+  @override
   Future<Result<CsvImportReport>> importLeadsCsv(String csv) async {
     importCalls++;
     totalCalls++;
@@ -648,10 +662,15 @@ void main() {
       expect(repo.duplicateCalls, 0);
       await tester.tap(find.text('Open duplicates'));
       await tester.pumpAndSettle();
+      // Review queue is the default tab; candidates fetch lazily.
+      expect(find.textContaining('No pending duplicate pairs'), findsOneWidget);
+      expect(repo.duplicateLimits, isEmpty);
+      await tester.tap(find.text('Candidates'));
+      await tester.pumpAndSettle();
       expect(repo.duplicateLimits, [50]);
-      expect(find.textContaining('Review only'), findsOneWidget);
+      expect(find.textContaining('Live candidates'), findsOneWidget);
       expect(find.textContaining('1 of 2 candidate'), findsOneWidget);
-      expect(find.text('Merge'), findsNothing);
+      expect(find.text('Merge…'), findsNothing);
       await tester.tap(find.byKey(const Key('lead-duplicates-load-more')));
       await tester.pumpAndSettle();
       expect(repo.duplicateLimits, [50, 100]);

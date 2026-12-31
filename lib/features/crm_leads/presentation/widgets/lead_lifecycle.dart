@@ -8,6 +8,7 @@ import 'package:leadtend_app/features/crm_leads/domain/entities/lead_lifecycle.d
 import 'package:leadtend_app/features/crm_leads/domain/entities/lead_subresources.dart';
 import 'package:leadtend_app/features/crm_leads/domain/repositories/leads_repository.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_controller.dart';
+import 'package:leadtend_app/features/crm_leads/presentation/widgets/duplicate_review_queue.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Lead lifecycle (wave 50): convert to account, generate a
@@ -18,8 +19,8 @@ import 'package:material_ui/material_ui.dart';
 /// rendered only with its key and fires no request without it;
 /// customers hold none of these keys and see/fetch nothing.
 /// Generated drafts/proposals await approval and are NEVER sent
-/// automatically. Duplicate candidates are review-only — no merge
-/// action exists server-side, so none is offered. Lists refresh
+/// automatically. Duplicate pairs are decided only in the
+/// persisted review queue (human merge/dismiss, wave 77). Lists refresh
 /// only after server confirmation; server errors show verbatim.
 class LeadLifecycleSections extends ConsumerStatefulWidget {
   const LeadLifecycleSections({
@@ -620,26 +621,39 @@ class _GenerateProposalDialogState extends State<_GenerateProposalDialog> {
 
 // ----------------------------------------------------------- duplicates
 
-/// Duplicate-candidate review dialog. Fetches only when opened
-/// (the opening button is permission-gated). Review-only: there
-/// is no merge action, here or on the server.
+/// Duplicate review dialog: persisted review queue (wave 77,
+/// default tab) plus the live candidate scan. Fetches only when
+/// opened (the opening button is permission-gated on
+/// `leads.duplicates.view`); scan/dismiss/merge render only with
+/// `leads.duplicates.manage`, so a manage-only session never
+/// opens this dialog and decides nothing blind.
 Future<void> showLeadDuplicatesDialog(
   BuildContext context,
   LeadsRepository repository, {
   required bool canOpenLead,
+  bool canManage = false,
+  DuplicateStepUp? stepUp,
 }) => showDialog<void>(
   context: context,
-  builder: (context) =>
-      _LeadDuplicatesDialog(repository: repository, canOpenLead: canOpenLead),
+  builder: (context) => _LeadDuplicatesDialog(
+    repository: repository,
+    canOpenLead: canOpenLead,
+    canManage: canManage,
+    stepUp: stepUp,
+  ),
 );
 
 class _LeadDuplicatesDialog extends StatefulWidget {
   const _LeadDuplicatesDialog({
     required this.repository,
     required this.canOpenLead,
+    required this.canManage,
+    required this.stepUp,
   });
   final LeadsRepository repository;
   final bool canOpenLead;
+  final bool canManage;
+  final DuplicateStepUp? stepUp;
 
   @override
   State<_LeadDuplicatesDialog> createState() => _LeadDuplicatesDialogState();
@@ -648,16 +662,12 @@ class _LeadDuplicatesDialog extends StatefulWidget {
 class _LeadDuplicatesDialogState extends State<_LeadDuplicatesDialog> {
   static const _pageSize = 50;
   int _limit = _pageSize;
-  bool _loading = true;
+  bool _loading = false;
+  bool _candidatesLoaded = false;
+  String _tab = 'queue';
   String? _error;
   DuplicateCandidates? _data;
   int _generation = 0;
-
-  @override
-  void initState() {
-    super.initState();
-    _load();
-  }
 
   @override
   void dispose() {
@@ -676,6 +686,7 @@ class _LeadDuplicatesDialogState extends State<_LeadDuplicatesDialog> {
     result.fold(
       (data) => setState(() {
         _loading = false;
+        _candidatesLoaded = true;
         _data = data;
       }),
       (failure) => setState(() {
@@ -708,104 +719,127 @@ class _LeadDuplicatesDialogState extends State<_LeadDuplicatesDialog> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const NoticeBanner(
-                message:
-                    'Review only — candidates are never merged '
-                    'automatically, and no merge action exists. '
-                    'Check each pair yourself before acting.',
+              SegmentedButton<String>(
+                key: const Key('lead-duplicates-tabs'),
+                segments: const [
+                  ButtonSegment(value: 'queue', label: Text('Review queue')),
+                  ButtonSegment(value: 'candidates', label: Text('Candidates')),
+                ],
+                selected: {_tab},
+                onSelectionChanged: (selection) {
+                  setState(() => _tab = selection.first);
+                  if (_tab == 'candidates' && !_candidatesLoaded) _load();
+                },
               ),
               const SizedBox(height: 12),
-              if (_loading) ...[
-                const LinearProgressIndicator(),
-                const SizedBox(height: 10),
-                const Text('Loading…'),
-              ] else if (_error != null) ...[
-                NoticeBanner(message: _error!, isError: true),
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: _load,
-                  icon: const Icon(Icons.refresh),
-                  label: const Text('Try again'),
+              if (_tab == 'queue')
+                DuplicateReviewQueueSection(
+                  repository: widget.repository,
+                  canManage: widget.canManage,
+                  stepUp: widget.stepUp,
+                  canOpenLead: widget.canOpenLead,
+                  onOpenLead: _openLead,
+                )
+              else ...[
+                const NoticeBanner(
+                  message:
+                      'Live candidates — never merged automatically. '
+                      'Decide pairs in the review queue tab.',
                 ),
-              ] else if (data != null) ...[
-                Text(
-                  '${data.items.length} of ${data.total} candidate '
-                  'pair(s)'
-                  '${data.leadsScanned == null ? '' : ' · scanned '
-                            '${data.leadsScanned} of '
-                            '${data.leadsTotal ?? data.leadsScanned} leads'}',
-                ),
-                if (data.truncated) ...[
-                  const SizedBox(height: 8),
-                  const NoticeBanner(
-                    message:
-                        'The scan hit its server cap, so older '
-                        'leads were not checked.',
-                  ),
-                ],
                 const SizedBox(height: 12),
-                if (data.items.isEmpty)
-                  const Text('No duplicate candidates found.'),
-                for (final pair in data.items) ...[
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.copy_all_outlined),
-                    title: Text(
-                      '${_shortId(pair.leadId)} ↔ '
-                      '${_shortId(pair.duplicateLeadId)}',
-                    ),
-                    subtitle: SelectableText(
-                      [
-                        if (pair.matchReasons.isNotEmpty)
-                          pair.matchReasons.map(Fmt.humanize).join(', '),
-                        '${pair.leadId ?? ''}\n'
-                            '${pair.duplicateLeadId ?? ''}',
-                      ].join('\n'),
-                    ),
-                    trailing: pair.score == null
-                        ? null
-                        : StatusChip(status: '${pair.score}'),
-                  ),
-                  if (widget.canOpenLead)
-                    Padding(
-                      padding: const EdgeInsets.only(left: 40, bottom: 8),
-                      child: Wrap(
-                        spacing: 8,
-                        children: [
-                          if (pair.leadId != null)
-                            TextButton(
-                              onPressed: () => _openLead(pair.leadId!),
-                              child: Text('Open ${_shortId(pair.leadId)}'),
-                            ),
-                          if (pair.duplicateLeadId != null)
-                            TextButton(
-                              onPressed: () => _openLead(pair.duplicateLeadId!),
-                              child: Text(
-                                'Open ${_shortId(pair.duplicateLeadId)}',
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                ],
-                if (data.items.length < data.total) ...[
-                  const SizedBox(height: 12),
+                if (_loading) ...[
+                  const LinearProgressIndicator(),
+                  const SizedBox(height: 10),
+                  const Text('Loading…'),
+                ] else if (_error != null) ...[
+                  NoticeBanner(message: _error!, isError: true),
+                  const SizedBox(height: 10),
                   OutlinedButton.icon(
-                    key: const Key('lead-duplicates-load-more'),
-                    onPressed: () {
-                      _limit += _pageSize;
-                      _load();
-                    },
-                    icon: const Icon(Icons.expand_more),
-                    label: const Text('Load more'),
+                    onPressed: _load,
+                    icon: const Icon(Icons.refresh),
+                    label: const Text('Try again'),
                   ),
-                ],
-                if (data.basis != null) ...[
-                  const SizedBox(height: 12),
+                ] else if (data != null) ...[
                   Text(
-                    data.basis!,
-                    style: Theme.of(context).textTheme.bodySmall,
+                    '${data.items.length} of ${data.total} candidate '
+                    'pair(s)'
+                    '${data.leadsScanned == null ? '' : ' · scanned '
+                              '${data.leadsScanned} of '
+                              '${data.leadsTotal ?? data.leadsScanned} leads'}',
                   ),
+                  if (data.truncated) ...[
+                    const SizedBox(height: 8),
+                    const NoticeBanner(
+                      message:
+                          'The scan hit its server cap, so older '
+                          'leads were not checked.',
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  if (data.items.isEmpty)
+                    const Text('No duplicate candidates found.'),
+                  for (final pair in data.items) ...[
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      leading: const Icon(Icons.copy_all_outlined),
+                      title: Text(
+                        '${_shortId(pair.leadId)} ↔ '
+                        '${_shortId(pair.duplicateLeadId)}',
+                      ),
+                      subtitle: SelectableText(
+                        [
+                          if (pair.matchReasons.isNotEmpty)
+                            pair.matchReasons.map(Fmt.humanize).join(', '),
+                          '${pair.leadId ?? ''}\n'
+                              '${pair.duplicateLeadId ?? ''}',
+                        ].join('\n'),
+                      ),
+                      trailing: pair.score == null
+                          ? null
+                          : StatusChip(status: '${pair.score}'),
+                    ),
+                    if (widget.canOpenLead)
+                      Padding(
+                        padding: const EdgeInsets.only(left: 40, bottom: 8),
+                        child: Wrap(
+                          spacing: 8,
+                          children: [
+                            if (pair.leadId != null)
+                              TextButton(
+                                onPressed: () => _openLead(pair.leadId!),
+                                child: Text('Open ${_shortId(pair.leadId)}'),
+                              ),
+                            if (pair.duplicateLeadId != null)
+                              TextButton(
+                                onPressed: () =>
+                                    _openLead(pair.duplicateLeadId!),
+                                child: Text(
+                                  'Open ${_shortId(pair.duplicateLeadId)}',
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                  ],
+                  if (data.items.length < data.total) ...[
+                    const SizedBox(height: 12),
+                    OutlinedButton.icon(
+                      key: const Key('lead-duplicates-load-more'),
+                      onPressed: () {
+                        _limit += _pageSize;
+                        _load();
+                      },
+                      icon: const Icon(Icons.expand_more),
+                      label: const Text('Load more'),
+                    ),
+                  ],
+                  if (data.basis != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      data.basis!,
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
+                  ],
                 ],
               ],
             ],

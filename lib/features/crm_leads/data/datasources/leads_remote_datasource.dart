@@ -237,11 +237,29 @@ final class LeadsRemoteDataSource {
             : '/api/v1/leads/$leadId/analysis',
       );
 
-  // Lead lifecycle (wave 50). Duplicates are review-only (no merge
-  // endpoint exists); generated drafts/proposals await approval
+  // Lead lifecycle (wave 50) + duplicate-review queue (wave 77); generated drafts/proposals await approval
   // and are never sent automatically.
   Future<Result<JsonMap>> duplicateCandidates({required int limit}) =>
       _api.getMap('/api/v1/leads/duplicates', query: {'limit': limit});
+
+  // Duplicate-review queue (wave 77). Merge is step-up gated
+  // server-side; scan/dismiss are not.
+  Future<Result<JsonMap>> duplicateReviews({
+    String? status,
+    required int limit,
+  }) => _api.getMap(
+    '/api/v1/leads/duplicates/reviews',
+    query: {'limit': limit, 'status': ?status},
+  );
+
+  Future<Result<JsonMap>> scanDuplicates() =>
+      _api.postMap('/api/v1/leads/duplicates/scan');
+
+  Future<Result<JsonMap>> dismissDuplicate(String reviewId, JsonMap body) =>
+      _api.postMap('/api/v1/leads/duplicates/$reviewId/dismiss', body: body);
+
+  Future<Result<JsonMap>> mergeDuplicate(String reviewId, JsonMap body) =>
+      _api.postMap('/api/v1/leads/duplicates/$reviewId/merge', body: body);
 
   Future<Result<JsonMap>> importLeadsCsv(String csv) => _api.postTextMap(
     '/api/v1/leads/import',

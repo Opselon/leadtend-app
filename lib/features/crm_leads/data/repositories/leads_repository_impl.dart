@@ -597,6 +597,52 @@ final class LeadsRepositoryImpl implements LeadsRepository {
   }
 
   @override
+  Future<Result<DuplicateReviewQueue>> duplicateReviews({
+    String? status,
+    int limit = 100,
+  }) async {
+    final result = await _remote.duplicateReviews(status: status, limit: limit);
+    return result.fold(
+      (json) => Ok(LeadModels.duplicateReviews(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<DuplicateScanResult>> scanDuplicates() async {
+    final result = await _remote.scanDuplicates();
+    return result.fold((json) => Ok(LeadModels.duplicateScan(json)), Err.new);
+  }
+
+  @override
+  Future<Result<DuplicateDecisionResult>> dismissDuplicate(
+    String reviewId, {
+    String? note,
+  }) async {
+    final result = await _remote.dismissDuplicate(reviewId, {
+      if (note != null && note.trim().isNotEmpty) 'note': note.trim(),
+    });
+    return result.fold(
+      (json) => Ok(LeadModels.duplicateDecision(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<DuplicateDecisionResult>> mergeDuplicate(
+    String reviewId, {
+    required String keepLeadId,
+  }) async {
+    final result = await _remote.mergeDuplicate(reviewId, {
+      'keep_lead_id': keepLeadId,
+    });
+    return result.fold(
+      (json) => Ok(LeadModels.duplicateDecision(json)),
+      Err.new,
+    );
+  }
+
+  @override
   Future<Result<CsvImportReport>> importLeadsCsv(String csv) async {
     final result = await _remote.importLeadsCsv(csv);
     return result.fold((json) => Ok(LeadModels.csvImportReport(json)), Err.new);
