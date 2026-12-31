@@ -18,6 +18,9 @@ final class ContentBusinessDataSource implements ContentBusinessRepository {
         query: {'limit': 100, 'q': ?q, 'status': ?status},
       );
   @override
+  Future<Result<JsonMap>> businessStats() =>
+      _api.getMap('/api/v1/customer/businesses/stats');
+  @override
   Future<Result<JsonMap>> createBusiness(JsonMap body) =>
       _api.postMap('/api/v1/customer/businesses', body: body);
   @override
@@ -134,6 +137,9 @@ final class ContentBusinessDataSource implements ContentBusinessRepository {
     '/api/v1/business-verification/businesses',
     query: {'limit': 100, 'status': ?status},
   );
+  @override
+  Future<Result<JsonMap>> verificationBusiness(String id) =>
+      _api.getMap('/api/v1/business-verification/businesses/$id');
   @override
   Future<Result<JsonMap>> verificationDecision(String id, JsonMap body) =>
       _api.postMap(

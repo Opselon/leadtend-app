@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.86.0 — Analysis coverage summary + customer business stats
+
+- Three unwired operations are wired end-to-end (coverage
+  534/688 → 537/688 backend operations): GET
+  /api/v1/analysis-coverage (`analysis_coverage.view`) in the AI
+  analysis tab — coverage %, complete/missing/retrying/failed
+  counts, country and segment buckets, recent failures verbatim,
+  throughput/latency last hour, tokens today vs daily caps,
+  limits and transport; GET /api/v1/customer/businesses/stats
+  (`customer.businesses.view`) as KPI cards on My businesses —
+  totals by verification state, onboarding complete, pending
+  documents and invitations, caller's own businesses only; GET
+  /api/v1/business-verification/businesses/{id}
+  (`business.verification.view`) as a fresh detail dialog in the
+  staff verification queue before any decision.
+- Audit correction: GET /api/v1/customer/b2b/stats was already
+  wired via a `$_base/stats` concatenation, so it is not counted
+  as new; the staff verification detail takes its place.
+- No view key = zero fetch on every new surface; staff data is
+  live-only and never cached; server errors shown verbatim;
+  empty buckets/failures render nothing rather than fake rows.
+- No GitHub release for this change (daily release cadence;
+  v0.69.0 remains the sole Latest release).
+
 ## 0.85.0 — Meaningful domain names everywhere (naming law)
 
 - Owner's naming law applied repo-wide: development-sequence names

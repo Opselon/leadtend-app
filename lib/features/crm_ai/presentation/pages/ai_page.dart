@@ -959,6 +959,7 @@ class _AnalysisTab extends ConsumerWidget {
                 if (canView)
                   OutlinedButton.icon(
                     onPressed: () {
+                      ref.invalidate(coverageSummaryProvider);
                       ref.invalidate(analysisCoverageProvider);
                       ref.invalidate(analysisBatchesProvider);
                     },
@@ -1002,7 +1003,11 @@ class _AnalysisTab extends ConsumerWidget {
               ),
               const SizedBox(height: 16),
             ],
-            if (canView) ...[const _CoverageSection(), const _BatchesSection()],
+            if (canView) ...[
+              const _CoverageSummarySection(),
+              const _CoverageSection(),
+              const _BatchesSection(),
+            ],
           ],
         ),
       ),
@@ -1029,6 +1034,7 @@ class _AnalysisTab extends ConsumerWidget {
     );
     if (!done || created == null || !context.mounted) return;
     ref.read(lastBatchProvider.notifier).set(created!);
+    ref.invalidate(coverageSummaryProvider);
     ref.invalidate(analysisCoverageProvider);
     ref.invalidate(analysisBatchesProvider);
     showSnack(
@@ -1090,6 +1096,7 @@ class _EnqueueCoverageButtonState
     setState(() => _busy = false);
     result.fold((sweep) {
       if (widget.canView) {
+        ref.invalidate(coverageSummaryProvider);
         ref.invalidate(analysisCoverageProvider);
         ref.invalidate(analysisBatchesProvider);
       }
@@ -1100,6 +1107,184 @@ class _EnqueueCoverageButtonState
       );
     }, (failure) => showSnack(context, failure.message));
   }
+}
+
+/// Whole-workspace coverage summary (`GET /analysis-coverage`):
+/// coverage %, buckets, recent failures, token-budget state.
+/// Rendered only with `analysis_coverage.view`, so the provider
+/// is never watched (and nothing fetched) without that key.
+class _CoverageSummarySection extends ConsumerWidget {
+  const _CoverageSummarySection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final summary = ref.watch(coverageSummaryProvider);
+    return summary.when(
+      loading: () => _sectionLoading('Loading coverage summary…'),
+      error: (error, _) =>
+          _sectionError(error, () => ref.invalidate(coverageSummaryProvider)),
+      data: (data) => Padding(
+        padding: const EdgeInsets.only(bottom: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            if (!data.enabled || !data.aiConfigured) ...[
+              NoticeBanner(
+                message:
+                    'Coverage analysis is '
+                    '${data.enabled ? 'enabled' : 'disabled'} and the AI '
+                    'provider is '
+                    '${data.aiConfigured ? 'configured' : 'not configured'}'
+                    ' (analysis version ${data.analysisVersion}).',
+              ),
+              const SizedBox(height: 16),
+            ],
+            KpiGrid(
+              cards: [
+                KpiCard(
+                  label: 'Coverage',
+                  value: Fmt.percent(data.coveragePercent),
+                  hint: '${data.complete} of ${data.totalLeads} leads',
+                  icon: Icons.pie_chart_outline,
+                ),
+                KpiCard(
+                  label: 'Missing',
+                  value: '${data.missing}',
+                  hint: 'never analyzed',
+                  icon: Icons.search_off_outlined,
+                ),
+                KpiCard(
+                  label: 'Retrying',
+                  value: '${data.incomplete}',
+                  hint: 'incomplete, backoff',
+                  icon: Icons.replay_outlined,
+                ),
+                KpiCard(
+                  label: 'Failed',
+                  value: '${data.failed}',
+                  hint: 'attempts exhausted',
+                  icon: Icons.error_outline,
+                ),
+                KpiCard(
+                  label: 'Queued / running',
+                  value: '${data.queued} / ${data.running}',
+                  hint: 'in flight now',
+                  icon: Icons.sync_outlined,
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            SectionCard(
+              title: 'Coverage engine',
+              subtitle: 'Version ${data.analysisVersion}',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _row(
+                    context,
+                    'Throughput (last hour)',
+                    '${data.completesLastHour} completed of '
+                        '${data.attemptsLastHour} attempts · '
+                        '${data.throughputPerMinLastHour.toStringAsFixed(1)}/min',
+                  ),
+                  _row(
+                    context,
+                    'Latency (last hour)',
+                    data.avgLatencyMsLastHour == null
+                        ? 'Not measured yet'
+                        : 'avg ${data.avgLatencyMsLastHour!.round()} ms'
+                              '${data.p95LatencyMsLastHour == null ? '' : ' · p95 ${data.p95LatencyMsLastHour!.round()} ms'}',
+                  ),
+                  _row(
+                    context,
+                    'Tokens today',
+                    '${_tokens(data.tokensTodayCoverage)} coverage · '
+                        '${_tokens(data.tokensTodayShared)} shared '
+                        '(caps ${_tokens(data.dailyTokenCapCoverage)} / '
+                        '${_tokens(data.dailyTokenCapShared)})',
+                  ),
+                  _row(
+                    context,
+                    'Limits',
+                    'Concurrency ${data.concurrency} · '
+                        '${data.rateLimitPerMin}/min · max '
+                        '${data.maxAttempts} attempts · stale after '
+                        '${data.staleDays} days',
+                  ),
+                  _row(
+                    context,
+                    'Transport',
+                    data.rabbitmqTransport ? 'RabbitMQ' : 'In-process queue',
+                  ),
+                  _row(
+                    context,
+                    'Last completed',
+                    data.lastCompletedAt == null
+                        ? 'Never'
+                        : Fmt.dateTime(data.lastCompletedAt),
+                  ),
+                  if (data.nextRetryAt != null)
+                    _row(context, 'Next retry', Fmt.dateTime(data.nextRetryAt)),
+                ],
+              ),
+            ),
+            if (data.byCountry.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              _bucketCard(context, 'Coverage by country', data.byCountry),
+            ],
+            if (data.bySegment.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              _bucketCard(context, 'Coverage by segment', data.bySegment),
+            ],
+            if (data.recentFailures.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              SectionCard(
+                title: 'Recent failures',
+                subtitle: 'Most recent first, exactly as reported',
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    for (final failure in data.recentFailures)
+                      _row(
+                        context,
+                        failure.businessName ?? failure.leadId,
+                        '${Fmt.humanize(failure.status)} · '
+                        '${failure.attempts} attempt(s)'
+                        '${failure.countryCode == null ? '' : ' · ${failure.countryCode}'}'
+                        '${failure.lastError == null ? '' : ' · ${failure.lastError}'}'
+                        '${failure.nextRetryAt == null ? '' : ' · retry ${Fmt.dateTime(failure.nextRetryAt)}'}',
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _bucketCard(
+    BuildContext context,
+    String title,
+    List<CoverageBucket> buckets,
+  ) => SectionCard(
+    title: title,
+    subtitle: 'Complete of total per slice',
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        for (final bucket in buckets)
+          _row(
+            context,
+            bucket.key.isEmpty ? 'Unknown' : bucket.key,
+            '${Fmt.percent(bucket.coveragePercent)} · '
+            '${bucket.complete}/${bucket.total} complete · '
+            '${bucket.missing} missing · ${bucket.failed} failed',
+          ),
+      ],
+    ),
+  );
 }
 
 class _CoverageSection extends ConsumerWidget {

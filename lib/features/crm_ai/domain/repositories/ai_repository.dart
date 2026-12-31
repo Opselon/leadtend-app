@@ -62,6 +62,11 @@ abstract interface class AiRepository {
   /// leads; idempotent, analysis_coverage.manage).
   Future<Result<CoverageEnqueueResult>> enqueueCoverage();
 
+  /// `GET /api/v1/analysis-coverage` (`analysis_coverage.view`):
+  /// coverage %, counts, buckets, failures, token-budget state.
+  /// Live-only, never cached.
+  Future<Result<AnalysisCoverageSummary>> coverageSummary();
+
   Future<Result<AnalysisBatch>> startAnalysisBatch({
     int? batchLimit,
     int? concurrencyCap,
