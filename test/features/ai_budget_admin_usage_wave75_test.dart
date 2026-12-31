@@ -130,6 +130,7 @@ AiBudget _budget() => const AiBudget(
 
 final class _FakeAiRepository implements AiRepository {
   int budgetCalls = 0;
+  AiBudget? budgetOverride;
   final List<AiBudgetInput> updates = [];
   bool stepUpOnce = false;
   Failure? updateFailure;
@@ -137,7 +138,7 @@ final class _FakeAiRepository implements AiRepository {
   @override
   Future<Result<AiBudget>> budget() async {
     budgetCalls++;
-    return Ok(_budget());
+    return Ok(budgetOverride ?? _budget());
   }
 
   @override
@@ -320,6 +321,29 @@ void main() {
       expect(repo.updates, hasLength(2));
       expect(repo.updates.last.dailyTokenCap, 5000);
       expect(find.text('AI budget updated.'), findsOneWidget);
+    });
+
+    testWidgets('unknown fallback attempts never save as silent 0', (
+      tester,
+    ) async {
+      final repo = _FakeAiRepository()
+        ..budgetOverride = const AiBudget(
+          configured: true,
+          enabled: true,
+          fallbackModels: [],
+          byOperationThisMonth: [],
+          recentDecisions: [],
+        );
+      await tester.pumpWidget(
+        _budgetHarness(repo, ['ai.usage.view', 'ai.budgets.manage']),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('ai-budget-edit')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('ai-budget-save')));
+      await tester.pumpAndSettle();
+      expect(repo.updates, isEmpty);
+      expect(find.textContaining('choose a value explicitly'), findsOneWidget);
     });
   });
 

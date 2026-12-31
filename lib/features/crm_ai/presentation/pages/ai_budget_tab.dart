@@ -358,7 +358,9 @@ class _EditBudgetDialogState extends State<_EditBudgetDialog> {
   late final _fallbacks = TextEditingController(
     text: widget.current.fallbackModels.join(', '),
   );
-  late int _attempts = widget.current.maxFallbackAttempts ?? 0;
+  // Null when the server omitted the value: saving then needs
+  // an explicit choice, never a silent default of 0.
+  late int? _attempts = widget.current.maxFallbackAttempts;
   String? _error;
 
   @override
@@ -394,7 +396,14 @@ class _EditBudgetDialogState extends State<_EditBudgetDialog> {
       if (models.toSet().length != models.length) {
         throw const FormatException('Fallback models must not repeat.');
       }
-      if (_attempts > 0 && models.isEmpty) {
+      final attempts = _attempts;
+      if (attempts == null) {
+        throw const FormatException(
+          'Max fallback attempts is unknown from the server; '
+          'choose a value explicitly before saving.',
+        );
+      }
+      if (attempts > 0 && models.isEmpty) {
         throw const FormatException(
           'Fallback attempts need at least one fallback model.',
         );
@@ -420,7 +429,7 @@ class _EditBudgetDialogState extends State<_EditBudgetDialog> {
             1000000000000,
           ),
           fallbackModels: models,
-          maxFallbackAttempts: _attempts,
+          maxFallbackAttempts: attempts,
         ),
       );
     } on FormatException catch (e) {
@@ -483,7 +492,9 @@ class _EditBudgetDialogState extends State<_EditBudgetDialog> {
               ),
             ),
             DropdownButtonFormField<int>(
+              key: const Key('ai-budget-attempts'),
               initialValue: _attempts,
+              hint: const Text('Unknown — choose explicitly'),
               decoration: const InputDecoration(
                 labelText: 'Max fallback attempts',
               ),
@@ -491,7 +502,7 @@ class _EditBudgetDialogState extends State<_EditBudgetDialog> {
                 for (var i = 0; i <= 3; i++)
                   DropdownMenuItem(value: i, child: Text('$i')),
               ],
-              onChanged: (v) => setState(() => _attempts = v ?? 0),
+              onChanged: (v) => setState(() => _attempts = v),
             ),
             if (_error != null) ...[
               const SizedBox(height: 12),
