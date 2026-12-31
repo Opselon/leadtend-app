@@ -536,11 +536,19 @@ String _providerLabel(String? provider) => switch (provider) {
 String _num(int? value) => value == null ? 'Unknown' : Fmt.compact(value);
 String _cap(int? value) => value == null ? 'Uncapped' : Fmt.compact(value);
 
-/// Estimated cost: null is "not priced", never $0.
+/// Estimated cost: null is "not priced", never $0. Sub-dollar
+/// amounts keep up to 6 decimals (trimmed to at least 4) so a
+/// positive micro-USD price never rounds to a free-looking
+/// $0.0000; only an actual zero renders as zero.
 String _cost(int? micros) {
   if (micros == null) return 'Not priced';
   final dollars = micros / 1000000;
-  return '\$${dollars.toStringAsFixed(dollars < 1 ? 4 : 2)}';
+  if (dollars >= 1) return '\$${dollars.toStringAsFixed(2)}';
+  var text = dollars.toStringAsFixed(6);
+  while (text.endsWith('0') && text.split('.')[1].length > 4) {
+    text = text.substring(0, text.length - 1);
+  }
+  return '\$$text';
 }
 
 String _unitPrice(int? micros) =>

@@ -607,6 +607,28 @@ void main() {
       );
     });
 
+    testWidgets('tiny positive unit price never renders as zero', (
+      tester,
+    ) async {
+      final repo = _FakeInsightsRepository()
+        ..budgetOverride = const DiscoveryBudgetOverview(
+          providers: [
+            DiscoveryProviderBudget(
+              provider: 'geoapify',
+              configured: true,
+              enabled: true,
+              unitCostMicros: 30,
+              dailyEstimatedCostMicros: 30,
+              budgetFieldsKnown: true,
+            ),
+          ],
+        );
+      await tester.pumpWidget(_harness(repo, const [Perm.discoveryView]));
+      await tester.pumpAndSettle();
+      expect(find.text(r'$0.00003 / unit'), findsOneWidget);
+      expect(find.text(r'$0.0000'), findsNothing);
+    });
+
     testWidgets('ledger shows blocked reason and not-priced cost', (
       tester,
     ) async {
