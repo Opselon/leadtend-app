@@ -559,6 +559,32 @@ void main() {
       expect(repo.budgetCalls, 1);
     });
 
+    testWidgets('ambiguous save failure reloads and stays stale on failure', (
+      tester,
+    ) async {
+      final repo = _FakeInsightsRepository()
+        ..failBudgetRefresh = true
+        ..updateFailure = const NetworkFailure('connection lost');
+      await tester.pumpWidget(
+        _harness(repo, const [Perm.discoveryView, Perm.discoveryManage]),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(const Key('discovery-budget-edit-google_places')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('discovery-budget-save')));
+      await tester.pumpAndSettle();
+      // Reload was attempted after the ambiguous failure...
+      expect(repo.budgetCalls, 2);
+      // ...and because it failed, data is stale and edit is off.
+      expect(find.textContaining('Refresh failed'), findsOneWidget);
+      final button = tester.widget<TextButton>(
+        find.byKey(const Key('discovery-budget-edit-google_places')),
+      );
+      expect(button.onPressed, isNull);
+    });
+
     testWidgets('failed budget refresh marks data stale, edit disabled', (
       tester,
     ) async {

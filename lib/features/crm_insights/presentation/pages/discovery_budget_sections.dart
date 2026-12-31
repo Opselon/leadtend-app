@@ -279,11 +279,30 @@ class _DiscoveryBudgetSectionState
     );
     if (!mounted) return;
     setState(() => _busy = false);
-    result.fold((overview) {
-      // Refresh only from the server-confirmed overview.
-      setState(() => _data = overview);
-      showSnack(context, '${_providerLabel(current.provider)} budget updated.');
-    }, (failure) => showSnack(context, failure.message));
+    result.fold(
+      (overview) {
+        // Refresh only from the server-confirmed overview.
+        setState(() => _data = overview);
+        showSnack(
+          context,
+          '${_providerLabel(current.provider)} budget updated.',
+        );
+      },
+      (failure) {
+        showSnack(context, failure.message);
+        // A transport/server failure is ambiguous: the PUT may
+        // have been applied before its response was lost. Mark
+        // the on-screen caps stale (edit disabled) and reload;
+        // a definitive refusal (validation/forbidden/...) leaves
+        // the loaded state fresh.
+        if (failure is NetworkFailure ||
+            failure is ServerFailure ||
+            failure is UnknownFailure) {
+          setState(() => _error = failure);
+          _fetch();
+        }
+      },
+    );
   }
 
   /// Runs [action]; on `step_up_required`, prompts for proof and
