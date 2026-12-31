@@ -37,12 +37,21 @@ abstract interface class ContentBusinessRepository {
     String? status,
     String? moderationStatus,
   });
+
+  /// `GET /api/v1/content/articles/{id}`
+  /// (`content.articles.view`): one managed article fetched
+  /// fresh, workspace-scoped; 404 when missing. Live-only.
+  Future<Result<JsonMap>> article(String id);
   Future<Result<JsonMap>> createArticle(JsonMap body);
   Future<Result<JsonMap>> updateArticle(String id, JsonMap body);
   Future<Result<void>> deleteArticle(String id);
   Future<Result<JsonMap>> moderateArticle(String id, String decision);
   Future<Result<JsonMap>> contentStats();
   Future<Result<JsonMap>> rssFeeds();
+
+  /// `GET /api/v1/content/rss/feeds/{id}` (`content.rss.view`):
+  /// one feed with its health/poll state, fetched fresh.
+  Future<Result<JsonMap>> rssFeed(String id);
   Future<Result<JsonMap>> createFeed(JsonMap body);
   Future<Result<JsonMap>> updateFeed(String id, JsonMap body);
   Future<Result<void>> deleteFeed(String id);

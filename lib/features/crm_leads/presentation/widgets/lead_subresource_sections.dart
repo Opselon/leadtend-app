@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
+import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
@@ -618,6 +619,14 @@ class _ProposalsSection extends ConsumerWidget {
                         OutlinedButton.icon(
                           onPressed: proposal.id.isEmpty
                               ? null
+                              : () =>
+                                    _showProposalDetail(context, ref, proposal),
+                          icon: const Icon(Icons.refresh_outlined),
+                          label: const Text('Refresh draft'),
+                        ),
+                        OutlinedButton.icon(
+                          onPressed: proposal.id.isEmpty
+                              ? null
                               : () => _showPrint(context, ref, proposal),
                           icon: const Icon(Icons.print_outlined),
                           label: const Text('Printable version'),
@@ -971,6 +980,117 @@ class _TagsSection extends ConsumerWidget {
       },
     );
   }
+}
+
+/// Fresh single-draft fetch (`GET /proposal-drafts/{id}`,
+/// proposals.view — this section already requires that key, so
+/// without it nothing here renders or fetches). The dialog
+/// shows the server record, never just the list row; a
+/// refusal (including a scope 404) shows verbatim. Approval
+/// semantics are untouched — nothing is sent.
+Future<void> _showProposalDetail(
+  BuildContext context,
+  WidgetRef ref,
+  ProposalDraft proposal,
+) async {
+  final result = await ref
+      .read(leadsRepositoryProvider)
+      .proposalDraft(proposal.id);
+  if (!context.mounted) return;
+  final fresh = result.valueOrNull;
+  if (fresh == null) {
+    showSnack(context, result.failureOrNull!.message);
+    return;
+  }
+  String? joined(List<String> values) =>
+      values.isEmpty ? null : values.join('\n• ');
+  final rows = <(String, String?)>[
+    ('Status', fresh.status),
+    ('Version', fresh.version?.toString()),
+    ('Executive summary', fresh.executiveSummary),
+    ('Observed needs', joined(fresh.observedNeeds)),
+    (
+      'Services',
+      fresh.services.isEmpty
+          ? null
+          : fresh.services
+                .map(
+                  (line) => [
+                    line.title ?? line.slug ?? 'Service',
+                    if (line.pricingText != null) line.pricingText!,
+                    if (line.rationale != null) line.rationale!,
+                    if (line.evidence != null) 'Evidence: ${line.evidence}',
+                    if (line.matchScore != null) 'Match ${line.matchScore}%',
+                    if (line.approvedMinUsd != null ||
+                        line.approvedMaxUsd != null)
+                      'Approved range: ${line.approvedMinUsd ?? '—'}'
+                          '–${line.approvedMaxUsd ?? '—'} USD',
+                  ].join(' · '),
+                )
+                .join('\n• '),
+    ),
+    ('Approach', joined(fresh.approach)),
+    ('Next steps', joined(fresh.nextSteps)),
+    ('Unknowns', joined(fresh.unknowns)),
+    (
+      'Evidence citations',
+      fresh.evidenceCitations.isEmpty
+          ? null
+          : fresh.evidenceCitations
+                .map(
+                  (citation) =>
+                      citation.str('label') ??
+                      citation.str('source') ??
+                      citation.str('text') ??
+                      citation.toString(),
+                )
+                .join('\n• '),
+    ),
+    ('Pricing note', fresh.pricingNote),
+    ('Generation source', fresh.generationSource),
+    ('Model', fresh.model),
+    ('Prompt version', fresh.promptVersion),
+    ('Based on', fresh.basedOn),
+    ('Review note', fresh.reviewNote),
+    ('Reviewed by', fresh.reviewedBy),
+    (
+      'Reviewed',
+      fresh.reviewedAt == null ? null : Fmt.dateTime(fresh.reviewedAt),
+    ),
+    ('Created', Fmt.dateTime(fresh.createdAt)),
+    ('Updated', fresh.updatedAt == null ? null : Fmt.dateTime(fresh.updatedAt)),
+    ('Draft ID', fresh.id.isEmpty ? null : fresh.id),
+    ('Lead ID', fresh.leadId),
+  ];
+  await showDialog<void>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(fresh.title ?? 'Proposal draft'),
+      content: SizedBox(
+        width: 640,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (label, value) in rows)
+                if (value != null && value.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: SelectableText('$label: $value'),
+                  ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Close'),
+        ),
+      ],
+    ),
+  );
 }
 
 /// Printable proposal (`GET /proposal-drafts/{id}/print`,

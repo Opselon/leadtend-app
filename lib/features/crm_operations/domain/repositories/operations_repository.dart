@@ -428,6 +428,14 @@ abstract interface class OperationsRepository {
     RefundExecutionInput input,
   );
 
+  /// `POST /api/v1/payments/checkout/notices/dispatch`
+  /// (payments.manage + platform admin + fresh step-up), no
+  /// request body: dispatch due billing notices from the
+  /// durable outbox (server-side limit 50, claim leases stop
+  /// duplicates; SMTP-unconfigured rows stay queued). The
+  /// outcome counts are live-only and never cached.
+  Future<Result<BillingNoticeDispatchOutcome>> dispatchBillingNotices();
+
   Future<Result<Page<JsonRecord>>> pricingAdmin({
     int limit = 100,
     int offset = 0,

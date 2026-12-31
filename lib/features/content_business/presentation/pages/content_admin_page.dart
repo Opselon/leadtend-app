@@ -124,7 +124,9 @@ class _ContentAdminPageState extends ConsumerState<ContentAdminPage> {
     bool canRss,
     Capabilities caps,
   ) {
-    if (_loading) return const SkeletonList();
+    // Embedded in the page ListView, so the skeleton must
+    // shrink-wrap instead of taking unbounded viewport height.
+    if (_loading) return const SkeletonList(shrinkWrap: true);
     if (_error != null) {
       return SectionCard(
         title: 'Content unavailable',
@@ -216,6 +218,11 @@ class _ContentAdminPageState extends ConsumerState<ContentAdminPage> {
                 for (final article in _articles)
                   ListTile(
                     contentPadding: EdgeInsets.zero,
+                    // Detail is fetched fresh by id; without the
+                    // view key the row is not tappable at all.
+                    onTap: caps.has(Perm.contentArticlesView)
+                        ? () => _viewArticle(article)
+                        : null,
                     title: Text(article.str('title') ?? 'Untitled'),
                     subtitle: Text(
                       '${article.str('category') ?? ''} · '
@@ -271,6 +278,7 @@ class _ContentAdminPageState extends ConsumerState<ContentAdminPage> {
                       for (final feed in _feeds)
                         ListTile(
                           contentPadding: EdgeInsets.zero,
+                          onTap: () => _viewFeed(feed),
                           leading: Icon(
                             feed.str('health_status') == 'healthy'
                                 ? Icons.rss_feed
@@ -379,6 +387,117 @@ class _ContentAdminPageState extends ConsumerState<ContentAdminPage> {
           ),
         ],
       ],
+    );
+  }
+
+  /// Fresh single-article fetch (`content.articles.view`); the
+  /// list row is never treated as the detail record. A refusal
+  /// (including 404) shows verbatim.
+  Future<void> _viewArticle(JsonMap article) async {
+    final id = article.str('id');
+    if (id == null) return;
+    final result = await ref
+        .read(contentBusinessRepositoryProvider)
+        .article(id);
+    if (!mounted) return;
+    result.fold(
+      (detail) => _showRecordDetail(detail.str('title') ?? 'Article', [
+        ('Status', detail.str('status')),
+        ('Moderation', detail.str('moderation_status')),
+        ('Moderation note', detail.str('moderation_note')),
+        ('Category', detail.str('category')),
+        ('Slug', detail.str('slug')),
+        ('Source', detail.str('source')),
+        ('Author', detail.str('author_name')),
+        ('Featured', detail.boolean('featured')?.toString()),
+        ('Views', detail.integer('view_count')?.toString()),
+        ('Reading minutes', detail.integer('reading_minutes')?.toString()),
+        ('Tags', detail.stringList('tags').join(', ')),
+        ('Excerpt', detail.str('excerpt')),
+        ('Body', detail.str('body')),
+        ('SEO title', detail.str('seo_title')),
+        ('SEO description', detail.str('seo_description')),
+        ('Cover URL', detail.str('cover_url')),
+        ('Scheduled at', detail.str('scheduled_at')),
+        ('Published at', detail.str('published_at')),
+        ('Created at', detail.str('created_at')),
+        ('Updated at', detail.str('updated_at')),
+        ('Article ID', detail.str('id')),
+        ('Workspace ID', detail.str('workspace_id')),
+      ]),
+      (failure) => _snack(failure.message),
+    );
+  }
+
+  /// Fresh single-feed fetch (`content.rss.view`); health and
+  /// poll state come from the server record, not the list row.
+  Future<void> _viewFeed(JsonMap feed) async {
+    final id = feed.str('id');
+    if (id == null) return;
+    final result = await ref
+        .read(contentBusinessRepositoryProvider)
+        .rssFeed(id);
+    if (!mounted) return;
+    result.fold(
+      (detail) => _showRecordDetail(detail.str('name') ?? 'Feed', [
+        ('URL', detail.str('url')),
+        ('Category', detail.str('category')),
+        ('Enabled', detail.boolean('enabled')?.toString()),
+        ('Auto-publish', detail.boolean('auto_publish')?.toString()),
+        ('Health', detail.str('health_status')),
+        (
+          'Consecutive failures',
+          detail.integer('consecutive_failures')?.toString(),
+        ),
+        ('Last error', detail.str('last_error')),
+        ('Articles', detail.integer('article_count')?.toString()),
+        (
+          'Poll interval minutes',
+          detail.integer('poll_interval_minutes')?.toString(),
+        ),
+        ('Last polled at', detail.str('last_polled_at')),
+        ('Last success at', detail.str('last_success_at')),
+        ('Next poll at', detail.str('next_poll_at')),
+        ('ETag', detail.str('etag')),
+        ('Last modified', detail.str('last_modified')),
+        ('Created at', detail.str('created_at')),
+        ('Updated at', detail.str('updated_at')),
+        ('Feed ID', detail.str('id')),
+        ('Workspace ID', detail.str('workspace_id')),
+      ]),
+      (failure) => _snack(failure.message),
+    );
+  }
+
+  void _showRecordDetail(String title, List<(String, String?)> rows) {
+    showDialog<void>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        content: SizedBox(
+          width: 560,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (label, value) in rows)
+                  if (value != null && value.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: SelectableText('$label: $value'),
+                    ),
+              ],
+            ),
+          ),
+        ),
+        actions: [
+          FilledButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Close'),
+          ),
+        ],
+      ),
     );
   }
 

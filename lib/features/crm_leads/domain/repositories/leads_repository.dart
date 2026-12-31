@@ -28,6 +28,11 @@ abstract interface class LeadsRepository {
   Future<Result<List<MessageDraft>>> drafts(String id);
   Future<Result<List<ProposalDraft>>> proposals(String id);
 
+  /// `GET /api/v1/proposal-drafts/{id}` (`proposals.view` +
+  /// server lead-scope check, 404 when missing/out of scope):
+  /// one draft fetched fresh, never the list row. Live-only.
+  Future<Result<ProposalDraft>> proposalDraft(String proposalId);
+
   /// Null when negotiation has not started for the lead (server 404).
   Future<Result<NegotiationState?>> negotiation(String id);
   Future<Result<List<NegotiationHistoryEntry>>> negotiationHistory(String id);

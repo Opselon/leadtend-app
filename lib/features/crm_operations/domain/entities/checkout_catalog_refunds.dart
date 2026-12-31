@@ -152,6 +152,22 @@ final class RefundExecutionInput {
   final String idempotencyKey;
 }
 
+/// Outcome counts of one billing-notice dispatch run
+/// (`POST /payments/checkout/notices/dispatch`,
+/// `payments.manage` + platform admin + fresh step-up, no
+/// request body; the server claims at most 50 due notices).
+/// [notConfigured] rows stay queued in the durable outbox
+/// because SMTP is not configured — never reported as sent.
+final class BillingNoticeDispatchOutcome {
+  const BillingNoticeDispatchOutcome(this.fields);
+  final JsonMap fields;
+  int get claimed => fields.integer('claimed') ?? 0;
+  int get sent => fields.integer('sent') ?? 0;
+  int get failed => fields.integer('failed') ?? 0;
+  int get notConfigured => fields.integer('not_configured') ?? 0;
+  int get dead => fields.integer('dead') ?? 0;
+}
+
 /// Server-confirmed refund execution outcome. [replayed] is
 /// true when the idempotency key matched an earlier execution;
 /// [confirmation] is the server's reconciliation note verbatim.

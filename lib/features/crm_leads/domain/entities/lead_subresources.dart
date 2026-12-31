@@ -127,6 +127,27 @@ final class ProposalDraft {
   String? get pricingNote => fields.str('pricing_note');
   String? get generationSource => fields.str('generation_source');
   String? get model => fields.str('model');
+  String? get promptVersion => fields.str('prompt_version');
+  String? get leadId => fields.str('lead_id');
+  String? get reviewedBy => fields.str('reviewed_by');
+  DateTime? get updatedAt => record.updatedAt;
+
+  /// Generation basis the server recorded, when present: a
+  /// string stays verbatim, a list joins, an object renders its
+  /// entries — never invented when absent.
+  String? get basedOn {
+    final raw = fields['based_on'];
+    if (raw is String && raw.isNotEmpty) return raw;
+    if (raw is List) {
+      final parts = raw.whereType<String>().toList();
+      return parts.isEmpty ? null : parts.join(', ');
+    }
+    if (raw is Map && raw.isNotEmpty) {
+      return raw.entries.map((e) => '${e.key}: ${e.value}').join(', ');
+    }
+    return null;
+  }
+
   String? get printPath => fields.str('print_path');
   String? get reviewNote => fields.str('review_note');
   DateTime? get reviewedAt => fields.date('reviewed_at');
@@ -142,6 +163,8 @@ final class ProposalDraft {
   List<String> get nextSteps => _content.stringList('next_steps');
   List<String> get unknowns => _content.stringList('unknowns');
   int get evidenceCount => _content.nestedList('evidence_citations').length;
+  List<JsonMap> get evidenceCitations =>
+      _content.nestedList('evidence_citations');
   List<ProposalServiceLine> get services => _content
       .nestedList('services')
       .map(ProposalServiceLine.new)

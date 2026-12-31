@@ -441,6 +441,11 @@ final class OperationsRemoteDataSource {
   Future<Result<JsonMap>> executeRefund(JsonMap body) =>
       _api.postMap('/api/v1/payments/checkout/refunds', body: body);
 
+  // Billing-notice dispatch: payments.manage + platform admin
+  // + fresh step-up, deliberately no request body.
+  Future<Result<JsonMap>> dispatchBillingNotices() =>
+      _api.postMap('/api/v1/payments/checkout/notices/dispatch');
+
   Future<Result<JsonMap>> pricingAdmin(int limit, int offset) => _api.getMap(
     '/api/v1/service-prices',
     query: {'limit': limit, 'offset': offset},

@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.89.0 — Record details + billing-notice dispatch
+
+- Four unwired operations are wired end-to-end (coverage
+  545/688 → 549/688 backend operations): GET
+  /api/v1/content/articles/{id} (`content.articles.view`) and
+  GET /api/v1/content/rss/feeds/{id} (`content.rss.view`) —
+  tapping an article or feed in staff Content opens a detail
+  dialog loaded fresh from the single-record GET (never just
+  the list row) with body/excerpt/SEO/moderation/schedule
+  and feed health/poll/ETag state; GET
+  /api/v1/proposal-drafts/{id} (`proposals.view` + server
+  lead-scope check) behind "Refresh draft" on a lead's
+  proposal, showing the full fresh draft (services, evidence,
+  unknowns, pricing, model, prompt version, basis, review);
+  and POST /api/v1/payments/checkout/notices/dispatch
+  (`payments.manage` + platform admin + fresh step-up, no
+  request body) in the staff Payments Checkout segment,
+  dispatching due billing notices from the durable outbox
+  and reporting claimed/sent/failed/not_configured/dead
+  verbatim — SMTP-unconfigured notices stay queued.
+- No view key = zero fetch for the detail reads and no
+  dispatch section; view-only staff cannot dispatch;
+  approval still never sends; staff figures are live-only
+  and never cached; server refusals show verbatim.
+- No GitHub release for this change (daily release cadence;
+  v0.69.0 remains the sole Latest release).
+
 ## 0.88.0 — Pricing item detail + full-replacement edit
 
 - Four unwired operations are wired end-to-end (coverage

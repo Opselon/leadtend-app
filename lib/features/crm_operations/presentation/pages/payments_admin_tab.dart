@@ -640,6 +640,8 @@ class _CheckoutSegmentState extends ConsumerState<_CheckoutSegment> {
                       CatalogSyncSection(epoch: _epoch),
                       const SizedBox(height: 16),
                       RefundExecutionsSection(epoch: _epoch),
+                      const SizedBox(height: 16),
+                      BillingNoticeDispatchSection(epoch: _epoch),
                     ],
                   ),
                   loading: () => const SkeletonList(shrinkWrap: true),
