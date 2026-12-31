@@ -132,6 +132,19 @@ final class _FakeBilling implements BillingRepository {
     );
   }
 
+  // Wave 73 additions to the interface; unused by wave-72 tests.
+  @override
+  Future<Result<CustomerPaymentsPage>> payments({
+    PaymentLifecycle? status,
+    int limit = 20,
+    int offset = 0,
+  }) async =>
+      const Ok(CustomerPaymentsPage(items: [], total: 0, limit: 20, offset: 0));
+
+  @override
+  Future<Result<List<PurchasedService>>> purchasedServices() async =>
+      const Ok([]);
+
   @override
   Future<Result<UpgradeOptions>> upgradeOptions(String id) async {
     optionsCalls++;

@@ -55,7 +55,7 @@ parameters. The app uses the real handler parameters.
 | Operations | approval-center (8), tasks, pricing admin, audit-logs, ai-engine status | bulk decisions, history, permission tabs |
 | Growth (this wave) | contact-submissions (5), saved-segments (7), sender-profiles (4) | see below |
 | Orders / contract / invoice | `/orders/*` (9 ops) | checkout only when provider configured server-side; refund-request, contract accept |
-| Billing | `/customer/billing` | totals from server; subscription cancel/plan-change endpoints exist but are not yet wired in UI (gap, not fake) |
+| Billing | `/customer/billing`, `/customer/payments`, `/customer/services`, `/customer/billing/subscriptions/{id}/*` | totals from server; typed payment lifecycle + purchased services (wave 73); subscription upgrade/plan-change/cancel wired (wave 72), webhook confirms |
 | Bookings | `/customer/bookings/*`, `/public/booking/availability` | slot picker ready; honest state when booking unconfigured server-side; .ics download |
 | My Business (accounting/inventory/marketing/KPIs) | app-ahead endpoints above | honest not-available state until backend lands; figures never cached on device |
 | Support center | `/public/support/channels`, `/public/contact`, legal docs; chat app-ahead | human vs automation: chat sender role is labelled per message; no ticket category/priority/SLA/attachment/satisfaction endpoint exists — not rendered, backend gap filed |
