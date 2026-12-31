@@ -179,9 +179,9 @@ class _SubscriptionManageSheetState
       body:
           '${Fmt.moneyMinor(option.priceUsd * 100, currency: option.currency)}'
           ' / ${Fmt.humanize(option.billingPeriod).toLowerCase()}'
-          '${option.estimatedProratedDueMinor == null ? '' : '\nEstimated prorated amount due now: '
+          '${option.estimatedProratedDueMinor == null ? '' : '\nEstimated prorated amount: '
                     '${Fmt.moneyMinor(option.estimatedProratedDueMinor, currency: option.currency)} '
-                    '(estimate only)'}',
+                    '(estimate only; timing follows your choice below)'}',
       confirmLabel: 'Upgrade',
     );
     if (mode == null || !mounted) return;
@@ -380,7 +380,7 @@ class _SubscriptionManageSheetState
                         subtitle: Text(
                           '${Fmt.moneyMinor(option.priceUsd * 100, currency: option.currency)}'
                           ' / ${Fmt.humanize(option.billingPeriod).toLowerCase()}'
-                          '${option.estimatedProratedDueMinor == null ? '' : '\nEstimated due now: ${Fmt.moneyMinor(option.estimatedProratedDueMinor, currency: option.currency)} (estimate)'}'
+                          '${option.estimatedProratedDueMinor == null ? '' : '\nEstimated prorated amount: ${Fmt.moneyMinor(option.estimatedProratedDueMinor, currency: option.currency)} (estimate)'}'
                           '${option.providerReady ? '' : '\nCard billing for this plan is not activated yet.'}',
                         ),
                         trailing: _canAct
