@@ -667,3 +667,29 @@ final mailOutboxProvider = FutureProvider.autoDispose
       if (value == null) throw result.failureOrNull!;
       return value;
     });
+
+/// Platform-admin erasure requests (wave 74). Watched only by
+/// the platform-admin tab section gated on `data.erasure.admin`;
+/// without that key nothing is fetched. Live-only, never cached
+/// (subject ids and reasons are staff PII).
+final adminErasureRequestsProvider =
+    FutureProvider.autoDispose<List<AdminErasureRequest>>((ref) async {
+      final result = await ref
+          .watch(operationsRepositoryProvider)
+          .adminErasureRequests();
+      final value = result.valueOrNull;
+      if (value == null) throw result.failureOrNull!;
+      return value;
+    });
+
+/// Dead-letter failed-work counts (wave 74). Watched only by
+/// the section gated on `usage.view`; without that key nothing
+/// is fetched.
+final deadLetterProvider = FutureProvider.autoDispose<DeadLetterSummary>((
+  ref,
+) async {
+  final result = await ref.watch(operationsRepositoryProvider).deadLetter();
+  final value = result.valueOrNull;
+  if (value == null) throw result.failureOrNull!;
+  return value;
+});

@@ -360,4 +360,16 @@ abstract final class OperationsModels {
   );
 
   static ReprocessResult reprocessResult(JsonMap json) => ReprocessResult(json);
+
+  static List<AdminErasureRequest> adminErasureRequests(JsonMap json) => json
+      .nestedList('items')
+      .map(AdminErasureRequest.new)
+      .toList(growable: false);
+
+  /// Create/reject answer `{request: row}`; execute answers
+  /// `{request: row, result: {...}}` — the row is the record.
+  static AdminErasureRequest adminErasureRequest(JsonMap json) =>
+      AdminErasureRequest(json.nested('request'));
+
+  static DeadLetterSummary deadLetter(JsonMap json) => DeadLetterSummary(json);
 }

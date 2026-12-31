@@ -1717,6 +1717,114 @@ final class FakeOperationsRepository implements OperationsRepository {
     );
   }
 
+  // Wave 74 fixtures.
+  List<AdminErasureRequest> erasureRequests = const [];
+  int erasureCalls = 0;
+  final List<Map<String, Object?>> erasureCreates = [];
+  final List<(String, bool, String?)> erasureExecutes = [];
+  final List<String> erasureRejects = [];
+  bool erasureStepUpOnce = false;
+  DeadLetterSummary deadLetterSummary = const DeadLetterSummary({
+    'outbox_dead': 0,
+    'outbox_oldest_dead_at': null,
+    'bi_report_runs_failed_7d': 0,
+    'analysis_jobs_failed': 0,
+    'unavailable_sources': <String>[],
+  });
+  int deadLetterCalls = 0;
+
+  bool _erasureStepUpGate() {
+    if (erasureStepUpOnce) {
+      erasureStepUpOnce = false;
+      return true;
+    }
+    return false;
+  }
+
+  @override
+  Future<Result<List<AdminErasureRequest>>> adminErasureRequests() async {
+    erasureCalls++;
+    if (writeFailure != null) return Err(writeFailure!);
+    return Ok(erasureRequests);
+  }
+
+  @override
+  Future<Result<AdminErasureRequest>> createAdminErasureRequest({
+    required String kind,
+    String? subjectUserId,
+    String? workspaceId,
+    required String confirmation,
+    required String reason,
+  }) async {
+    erasureCreates.add({
+      'kind': kind,
+      'subject_user_id': subjectUserId,
+      'workspace_id': workspaceId,
+      'confirmation': confirmation,
+      'reason': reason,
+    });
+    if (_erasureStepUpGate()) {
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
+    if (writeFailure != null) return Err(writeFailure!);
+    return Ok(
+      AdminErasureRequest({
+        'id': 'er-new',
+        'kind': kind,
+        'subject_user_id': subjectUserId,
+        'workspace_id': workspaceId,
+        'request_source': 'platform_admin',
+        'status': 'pending',
+        'reason': reason,
+        'cooling_off_until': '2027-01-07T00:00:00Z',
+        'legal_hold': const <String, Object?>{},
+        'created_at': '2026-12-31T00:00:00Z',
+      }),
+    );
+  }
+
+  @override
+  Future<Result<AdminErasureRequest>> executeAdminErasureRequest(
+    String id, {
+    bool force = false,
+    String? reason,
+  }) async {
+    erasureExecutes.add((id, force, reason));
+    if (_erasureStepUpGate()) {
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
+    if (writeFailure != null) return Err(writeFailure!);
+    return Ok(
+      AdminErasureRequest({
+        'id': id,
+        'kind': 'account',
+        'status': 'executed',
+        'executed_at': '2026-12-31T01:00:00Z',
+      }),
+    );
+  }
+
+  @override
+  Future<Result<AdminErasureRequest>> rejectAdminErasureRequest(
+    String id,
+  ) async {
+    erasureRejects.add(id);
+    if (_erasureStepUpGate()) {
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
+    if (writeFailure != null) return Err(writeFailure!);
+    return Ok(
+      AdminErasureRequest({'id': id, 'kind': 'account', 'status': 'rejected'}),
+    );
+  }
+
+  @override
+  Future<Result<DeadLetterSummary>> deadLetter() async {
+    deadLetterCalls++;
+    if (writeFailure != null) return Err(writeFailure!);
+    return Ok(deadLetterSummary);
+  }
+
   @override
   Future<Result<void>> stepUp({String? password, String? code}) async {
     stepUpCalls++;

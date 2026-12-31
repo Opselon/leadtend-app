@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.75.0 — Platform-admin erasure + dead-letter (wave 74)
+
+- Operations gains a Platform tab for platform administrators:
+  five previously unwired operations wired end-to-end —
+  GET/POST /api/v1/admin/erasure-requests and POST
+  .../{id}/execute + .../{id}/reject (`data.erasure.admin`,
+  exact backend RBAC guard key; the handler additionally
+  requires platform admin and every mutation a fresh step-up,
+  prompted and retried once) and GET /api/v1/admin/dead-letter
+  (`usage.view` + platform admin). Each section renders and
+  fetches only with its own key; without either, nothing is
+  loaded. Creating a request needs the exact server phrase
+  ERASE SUBJECT DATA plus a verified-request reason and only
+  starts cooling-off; executing is destructive, needs a typed
+  ERASE confirmation, and forcing it before cooling-off
+  elapses needs a reason; rejecting needs confirmation.
+  Server refusals are shown verbatim and lists refresh only
+  after server confirmation. Subject ids and reasons are staff
+  PII, live-only and never cached. Dead-letter counts name
+  unavailable sources as unknown, never zero. Denominator
+  503/688 -> 508/688 wired. Manifest still only INTERNET +
+  USE_BIOMETRIC, cleartext off. No GitHub release for this
+  wave (daily release cadence; v0.69.0 was published
+  2026-12-31 Tehran).
+
 ## 0.74.0 — Customer payments + purchased services (wave 73)
 
 - Billing now shows your real payment history and everything you
