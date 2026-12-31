@@ -8,6 +8,7 @@ import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/b2b_commerce/domain/b2b_repository.dart';
+import 'package:leadtend_app/features/b2b_commerce/presentation/pages/b2b_relationship_dialogs.dart';
 import 'package:leadtend_app/features/b2b_commerce/presentation/pages/b2b_rfq_dialogs.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -36,6 +37,12 @@ class _B2bPageState extends ConsumerState<B2bPage> {
   List<JsonMap> _purchaseOrders = const [];
   List<JsonMap> _events = const [];
   List<JsonMap> _ownBusinesses = const [];
+
+  /// True when a relationship mutation succeeded server-side
+  /// but the follow-up list refresh failed (wave 81): the
+  /// list may be stale and manage actions pause until a
+  /// refresh succeeds.
+  bool _relationshipsStale = false;
 
   /// Trading controls need the exact backend manage key; a
   /// view-only session never sees or fetches mutation data.
@@ -610,63 +617,203 @@ class _B2bPageState extends ConsumerState<B2bPage> {
     );
   }
 
+  /// Refresh only the relationships list after a
+  /// server-confirmed mutation (wave 81). A failed refresh
+  /// keeps the confirmed row, marks the list stale and
+  /// pauses manage actions until a refresh succeeds.
+  Future<void> _refreshRelationships() async {
+    final result = await _repo.relationships();
+    if (!mounted) return;
+    result.fold(
+      (body) => setState(() {
+        _relationships = b2bItemsOf(body);
+        _relationshipsStale = false;
+      }),
+      (_) => setState(() => _relationshipsStale = true),
+    );
+  }
+
+  Future<void> _createRelationship() async {
+    final created = await showCreateRelationshipDialog(
+      context,
+      repo: _repo,
+      ownBusinesses: _ownBusinesses,
+      directory: _directory,
+    );
+    if (created == null || !mounted) return;
+    setState(() => _relationships = [created, ..._relationships]);
+    _snack(
+      'Supplier "${created.str('supplier_name') ?? 'Supplier'}" added '
+      '(${Fmt.humanize(created.str('status'))}).',
+    );
+    await _refreshRelationships();
+  }
+
+  Future<void> _changeRelationshipStatus(JsonMap rel) async {
+    final updated = await showRelationshipStatusDialog(
+      context,
+      repo: _repo,
+      relationship: rel,
+    );
+    if (updated == null || !mounted) return;
+    setState(() {
+      _relationships = [
+        for (final row in _relationships)
+          if (row.str('id') == updated.str('id')) updated else row,
+      ];
+    });
+    _snack(
+      '"${updated.str('supplier_name') ?? 'Supplier'}" is now '
+      '${Fmt.humanize(updated.str('status'))}.',
+    );
+    await _refreshRelationships();
+  }
+
+  Future<void> _openRelationshipNotes(JsonMap rel) async {
+    final changed = await showRelationshipNotesDialog(
+      context,
+      repo: _repo,
+      relationship: rel,
+      canManage: _canManage && !_relationshipsStale,
+    );
+    if (changed && mounted) await _refreshRelationships();
+  }
+
   Widget _suppliersTab() {
+    final managePaused = !_canManage || _relationshipsStale;
+    final header = Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (_relationshipsStale) ...[
+          const NoticeBanner(
+            message:
+                'The supplier list could not be refreshed after '
+                'the last change, so it may be stale. Supplier '
+                'changes are paused until a refresh succeeds.',
+            isError: true,
+          ),
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: OutlinedButton.icon(
+              key: const Key('b2b-rel-retry-refresh'),
+              onPressed: () => unawaited(_refreshRelationships()),
+              icon: const Icon(Icons.refresh_outlined),
+              label: const Text('Retry refresh'),
+            ),
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (_canManage)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.icon(
+              key: const Key('b2b-rel-add'),
+              onPressed: managePaused
+                  ? null
+                  : () => unawaited(_createRelationship()),
+              icon: const Icon(Icons.add),
+              label: const Text('Add supplier'),
+            ),
+          ),
+      ],
+    );
     if (_relationships.isEmpty) {
-      return _empty(
-        'No supplier relationships',
-        'Qualify suppliers from the directory to build your '
-            'approved supplier list.',
-        Icons.handshake_outlined,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          if (_canManage) const SizedBox(height: 16),
+          _empty(
+            'No supplier relationships',
+            'Add a verified supplier from the directory to '
+                'build your approved supplier list.',
+            Icons.handshake_outlined,
+          ),
+        ],
       );
     }
-    return SectionCard(
-      title: 'Supplier relationships',
-      child: Column(
-        children: [
-          for (final rel in _relationships) ...[
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: CircleAvatar(
-                child: Text(Fmt.initials(rel.str('supplier_name') ?? '?')),
-              ),
-              title: Row(
-                children: [
-                  Flexible(child: Text(rel.str('supplier_name') ?? 'Supplier')),
-                  if (rel.boolean('supplier_verified') == true) ...[
-                    const SizedBox(width: 6),
-                    const Icon(Icons.verified_outlined, size: 18),
-                  ],
-                ],
-              ),
-              subtitle: Text(
-                [
-                  if (rel.integer('qualification_score') != null)
-                    'Qualification ${rel.integer('qualification_score')}/100',
-                  if (rel.date('qualified_at') != null)
-                    'Qualified ${Fmt.date(rel.date('qualified_at'))}',
-                  '${rel.integer('note_count') ?? 0} notes',
-                  'Since ${Fmt.date(rel.date('created_at'))}',
-                ].join(' · '),
-              ),
-              trailing: StatusChip(status: rel.str('status')),
-            ),
-            if (_canManage && rel.str('id') != null)
-              Align(
-                alignment: Alignment.centerLeft,
-                child: OutlinedButton.icon(
-                  key: Key('b2b-qualify-${rel.str('id')}'),
-                  onPressed: () => unawaited(_qualify(rel)),
-                  icon: const Icon(Icons.fact_check_outlined),
-                  label: Text(
-                    rel.integer('qualification_score') == null
-                        ? 'Qualify supplier'
-                        : 'Re-qualify supplier',
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        header,
+        if (_canManage || _relationshipsStale) const SizedBox(height: 16),
+        SectionCard(
+          title: 'Supplier relationships',
+          child: Column(
+            children: [
+              for (final rel in _relationships) ...[
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: CircleAvatar(
+                    child: Text(Fmt.initials(rel.str('supplier_name') ?? '?')),
                   ),
+                  title: Row(
+                    children: [
+                      Flexible(
+                        child: Text(rel.str('supplier_name') ?? 'Supplier'),
+                      ),
+                      if (rel.boolean('supplier_verified') == true) ...[
+                        const SizedBox(width: 6),
+                        const Icon(Icons.verified_outlined, size: 18),
+                      ],
+                    ],
+                  ),
+                  subtitle: Text(
+                    [
+                      if (rel.integer('qualification_score') != null)
+                        'Qualification ${rel.integer('qualification_score')}/100',
+                      if (rel.date('qualified_at') != null)
+                        'Qualified ${Fmt.date(rel.date('qualified_at'))}',
+                      '${rel.integer('note_count') ?? 0} notes',
+                      'Since ${Fmt.date(rel.date('created_at'))}',
+                    ].join(' · '),
+                  ),
+                  trailing: StatusChip(status: rel.str('status')),
                 ),
-              ),
-          ],
-        ],
-      ),
+                if (rel.str('id') != null)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      OutlinedButton.icon(
+                        key: Key('b2b-notes-${rel.str('id')}'),
+                        onPressed: () => unawaited(_openRelationshipNotes(rel)),
+                        icon: const Icon(Icons.sticky_note_2_outlined),
+                        label: Text(
+                          'Notes (${rel.integer('note_count') ?? 0})',
+                        ),
+                      ),
+                      if (_canManage) ...[
+                        OutlinedButton.icon(
+                          key: Key('b2b-rel-status-${rel.str('id')}'),
+                          onPressed: managePaused
+                              ? null
+                              : () => unawaited(_changeRelationshipStatus(rel)),
+                          icon: const Icon(Icons.swap_horiz_outlined),
+                          label: const Text('Change status'),
+                        ),
+                        OutlinedButton.icon(
+                          key: Key('b2b-qualify-${rel.str('id')}'),
+                          onPressed: managePaused
+                              ? null
+                              : () => unawaited(_qualify(rel)),
+                          icon: const Icon(Icons.fact_check_outlined),
+                          label: Text(
+                            rel.integer('qualification_score') == null
+                                ? 'Qualify supplier'
+                                : 'Re-qualify supplier',
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                const SizedBox(height: 8),
+              ],
+            ],
+          ),
+        ),
+      ],
     );
   }
 }

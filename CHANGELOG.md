@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.82.0 — B2B supplier relationship lifecycle (wave 81)
+
+- Four unwired operations are wired end-to-end, completing
+  the buyer-private relationships surface: POST
+  /api/v1/customer/b2b/relationships, POST
+  .../relationships/{id}/status and GET+POST
+  .../relationships/{id}/notes (create/status/notes-post
+  `customer.b2b.manage`, notes-get `customer.b2b.view`, no
+  step-up; exact backend RBAC guard keys and
+  deny_unknown_fields DTOs verified). B2B Suppliers gains
+  Add supplier (own buying business + verified directory
+  supplier only, initial status, duplicate refusal verbatim
+  in-dialog), Change status (any of
+  prospect/qualified/active/blocked/archived from any
+  current status, transition recorded in the B2B event
+  log), and private Notes (newest first, load-more over
+  the server total, append-only, at most 4000 characters;
+  the supplier never sees them). Confirm dialogs name the
+  record; the list refreshes only after server
+  confirmation, and a failed refresh marks the list stale
+  and pauses supplier changes until a refresh succeeds.
+  Without the view key nothing is fetched (manage-only
+  included); view-only sessions can read notes but cannot
+  mutate. Denominator 524/688 -> 528/688 wired. Manifest
+  still only INTERNET + USE_BIOMETRIC, cleartext off. No
+  GitHub release for this wave (daily release cadence;
+  v0.69.0 was published 2026-12-31 Tehran).
+
 ## 0.81.0 — Booking host feed token + B2B supplier qualification (wave 80)
 
 - Two unwired operations are wired end-to-end: POST
