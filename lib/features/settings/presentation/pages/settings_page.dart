@@ -673,97 +673,104 @@ class _CreateWorkspaceDialogState
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return AlertDialog(
-      title: const Text('Create workspace'),
-      content: SizedBox(
-        width: 420,
-        child: Form(
-          key: _formKey,
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  'You become the owner of the new workspace. It starts '
-                  'empty; your current workspace is unchanged.',
-                ),
-                const SizedBox(height: 16),
-                TextFormField(
-                  controller: _name,
-                  autofocus: true,
-                  enabled: !_busy,
-                  maxLength: 120,
-                  textInputAction: TextInputAction.next,
-                  decoration: const InputDecoration(
-                    labelText: 'Workspace name',
-                    hintText: 'Acme Dental',
+    // barrierDismissible:false only blocks outside taps; system
+    // Back must not pop the dialog while the POST is pending, or
+    // a successful creation would be discarded by the caller
+    // (no list refresh, no switch prompt). Codex P2, wave 71.
+    return PopScope(
+      canPop: !_busy,
+      child: AlertDialog(
+        title: const Text('Create workspace'),
+        content: SizedBox(
+          width: 420,
+          child: Form(
+            key: _formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'You become the owner of the new workspace. It starts '
+                    'empty; your current workspace is unchanged.',
                   ),
-                  validator: (value) {
-                    final name = value?.trim() ?? '';
-                    if (name.isEmpty) return 'Enter a workspace name';
-                    if (name.length > 120) {
-                      return 'Name must be 1-120 characters';
-                    }
-                    return null;
-                  },
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _slug,
-                  enabled: !_busy,
-                  autocorrect: false,
-                  enableSuggestions: false,
-                  textInputAction: TextInputAction.done,
-                  onFieldSubmitted: (_) => _submit(),
-                  decoration: const InputDecoration(
-                    labelText: 'Slug (optional)',
-                    hintText: 'acme-dental',
-                    helperText:
-                        'Leave blank to derive it from the name. '
-                        '2-64 lowercase letters, digits and dashes.',
-                    helperMaxLines: 2,
-                  ),
-                  validator: (value) {
-                    final slug = value?.trim() ?? '';
-                    if (slug.isEmpty) return null;
-                    if (!_slugPattern.hasMatch(slug)) {
-                      return 'Slug must be 2-64 characters of lowercase '
-                          'letters, digits and dashes';
-                    }
-                    return null;
-                  },
-                ),
-                if (_error != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    _error!,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.error,
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _name,
+                    autofocus: true,
+                    enabled: !_busy,
+                    maxLength: 120,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      labelText: 'Workspace name',
+                      hintText: 'Acme Dental',
                     ),
+                    validator: (value) {
+                      final name = value?.trim() ?? '';
+                      if (name.isEmpty) return 'Enter a workspace name';
+                      if (name.length > 120) {
+                        return 'Name must be 1-120 characters';
+                      }
+                      return null;
+                    },
                   ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _slug,
+                    enabled: !_busy,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    textInputAction: TextInputAction.done,
+                    onFieldSubmitted: (_) => _submit(),
+                    decoration: const InputDecoration(
+                      labelText: 'Slug (optional)',
+                      hintText: 'acme-dental',
+                      helperText:
+                          'Leave blank to derive it from the name. '
+                          '2-64 lowercase letters, digits and dashes.',
+                      helperMaxLines: 2,
+                    ),
+                    validator: (value) {
+                      final slug = value?.trim() ?? '';
+                      if (slug.isEmpty) return null;
+                      if (!_slugPattern.hasMatch(slug)) {
+                        return 'Slug must be 2-64 characters of lowercase '
+                            'letters, digits and dashes';
+                      }
+                      return null;
+                    },
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      _error!,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
+        actions: [
+          TextButton(
+            onPressed: _busy ? null : () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: _busy ? null : _submit,
+            child: _busy
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Create workspace'),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: _busy ? null : () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          onPressed: _busy ? null : _submit,
-          child: _busy
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
-                )
-              : const Text('Create workspace'),
-        ),
-      ],
     );
   }
 }

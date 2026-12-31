@@ -6,6 +6,7 @@
 // create control and triggers no create call, staff with a single
 // workspace can create one, the list refreshes only after server
 // confirmation, and switching stays an explicit choice.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -80,6 +81,7 @@ final class _FakeAuth implements AuthRepository {
   final List<({String name, String? slug})> createCalls = [];
   final List<String> switchCalls = [];
   Failure? createFailure;
+  Completer<void>? createGate;
 
   @override
   Future<Result<Session>> currentSession() async =>
@@ -97,6 +99,7 @@ final class _FakeAuth implements AuthRepository {
     String? slug,
   }) async {
     createCalls.add((name: name, slug: slug));
+    await createGate?.future;
     final failure = createFailure;
     if (failure != null) return Err(failure);
     final created = Workspace(
@@ -300,6 +303,35 @@ void main() {
       await tester.pumpAndSettle();
       expect(auth.switchCalls, ['w2']);
       expect(find.textContaining('Switched to'), findsOneWidget);
+    });
+
+    testWidgets('back cannot dismiss dialog while create is pending', (
+      tester,
+    ) async {
+      final auth = _FakeAuth()..createGate = Completer<void>();
+      await _pumpSettings(tester, auth, const [Perm.workspaceCreate]);
+      final createButton = find.widgetWithText(
+        OutlinedButton,
+        'Create workspace',
+      );
+      await tester.ensureVisible(createButton);
+      await tester.tap(createButton);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextFormField).first, 'Acme Dental');
+      await tester.tap(find.widgetWithText(FilledButton, 'Create workspace'));
+      await tester.pump();
+      expect(auth.createCalls, hasLength(1));
+      // System Back while the POST is pending: dialog must stay,
+      // otherwise a successful creation would be discarded.
+      await tester.binding.handlePopRoute();
+      await tester.pump();
+      expect(find.byType(AlertDialog), findsOneWidget);
+      expect(find.text('Workspace created'), findsNothing);
+      auth.createGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Workspace created'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'Stay'));
+      await tester.pumpAndSettle();
     });
 
     testWidgets('invalid slug is blocked locally, zero create calls', (
