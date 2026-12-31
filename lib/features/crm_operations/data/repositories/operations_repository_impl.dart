@@ -57,6 +57,32 @@ final class OperationsRepositoryImpl implements OperationsRepository {
     return result.fold((json) => Ok(OperationsModels.review(json)), Err.new);
   }
 
+  @override
+  Future<Result<ApprovalQueueDecision>> queueApprove(
+    String kind,
+    String id, {
+    String? reviewNote,
+  }) async {
+    final result = await _remote.queueApprove(kind, id, reviewNote?.trim());
+    return result.fold(
+      (json) => Ok(OperationsModels.approvalQueueDecision(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<ApprovalQueueDecision>> queueReject(
+    String kind,
+    String id, {
+    String? reviewNote,
+  }) async {
+    final result = await _remote.queueReject(kind, id, reviewNote?.trim());
+    return result.fold(
+      (json) => Ok(OperationsModels.approvalQueueDecision(json)),
+      Err.new,
+    );
+  }
+
   JsonMap _bulkBody(List<ApprovalRef> items, String? note) => {
     'items': [
       for (final item in items) {'kind': item.kind, 'id': item.id},
@@ -404,6 +430,15 @@ final class OperationsRepositoryImpl implements OperationsRepository {
     final result = await _remote.rotateBookingHostFeedToken(hostId);
     return result.fold(
       (json) => Ok(OperationsModels.bookingFeedToken(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<BookingHostSyncResult>> syncBookingHost(String hostId) async {
+    final result = await _remote.syncBookingHost(hostId);
+    return result.fold(
+      (json) => Ok(OperationsModels.bookingHostSyncResult(json)),
       Err.new,
     );
   }

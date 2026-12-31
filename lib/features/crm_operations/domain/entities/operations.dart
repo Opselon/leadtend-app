@@ -537,6 +537,43 @@ bool isValidBookingSlug(String raw) {
   return true;
 }
 
+/// Queue quick-decision result (`ApprovalDecisionResponse`,
+/// wave 82): kind/id/status echoed by the server and `sent`
+/// always false — approving from the queue never sends.
+final class ApprovalQueueDecision {
+  const ApprovalQueueDecision({
+    required this.kind,
+    required this.id,
+    required this.status,
+    required this.sent,
+  });
+  final String kind;
+  final String id;
+  final String status;
+  final bool sent;
+}
+
+/// Host calendar-sync outcome (`BookingSyncResultDto`, wave 82).
+/// `syncStatus` is `ok`, `failed` or `not_configured`; the last
+/// two still arrive as HTTP 200 — honest outcomes, not errors —
+/// and `lastSyncedAt` only advances on `ok`.
+final class BookingHostSyncResult {
+  const BookingHostSyncResult({
+    required this.hostId,
+    required this.syncProvider,
+    required this.syncStatus,
+    required this.busyBlocks,
+    this.syncDetail,
+    this.lastSyncedAt,
+  });
+  final String hostId;
+  final String syncProvider;
+  final String syncStatus;
+  final String? syncDetail;
+  final int busyBlocks;
+  final DateTime? lastSyncedAt;
+}
+
 /// Rotated host ICS feed credential (`BookingFeedTokenDto`,
 /// wave 80). The feed URL embeds the plaintext token and is
 /// returned exactly once by the server (only its hash is

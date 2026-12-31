@@ -20,6 +20,7 @@ final class ApprovalQueueState {
     this.selection = const {},
     this.loadingMore = false,
     this.loadMoreFailure,
+    this.refreshFailure,
   });
 
   final List<ApprovalItem> items;
@@ -34,6 +35,11 @@ final class ApprovalQueueState {
   final Set<ApprovalRef> selection;
   final bool loadingMore;
   final Failure? loadMoreFailure;
+
+  /// Set when a refresh after a confirmed decision failed: the
+  /// loaded rows are stale and decisions pause until a retry
+  /// refresh succeeds (wave 82, wave-81 stale pattern).
+  final Failure? refreshFailure;
 
   bool get hasMore => items.length < total;
 
@@ -52,6 +58,8 @@ final class ApprovalQueueState {
     bool? loadingMore,
     Failure? loadMoreFailure,
     bool clearLoadMoreFailure = false,
+    Failure? refreshFailure,
+    bool clearRefreshFailure = false,
   }) => ApprovalQueueState(
     items: items ?? this.items,
     total: total ?? this.total,
@@ -63,6 +71,9 @@ final class ApprovalQueueState {
     loadMoreFailure: clearLoadMoreFailure
         ? null
         : loadMoreFailure ?? this.loadMoreFailure,
+    refreshFailure: clearRefreshFailure
+        ? null
+        : refreshFailure ?? this.refreshFailure,
   );
 }
 
@@ -98,9 +109,15 @@ final class ApprovalQueueController
               .toSet(),
           loadingMore: false,
           clearLoadMoreFailure: true,
+          clearRefreshFailure: true,
         ),
       ),
-      (failure) => AsyncValue.error(failure, StackTrace.current),
+      // A failed refresh keeps the loaded rows visible but
+      // stale (decisions pause in the UI) instead of dropping
+      // them; only a first load with nothing to show errors.
+      (failure) => previous == null
+          ? AsyncValue.error(failure, StackTrace.current)
+          : AsyncValue.data(previous.copyWith(refreshFailure: failure)),
     );
   }
 

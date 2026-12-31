@@ -824,8 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'B2B: add a verified supplier relationship',
-  'B2B: change supplier status with full history',
-  'B2B: private notes on every supplier',
-  'B2B: supplier list pauses safely if refresh fails',
+  'Bookings: sync a host calendar on demand',
+  'Bookings: sync result shown exactly as reported',
+  'Approvals: quick approve or reject from the queue',
+  'Approvals: queue pauses safely if refresh fails',
 ];

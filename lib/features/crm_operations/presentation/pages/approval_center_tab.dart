@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -10,6 +12,7 @@ import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 import 'package:leadtend_app/features/crm_operations/domain/usecases/operations_usecases.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/controllers/operations_controller.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/approval_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -54,9 +57,13 @@ class _ApprovalCenterTabState extends ConsumerState<ApprovalCenterTab> {
   @override
   Widget build(BuildContext context) {
     final capabilities = ref.watch(capabilitiesProvider);
-    final canDecide = capabilities.has(Perm.approvalsDecide);
     final queue = ref.watch(approvalQueueProvider);
     final state = queue.value;
+    // Quick/bulk decisions need approvals.decide exactly, and
+    // pause while the loaded rows are stale (failed refresh)
+    // until a retry refresh succeeds (wave 82).
+    final canDecide =
+        capabilities.has(Perm.approvalsDecide) && state?.refreshFailure == null;
 
     return CallbackShortcuts(
       bindings: {
@@ -136,6 +143,23 @@ class _ApprovalCenterTabState extends ConsumerState<ApprovalCenterTab> {
                       style: Theme.of(context).textTheme.bodySmall?.copyWith(
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
+                    ),
+                  ],
+                  if (state?.refreshFailure != null) ...[
+                    const SizedBox(height: 10),
+                    NoticeBanner(
+                      isError: true,
+                      message:
+                          'This queue may be stale: refreshing failed '
+                          '(${state!.refreshFailure!.message}). Decisions '
+                          'are paused until a refresh succeeds.',
+                    ),
+                    const SizedBox(height: 8),
+                    OutlinedButton.icon(
+                      onPressed: () =>
+                          ref.read(approvalQueueProvider.notifier).refresh(),
+                      icon: const Icon(Icons.refresh),
+                      label: const Text('Retry refresh'),
                     ),
                   ],
                   if (canDecide && state != null && state.items.isNotEmpty)
@@ -259,26 +283,77 @@ class _ApprovalCenterTabState extends ConsumerState<ApprovalCenterTab> {
     );
   }
 
+  /// Quick decision straight from the queue row (wave 82) via
+  /// POST /approval-queue/{kind}/{id}/approve|reject
+  /// (approvals.decide, optional `review_note`). The confirm
+  /// names the item, discloses approval never sends, and a
+  /// refusal stays verbatim in-dialog; the row only changes
+  /// after the server confirms and the queue refreshes.
   Future<void> _decide(ApprovalItem item, bool approve) async {
-    final note = await showApprovalDecisionDialog(
+    final note = TextEditingController();
+    ApprovalQueueDecision? decision;
+    final subject = item.title == null
+        ? 'draft for ${item.businessName}'
+        : '"${item.title}" for ${item.businessName}';
+    final done = await showAdminFormDialog(
       context,
-      approve: approve,
-      subject: 'draft for ${item.businessName}',
+      title: '${approve ? 'Approve' : 'Reject'} $subject?',
+      submitLabel: approve ? 'Approve' : 'Reject',
+      destructive: !approve,
+      onDispose: note.dispose,
+      builder: () => Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          NoticeBanner(
+            message: approve
+                ? approvalNeverSends
+                : 'Rejecting marks the draft rejected internally and '
+                      'records the decision in the audit history. '
+                      'Nothing is sent to the lead.',
+          ),
+          const SizedBox(height: 14),
+          TextField(
+            controller: note,
+            minLines: 1,
+            maxLines: 3,
+            decoration: InputDecoration(
+              labelText: approve
+                  ? 'Review note (optional)'
+                  : 'Reason (optional)',
+              hintText: 'Recorded in the decision history',
+            ),
+          ),
+        ],
+      ),
+      onSubmit: () async {
+        final repository = ref.read(operationsRepositoryProvider);
+        final result = approve
+            ? await repository.queueApprove(
+                item.kind,
+                item.id,
+                reviewNote: note.text,
+              )
+            : await repository.queueReject(
+                item.kind,
+                item.id,
+                reviewNote: note.text,
+              );
+        return result.fold((value) {
+          decision = value;
+          return null;
+        }, (failure) => failure);
+      },
     );
-    if (note == null || !mounted) return;
-    final repository = ref.read(operationsRepositoryProvider);
-    final result = approve
-        ? await repository.approve(item.kind, item.id, note: note)
-        : await repository.reject(item.kind, item.id, note: note);
-    if (!mounted) return;
-    result.fold((_) {
-      showSnack(
-        context,
-        approve ? 'Approved. Nothing was sent.' : 'Rejected. Nothing was sent.',
-      );
-      ref.read(approvalQueueProvider.notifier).refresh();
-      ref.invalidate(approvalAgingProvider);
-    }, (failure) => showSnack(context, failure.message));
+    if (!done || !mounted) return;
+    final status = decision?.status;
+    showSnack(
+      context,
+      '${approve ? 'Approved' : 'Rejected'}'
+      '${status == null || status.isEmpty ? '' : ' (server status: $status)'}'
+      '. Nothing was sent.',
+    );
+    unawaited(ref.read(approvalQueueProvider.notifier).refresh());
+    ref.invalidate(approvalAgingProvider);
   }
 
   Future<void> _bulkDecide(ApprovalQueueState state, bool approve) async {
@@ -577,11 +652,13 @@ class _ApprovalCard extends StatelessWidget {
                       ),
                     if (canDecide && item.isDecidable) ...[
                       FilledButton.icon(
+                        key: Key('queue-approve-${item.id}'),
                         onPressed: () => onDecide(true),
                         icon: const Icon(Icons.check),
                         label: const Text('Approve'),
                       ),
                       OutlinedButton.icon(
+                        key: Key('queue-reject-${item.id}'),
                         onPressed: () => onDecide(false),
                         icon: const Icon(Icons.close),
                         label: const Text('Reject'),

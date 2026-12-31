@@ -182,6 +182,42 @@ final class FakeOperationsRepository implements OperationsRepository {
     return Ok(review);
   }
 
+  final List<(bool, String, String, String?)> queueDecisions = [];
+  Failure? queueDecisionFailure;
+
+  @override
+  Future<Result<ApprovalQueueDecision>> queueApprove(
+    String kind,
+    String id, {
+    String? reviewNote,
+  }) async => _queueDecide(true, kind, id, reviewNote);
+
+  @override
+  Future<Result<ApprovalQueueDecision>> queueReject(
+    String kind,
+    String id, {
+    String? reviewNote,
+  }) async => _queueDecide(false, kind, id, reviewNote);
+
+  Result<ApprovalQueueDecision> _queueDecide(
+    bool approve,
+    String kind,
+    String id,
+    String? reviewNote,
+  ) {
+    queueDecisions.add((approve, kind, id, reviewNote));
+    if (queueDecisionFailure != null) return Err(queueDecisionFailure!);
+    items.removeWhere((item) => item.kind == kind && item.id == id);
+    return Ok(
+      ApprovalQueueDecision(
+        kind: kind,
+        id: id,
+        status: approve ? 'approved' : 'rejected',
+        sent: false,
+      ),
+    );
+  }
+
   @override
   Future<Result<BulkApprovalResult>> bulkApprove(
     List<ApprovalRef> refs, {
@@ -662,6 +698,26 @@ final class FakeOperationsRepository implements OperationsRepository {
             'https://leadtend.tech/api/v1/public/booking/hosts/'
             'fixture/calendar.ics?token=fixture',
       ),
+    );
+  }
+
+  int syncHostCalls = 0;
+  BookingHostSyncResult? syncHostResult;
+
+  @override
+  Future<Result<BookingHostSyncResult>> syncBookingHost(String hostId) async {
+    syncHostCalls++;
+    if (bookingActionFailure != null) return Err(bookingActionFailure!);
+    return Ok(
+      syncHostResult ??
+          BookingHostSyncResult(
+            hostId: hostId,
+            syncProvider: 'none',
+            syncStatus: 'not_configured',
+            syncDetail:
+                'No calendar sync provider is configured for this host.',
+            busyBlocks: 0,
+          ),
     );
   }
 

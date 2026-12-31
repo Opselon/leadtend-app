@@ -116,6 +116,24 @@ abstract final class OperationsModels {
     busyBlockCount: json.integer('busy_block_count') ?? 0,
   );
 
+  static ApprovalQueueDecision approvalQueueDecision(JsonMap json) =>
+      ApprovalQueueDecision(
+        kind: json.str('kind') ?? '',
+        id: json.str('id') ?? '',
+        status: json.str('status') ?? '',
+        sent: json.boolean('sent') ?? false,
+      );
+
+  static BookingHostSyncResult bookingHostSyncResult(JsonMap json) =>
+      BookingHostSyncResult(
+        hostId: json.str('host_id') ?? '',
+        syncProvider: json.str('sync_provider') ?? 'none',
+        syncStatus: json.str('sync_status') ?? '',
+        syncDetail: json.str('sync_detail'),
+        busyBlocks: json.integer('busy_blocks') ?? 0,
+        lastSyncedAt: json.date('last_synced_at'),
+      );
+
   static BookingFeedToken bookingFeedToken(JsonMap json) => BookingFeedToken(
     hostId: json.str('host_id') ?? '',
     feedUrl: json.str('feed_url') ?? '',

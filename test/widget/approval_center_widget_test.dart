@@ -225,8 +225,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(fake.decisions, [('message_draft', 'm1', 'Looks good')]);
-    expect(find.text('Approved. Nothing was sent.'), findsOneWidget);
+    // Wave 82: row quick-decide goes through the approval-queue
+    // endpoints (review_note), not approval-center.
+    expect(fake.queueDecisions, [(true, 'message_draft', 'm1', 'Looks good')]);
+    expect(fake.decisions, isEmpty);
+    expect(
+      find.text('Approved (server status: approved). Nothing was sent.'),
+      findsOneWidget,
+    );
     expect(find.text('Bakery One'), findsNothing);
   });
 

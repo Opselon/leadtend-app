@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.83.0 — Booking host calendar sync + approval queue quick decide (wave 82)
+
+- Three unwired operations are wired end-to-end: POST
+  /api/v1/bookings/hosts/{id}/sync (`bookings.manage` plus
+  platform-admin server-side, no step-up, no request body)
+  and POST /api/v1/approval-queue/{kind}/{id}/approve +
+  /reject (`approvals.decide`, no step-up, optional
+  `review_note`; exact backend RBAC guard keys and DTO
+  semantics verified). Booking catalog host cards gain Sync
+  calendar: the server fetches the host's external calendar
+  (ics_feed/google_ics/caldav) and replaces that provider's
+  busy blocks, and the outcome is shown verbatim — provider,
+  status, detail, busy-block count and last synced — with
+  `not_configured` (no provider set) and `failed` (reason
+  verbatim) presented as the honest HTTP 200 outcomes they
+  are, never as success; last synced only advances on `ok`.
+  Approval queue rows now quick-decide through the queue
+  endpoints without opening the review page (the detail page
+  keeps the approval-center endpoints): the confirm names
+  the draft title and business, takes an optional review
+  note, and discloses that approval never sends anything
+  (`sent: false`). Confirm dialogs name the record, refusals
+  stay verbatim in-dialog, and lists refresh only after
+  server confirmation; a failed queue refresh keeps the
+  loaded rows visible but stale and pauses decisions until
+  a retry refresh succeeds. Without the view key nothing is
+  fetched (manage-only included); view-only sessions cannot
+  sync or decide. Denominator 528/688 -> 531/688 wired.
+  Manifest still only INTERNET + USE_BIOMETRIC, cleartext
+  off. No GitHub release for this wave (daily release
+  cadence; v0.69.0 was published 2026-12-31 Tehran).
+
 ## 0.82.0 — B2B supplier relationship lifecycle (wave 81)
 
 - Four unwired operations are wired end-to-end, completing
