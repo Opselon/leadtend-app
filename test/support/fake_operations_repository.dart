@@ -1537,6 +1537,14 @@ final class FakeOperationsRepository implements OperationsRepository {
   final List<(String, ServicePriceInput)> updatedPrices = [];
   final List<String> deletedPrices = [];
   final List<(String, int, int)> createdRanges = [];
+  JsonRecord? servicePriceDetail;
+  PricingRange? pricingRangeDetail;
+  Failure? detailFailure;
+  int servicePriceDetailCalls = 0;
+  int pricingRangeDetailCalls = 0;
+  final List<(String, ServicePriceInput)> replacedPrices = [];
+  final List<(String, int, int, String?, bool)> replacedRanges = [];
+  bool replaceStepUpOnce = false;
   final List<(String, bool)> rangeToggles = [];
   final List<String> deletedRanges = [];
 
@@ -1747,6 +1755,27 @@ final class FakeOperationsRepository implements OperationsRepository {
   }
 
   @override
+  Future<Result<JsonRecord>> servicePrice(String id) async {
+    servicePriceDetailCalls++;
+    if (detailFailure != null) return Err(detailFailure!);
+    return Ok(servicePriceDetail ?? JsonRecord({'id': id}));
+  }
+
+  @override
+  Future<Result<JsonRecord>> replaceServicePrice(
+    String id,
+    ServicePriceInput input,
+  ) async {
+    replacedPrices.add((id, input));
+    if (replaceStepUpOnce) {
+      replaceStepUpOnce = false;
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
+    if (writeFailure != null) return Err(writeFailure!);
+    return Ok(JsonRecord({'id': id}));
+  }
+
+  @override
   Future<Result<List<PricingConfigEntry>>> pricingConfig() async {
     configCalls++;
     return Ok(configItems);
@@ -1796,6 +1825,40 @@ final class FakeOperationsRepository implements OperationsRepository {
     deletedRanges.add(id);
     if (writeFailure != null) return Err(writeFailure!);
     return const Ok(null);
+  }
+
+  @override
+  Future<Result<PricingRange>> pricingRange(String id) async {
+    pricingRangeDetailCalls++;
+    if (detailFailure != null) return Err(detailFailure!);
+    return Ok(pricingRangeDetail ?? PricingRange(JsonRecord({'id': id})));
+  }
+
+  @override
+  Future<Result<PricingRange>> replacePricingRange(
+    String id, {
+    required int minUsd,
+    required int maxUsd,
+    String? notes,
+    required bool isActive,
+  }) async {
+    replacedRanges.add((id, minUsd, maxUsd, notes, isActive));
+    if (replaceStepUpOnce) {
+      replaceStepUpOnce = false;
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
+    if (writeFailure != null) return Err(writeFailure!);
+    return Ok(
+      PricingRange(
+        JsonRecord({
+          'id': id,
+          'min_usd': minUsd,
+          'max_usd': maxUsd,
+          'notes': notes,
+          'is_active': isActive,
+        }),
+      ),
+    );
   }
 
   // fixtures.

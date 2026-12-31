@@ -378,6 +378,9 @@ final class PricingRange {
   int? get maxUsd => fields.integer('max_usd');
   bool get isActive => fields.boolean('is_active') ?? false;
   String? get notes => fields.str('notes');
+  String? get currency => fields.str('currency');
+  String? get approvedBy => fields.str('approved_by');
+  DateTime? get approvedAt => fields.date('approved_at');
 }
 
 /// One `GET /api/v1/pricing-config` entry: every marketed service with

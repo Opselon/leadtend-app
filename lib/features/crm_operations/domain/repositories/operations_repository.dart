@@ -538,6 +538,20 @@ abstract interface class OperationsRepository {
   /// `DELETE /api/v1/service-prices/{id}` (pricing.manage).
   Future<Result<void>> deleteServicePrice(String id);
 
+  /// `GET /api/v1/service-prices/{id}` (pricing.view + platform
+  /// workspace): one price, fresh from the server — detail and
+  /// edit start here, never from a stale list row. Live-only.
+  Future<Result<JsonRecord>> servicePrice(String id);
+
+  /// `PUT /api/v1/service-prices/{id}` (pricing.manage +
+  /// platform admin + fresh step-up): full `PriceInput`
+  /// replacement. A stale step-up answers `step_up_required`;
+  /// call [stepUp] and retry once.
+  Future<Result<JsonRecord>> replaceServicePrice(
+    String id,
+    ServicePriceInput input,
+  );
+
   /// `GET /api/v1/pricing-config` (pricing.view): real service list
   /// with quotable state, used as the create picker.
   Future<Result<List<PricingConfigEntry>>> pricingConfig();
@@ -562,6 +576,22 @@ abstract interface class OperationsRepository {
 
   /// `DELETE /api/v1/pricing-ranges/{id}` (pricing.manage).
   Future<Result<void>> deletePricingRange(String id);
+
+  /// `GET /api/v1/pricing-ranges/{id}` (pricing.view): one
+  /// approved range, fresh from the server. Live-only.
+  Future<Result<PricingRange>> pricingRange(String id);
+
+  /// `PUT /api/v1/pricing-ranges/{id}` (pricing.manage + fresh
+  /// step-up): full `UpdatePricingRangeRequest` replacement and
+  /// re-approval; `service_code` is immutable and absent, and a
+  /// second active range for the service answers 409 verbatim.
+  Future<Result<PricingRange>> replacePricingRange(
+    String id, {
+    required int minUsd,
+    required int maxUsd,
+    String? notes,
+    required bool isActive,
+  });
 
   /// `POST /api/v1/pricing-config/check` (`pricing.view`): check
   /// quote text against approved ranges. Nothing is sent or

@@ -824,8 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'Payments: provider catalog sync state and runs',
-  'Payments: run a catalog sync with fresh confirmation',
-  'Payments: refund executions against paid orders',
-  'Payments: execute a refund with idempotent retry safety',
+  'Pricing: tap a service price for its fresh detail',
+  'Pricing: replace a service price with fresh confirmation',
+  'Pricing: tap a quote range for its fresh detail',
+  'Pricing: replace and re-approve a quote range',
 ];

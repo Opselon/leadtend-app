@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.88.0 — Pricing item detail + full-replacement edit
+
+- Four unwired operations are wired end-to-end (coverage
+  541/688 → 545/688 backend operations): GET + PUT
+  /api/v1/service-prices/{id} and GET + PUT
+  /api/v1/pricing-ranges/{id}. Tapping a service price or an
+  approved quote range in the staff Pricing tab opens a
+  detail page loaded fresh from the single-record GET (never
+  just the list row), and pricing.manage staff can replace
+  the whole record through a form prefilled from that GET —
+  provider linkage round-trips verbatim, the service code
+  stays immutable, and a range save re-approves it (a second
+  active range answers 409 verbatim). Reads need
+  `pricing.view`, writes `pricing.manage` plus a fresh
+  step-up (prompted and retried once).
+- No view key = zero fetch (manage-only included);
+  view-only staff see no edit affordance; staff figures are
+  live-only and never cached; server refusals show verbatim
+  in the dialog; a failed refresh keeps the loaded record
+  visible and pauses editing until a retry succeeds.
+- No GitHub release for this change (daily release cadence;
+  v0.69.0 remains the sole Latest release).
+
 ## 0.87.0 — Checkout catalog sync + refund executions
 
 - Four unwired operations are wired end-to-end (coverage

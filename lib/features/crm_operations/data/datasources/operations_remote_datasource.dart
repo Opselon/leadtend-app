@@ -506,6 +506,18 @@ final class OperationsRemoteDataSource {
   Future<Result<void>> deleteServicePrice(String id) =>
       _api.deleteVoid('/api/v1/service-prices/$id');
 
+  /// One service price, fresh (`GET /api/v1/service-prices/{id}`,
+  /// pricing.view + platform workspace server-side). Live-only.
+  Future<Result<JsonMap>> servicePrice(String id) =>
+      _api.getMap('/api/v1/service-prices/${Uri.encodeComponent(id)}');
+
+  /// Full replacement (`PUT /api/v1/service-prices/{id}`,
+  /// pricing.manage + platform admin + fresh step-up). The
+  /// service code is immutable server-side; submitted orders
+  /// keep their snapshot.
+  Future<Result<JsonMap>> replaceServicePrice(String id, JsonMap body) => _api
+      .putMap('/api/v1/service-prices/${Uri.encodeComponent(id)}', body: body);
+
   Future<Result<JsonMap>> pricingConfig() =>
       _api.getMap('/api/v1/pricing-config');
 
@@ -520,6 +532,18 @@ final class OperationsRemoteDataSource {
 
   Future<Result<void>> deletePricingRange(String id) =>
       _api.deleteVoid('/api/v1/pricing-ranges/$id');
+
+  /// One approved range, fresh (`GET /api/v1/pricing-ranges/{id}`,
+  /// pricing.view). Live-only.
+  Future<Result<JsonMap>> pricingRange(String id) =>
+      _api.getMap('/api/v1/pricing-ranges/${Uri.encodeComponent(id)}');
+
+  /// Full replacement + re-approval
+  /// (`PUT /api/v1/pricing-ranges/{id}`, pricing.manage + fresh
+  /// step-up); 409 when another active range exists for the
+  /// service. `service_code` is immutable and absent.
+  Future<Result<JsonMap>> replacePricingRange(String id, JsonMap body) => _api
+      .putMap('/api/v1/pricing-ranges/${Uri.encodeComponent(id)}', body: body);
 
   //: quote guardrail check (pricing.view in rbac_guard;
   // the handler itself adds no further permission) and the
