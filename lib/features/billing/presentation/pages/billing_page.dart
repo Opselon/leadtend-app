@@ -3,8 +3,11 @@ import 'package:leadtend_app/core/config/app_config.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
+import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
+import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/billing/presentation/controllers/billing_controller.dart';
+import 'package:leadtend_app/features/billing/presentation/widgets/subscription_manage_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -135,25 +138,11 @@ class BillingPage extends ConsumerWidget {
                     ),
                     subtitleOf: (r) => Fmt.dateTime(r.createdAt),
                   ),
-                  _RecordList(
-                    icon: Icons.autorenew_outlined,
-                    onRefresh: () async => ref.invalidate(billingProvider),
+                  _SubscriptionList(
                     records: cached.value.subscriptions,
-                    emptyTitle: 'No subscriptions',
-                    emptyMessage:
-                        'Recurring plans will appear here when active.',
-                    titleOf: (r) =>
-                        r.fields.str('service_name') ??
-                        r.fields.str('plan_name') ??
-                        'Subscription',
-                    amountOf: (r) => Fmt.moneyMinor(
-                      r.fields.integer('amount_minor') ??
-                          r.fields.integer('total_minor'),
-                      currency: r.fields.str('currency'),
-                    ),
-                    subtitleOf: (r) =>
-                        'Renews ${Fmt.date(r.fields.date('current_period_end') ?? r.fields.date('renews_at'))}',
+                    isStale: cached.isStale,
                     portalUrl: cached.value.customerPortalUrl,
+                    onRefresh: () async => ref.invalidate(billingProvider),
                   ),
                 ],
               ),
@@ -251,6 +240,128 @@ class _RecordList extends StatelessWidget {
                     PriceText(amount: amountOf(record)),
                     const SizedBox(height: 4),
                     StatusChip(status: record.status),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  String _absolute(String url) =>
+      url.startsWith('http') ? url : '${AppConfig.apiBaseUrl}$url';
+}
+
+/// Own subscriptions with a Manage action (wave 72). The action is
+/// offered only on live (non-stale) data carrying a provider
+/// subscription id and only with `customer.billing.view`; the
+/// sheet itself gates every mutation on
+/// `customer.billing.manage`. Stale cached records never carry the
+/// provider id (cache allowlist), so no action can start offline.
+class _SubscriptionList extends ConsumerWidget {
+  const _SubscriptionList({
+    required this.records,
+    required this.isStale,
+    required this.onRefresh,
+    this.portalUrl,
+  });
+  final List<JsonRecord> records;
+  final bool isStale;
+  final Future<void> Function() onRefresh;
+  final String? portalUrl;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final capabilities = ref.watch(capabilitiesProvider);
+    final canView = capabilities.has(Perm.customerBillingView);
+    final canManage = capabilities.has(Perm.customerBillingManage);
+    if (records.isEmpty) {
+      return LtRefresh(
+        onRefresh: onRefresh,
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          children: const [
+            EmptyState(
+              icon: Icons.autorenew_outlined,
+              title: 'No subscriptions',
+              message: 'Recurring plans will appear here when active.',
+              compact: true,
+            ),
+          ],
+        ),
+      );
+    }
+    return LtRefresh(
+      onRefresh: onRefresh,
+      child: ListView.builder(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
+        itemCount: records.length + (portalUrl == null ? 0 : 1),
+        itemBuilder: (context, index) {
+          if (portalUrl != null && index == records.length) {
+            return Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: PageBody(
+                child: OutlinedButton.icon(
+                  onPressed: () => launchUrl(
+                    Uri.parse(_absolute(portalUrl!)),
+                    mode: LaunchMode.externalApplication,
+                  ),
+                  icon: const Icon(Icons.open_in_new),
+                  label: const Text('Open billing portal'),
+                ),
+              ),
+            );
+          }
+          final record = records[index];
+          final providerId = record.fields.str('provider_subscription_id');
+          final showManage = !isStale && canView && providerId != null;
+          final cancelAt = record.fields.date('cancel_at');
+          final periodEnd =
+              record.fields.date('current_period_end') ??
+              record.fields.date('renews_at');
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: PageBody(
+              child: LtListCard(
+                icon: Icons.autorenew_outlined,
+                title:
+                    record.fields.str('service_name') ??
+                    record.fields.str('plan_name') ??
+                    (record.fields.str('plan_key') == null
+                        ? 'Subscription'
+                        : Fmt.humanize(record.fields.str('plan_key'))),
+                subtitle: [
+                  if (record.fields.str('provider') != null)
+                    Fmt.humanize(record.fields.str('provider')),
+                  if (cancelAt != null)
+                    'Cancellation scheduled ${Fmt.date(cancelAt)}'
+                  else if (periodEnd != null)
+                    'Renews ${Fmt.date(periodEnd)}',
+                ].join(' · '),
+                showChevron: false,
+                trailing: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    StatusChip(status: record.status),
+                    if (showManage) ...[
+                      const SizedBox(height: 4),
+                      TextButton(
+                        onPressed: () => showModalBottomSheet<void>(
+                          context: context,
+                          isScrollControlled: true,
+                          builder: (sheetContext) => SubscriptionManageSheet(
+                            subscription: record,
+                            canView: canView,
+                            canManage: canManage,
+                          ),
+                        ),
+                        child: const Text('Manage'),
+                      ),
+                    ],
                   ],
                 ),
               ),

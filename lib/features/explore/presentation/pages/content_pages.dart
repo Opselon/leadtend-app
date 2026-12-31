@@ -824,6 +824,9 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Billing: manage your own subscription — upgrade, change plan '
+      'or cancel from the Subscriptions tab, with real catalog '
+      'prices and honest card-billing availability',
   'Workspaces: create a new workspace from Settings and become '
       'its owner — pick your own slug or let the server derive '
       'it, then switch now or stay where you are',
@@ -834,7 +837,4 @@ const _whatsNewLines = <String>[
   'KPI definitions: every KPI, active or inactive, is listed '
       'in BI — re-activate, edit or delete inactive KPIs, and '
       'open any dashboard for its fresh server detail',
-  'BI editing: dashboards, reports and KPIs are editable in '
-      'the app, with real KPI snapshot history — missing '
-      'periods stay unavailable, never zero',
 ];
