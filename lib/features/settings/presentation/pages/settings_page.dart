@@ -4,6 +4,7 @@ import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/config/app_config.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
+import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/settings/domain/entities/app_settings.dart';
@@ -71,7 +72,10 @@ class SettingsPage extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  _WorkspaceSwitcher(current: session.workspace),
+                  _WorkspaceSwitcher(
+                    current: session.workspace,
+                    canCreate: session.capabilities.has(Perm.workspaceCreate),
+                  ),
                   const SizedBox(height: 16),
                 ],
                 SectionCard(
@@ -482,42 +486,291 @@ class SettingsPage extends ConsumerWidget {
 }
 
 class _WorkspaceSwitcher extends ConsumerWidget {
-  const _WorkspaceSwitcher({required this.current});
+  const _WorkspaceSwitcher({required this.current, required this.canCreate});
   final Workspace current;
+
+  /// Exact backend key `workspace.create` (wave 71). Customers are
+  /// denied it server-side and never see the create control; with a
+  /// single workspace they see no section at all, as before.
+  final bool canCreate;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final workspaces = ref.watch(_workspacesProvider);
     return workspaces.when(
       data: (items) {
-        if (items.length <= 1) return const SizedBox.shrink();
+        if (items.length <= 1 && !canCreate) {
+          return const SizedBox.shrink();
+        }
+        final currentListed = items.any((w) => w.id == current.id);
         return SectionCard(
           title: 'Workspace',
-          subtitle: 'Switch the active workspace',
-          child: DropdownButtonFormField<String>(
-            isExpanded: true,
-            initialValue: current.id,
-            decoration: const InputDecoration(labelText: 'Active workspace'),
-            items: [
-              for (final workspace in items)
-                DropdownMenuItem(
-                  value: workspace.id,
-                  child: Text(workspace.name),
+          subtitle: canCreate
+              ? 'Switch the active workspace or create a new one'
+              : 'Switch the active workspace',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              if (items.length > 1)
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: currentListed ? current.id : null,
+                  decoration: const InputDecoration(
+                    labelText: 'Active workspace',
+                  ),
+                  items: [
+                    for (final workspace in items)
+                      DropdownMenuItem(
+                        value: workspace.id,
+                        child: Text(workspace.name),
+                      ),
+                  ],
+                  onChanged: (id) async {
+                    if (id == null || id == current.id) return;
+                    final failure = await ref
+                        .read(authControllerProvider.notifier)
+                        .switchWorkspace(id);
+                    if (!context.mounted) return;
+                    if (failure != null) showSnack(context, failure.message);
+                  },
+                )
+              else if (items.length == 1)
+                DetailRows(
+                  rows: [
+                    ('Active workspace', items.single.name),
+                    ('Slug', items.single.slug),
+                  ],
+                )
+              else
+                const Text('No workspaces were returned for this account.'),
+              if (canCreate) ...[
+                const SizedBox(height: 12),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: OutlinedButton.icon(
+                    onPressed: () => _create(context, ref),
+                    icon: const Icon(Icons.add_business_outlined),
+                    label: const Text('Create workspace'),
+                  ),
                 ),
+              ],
             ],
-            onChanged: (id) async {
-              if (id == null || id == current.id) return;
-              final failure = await ref
-                  .read(authControllerProvider.notifier)
-                  .switchWorkspace(id);
-              if (!context.mounted) return;
-              if (failure != null) showSnack(context, failure.message);
-            },
           ),
         );
       },
-      loading: () => const SizedBox.shrink(),
-      error: (_, _) => const SizedBox.shrink(),
+      loading: () => canCreate
+          ? const SectionCard(
+              title: 'Workspace',
+              child: LoadingState(label: 'Loading workspaces…'),
+            )
+          : const SizedBox.shrink(),
+      error: (error, _) => canCreate
+          ? SectionCard(
+              title: 'Workspace',
+              child: ErrorState(
+                failure: error is Failure
+                    ? error
+                    : UnknownFailure(error.toString()),
+                onRetry: () => ref.invalidate(_workspacesProvider),
+              ),
+            )
+          : const SizedBox.shrink(),
+    );
+  }
+
+  Future<void> _create(BuildContext context, WidgetRef ref) async {
+    final created = await showDialog<Workspace>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => const _CreateWorkspaceDialog(),
+    );
+    if (created == null || !context.mounted) return;
+    // Refresh only after the server confirmed creation.
+    ref.invalidate(_workspacesProvider);
+    final switchNow = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Workspace created'),
+        content: Text(
+          'You are the owner of "${created.name}" (${created.slug}). '
+          'Switch to it now, or stay in "${current.name}" and switch '
+          'later from this list.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(dialogContext).pop(false),
+            child: const Text('Stay'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(dialogContext).pop(true),
+            child: const Text('Switch now'),
+          ),
+        ],
+      ),
+    );
+    if (switchNow != true || !context.mounted) return;
+    final failure = await ref
+        .read(authControllerProvider.notifier)
+        .switchWorkspace(created.id);
+    if (!context.mounted) return;
+    showSnack(context, failure?.message ?? 'Switched to "${created.name}"');
+  }
+}
+
+/// Create-workspace form (POST /api/v1/workspaces). Name is
+/// required (1–120 characters server-side); slug is optional and
+/// derived from the name by the server when blank. Server refusals
+/// (for example a taken slug, 409) show verbatim and the dialog
+/// stays open so the slug can be fixed.
+class _CreateWorkspaceDialog extends ConsumerStatefulWidget {
+  const _CreateWorkspaceDialog();
+
+  @override
+  ConsumerState<_CreateWorkspaceDialog> createState() =>
+      _CreateWorkspaceDialogState();
+}
+
+class _CreateWorkspaceDialogState
+    extends ConsumerState<_CreateWorkspaceDialog> {
+  final _formKey = GlobalKey<FormState>();
+  final _name = TextEditingController();
+  final _slug = TextEditingController();
+  bool _busy = false;
+  String? _error;
+
+  static final _slugPattern = RegExp(r'^[a-z0-9][a-z0-9-]{0,62}[a-z0-9]$');
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _slug.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_busy || !(_formKey.currentState?.validate() ?? false)) return;
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final slug = _slug.text.trim();
+    final result = await ref
+        .read(authControllerProvider.notifier)
+        .createWorkspace(
+          name: _name.text.trim(),
+          slug: slug.isEmpty ? null : slug,
+        );
+    if (!mounted) return;
+    result.fold(
+      (workspace) => Navigator.of(context).pop(workspace),
+      (failure) => setState(() {
+        _busy = false;
+        _error = failure.message;
+      }),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    // barrierDismissible:false only blocks outside taps; system
+    // Back must not pop the dialog while the POST is pending, or
+    // a successful creation would be discarded by the caller
+    // (no list refresh, no switch prompt). Codex P2, wave 71.
+    return PopScope(
+      canPop: !_busy,
+      child: AlertDialog(
+        title: const Text('Create workspace'),
+        content: SizedBox(
+          width: 420,
+          child: Form(
+            key: _formKey,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const Text(
+                    'You become the owner of the new workspace. It starts '
+                    'empty; your current workspace is unchanged.',
+                  ),
+                  const SizedBox(height: 16),
+                  TextFormField(
+                    controller: _name,
+                    autofocus: true,
+                    enabled: !_busy,
+                    maxLength: 120,
+                    textInputAction: TextInputAction.next,
+                    decoration: const InputDecoration(
+                      labelText: 'Workspace name',
+                      hintText: 'Acme Dental',
+                    ),
+                    validator: (value) {
+                      final name = value?.trim() ?? '';
+                      if (name.isEmpty) return 'Enter a workspace name';
+                      if (name.length > 120) {
+                        return 'Name must be 1-120 characters';
+                      }
+                      return null;
+                    },
+                  ),
+                  const SizedBox(height: 12),
+                  TextFormField(
+                    controller: _slug,
+                    enabled: !_busy,
+                    autocorrect: false,
+                    enableSuggestions: false,
+                    textInputAction: TextInputAction.done,
+                    onFieldSubmitted: (_) => _submit(),
+                    decoration: const InputDecoration(
+                      labelText: 'Slug (optional)',
+                      hintText: 'acme-dental',
+                      helperText:
+                          'Leave blank to derive it from the name. '
+                          '2-64 lowercase letters, digits and dashes.',
+                      helperMaxLines: 2,
+                    ),
+                    validator: (value) {
+                      final slug = value?.trim() ?? '';
+                      if (slug.isEmpty) return null;
+                      if (!_slugPattern.hasMatch(slug)) {
+                        return 'Slug must be 2-64 characters of lowercase '
+                            'letters, digits and dashes';
+                      }
+                      return null;
+                    },
+                  ),
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      _error!,
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.error,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: _busy ? null : () => Navigator.of(context).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: _busy ? null : _submit,
+            child: _busy
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(strokeWidth: 2),
+                  )
+                : const Text('Create workspace'),
+          ),
+        ],
+      ),
     );
   }
 }

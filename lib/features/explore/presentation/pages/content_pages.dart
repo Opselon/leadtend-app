@@ -824,6 +824,9 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Workspaces: create a new workspace from Settings and become '
+      'its owner — pick your own slug or let the server derive '
+      'it, then switch now or stay where you are',
   'Orders: edit a draft or pending order — requirements and '
       'customization — with add-ons kept and server repricing; '
       'submit a draft or resubmit a pending order for a fresh '
@@ -834,7 +837,4 @@ const _whatsNewLines = <String>[
   'BI editing: dashboards, reports and KPIs are editable in '
       'the app, with real KPI snapshot history — missing '
       'periods stay unavailable, never zero',
-  'Leads: create leads manually, soft-delete into trash, '
-      'edit intelligence profiles, and bulk-edit leads and '
-      'accounts with a server dry-run preview first',
 ];

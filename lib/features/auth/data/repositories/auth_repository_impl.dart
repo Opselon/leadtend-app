@@ -245,6 +245,28 @@ final class AuthRepositoryImpl implements AuthRepository {
   }
 
   @override
+  Future<Result<Workspace>> createWorkspace({
+    required String name,
+    String? slug,
+  }) async {
+    final result = await _remote.createWorkspace(name, slug);
+    return result.fold((json) {
+      // Membership DTO wraps the workspace; tolerate both shapes.
+      final nested = json.nested('workspace');
+      final workspace = AuthModels.workspace(nested.isEmpty ? json : nested);
+      if (workspace.id.isEmpty) {
+        return const Err(
+          UnknownFailure(
+            'The server created the workspace but returned no '
+            'workspace id. Refresh to see it in the list.',
+          ),
+        );
+      }
+      return Ok(workspace);
+    }, Err.new);
+  }
+
+  @override
   Future<Result<Session>> switchWorkspace(String workspaceId) async =>
       _sessionFrom(await _remote.switchWorkspace(workspaceId));
 }

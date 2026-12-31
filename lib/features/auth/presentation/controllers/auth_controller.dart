@@ -245,6 +245,14 @@ final class AuthController extends Notifier<AuthState> {
     _signedOut();
   }
 
+  /// Creates a workspace (caller becomes owner) without leaving
+  /// the current one; switching stays an explicit user choice.
+  Future<Result<Workspace>> createWorkspace({
+    required String name,
+    String? slug,
+  }) =>
+      ref.read(authRepositoryProvider).createWorkspace(name: name, slug: slug);
+
   Future<Failure?> switchWorkspace(String workspaceId) async {
     final result = await ref
         .read(authRepositoryProvider)
