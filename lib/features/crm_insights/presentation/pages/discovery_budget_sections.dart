@@ -107,6 +107,11 @@ class _DiscoveryBudgetSectionState
     }
     final data = _data;
     if (data == null) return const SizedBox.shrink();
+    // Editing is only allowed from fresh data: while a refresh
+    // is in flight or after it failed, the caps on screen may
+    // be stale and a full-replacement save could overwrite a
+    // newer change made elsewhere.
+    final fresh = !_loading && _error == null;
     final canManage = caps.has(Perm.discoveryManage);
     return SectionCard(
       title: 'Discovery budgets',
@@ -115,11 +120,30 @@ class _DiscoveryBudgetSectionState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (_error != null) ...[
+            NoticeBanner(
+              message:
+                  'Refresh failed: ${_error!.message} Showing the '
+                  'last loaded budgets; editing is disabled until '
+                  'a fresh load succeeds.',
+              isError: true,
+            ),
+            const SizedBox(height: 10),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: OutlinedButton.icon(
+                onPressed: _fetch,
+                icon: const Icon(Icons.refresh),
+                label: const Text('Try again'),
+              ),
+            ),
+            const SizedBox(height: 16),
+          ],
           if (data.providers.isEmpty)
             const Text('No governed discovery providers reported.')
           else
             for (final provider in data.providers) ...[
-              _providerBody(context, provider, canManage),
+              _providerBody(context, provider, canManage, fresh),
               const SizedBox(height: 16),
             ],
           _basis(context, data.basis),
@@ -132,6 +156,7 @@ class _DiscoveryBudgetSectionState
     BuildContext context,
     DiscoveryProviderBudget provider,
     bool canManage,
+    bool fresh,
   ) {
     final theme = Theme.of(context);
     return Column(
@@ -148,7 +173,7 @@ class _DiscoveryBudgetSectionState
             if (canManage)
               TextButton.icon(
                 key: Key('discovery-budget-edit-${provider.provider}'),
-                onPressed: _busy || !provider.canEdit
+                onPressed: _busy || !provider.canEdit || !fresh
                     ? null
                     : () => _edit(provider),
                 icon: const Icon(Icons.tune_outlined, size: 18),
@@ -321,8 +346,11 @@ class _DiscoveryCostLedgerSectionState
     if (oldWidget.epoch != widget.epoch) _fetch();
   }
 
-  Future<void> _fetch() async {
+  Future<void> _fetch({int? limit}) async {
     if (!ref.read(capabilitiesProvider).has(Perm.discoveryView)) return;
+    // The limit advances only after a successful fetch, so a
+    // failed load-more keeps its retry affordance.
+    final target = limit ?? _limit;
     final generation = ++_generation;
     setState(() {
       _loading = true;
@@ -330,11 +358,14 @@ class _DiscoveryCostLedgerSectionState
     });
     final result = await ref
         .read(insightsRepositoryProvider)
-        .discoveryCostLedger(limit: _limit);
+        .discoveryCostLedger(limit: target);
     if (!mounted || generation != _generation) return;
     setState(() {
       _loading = false;
-      result.fold((data) => _data = data, (failure) => _error = failure);
+      result.fold((data) {
+        _data = data;
+        _limit = target;
+      }, (failure) => _error = failure);
     });
   }
 
@@ -373,6 +404,15 @@ class _DiscoveryCostLedgerSectionState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
+          if (_error != null) ...[
+            NoticeBanner(
+              message:
+                  'Could not load more entries: ${_error!.message} '
+                  'Showing the entries already loaded.',
+              isError: true,
+            ),
+            const SizedBox(height: 12),
+          ],
           if (data.perRun.isNotEmpty) ...[
             Text('Cost by discovery run', style: _titleStyle(context)),
             for (final run in data.perRun)
@@ -408,11 +448,9 @@ class _DiscoveryCostLedgerSectionState
                   onPressed: _loading
                       ? null
                       : () {
-                          setState(() {
-                            _limit = (_limit * 2).clamp(0, _maxLimit);
-                            _shown = _limit;
-                          });
-                          _fetch();
+                          final next = (_limit * 2).clamp(0, _maxLimit);
+                          setState(() => _shown = next);
+                          _fetch(limit: next);
                         },
                   icon: const Icon(Icons.expand_more),
                   label: const Text('Load more from server'),

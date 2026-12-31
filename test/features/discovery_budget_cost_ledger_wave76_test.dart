@@ -159,10 +159,16 @@ final class _FakeInsightsRepository implements InsightsRepository {
   final List<(String, DiscoveryBudgetInput)> updates = [];
   bool stepUpOnce = false;
   Failure? updateFailure;
+  bool failBudgetRefresh = false;
+  bool failLedgerLoadMore = false;
+  bool fullLedgerPage = false;
 
   @override
   Future<Result<DiscoveryBudgetOverview>> discoveryBudget() async {
     budgetCalls++;
+    if (failBudgetRefresh && budgetCalls > 1) {
+      return const Err(ServerFailure('budget refresh exploded'));
+    }
     return Ok(budgetOverride ?? _overview());
   }
 
@@ -185,6 +191,27 @@ final class _FakeInsightsRepository implements InsightsRepository {
     int limit = 50,
   }) async {
     ledgerCalls++;
+    if (failLedgerLoadMore && limit > 50) {
+      return const Err(ServerFailure('ledger page exploded'));
+    }
+    if (fullLedgerPage) {
+      return Ok(
+        DiscoveryCostLedger(
+          entries: [
+            for (var i = 0; i < limit; i++)
+              DiscoveryCostLedgerEntry(
+                provider: 'google_places',
+                operation: 'text_search',
+                units: 1,
+                estimatedCostMicros: 17000,
+                status: 'succeeded',
+                sliceLabel: 'Slice $i',
+              ),
+          ],
+          perRun: const [],
+        ),
+      );
+    }
     return const Ok(
       DiscoveryCostLedger(
         entries: [
@@ -250,6 +277,7 @@ Widget _harness(
   List<String> keys, {
   _FakeProfileRepository? profile,
   bool ledger = false,
+  int epoch = 0,
 }) {
   return ProviderScope(
     retry: noProviderRetry,
@@ -264,8 +292,8 @@ Widget _harness(
       home: Scaffold(
         body: SingleChildScrollView(
           child: ledger
-              ? const DiscoveryCostLedgerSection(epoch: 0)
-              : const DiscoveryBudgetSection(epoch: 0),
+              ? DiscoveryCostLedgerSection(epoch: epoch)
+              : DiscoveryBudgetSection(epoch: epoch),
         ),
       ),
     ),
@@ -529,6 +557,54 @@ void main() {
         findsOneWidget,
       );
       expect(repo.budgetCalls, 1);
+    });
+
+    testWidgets('failed budget refresh marks data stale, edit disabled', (
+      tester,
+    ) async {
+      final repo = _FakeInsightsRepository()..failBudgetRefresh = true;
+      const keys = [Perm.discoveryView, Perm.discoveryManage];
+      await tester.pumpWidget(_harness(repo, keys));
+      await tester.pumpAndSettle();
+      await tester.pumpWidget(_harness(repo, keys, epoch: 1));
+      await tester.pumpAndSettle();
+      expect(repo.budgetCalls, 2);
+      expect(find.textContaining('Refresh failed'), findsOneWidget);
+      expect(find.textContaining('budget refresh exploded'), findsOneWidget);
+      final button = tester.widget<TextButton>(
+        find.byKey(const Key('discovery-budget-edit-google_places')),
+      );
+      expect(button.onPressed, isNull);
+    });
+
+    testWidgets('failed ledger load-more keeps retry affordance', (
+      tester,
+    ) async {
+      final repo = _FakeInsightsRepository()
+        ..fullLedgerPage = true
+        ..failLedgerLoadMore = true;
+      await tester.pumpWidget(
+        _harness(repo, const [Perm.discoveryView], ledger: true),
+      );
+      await tester.pumpAndSettle();
+      for (var i = 0; i < 4; i++) {
+        await tester.ensureVisible(find.textContaining('Show more'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.textContaining('Show more'));
+        await tester.pumpAndSettle();
+      }
+      await tester.ensureVisible(
+        find.byKey(const Key('discovery-ledger-load-more')),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('discovery-ledger-load-more')));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('ledger page exploded'), findsOneWidget);
+      // Retry path survives: limit did not advance on failure.
+      expect(
+        find.byKey(const Key('discovery-ledger-load-more')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('ledger shows blocked reason and not-priced cost', (
