@@ -21,6 +21,7 @@ import 'package:leadtend_app/features/profile/data/repositories/profile_reposito
 import 'package:leadtend_app/features/profile/domain/entities/account_security.dart';
 import 'package:leadtend_app/features/profile/domain/entities/api_keys.dart';
 import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
+import 'package:leadtend_app/features/profile/domain/entities/developer_insights.dart';
 import 'package:leadtend_app/features/profile/domain/entities/mfa.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
 import 'package:leadtend_app/features/profile/domain/entities/webhooks.dart';
@@ -70,6 +71,12 @@ const _consentJson = <String, Object?>{
 };
 
 final class _FakeProfileRepository implements ProfileRepository {
+  @override
+  Future<Result<DeveloperDocs>> developerDocs() => throw UnimplementedError();
+  @override
+  Future<Result<DeveloperUsage>> developerUsage({int days = 30}) =>
+      throw UnimplementedError();
+
   int consentCalls = 0;
   final List<bool> marketingWrites = [];
   IdentityList identityList = const IdentityList(

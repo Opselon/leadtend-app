@@ -281,6 +281,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           Perm.mailManage,
           Perm.dataErasureAdmin,
           Perm.usageView,
+          Perm.observabilityView,
         ]);
         return allowed ? null : '/forbidden/${Perm.approvalsView}';
       }

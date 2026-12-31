@@ -26,6 +26,7 @@ import 'package:leadtend_app/features/crm_insights/data/repositories/insights_re
 import 'package:leadtend_app/features/crm_insights/domain/entities/insights.dart';
 import 'package:leadtend_app/features/crm_insights/domain/repositories/insights_repository.dart';
 import 'package:leadtend_app/features/crm_insights/presentation/pages/discovery_budget_sections.dart';
+import 'package:leadtend_app/features/profile/domain/entities/developer_insights.dart';
 import 'package:leadtend_app/features/profile/domain/repositories/profile_repository.dart';
 import 'package:material_ui/material_ui.dart' hide Page;
 
@@ -251,6 +252,12 @@ final class _FakeInsightsRepository implements InsightsRepository {
 }
 
 final class _FakeProfileRepository implements ProfileRepository {
+  @override
+  Future<Result<DeveloperDocs>> developerDocs() => throw UnimplementedError();
+  @override
+  Future<Result<DeveloperUsage>> developerUsage({int days = 30}) =>
+      throw UnimplementedError();
+
   int stepUpCalls = 0;
 
   @override

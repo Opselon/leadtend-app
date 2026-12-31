@@ -27,6 +27,7 @@ import 'package:leadtend_app/features/crm_leads/domain/entities/lead_subresource
 import 'package:leadtend_app/features/crm_leads/domain/repositories/leads_repository.dart';
 import 'package:leadtend_app/features/crm_leads/presentation/pages/leads_page.dart';
 import 'package:leadtend_app/features/crm_operations/crm_operations.dart';
+import 'package:leadtend_app/features/crm_operations/domain/entities/observability_summary.dart';
 import 'package:material_ui/material_ui.dart' hide Page;
 
 final class _CaptureAdapter implements HttpClientAdapter {
@@ -131,6 +132,10 @@ final class _FakeLeadsRepo extends Fake implements LeadsRepository {
 }
 
 final class _FakeOperationsRepo extends Fake implements OperationsRepository {
+  @override
+  Future<Result<ObservabilitySummary>> observabilitySummary() =>
+      throw UnimplementedError();
+
   int teamCalls = 0;
 
   @override

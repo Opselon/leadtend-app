@@ -5,6 +5,7 @@ import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
 import 'package:leadtend_app/features/crm_operations/data/datasources/operations_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_operations/data/models/operations_models.dart';
+import 'package:leadtend_app/features/crm_operations/domain/entities/observability_summary.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 import 'package:leadtend_app/features/crm_operations/domain/repositories/operations_repository.dart';
 
@@ -1321,6 +1322,15 @@ final class OperationsRepositoryImpl implements OperationsRepository {
     final result = await _remote.platformUsage(days: days);
     return result.fold(
       (json) => Ok(OperationsModels.platformUsage(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<ObservabilitySummary>> observabilitySummary() async {
+    final result = await _remote.observabilitySummary();
+    return result.fold(
+      (json) => Ok(OperationsModels.observabilitySummary(json)),
       Err.new,
     );
   }

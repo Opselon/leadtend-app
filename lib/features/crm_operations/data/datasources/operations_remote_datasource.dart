@@ -565,6 +565,12 @@ final class OperationsRemoteDataSource {
   Future<Result<JsonMap>> platformUsage({required int days}) =>
       _api.getMap('/api/v1/admin/usage', query: {'days': days});
 
+  /// Observability summary: SLO windows, error budget, RED rows,
+  /// gauges and alert history (`observability.view` + platform
+  /// workspace server-side). Live-only, never cached.
+  Future<Result<JsonMap>> observabilitySummary() =>
+      _api.getMap('/api/v1/observability/summary');
+
   /// Step-up re-authentication (ADR 0041): password OR TOTP
   /// code; refreshes the session's step-up window server-side.
   Future<Result<JsonMap>> stepUp(JsonMap body) =>

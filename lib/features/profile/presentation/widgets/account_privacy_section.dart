@@ -9,6 +9,7 @@ import 'package:leadtend_app/features/profile/domain/entities/account_security.d
 import 'package:leadtend_app/features/profile/presentation/controllers/profile_controller.dart';
 import 'package:leadtend_app/features/profile/presentation/widgets/api_keys_section.dart';
 import 'package:leadtend_app/features/profile/presentation/widgets/data_rights_section.dart';
+import 'package:leadtend_app/features/profile/presentation/widgets/developer_insights_section.dart';
 import 'package:leadtend_app/features/profile/presentation/widgets/mfa_section.dart';
 import 'package:leadtend_app/features/profile/presentation/widgets/webhooks_section.dart';
 import 'package:material_ui/material_ui.dart';
@@ -153,6 +154,8 @@ class _AccountPrivacySectionState extends ConsumerState<AccountPrivacySection> {
           const ApiKeysSection(),
           const SizedBox(height: 16),
           const WebhooksSection(),
+          const SizedBox(height: 16),
+          const DeveloperInsightsSection(),
         ],
       ],
     );

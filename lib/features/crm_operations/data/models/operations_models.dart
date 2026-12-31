@@ -1,6 +1,7 @@
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/features/bookings/bookings.dart';
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
+import 'package:leadtend_app/features/crm_operations/domain/entities/observability_summary.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 
 abstract final class OperationsModels {
@@ -397,4 +398,75 @@ abstract final class OperationsModels {
   static DeadLetterSummary deadLetter(JsonMap json) => DeadLetterSummary(json);
 
   static PlatformUsage platformUsage(JsonMap json) => PlatformUsage(json);
+
+  /// Observability summary mapper. Reason: tolerant parsing of the
+  /// SLO/RED/alert payload; null window figures stay null (no data
+  /// is never rendered as 100%). Dependencies: observability_summary
+  /// domain entities + JsonMap accessors only.
+  static ObservabilitySummary observabilitySummary(JsonMap json) {
+    RedMetricRow red(JsonMap row) => RedMetricRow(
+      name: row.str('name') ?? '',
+      total: row.integer('total') ?? 0,
+      errors: row.integer('errors') ?? 0,
+      errorPercent: row.decimal('error_percent') ?? 0,
+      avgMs: row.decimal('avg_ms') ?? 0,
+      p95Ms: row.integer('p95_ms') ?? 0,
+    );
+    return ObservabilitySummary(
+      sloTargetPercent: json.decimal('slo_target_percent') ?? 0,
+      windows: json
+          .nestedList('windows')
+          .map(
+            (row) => SloWindow(
+              window: row.str('window') ?? '',
+              requests: row.integer('requests') ?? 0,
+              errors: row.integer('errors') ?? 0,
+              availabilityPercent: row.decimal('availability_percent'),
+              burnRate: row.decimal('burn_rate'),
+              avgMs: row.decimal('avg_ms'),
+            ),
+          )
+          .toList(growable: false),
+      budgetRequests: json.integer('budget_requests') ?? 0,
+      budgetErrors: json.integer('budget_errors') ?? 0,
+      budgetAllowedErrors: json.decimal('budget_allowed_errors') ?? 0,
+      budgetConsumedPercent: json.decimal('budget_consumed_percent') ?? 0,
+      budgetRemainingPercent: json.decimal('budget_remaining_percent') ?? 0,
+      routes: json.nestedList('routes').map(red).toList(growable: false),
+      workers: json.nestedList('workers').map(red).toList(growable: false),
+      providers: json.nestedList('providers').map(red).toList(growable: false),
+      gauges: json
+          .nestedList('gauges')
+          .map(
+            (row) => MetricGauge(
+              name: row.str('name') ?? '',
+              value: row.decimal('value') ?? 0,
+            ),
+          )
+          .toList(growable: false),
+      inFlight: json.integer('in_flight') ?? 0,
+      rateLimitedTotal: json.integer('rate_limited_total') ?? 0,
+      alerts: json
+          .nestedList('alerts')
+          .map(
+            (row) => PlatformAlert(
+              id: row.str('id') ?? '',
+              kind: row.str('kind') ?? '',
+              severity: row.str('severity') ?? '',
+              title: row.str('title') ?? '',
+              detail: row.str('detail') ?? '',
+              measured: row.decimal('measured') ?? 0,
+              status: row.str('status') ?? 'unknown',
+              firstSeenAt: row.date('first_seen_at'),
+              lastSeenAt: row.date('last_seen_at'),
+              resolvedAt: row.date('resolved_at'),
+            ),
+          )
+          .toList(growable: false),
+      alertEmailConfigured: json.boolean('alert_email_configured') ?? false,
+      alertWebhookConfigured: json.boolean('alert_webhook_configured') ?? false,
+      smtpConfigured: json.boolean('smtp_configured') ?? false,
+      evaluatorEnabled: json.boolean('evaluator_enabled') ?? false,
+    );
+  }
 }

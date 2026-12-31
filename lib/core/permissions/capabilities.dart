@@ -505,6 +505,10 @@ abstract final class Perm {
   // mutation additionally requires a fresh step-up, enforced
   // server-side.
   static const developerView = 'developer.view';
+  // Observability summary (exact rbac_guard key): GET
+  // /observability/summary observability.view; the handler
+  // additionally requires the platform workspace server-side.
+  static const observabilityView = 'observability.view';
   static const developerManage = 'developer.manage';
   // CRM completeness (wave 61, exact rbac_guard keys):
   // definitions list crm.custom_fields.view; schema writes

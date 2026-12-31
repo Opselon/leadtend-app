@@ -4,6 +4,7 @@ import 'package:leadtend_app/features/profile/data/models/profile_models.dart';
 import 'package:leadtend_app/features/profile/domain/entities/account_security.dart';
 import 'package:leadtend_app/features/profile/domain/entities/api_keys.dart';
 import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
+import 'package:leadtend_app/features/profile/domain/entities/developer_insights.dart';
 import 'package:leadtend_app/features/profile/domain/entities/mfa.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
 import 'package:leadtend_app/features/profile/domain/entities/webhooks.dart';
@@ -111,6 +112,24 @@ final class ProfileRepositoryImpl implements ProfileRepository {
   Future<Result<ApiKeyList>> apiKeys() async {
     final result = await _remote.apiKeys();
     return result.fold((json) => Ok(ApiKeyModels.list(json)), Err.new);
+  }
+
+  @override
+  Future<Result<DeveloperDocs>> developerDocs() async {
+    final result = await _remote.developerDocs();
+    return result.fold(
+      (json) => Ok(DeveloperInsightsModels.docs(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<DeveloperUsage>> developerUsage({int days = 30}) async {
+    final result = await _remote.developerUsage(days: days);
+    return result.fold(
+      (json) => Ok(DeveloperInsightsModels.usage(json)),
+      Err.new,
+    );
   }
 
   @override

@@ -26,6 +26,7 @@ import 'package:leadtend_app/features/b2b_commerce/data/b2b_datasource.dart';
 import 'package:leadtend_app/features/b2b_commerce/domain/b2b_repository.dart';
 import 'package:leadtend_app/features/b2b_commerce/presentation/pages/b2b_page.dart';
 import 'package:leadtend_app/features/crm_operations/data/datasources/operations_remote_datasource.dart';
+import 'package:leadtend_app/features/crm_operations/domain/entities/observability_summary.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 import 'package:leadtend_app/features/crm_operations/domain/repositories/operations_repository.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/controllers/operations_controller.dart';
@@ -79,6 +80,10 @@ Capabilities _caps(List<String> keys) => Capabilities(
 );
 
 final class _FakeOperations extends Fake implements OperationsRepository {
+  @override
+  Future<Result<ObservabilitySummary>> observabilitySummary() =>
+      throw UnimplementedError();
+
   int rotateCalls = 0;
   String? rotatedHostId;
   Failure? rotateFailure;

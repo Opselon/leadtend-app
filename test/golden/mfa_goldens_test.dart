@@ -12,6 +12,7 @@ import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/profile/domain/entities/account_security.dart';
 import 'package:leadtend_app/features/profile/domain/entities/api_keys.dart';
 import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
+import 'package:leadtend_app/features/profile/domain/entities/developer_insights.dart';
 import 'package:leadtend_app/features/profile/domain/entities/mfa.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
 import 'package:leadtend_app/features/profile/domain/entities/webhooks.dart';
@@ -22,6 +23,12 @@ import 'package:material_ui/material_ui.dart';
 import '../support/golden_fonts.dart';
 
 final class _FakeProfileRepository implements ProfileRepository {
+  @override
+  Future<Result<DeveloperDocs>> developerDocs() => throw UnimplementedError();
+  @override
+  Future<Result<DeveloperUsage>> developerUsage({int days = 30}) =>
+      throw UnimplementedError();
+
   @override
   Future<Result<WebhookEndpointList>> webhookEndpoints() =>
       throw UnimplementedError();

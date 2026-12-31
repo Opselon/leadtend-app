@@ -824,8 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'Bookings: sync a host calendar on demand',
-  'Bookings: sync result shown exactly as reported',
-  'Approvals: quick approve or reject from the queue',
-  'Approvals: queue pauses safely if refresh fails',
+  'Operations: SLO and error-budget observability tab',
+  'Operations: alert history and channel state at a glance',
+  'Profile: developer docs exactly as the server publishes',
+  'Profile: per-key API usage for 7, 30 or 90 days',
 ];

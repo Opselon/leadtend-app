@@ -2,6 +2,7 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/features/profile/domain/entities/account_security.dart';
 import 'package:leadtend_app/features/profile/domain/entities/api_keys.dart';
 import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
+import 'package:leadtend_app/features/profile/domain/entities/developer_insights.dart';
 import 'package:leadtend_app/features/profile/domain/entities/mfa.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
 import 'package:leadtend_app/features/profile/domain/entities/webhooks.dart';
@@ -212,5 +213,72 @@ abstract final class WebhookModels {
     eventId: json.str('event_id') ?? '',
     deliveryId: json.str('delivery_id') ?? '',
     status: json.str('status') ?? '',
+  );
+}
+
+/// Developer docs + usage mappers. Reason: tolerant parsing of the
+/// server-generated docs payload and per-key metering beside the
+/// API-key models they describe. Dependencies: developer_insights
+/// domain entities + JsonMap accessors only.
+abstract final class DeveloperInsightsModels {
+  static DeveloperDocs docs(JsonMap json) => DeveloperDocs(
+    apiVersion: json.str('api_version') ?? '',
+    versionDate: json.str('version_date') ?? '',
+    basePath: json.str('base_path') ?? '',
+    authentication: json.str('authentication') ?? '',
+    versioningPolicy: json.str('versioning_policy') ?? '',
+    deprecationPolicy: json.str('deprecation_policy') ?? '',
+    rateLimitPolicy: json.str('rate_limit_policy') ?? '',
+    webhookSigning: json.str('webhook_signing') ?? '',
+    webhookRetryPolicy: json.str('webhook_retry_policy') ?? '',
+    scopes: json
+        .nestedList('scopes')
+        .map(
+          (row) => DeveloperScopeDoc(
+            key: row.str('key') ?? '',
+            description: row.str('description') ?? '',
+          ),
+        )
+        .toList(growable: false),
+    eventTypes: json.stringList('event_types'),
+    endpoints: json
+        .nestedList('endpoints')
+        .map(
+          (row) => DeveloperEndpointDoc(
+            method: row.str('method') ?? '',
+            path: row.str('path') ?? '',
+            scope: row.str('scope'),
+            description: row.str('description') ?? '',
+          ),
+        )
+        .toList(growable: false),
+    webhooksConfigured: json.boolean('webhooks_configured') ?? false,
+    publicApiEnabled: json.boolean('public_api_enabled') ?? false,
+  );
+
+  static DeveloperUsage usage(JsonMap json) => DeveloperUsage(
+    windowDays: json.integer('window_days') ?? 0,
+    items: json
+        .nestedList('items')
+        .map(
+          (row) => ApiKeyUsage(
+            apiKeyId: row.str('api_key_id') ?? '',
+            keyPrefix: row.str('key_prefix') ?? '',
+            name: row.str('name') ?? '',
+            totalRequests: row.integer('total_requests') ?? 0,
+            totalErrors: row.integer('total_errors') ?? 0,
+            days: row
+                .nestedList('days')
+                .map(
+                  (day) => ApiKeyUsageDay(
+                    day: day.str('day') ?? '',
+                    requests: day.integer('requests') ?? 0,
+                    errors: day.integer('errors') ?? 0,
+                  ),
+                )
+                .toList(growable: false),
+          ),
+        )
+        .toList(growable: false),
   );
 }

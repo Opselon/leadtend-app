@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.84.0 — Observability summary + developer docs & usage (wave 83)
+
+- Three unwired operations are wired end-to-end: GET
+  /api/v1/observability/summary (`observability.view` plus the
+  platform workspace server-side, no step-up), GET
+  /api/v1/developer/docs and GET /api/v1/developer/usage
+  (`developer.view`, no step-up, usage window server-validated
+  1..90 days; exact backend RBAC guard keys and handler/DTO
+  semantics verified). Operations gains an Observability tab:
+  SLO target, rolling 30-day error budget, 1h/6h/24h/30d
+  windows (a window with no data says so — never a faked
+  100%), alert history with honest email/webhook/SMTP/evaluator
+  configuration state, RED rows for routes/workers/providers
+  and named gauges, all live-only and never cached. Profile
+  gains Developer docs & usage beside API keys and webhooks:
+  the server-generated documentation (version, base path,
+  authentication, versioning/deprecation/rate-limit policies,
+  webhook signing and retries, scopes, event types, endpoints,
+  public-API and webhook-signing configuration state) shown
+  verbatim, plus per-key usage metering with a 7/30/90-day
+  window (every workspace key listed, zero traffic stated
+  honestly, prefixes only — no secret ever appears). Without
+  the view key nothing is fetched (manage-only included);
+  refusals surface verbatim from the server envelope.
+  Denominator 531/688 -> 534/688 wired. Manifest still only
+  INTERNET + USE_BIOMETRIC, cleartext off. No GitHub release
+  for this wave (daily release cadence; v0.69.0 was published
+  2026-12-31 Tehran).
+
 ## 0.83.0 — Booking host calendar sync + approval queue quick decide (wave 82)
 
 - Three unwired operations are wired end-to-end: POST
