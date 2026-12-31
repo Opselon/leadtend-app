@@ -305,6 +305,43 @@ void main() {
       expect(provider.canEdit, isFalse);
     });
 
+    test('malformed budget values mark the payload uneditable', () async {
+      for (final provider in [
+        {
+          'provider': 'google_places',
+          'enabled': true,
+          'daily_unit_cap': 'five hundred',
+          'monthly_unit_cap': null,
+          'unit_cost_micros': null,
+        },
+        {
+          'provider': 'google_places',
+          'enabled': 'yes',
+          'daily_unit_cap': 500,
+          'monthly_unit_cap': null,
+          'unit_cost_micros': null,
+        },
+        {
+          'provider': 'google_places',
+          'enabled': true,
+          'daily_unit_cap': 0,
+          'monthly_unit_cap': null,
+          'unit_cost_micros': -1,
+        },
+      ]) {
+        final adapter = _CaptureAdapter()
+          ..responseBody = {
+            'data': {
+              'providers': [provider],
+            },
+          };
+        final result = await _repo(adapter).discoveryBudget();
+        final parsed = result.valueOrNull!.providers.single;
+        expect(parsed.budgetFieldsKnown, isFalse, reason: '$provider');
+        expect(parsed.canEdit, isFalse, reason: '$provider');
+      }
+    });
+
     test('PUT budget sends full replacement with explicit nulls', () async {
       final adapter = _CaptureAdapter()..responseBody = _budgetJson;
       final result = await _repo(adapter).updateDiscoveryBudget(

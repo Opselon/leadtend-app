@@ -58,15 +58,30 @@ abstract final class InsightsModels {
         unpricedEntriesThisMonth: json.integer('unpriced_entries_this_month'),
         blockedAttemptsToday: json.integer('blocked_attempts_today'),
         blockedAttemptsThisMonth: json.integer('blocked_attempts_this_month'),
-        // A missing key is not the same as an explicit null:
-        // without every replaceable key present the budget must
-        // never be edited from this payload.
+        // A missing key is not the same as an explicit null,
+        // and neither is a malformed value: without every
+        // replaceable key present and validly typed/in range
+        // the budget must never be edited from this payload,
+        // or a full-replacement save could silently clear a
+        // cap the client failed to decode.
         budgetFieldsKnown:
-            json.containsKey('enabled') &&
-            json.containsKey('daily_unit_cap') &&
-            json.containsKey('monthly_unit_cap') &&
-            json.containsKey('unit_cost_micros'),
+            json['enabled'] is bool &&
+            _validCap(json, 'daily_unit_cap') &&
+            _validCap(json, 'monthly_unit_cap') &&
+            _validUnitCost(json),
       );
+
+  static bool _validCap(JsonMap json, String key) {
+    if (!json.containsKey(key)) return false;
+    final value = json[key];
+    return value == null || (value is int && value >= 1 && value <= 10000000);
+  }
+
+  static bool _validUnitCost(JsonMap json) {
+    if (!json.containsKey('unit_cost_micros')) return false;
+    final value = json['unit_cost_micros'];
+    return value == null || (value is int && value >= 0 && value <= 1000000000);
+  }
 
   static DiscoveryCostLedger discoveryCostLedger(JsonMap json) {
     final data = json.nested('data');
