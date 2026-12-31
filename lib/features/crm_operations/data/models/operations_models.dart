@@ -400,6 +400,9 @@ abstract final class OperationsModels {
   static RefundExecutionResult refundExecution(JsonMap json) =>
       RefundExecutionResult(json);
 
+  static BillingNoticeDispatchOutcome billingNoticeDispatch(JsonMap json) =>
+      BillingNoticeDispatchOutcome(json);
+
   static List<AdminErasureRequest> adminErasureRequests(JsonMap json) => json
       .nestedList('items')
       .map(AdminErasureRequest.new)

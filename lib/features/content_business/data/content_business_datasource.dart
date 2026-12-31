@@ -95,6 +95,9 @@ final class ContentBusinessDataSource implements ContentBusinessRepository {
     },
   );
   @override
+  Future<Result<JsonMap>> article(String id) =>
+      _api.getMap('/api/v1/content/articles/$id');
+  @override
   Future<Result<JsonMap>> createArticle(JsonMap body) =>
       _api.postMap('/api/v1/content/articles', body: body);
   @override
@@ -115,6 +118,9 @@ final class ContentBusinessDataSource implements ContentBusinessRepository {
   @override
   Future<Result<JsonMap>> rssFeeds() =>
       _api.getMap('/api/v1/content/rss/feeds', query: {'limit': 100});
+  @override
+  Future<Result<JsonMap>> rssFeed(String id) =>
+      _api.getMap('/api/v1/content/rss/feeds/$id');
   @override
   Future<Result<JsonMap>> createFeed(JsonMap body) =>
       _api.postMap('/api/v1/content/rss/feeds', body: body);

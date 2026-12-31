@@ -50,6 +50,10 @@ final class LeadsRemoteDataSource {
   Future<Result<JsonMap>> proposals(String id) =>
       _api.getMap('/api/v1/leads/$id/proposals');
 
+  // Single proposal draft (proposals.view + lead-scope check).
+  Future<Result<JsonMap>> proposalDraft(String proposalId) =>
+      _api.getMap('/api/v1/proposal-drafts/$proposalId');
+
   Future<Result<JsonMap>> negotiation(String id) =>
       _api.getMap('/api/v1/leads/$id/negotiation');
 

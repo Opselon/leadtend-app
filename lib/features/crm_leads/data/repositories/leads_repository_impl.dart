@@ -94,6 +94,12 @@ final class LeadsRepositoryImpl implements LeadsRepository {
   }
 
   @override
+  Future<Result<ProposalDraft>> proposalDraft(String proposalId) async {
+    final result = await _remote.proposalDraft(proposalId);
+    return result.fold((json) => Ok(LeadModels.proposalDraft(json)), Err.new);
+  }
+
+  @override
   Future<Result<NegotiationState?>> negotiation(String id) async {
     final result = await _remote.negotiation(id);
     // 404 = negotiation not started (implicit not_started on the server).

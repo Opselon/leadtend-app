@@ -992,6 +992,15 @@ final class OperationsRepositoryImpl implements OperationsRepository {
   }
 
   @override
+  Future<Result<BillingNoticeDispatchOutcome>> dispatchBillingNotices() async {
+    final result = await _remote.dispatchBillingNotices();
+    return result.fold(
+      (json) => Ok(OperationsModels.billingNoticeDispatch(json)),
+      Err.new,
+    );
+  }
+
+  @override
   Future<Result<Page<JsonRecord>>> pricingAdmin({
     int limit = 100,
     int offset = 0,

@@ -990,6 +990,17 @@ final class FakeOperationsRepository implements OperationsRepository {
   int refundCalls = 0;
   final List<CatalogSyncInput> catalogSyncRuns = [];
   final List<RefundExecutionInput> executedRefunds = [];
+  int billingNoticeDispatchCalls = 0;
+  Failure? billingNoticeDispatchFailure;
+  bool billingNoticeStepUpOnce = false;
+  BillingNoticeDispatchOutcome billingNoticeOutcome =
+      const BillingNoticeDispatchOutcome({
+        'claimed': 3,
+        'sent': 1,
+        'failed': 1,
+        'not_configured': 1,
+        'dead': 0,
+      });
 
   @override
   Future<Result<Page<AdminPayment>>> adminPayments({
@@ -1484,6 +1495,19 @@ final class FakeOperationsRepository implements OperationsRepository {
             'adjustment webhook applies it to the order.',
       }),
     );
+  }
+
+  @override
+  Future<Result<BillingNoticeDispatchOutcome>> dispatchBillingNotices() async {
+    billingNoticeDispatchCalls++;
+    if (billingNoticeStepUpOnce) {
+      billingNoticeStepUpOnce = false;
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
+    if (billingNoticeDispatchFailure != null) {
+      return Err(billingNoticeDispatchFailure!);
+    }
+    return Ok(billingNoticeOutcome);
   }
 
   List<JsonRecord> priceItems = [];

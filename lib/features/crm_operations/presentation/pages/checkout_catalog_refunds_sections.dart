@@ -646,3 +646,141 @@ class _RefundExecutionsSectionState
     }
   }
 }
+
+// ---------------------------------------------------------------------
+// Billing-notice dispatch
+// ---------------------------------------------------------------------
+
+/// Dispatches due billing notices from the durable outbox
+/// (`POST /payments/checkout/notices/dispatch`,
+/// payments.manage + platform admin + fresh step-up, no
+/// request body). Rendered by the parent only once the
+/// platform-admin checkout ledger has loaded, like the
+/// catalog/refund sections, so a refused role sees one honest
+/// error. There is no read endpoint: nothing is fetched on
+/// render, the outcome counts are live-only and never cached,
+/// and view-only staff cannot dispatch.
+class BillingNoticeDispatchSection extends ConsumerStatefulWidget {
+  const BillingNoticeDispatchSection({super.key, required this.epoch});
+
+  /// Bumped by the parent on pull-to-refresh. Dispatch has no
+  /// read to reload; the last outcome stays as reported.
+  final int epoch;
+
+  @override
+  ConsumerState<BillingNoticeDispatchSection> createState() =>
+      _BillingNoticeDispatchSectionState();
+}
+
+class _BillingNoticeDispatchSectionState
+    extends ConsumerState<BillingNoticeDispatchSection> {
+  BillingNoticeDispatchOutcome? _outcome;
+  bool _busy = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final caps = ref.watch(capabilitiesProvider);
+    if (!caps.has(Perm.paymentsView)) {
+      return const SectionCard(
+        title: 'Billing notices',
+        icon: Icons.mark_email_read_outlined,
+        child: Text(
+          'Dispatching billing notices needs the payments.view '
+          'permission to see this section. Nothing was loaded '
+          'and nothing was dispatched.',
+        ),
+      );
+    }
+    final canManage = caps.has(Perm.paymentsManage);
+    final outcome = _outcome;
+    return SectionCard(
+      title: 'Billing notices',
+      subtitle:
+          'Due billing notices waiting in the durable outbox. '
+          'Platform-admin only; dispatch claims at most 50 due '
+          'notices server-side.',
+      icon: Icons.mark_email_read_outlined,
+      trailing: canManage
+          ? FilledButton.tonalIcon(
+              onPressed: _busy ? null : _dispatch,
+              icon: const Icon(Icons.send_outlined),
+              label: const Text('Dispatch notices'),
+            )
+          : null,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (!canManage)
+            const Text(
+              'You can view payments, but dispatching billing '
+              'notices needs the payments.manage permission.',
+            )
+          else if (outcome == null)
+            const Text(
+              'No dispatch run yet in this session. Dispatch '
+              'sends due notices through the durable outbox; '
+              'claim leases stop duplicates.',
+            )
+          else ...[
+            Text(_dispatchOutcomeLine(outcome)),
+            if (outcome.notConfigured > 0) ...[
+              const SizedBox(height: 8),
+              const Text(
+                'SMTP is not configured for those notices: they '
+                'stay queued in the outbox and were not sent.',
+              ),
+            ],
+          ],
+        ],
+      ),
+    );
+  }
+
+  Future<void> _dispatch() async {
+    setState(() => _busy = true);
+    BillingNoticeDispatchOutcome? outcome;
+    final confirmed = await showAdminFormDialog(
+      context,
+      title: 'Dispatch billing notices',
+      submitLabel: 'Dispatch notices',
+      builder: () => const Text(
+        'Dispatch due billing notices now through the durable '
+        'outbox (at most 50, claimed with leases so nothing is '
+        'sent twice). If SMTP is not configured, those notices '
+        'stay queued and are reported as not_configured — '
+        'never as sent.',
+      ),
+      onSubmit: () async {
+        final result = await _withStepUp(
+          context,
+          ref,
+          () => ref.read(operationsRepositoryProvider).dispatchBillingNotices(),
+        );
+        return result.fold((value) {
+          outcome = value;
+          return null;
+        }, (failure) => failure);
+      },
+    );
+    if (!mounted) return;
+    if (!confirmed) {
+      setState(() => _busy = false);
+      return;
+    }
+    final result = outcome;
+    if (result == null) {
+      setState(() => _busy = false);
+      return;
+    }
+    setState(() {
+      _busy = false;
+      _outcome = result;
+    });
+    showSnack(context, 'Billing notices: ${_dispatchOutcomeLine(result)}');
+  }
+}
+
+String _dispatchOutcomeLine(BillingNoticeDispatchOutcome outcome) =>
+    'claimed ${outcome.claimed}, sent ${outcome.sent}, '
+    'failed ${outcome.failed}, '
+    'not_configured ${outcome.notConfigured}, dead ${outcome.dead}';

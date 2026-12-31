@@ -824,8 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'Pricing: tap a service price for its fresh detail',
-  'Pricing: replace a service price with fresh confirmation',
-  'Pricing: tap a quote range for its fresh detail',
-  'Pricing: replace and re-approve a quote range',
+  'Content: tap an article or RSS feed for its fresh detail',
+  'Proposals: refresh a draft to see the latest server record',
+  'Payments: dispatch due billing notices from the outbox',
+  'Billing notices that cannot send stay queued, never faked',
 ];
