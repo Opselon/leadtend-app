@@ -824,8 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'Operations: SLO and error-budget observability tab',
-  'Operations: alert history and channel state at a glance',
-  'Profile: developer docs exactly as the server publishes',
-  'Profile: per-key API usage for 7, 30 or 90 days',
+  'AI: whole-workspace analysis coverage summary with buckets',
+  'AI: recent coverage failures and token-budget state',
+  'My businesses: your business counts at a glance',
+  'Verification queue: full business detail before deciding',
 ];

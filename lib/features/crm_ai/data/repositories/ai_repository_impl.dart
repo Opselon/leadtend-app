@@ -142,6 +142,12 @@ final class AiRepositoryImpl implements AiRepository {
   }
 
   @override
+  Future<Result<AnalysisCoverageSummary>> coverageSummary() async {
+    final result = await _remote.coverageSummary();
+    return result.fold((json) => Ok(AiModels.coverageSummary(json)), Err.new);
+  }
+
+  @override
   Future<Result<CoverageEnqueueResult>> enqueueCoverage() async {
     final result = await _remote.enqueueCoverage();
     return result.fold((json) => Ok(AiModels.coverageEnqueue(json)), Err.new);

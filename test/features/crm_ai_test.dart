@@ -516,7 +516,11 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Start batch'), findsNothing);
       expect(find.textContaining('assigned-scope'), findsOneWidget);
-      expect(fake.calls, ['analysisCoverage', 'analysisBatches']);
+      expect(fake.calls, [
+        'coverageSummary',
+        'analysisCoverage',
+        'analysisBatches',
+      ]);
     });
 
     testWidgets('analysis run scope all: start batch flow', (tester) async {
@@ -831,6 +835,41 @@ final class _FakeRepository implements AiRepository {
   Future<Result<CoverageEnqueueResult>> enqueueCoverage() async {
     calls.add('enqueueCoverage');
     return const Ok(CoverageEnqueueResult(inserted: 2, requeued: 1));
+  }
+
+  @override
+  Future<Result<AnalysisCoverageSummary>> coverageSummary() async {
+    calls.add('coverageSummary');
+    return const Ok(
+      AnalysisCoverageSummary(
+        analysisVersion: 'v1',
+        enabled: true,
+        aiConfigured: true,
+        concurrency: 2,
+        maxAttempts: 3,
+        staleDays: 30,
+        totalLeads: 100,
+        complete: 40,
+        queued: 30,
+        running: 2,
+        incomplete: 5,
+        failed: 3,
+        missing: 20,
+        coveragePercent: 40,
+        byCountry: [],
+        bySegment: [],
+        recentFailures: [],
+        tokensTodayCoverage: 1000,
+        tokensTodayShared: 2000,
+        dailyTokenCapCoverage: 100000,
+        dailyTokenCapShared: 200000,
+        attemptsLastHour: 10,
+        completesLastHour: 9,
+        throughputPerMinLastHour: 0.15,
+        rateLimitPerMin: 60,
+        rabbitmqTransport: false,
+      ),
+    );
   }
 
   @override

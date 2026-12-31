@@ -81,6 +81,10 @@ final class AiRemoteDataSource {
   Future<Result<JsonMap>> updateBudget(JsonMap body) =>
       _api.putMap('/api/v1/ai/budget', body: body);
 
+  /// Whole-workspace coverage summary (analysis_coverage.view).
+  Future<Result<JsonMap>> coverageSummary() =>
+      _api.getMap('/api/v1/analysis-coverage');
+
   /// Coverage enqueue sweep now (analysis_coverage.manage).
   Future<Result<JsonMap>> enqueueCoverage() => _api.postMap(
     '/api/v1/analysis-coverage/enqueue',

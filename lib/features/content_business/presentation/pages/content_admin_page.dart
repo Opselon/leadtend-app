@@ -339,6 +339,12 @@ class _ContentAdminPageState extends ConsumerState<ContentAdminPage> {
                             spacing: 4,
                             children: [
                               IconButton(
+                                tooltip: 'View detail',
+                                icon: const Icon(Icons.visibility_outlined),
+                                onPressed: () =>
+                                    _viewVerificationBusiness(business),
+                              ),
+                              IconButton(
                                 tooltip: 'Review documents',
                                 icon: const Icon(Icons.folder_outlined),
                                 onPressed: () => _reviewDocuments(business),
@@ -416,6 +422,76 @@ class _ContentAdminPageState extends ConsumerState<ContentAdminPage> {
       _snack('Business $decision.');
       _load();
     }, (failure) => _snack(failure.message));
+  }
+
+  /// Fresh single-business fetch (`business.verification.view`);
+  /// the queue row is never treated as the detail record.
+  Future<void> _viewVerificationBusiness(JsonMap business) async {
+    final id = business.str('id');
+    if (id == null) return;
+    final result = await ref
+        .read(contentBusinessRepositoryProvider)
+        .verificationBusiness(id);
+    if (!mounted) return;
+    result.fold(
+      (detail) => showDialog<void>(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: Text(detail.str('name') ?? 'Business'),
+          content: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                for (final (label, value) in <(String, String?)>[
+                  ('Legal name', detail.str('legal_name')),
+                  ('Status', detail.str('status')),
+                  ('Industry', detail.str('industry')),
+                  ('Category', detail.str('category')),
+                  (
+                    'Location',
+                    [
+                      detail.str('city'),
+                      detail.str('country'),
+                    ].whereType<String>().join(', '),
+                  ),
+                  ('Address', detail.str('address')),
+                  ('Email', detail.str('email')),
+                  ('Phone', detail.str('phone')),
+                  ('Website', detail.str('website')),
+                  ('Registration number', detail.str('registration_number')),
+                  (
+                    'Onboarding',
+                    '${detail.integer('onboarding_percent') ?? 0}%'
+                        '${detail.str('onboarding_step') == null ? '' : ' · ${detail.str('onboarding_step')}'}',
+                  ),
+                  (
+                    'Missing steps',
+                    detail.stringList('missing_steps').join(', '),
+                  ),
+                  ('Documents', '${detail.integer('document_count') ?? 0}'),
+                  ('Members', '${detail.integer('member_count') ?? 0}'),
+                  ('Verification note', detail.str('verification_note')),
+                  ('Description', detail.str('description')),
+                ])
+                  if (value != null && value.isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 8),
+                      child: Text('$label: $value'),
+                    ),
+              ],
+            ),
+          ),
+          actions: [
+            FilledButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Close'),
+            ),
+          ],
+        ),
+      ),
+      (failure) => _snack(failure.message),
+    );
   }
 
   Future<void> _reviewDocuments(JsonMap business) async {

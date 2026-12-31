@@ -68,6 +68,16 @@ final analysisCoverageProvider = FutureProvider.autoDispose<AnalysisCoverage>((
   return result.fold((coverage) => coverage, (failure) => throw failure);
 });
 
+/// Whole-workspace coverage summary. Watched only inside the
+/// analysis tab section gated on `analysis_coverage.view`;
+/// without that key nothing is fetched. Live-only, never cached.
+final coverageSummaryProvider =
+    FutureProvider.autoDispose<AnalysisCoverageSummary>((ref) async {
+      _workspaceId(ref);
+      final result = await ref.watch(aiRepositoryProvider).coverageSummary();
+      return result.fold((summary) => summary, (failure) => throw failure);
+    });
+
 final class AiLimitNotifier extends Notifier<int> {
   @override
   int build() {

@@ -25,6 +25,8 @@ class BusinessesPage extends ConsumerStatefulWidget {
 class _BusinessesPageState extends ConsumerState<BusinessesPage> {
   List<JsonMap> _businesses = const [];
   List<JsonMap> _invitations = const [];
+  JsonMap? _stats;
+  String? _statsError;
   String? _error;
   bool _loading = true;
 
@@ -40,8 +42,14 @@ class _BusinessesPageState extends ConsumerState<BusinessesPage> {
       _error = null;
     });
     final ds = ref.read(contentBusinessRepositoryProvider);
+    // Exact view key only: without customer.businesses.view the
+    // stats endpoint is never fetched.
+    final canViewStats = ref
+        .read(capabilitiesProvider)
+        .has(Perm.customerBusinessesView);
     final businesses = await ds.businesses();
     final invitations = await ds.myInvitations();
+    final stats = canViewStats ? await ds.businessStats() : null;
     if (!mounted) return;
     setState(() {
       _loading = false;
@@ -52,6 +60,16 @@ class _BusinessesPageState extends ConsumerState<BusinessesPage> {
       invitations.fold(
         (body) => _invitations = itemsOf(body),
         (_) => _invitations = const [],
+      );
+      stats?.fold(
+        (body) {
+          _stats = body;
+          _statsError = null;
+        },
+        (failure) {
+          _stats = null;
+          _statsError = failure.message;
+        },
       );
     });
   }
@@ -119,7 +137,7 @@ class _BusinessesPageState extends ConsumerState<BusinessesPage> {
   }
 
   Widget _body(bool canManage) {
-    if (_loading) return const SkeletonList(rows: 4);
+    if (_loading) return const SkeletonList(rows: 4, shrinkWrap: true);
     if (_error != null) {
       return SectionCard(
         title: 'Businesses unavailable',
@@ -136,6 +154,14 @@ class _BusinessesPageState extends ConsumerState<BusinessesPage> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        if (_statsError != null) ...[
+          NoticeBanner(message: 'Business statistics: $_statsError'),
+          const SizedBox(height: 16),
+        ],
+        if (_stats != null) ...[
+          _BusinessStatsGrid(stats: _stats!),
+          const SizedBox(height: 16),
+        ],
         if (_invitations.isNotEmpty) ...[
           SectionCard(
             title: 'Invitations for you',
@@ -175,6 +201,61 @@ class _BusinessesPageState extends ConsumerState<BusinessesPage> {
             ),
             const SizedBox(height: 12),
           ],
+      ],
+    );
+  }
+}
+
+/// Caller's own business counts (`GET /customer/businesses/stats`),
+/// shown only when fetched with `customer.businesses.view`.
+class _BusinessStatsGrid extends StatelessWidget {
+  const _BusinessStatsGrid({required this.stats});
+  final JsonMap stats;
+
+  @override
+  Widget build(BuildContext context) {
+    int n(String key) => stats.integer(key) ?? 0;
+    return KpiGrid(
+      cards: [
+        KpiCard(
+          label: 'Businesses',
+          value: '${n('businesses_total')}',
+          hint: '${n('businesses_verified')} verified',
+          icon: Icons.business_outlined,
+        ),
+        KpiCard(
+          label: 'Pending verification',
+          value: '${n('businesses_pending_verification')}',
+          hint: '${n('businesses_draft')} draft',
+          icon: Icons.hourglass_empty_outlined,
+        ),
+        KpiCard(
+          label: 'Onboarded',
+          value: '${n('onboarding_complete')}',
+          hint: 'businesses',
+          icon: Icons.check_circle_outline,
+        ),
+        KpiCard(
+          label: 'Documents pending',
+          value: '${n('documents_pending')}',
+          hint: 'awaiting review',
+          icon: Icons.folder_outlined,
+        ),
+        KpiCard(
+          label: 'Invitations pending',
+          value: '${n('invitations_pending')}',
+          hint: 'team invites',
+          icon: Icons.mail_outline,
+        ),
+        if (n('businesses_rejected') > 0 || n('businesses_suspended') > 0)
+          KpiCard(
+            label: 'Rejected / suspended',
+            value:
+                '${n('businesses_rejected')} / '
+                '${n('businesses_suspended')}',
+            hint: 'businesses',
+            icon: Icons.block_outlined,
+          ),
       ],
     );
   }

@@ -383,6 +383,124 @@ final class AnalysisCoverage {
   final int jobsFailed;
 }
 
+/// Whole-workspace analysis-coverage summary
+/// (`GET /api/v1/analysis-coverage`, `analysis_coverage.view`):
+/// real row counts over all leads, country/segment buckets,
+/// recent failures and the shared token-budget state. Distinct
+/// from [AnalysisCoverage] (`/ai/analysis/coverage` job counts).
+final class AnalysisCoverageSummary {
+  const AnalysisCoverageSummary({
+    required this.analysisVersion,
+    required this.enabled,
+    required this.aiConfigured,
+    required this.concurrency,
+    required this.maxAttempts,
+    required this.staleDays,
+    required this.totalLeads,
+    required this.complete,
+    required this.queued,
+    required this.running,
+    required this.incomplete,
+    required this.failed,
+    required this.missing,
+    required this.coveragePercent,
+    required this.byCountry,
+    required this.bySegment,
+    required this.recentFailures,
+    required this.tokensTodayCoverage,
+    required this.tokensTodayShared,
+    required this.dailyTokenCapCoverage,
+    required this.dailyTokenCapShared,
+    required this.attemptsLastHour,
+    required this.completesLastHour,
+    required this.throughputPerMinLastHour,
+    required this.rateLimitPerMin,
+    required this.rabbitmqTransport,
+    this.lastCompletedAt,
+    this.nextRetryAt,
+    this.avgLatencyMsLastHour,
+    this.p95LatencyMsLastHour,
+  });
+  final String analysisVersion;
+  final bool enabled;
+  final bool aiConfigured;
+  final int concurrency;
+  final int maxAttempts;
+  final int staleDays;
+  final int totalLeads;
+  final int complete;
+  final int queued;
+  final int running;
+
+  /// Retrying with backoff (server alias `retrying`).
+  final int incomplete;
+  final int failed;
+  final int missing;
+  final double coveragePercent;
+  final List<CoverageBucket> byCountry;
+  final List<CoverageBucket> bySegment;
+  final List<CoverageFailure> recentFailures;
+  final int tokensTodayCoverage;
+  final int tokensTodayShared;
+  final int dailyTokenCapCoverage;
+  final int dailyTokenCapShared;
+  final int attemptsLastHour;
+  final int completesLastHour;
+  final double throughputPerMinLastHour;
+  final int rateLimitPerMin;
+  final bool rabbitmqTransport;
+  final DateTime? lastCompletedAt;
+  final DateTime? nextRetryAt;
+  final double? avgLatencyMsLastHour;
+  final double? p95LatencyMsLastHour;
+}
+
+/// One country/segment slice of the coverage summary.
+final class CoverageBucket {
+  const CoverageBucket({
+    required this.key,
+    required this.total,
+    required this.complete,
+    required this.queued,
+    required this.running,
+    required this.incomplete,
+    required this.failed,
+    required this.missing,
+    required this.coveragePercent,
+  });
+  final String key;
+  final int total;
+  final int complete;
+  final int queued;
+  final int running;
+  final int incomplete;
+  final int failed;
+  final int missing;
+  final double coveragePercent;
+}
+
+/// One recent coverage failure, exactly as the server reports it.
+final class CoverageFailure {
+  const CoverageFailure({
+    required this.leadId,
+    required this.status,
+    required this.attempts,
+    this.businessName,
+    this.countryCode,
+    this.lastError,
+    this.nextRetryAt,
+    this.updatedAt,
+  });
+  final String leadId;
+  final String status;
+  final int attempts;
+  final String? businessName;
+  final String? countryCode;
+  final String? lastError;
+  final DateTime? nextRetryAt;
+  final DateTime? updatedAt;
+}
+
 /// Result of the coverage enqueue sweep (inserted = newly queued
 /// missing leads, requeued = changed/stale leads queued again).
 final class CoverageEnqueueResult {

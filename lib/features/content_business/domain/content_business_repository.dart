@@ -5,6 +5,12 @@ import 'package:leadtend_app/core/errors/failure.dart';
 /// Presentation depends on this only; the data layer implements it.
 abstract interface class ContentBusinessRepository {
   Future<Result<JsonMap>> businesses({String? q, String? status});
+
+  /// `GET /api/v1/customer/businesses/stats`
+  /// (`customer.businesses.view`): caller's own business counts
+  /// by verification state, onboarding, pending documents and
+  /// invitations. Live-only, never cached.
+  Future<Result<JsonMap>> businessStats();
   Future<Result<JsonMap>> createBusiness(JsonMap body);
   Future<Result<JsonMap>> business(String id);
   Future<Result<JsonMap>> updateBusiness(String id, JsonMap body);
@@ -43,6 +49,11 @@ abstract interface class ContentBusinessRepository {
   Future<Result<JsonMap>> pollFeed(String id);
   Future<Result<JsonMap>> feedRuns(String id);
   Future<Result<JsonMap>> verificationQueue({String? status});
+
+  /// `GET /api/v1/business-verification/businesses/{id}`
+  /// (`business.verification.view`): one business under staff
+  /// verification review, fetched fresh on demand.
+  Future<Result<JsonMap>> verificationBusiness(String id);
   Future<Result<JsonMap>> verificationDecision(String id, JsonMap body);
   Future<Result<JsonMap>> reviewDocument(
     String id,

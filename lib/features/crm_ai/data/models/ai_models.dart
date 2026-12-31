@@ -234,6 +234,66 @@ abstract final class AiModels {
     jobsFailed: json.integer('jobs_failed') ?? 0,
   );
 
+  static CoverageBucket _bucket(JsonMap json) => CoverageBucket(
+    key: json.str('key') ?? '',
+    total: json.integer('total') ?? 0,
+    complete: json.integer('complete') ?? 0,
+    queued: json.integer('queued') ?? 0,
+    running: json.integer('running') ?? 0,
+    incomplete: json.integer('incomplete') ?? 0,
+    failed: json.integer('failed') ?? 0,
+    missing: json.integer('missing') ?? 0,
+    coveragePercent: json.decimal('coverage_percent') ?? 0,
+  );
+
+  static CoverageFailure _failure(JsonMap json) => CoverageFailure(
+    leadId: json.str('lead_id') ?? '',
+    status: json.str('status') ?? '',
+    attempts: json.integer('attempts') ?? 0,
+    businessName: json.str('business_name'),
+    countryCode: json.str('country_code'),
+    lastError: json.str('last_error'),
+    nextRetryAt: json.date('next_retry_at'),
+    updatedAt: json.date('updated_at'),
+  );
+
+  static AnalysisCoverageSummary coverageSummary(JsonMap json) =>
+      AnalysisCoverageSummary(
+        analysisVersion: json.str('analysis_version') ?? '',
+        enabled: json.boolean('enabled') ?? false,
+        aiConfigured: json.boolean('ai_configured') ?? false,
+        concurrency: json.integer('concurrency') ?? 0,
+        maxAttempts: json.integer('max_attempts') ?? 0,
+        staleDays: json.integer('stale_days') ?? 0,
+        totalLeads: json.integer('total_leads') ?? 0,
+        complete: json.integer('complete') ?? 0,
+        queued: json.integer('queued') ?? 0,
+        running: json.integer('running') ?? 0,
+        incomplete: json.integer('incomplete') ?? 0,
+        failed: json.integer('failed') ?? 0,
+        missing: json.integer('missing') ?? 0,
+        coveragePercent: json.decimal('coverage_percent') ?? 0,
+        byCountry: asJsonMapList(json['by_country']).map(_bucket).toList(),
+        bySegment: asJsonMapList(json['by_segment']).map(_bucket).toList(),
+        recentFailures: asJsonMapList(json['recent_failures'])
+            .map(_failure)
+            .toList(),
+        tokensTodayCoverage: json.integer('tokens_today_coverage') ?? 0,
+        tokensTodayShared: json.integer('tokens_today_shared') ?? 0,
+        dailyTokenCapCoverage: json.integer('daily_token_cap_coverage') ?? 0,
+        dailyTokenCapShared: json.integer('daily_token_cap_shared') ?? 0,
+        attemptsLastHour: json.integer('attempts_last_hour') ?? 0,
+        completesLastHour: json.integer('completes_last_hour') ?? 0,
+        throughputPerMinLastHour:
+            json.decimal('throughput_per_min_last_hour') ?? 0,
+        rateLimitPerMin: json.integer('rate_limit_per_min') ?? 0,
+        rabbitmqTransport: json.boolean('rabbitmq_transport') ?? false,
+        lastCompletedAt: json.date('last_completed_at'),
+        nextRetryAt: json.date('next_retry_at'),
+        avgLatencyMsLastHour: json.decimal('avg_latency_ms_last_hour'),
+        p95LatencyMsLastHour: json.decimal('p95_latency_ms_last_hour'),
+      );
+
   static CoverageEnqueueResult coverageEnqueue(JsonMap json) =>
       CoverageEnqueueResult(
         inserted: json.integer('inserted') ?? 0,
