@@ -90,4 +90,69 @@ final class BillingRepositoryImpl implements BillingRepository {
       sanitizeForCache: _sanitize,
     );
   }
+
+  // Wave 72 subscription actions: live only, never cached. The
+  // provider subscription id is deliberately absent from the cache
+  // allowlist above, so stale billing never offers an action.
+
+  @override
+  Future<Result<UpgradeOptions>> upgradeOptions(
+    String providerSubscriptionId,
+  ) async {
+    final result = await _remote.upgradeOptions(providerSubscriptionId);
+    return result.fold(
+      (json) => Ok(BillingModels.upgradeOptions(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<List<PlanTierOption>>> servicePlanTiers(
+    String serviceCode,
+  ) async {
+    final result = await _remote.servicePlans(serviceCode);
+    return result.fold((json) => Ok(BillingModels.planTiers(json)), Err.new);
+  }
+
+  @override
+  Future<Result<SubscriptionActionResult>> upgradeSubscription({
+    required String providerSubscriptionId,
+    required String tierKey,
+    required ProrationMode proration,
+  }) async {
+    final result = await _remote.upgradeSubscription(
+      providerSubscriptionId: providerSubscriptionId,
+      tierKey: tierKey,
+      proration: proration,
+    );
+    return result.fold((json) => Ok(BillingModels.actionResult(json)), Err.new);
+  }
+
+  @override
+  Future<Result<SubscriptionActionResult>> changePlan({
+    required String providerSubscriptionId,
+    required String serviceCode,
+    required String tierKey,
+    required ProrationMode proration,
+  }) async {
+    final result = await _remote.changePlan(
+      providerSubscriptionId: providerSubscriptionId,
+      serviceCode: serviceCode,
+      tierKey: tierKey,
+      proration: proration,
+    );
+    return result.fold((json) => Ok(BillingModels.actionResult(json)), Err.new);
+  }
+
+  @override
+  Future<Result<SubscriptionActionResult>> cancelSubscription({
+    required String providerSubscriptionId,
+    required CancelEffectiveFrom effectiveFrom,
+  }) async {
+    final result = await _remote.cancelSubscription(
+      providerSubscriptionId: providerSubscriptionId,
+      effectiveFrom: effectiveFrom,
+    );
+    return result.fold((json) => Ok(BillingModels.actionResult(json)), Err.new);
+  }
 }

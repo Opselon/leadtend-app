@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.73.0 — Billing subscription actions (wave 72)
+
+- Your own subscriptions can now be managed from Billing:
+  four previously unwired operations wired end-to-end —
+  GET /api/v1/customer/billing/subscriptions/{id}/upgrade-options
+  (`customer.billing.view`) and POST .../upgrade, .../plan-change
+  and .../cancel (`customer.billing.manage`, exact backend RBAC
+  guard keys). Manage appears only on live data with the view
+  permission; without manage permission the options are read-only
+  and nothing can be posted. Upgrade options are priced from the
+  real catalog with the server's proration estimate labelled as an
+  estimate; a tier whose card billing is not activated yet
+  (provider not ready — Paddle catalog sync / keys pending, the
+  honestly disabled state) shows that state and cannot be chosen.
+  Plan change lists the other tiers of the same service in the
+  same billing period (downgrades included) from the public
+  catalog. Every action asks for confirmation first (proration
+  timing for upgrade/plan change; end-of-period vs immediate for
+  cancel), server refusals show verbatim, and the billing list
+  refreshes only after the server confirms — the provider webhook
+  remains the confirming record, never a client-side success.
+  Crypto (non-card) subscriptions show the honest not-self-serve
+  note with no actions. Subscription cards now show the real
+  plan/provider and any scheduled cancellation. Denominator
+  497/688 -> 501/688 wired. Manifest still only INTERNET +
+  USE_BIOMETRIC, cleartext off. No GitHub release for this wave
+  (daily release cadence; v0.69.0 was published 2026-12-31
+  Tehran).
+
 ## 0.72.0 — Workspace creation (wave 71)
 
 - A new workspace can be created from Settings: one previously

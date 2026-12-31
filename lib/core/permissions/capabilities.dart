@@ -350,6 +350,9 @@ abstract final class Perm {
   static const customerProfileView = 'customer.profile.view';
   static const customerProfileUpdate = 'customer.profile.update';
   static const customerBillingView = 'customer.billing.view';
+  // Wave 72 (exact rbac_guard keys): upgrade-options is view;
+  // cancel / plan-change / upgrade are manage.
+  static const customerBillingManage = 'customer.billing.manage';
   static const customerBookingsView = 'customer.bookings.view';
   static const customerBookingsManage = 'customer.bookings.manage';
   // CRM directory (exact backend rbac_guard keys, wave 15).
