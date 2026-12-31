@@ -11,7 +11,7 @@ import 'package:leadtend_app/features/crm_operations/presentation/controllers/op
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Booking catalog + waitlist (wave 56), shown only inside the
+/// Booking catalog + waitlist, shown only inside the
 /// bookings tab (`bookings.view`); the sections fetch lazily when
 /// their segment is first selected. Writes need `bookings.manage`
 /// in the UI and platform-admin server-side — a refusal surfaces
@@ -26,7 +26,7 @@ class BookingCatalogSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     // No bookings.view = zero fetch, manage-only included
-    // (wave 80); the tab is gated the same way upstream.
+    //; the tab is gated the same way upstream.
     if (!ref.watch(capabilitiesProvider).has(Perm.bookingsView)) {
       return const EmptyState(
         icon: Icons.lock_outline,
@@ -375,7 +375,7 @@ class _HostCardState extends ConsumerState<_HostCard> {
     );
   }
 
-  /// Create/rotate the host ICS feed token (wave 80,
+  /// Create/rotate the host ICS feed token (
   /// bookings.manage + platform-admin, no step-up). Confirm
   /// first: the previous feed URL dies immediately. The new
   /// URL is shown exactly once and never cached, logged or
@@ -428,7 +428,7 @@ class _HostCardState extends ConsumerState<_HostCard> {
     );
   }
 
-  /// Sync the host's external calendar now (wave 82,
+  /// Sync the host's external calendar now (
   /// bookings.manage + platform-admin, no step-up, no body).
   /// The server outcome is shown verbatim: `ok` imports busy
   /// blocks, `failed` carries the reason and `not_configured`
@@ -992,7 +992,7 @@ class _NumberField extends StatelessWidget {
   );
 }
 
-/// Staff waitlist (wave 56): server-side status filter, offset
+/// Staff waitlist: server-side status filter, offset
 /// pagination with id dedupe, refresh only after server responses.
 /// Read-only — offers/conversions are driven by the server and the
 /// visitor's token link; there is no staff mutation endpoint.
@@ -1177,10 +1177,10 @@ class _WaitlistCard extends StatelessWidget {
 }
 
 /// The one and only place the rotated feed URL appears
-/// (wave 80). Non-poppable until explicitly dismissed; the
+///. Non-poppable until explicitly dismissed; the
 /// URL is copied only on an explicit tap and is never
 /// cached, logged or persisted anywhere.
-/// Verbatim server sync outcome (wave 82). `failed` and
+/// Verbatim server sync outcome. `failed` and
 /// `not_configured` are shown as the honest outcomes they are,
 /// never as success.
 class _SyncResultDialog extends StatelessWidget {

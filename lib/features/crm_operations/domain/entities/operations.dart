@@ -504,7 +504,7 @@ final class BookingSettings {
   }
 }
 
-// --- Booking catalog depth (wave 56) --------------------------------
+// --- Booking catalog depth --------------------------------
 // Backend contract (booking_catalog.rs + booking_waitlist.rs +
 // booking_admin.rs, rbac_guard.rs): reads need bookings.view plus the
 // platform workspace server-side; catalog writes need bookings.manage
@@ -537,8 +537,8 @@ bool isValidBookingSlug(String raw) {
   return true;
 }
 
-/// Queue quick-decision result (`ApprovalDecisionResponse`,
-/// wave 82): kind/id/status echoed by the server and `sent`
+/// Queue quick-decision result (`ApprovalDecisionResponse`
+/// kind/id/status echoed by the server and `sent`
 /// always false — approving from the queue never sends.
 final class ApprovalQueueDecision {
   const ApprovalQueueDecision({
@@ -553,7 +553,7 @@ final class ApprovalQueueDecision {
   final bool sent;
 }
 
-/// Host calendar-sync outcome (`BookingSyncResultDto`, wave 82).
+/// Host calendar-sync outcome (`BookingSyncResultDto`).
 /// `syncStatus` is `ok`, `failed` or `not_configured`; the last
 /// two still arrive as HTTP 200 — honest outcomes, not errors —
 /// and `lastSyncedAt` only advances on `ok`.
@@ -574,8 +574,8 @@ final class BookingHostSyncResult {
   final DateTime? lastSyncedAt;
 }
 
-/// Rotated host ICS feed credential (`BookingFeedTokenDto`,
-/// wave 80). The feed URL embeds the plaintext token and is
+/// Rotated host ICS feed credential (`BookingFeedTokenDto`.
+/// The feed URL embeds the plaintext token and is
 /// returned exactly once by the server (only its hash is
 /// stored); it must never be cached, logged or persisted —
 /// show it once, then drop it.
@@ -850,7 +850,7 @@ final class BookingStats {
   final int eventTypes;
 }
 
-// --- Staff invoices (wave 39) ---------------------------------------
+// --- Staff invoices ---------------------------------------
 // Backend contract (pricing_invoices.rs + rbac_guard.rs): reads need
 // payments.view, writes payments.manage. PUT and PATCH both take the
 // full InvoiceInput and both only edit drafts (order-linked invoices
@@ -1024,13 +1024,13 @@ List<String> allowedInvoiceStatuses(String? from) => switch (from) {
   _ => const [],
 };
 
-// --- Staff payments + contracts picker (wave 40) ---------------------
-// Backend contract (wave6.rs + payments.rs + rbac_guard.rs):
+// --- Staff payments + contracts picker ---------------------
+// Backend contract (payments.rs + rbac_guard.rs):
 // recorded payments read payments.view / write payments.manage;
 // the checkout ledger + unreconciled events additionally require
 // platform-admin server-side, so non-platform staff honestly get
 // 403 there. Contracts list (contracts.view) is only the picker
-// for recording a payment this wave; create/patch is next wave.
+// for recording a payment yet; create/patch comes later.
 
 abstract final class PaymentStatus {
   static const recorded = 'recorded';
@@ -1113,7 +1113,7 @@ abstract final class ContractPricingModel {
   ];
 }
 
-/// CreateContractRequest / PatchContractRequest body (wave 41).
+/// CreateContractRequest / PatchContractRequest body.
 /// Null optionals are omitted on the wire. Create requires title,
 /// whole-USD value and at least one of opportunity/lead/account
 /// (schema description); patch sends only provided fields, so
@@ -1238,7 +1238,7 @@ abstract final class MessageDirection {
 }
 
 /// Recorded-message status. There is deliberately no `sent`:
-/// the backend never sends anything (wave 42).
+/// the backend never sends anything.
 abstract final class MessageStatus {
   static const known = ['recorded', 'draft', 'approved', 'discarded'];
 }
@@ -1248,7 +1248,7 @@ bool _isUuid(String value) => RegExp(
   r'[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
 ).hasMatch(value.trim());
 
-/// CreateConversationRequest body (wave 42). Channel is
+/// CreateConversationRequest body. Channel is
 /// required; at least one linked record (lead, account,
 /// contact or opportunity UUID) is required server-side.
 /// Null optionals are omitted on the wire.
@@ -1292,7 +1292,7 @@ final class ConversationInput {
   }
 }
 
-/// CreateMessageRequest body (wave 42). Record-only: the
+/// CreateMessageRequest body. Record-only: the
 /// backend stores the message and never sends it; approving
 /// a message does not send it either. Direction and a
 /// non-empty body are required; null optionals are omitted.
@@ -1372,7 +1372,7 @@ abstract final class MeetingStatus {
 abstract final class ProposalStatus {
   // Backend enum verbatim. There is deliberately no `sent`:
   // proposals are records only and nothing is ever sent by
-  // creating or patching one (wave 43); `issued` only records
+  // creating or patching one; `issued` only records
   // what happened outside the app.
   static const known = [
     'draft',
@@ -1384,7 +1384,7 @@ abstract final class ProposalStatus {
   ];
 }
 
-/// CreateMeetingRequest / PatchMeetingRequest body (wave 43).
+/// CreateMeetingRequest / PatchMeetingRequest body.
 /// Title and starts_at are required; create additionally
 /// requires at least one linked record (lead, account, contact
 /// or opportunity UUID). Link ids exist only on create, not
@@ -1470,7 +1470,7 @@ final class AdminMeeting {
 }
 
 /// CreateProposalRequest / PatchProposalRequest body
-/// (wave 43). Title is required; create additionally requires
+///. Title is required; create additionally requires
 /// at least one of opportunity, lead or account. `amount_usd`
 /// is whole USD and stays omitted when not yet agreed. Link
 /// ids exist only on create, not patch. Null optionals are
@@ -1639,7 +1639,7 @@ final class ReprocessResult {
 }
 
 /// One guardrail violation from `POST /api/v1/pricing-config/check`
-/// (wave 52): server `code` + `detail`, shown verbatim.
+///: server `code` + `detail`, shown verbatim.
 final class PricingViolation {
   const PricingViolation(this.fields);
   final JsonMap fields;
@@ -1660,7 +1660,7 @@ final class PricingCheckResult {
       .toList(growable: false);
 }
 
-/// One marketed service from `GET /api/v1/services` (wave 52):
+/// One marketed service from `GET /api/v1/services`:
 /// the reference catalog row (code/title/group/tagline/pricing
 /// model types only — the backend deliberately has no price).
 final class CatalogService {
@@ -1674,7 +1674,7 @@ final class CatalogService {
   List<String> get targetIndustries => fields.stringList('target_industries');
 }
 
-/// One transactional mail in the delivery ledger (wave 55).
+/// One transactional mail in the delivery ledger.
 /// The body is never exposed by the backend (it may carry a
 /// single-use token); [recipientEmail] is staff-visible PII and
 /// is never cached on device.
@@ -1748,7 +1748,7 @@ final class MailDispatchResult {
 }
 
 /// One platform-admin erasure request row (`GET
-/// /api/v1/admin/erasure-requests`, wave 74). Subject/workspace
+/// /api/v1/admin/erasure-requests`). Subject/workspace
 /// ids and the reason are staff PII: live-only, never cached.
 /// Legal-hold counts come from the server snapshot taken when
 /// the request was created.
@@ -1787,8 +1787,7 @@ final class AdminErasureRequest {
   ];
 }
 
-/// Failed-work counts (`GET /api/v1/admin/dead-letter`, wave
-/// 74). A source named in [unavailableSources] errored on the
+/// Failed-work counts (`GET /api/v1/admin/dead-letter`). A source named in [unavailableSources] errored on the
 /// server: its count is unknown and must never render as 0.
 final class DeadLetterSummary {
   const DeadLetterSummary(this.fields);
@@ -1805,8 +1804,8 @@ final class DeadLetterSummary {
   bool get analysisUnavailable => unavailableSources.contains('analysis_jobs');
 }
 
-/// Platform-admin usage totals (`GET /api/v1/admin/usage`,
-/// wave 75): aggregates only, no tenant rows. [storageBytes]
+/// Platform-admin usage totals (`GET /api/v1/admin/usage`
+/// aggregates only, no tenant rows. [storageBytes]
 /// is null when the server does not track byte size — unknown,
 /// never zero; [missingDimensions] names what is not measured.
 /// Live-only, never cached.

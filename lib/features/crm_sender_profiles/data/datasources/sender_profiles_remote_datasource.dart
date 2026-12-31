@@ -2,8 +2,8 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
 
-/// Real endpoints only (backend wave-34 audit,
-/// sender-profiles 0/4 before this wave). List answers
+/// Real endpoints only (backend audit,
+/// sender-profiles 0/4 previously). List answers
 /// `{items}` with an optional server-side `channel` filter;
 /// create answers 201 and update 200 with the bare row;
 /// delete answers 204. Profiles are display identity only —

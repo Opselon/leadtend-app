@@ -1,4 +1,4 @@
-// Pure-Dart two-factor (TOTP) entities (wave 59).
+// Pure-Dart two-factor (TOTP) entities.
 //
 // Shapes verified against the backend handler
 // (`apps/api/src/features/mfa.rs` + `crates/api-contracts/src/auth.rs`):

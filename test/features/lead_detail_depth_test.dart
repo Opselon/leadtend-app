@@ -1,4 +1,4 @@
-// Wave 48: lead detail depth — contact points CRUD, media
+//: lead detail depth — contact points CRUD, media
 // references, provenance, analysis job detail. Payload-contract
 // tests capture exact method/path/body; widget tests prove
 // permission gating (zero fetch without the view key, customer

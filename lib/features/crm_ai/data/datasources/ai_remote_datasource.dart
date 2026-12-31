@@ -2,13 +2,13 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
 
-/// Real endpoints only (backend OpenAPI wave-27 audit: 333
+/// Real endpoints only (backend OpenAPI audit: 333
 /// operations / 253 paths; AI surface 14, of which only
 /// ai-engine/status was referenced before, by crm_operations).
 /// Envelopes differ per endpoint: ai-engine and ai status/usage/
 /// batches/coverage return bare typed objects and
 /// `{items,total,limit,offset}` lists; only `GET /ai/overview`
-/// uses the Wave6 `{data:{...}}` envelope.
+/// uses the `{data:{...}}` envelope.
 final class AiRemoteDataSource {
   const AiRemoteDataSource(this._api);
   final ApiClient _api;
@@ -73,7 +73,7 @@ final class AiRemoteDataSource {
   Future<Result<JsonMap>> startAnalysisBatch(JsonMap body) =>
       _api.postMap('/api/v1/ai/analysis/batches', body: body);
 
-  /// AI token budget overview (ai.usage.view, wave 75).
+  /// AI token budget overview (ai.usage.view).
   Future<Result<JsonMap>> budget() => _api.getMap('/api/v1/ai/budget');
 
   /// Replace the AI token budget (ai.budgets.manage + fresh

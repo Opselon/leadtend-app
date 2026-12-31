@@ -1,4 +1,4 @@
-// Master wave: growth hub (contact triage 5 + saved segments 7 +
+// growth hub (contact triage 5 + saved segments 7 +
 // sender profiles 4 = 16 backend operations). Payload-contract tests
 // capture the exact method/path/body the real repository emits
 // (verified OpenAPI schemas + backend rbac_guard keys); widget tests

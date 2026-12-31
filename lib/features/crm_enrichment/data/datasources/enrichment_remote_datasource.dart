@@ -2,8 +2,8 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
 
-/// Real endpoints only (backend OpenAPI wave-26 audit, enrichment
-/// 0/7 before this wave). Object responses use the Wave6Object
+/// Real endpoints only (backend OpenAPI audit, enrichment
+/// 0/7 previously). Object responses use the object-response envelope
 /// envelope `{data: {...}}`; lists use `{items, total}`.
 final class EnrichmentRemoteDataSource {
   const EnrichmentRemoteDataSource(this._api);

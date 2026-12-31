@@ -13,7 +13,7 @@ import 'package:leadtend_app/features/crm_operations/presentation/controllers/op
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Staff invoice lifecycle (wave 39): list, detail, create, full
+/// Staff invoice lifecycle: list, detail, create, full
 /// edit (PUT), notes patch (PATCH — the server takes the full
 /// record, there is no partial body), draft-only delete, status
 /// transitions, send (rotates the share link, emails when SMTP is

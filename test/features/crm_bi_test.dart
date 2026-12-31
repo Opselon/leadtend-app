@@ -317,7 +317,7 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(_harness(_FakeBiRepository()));
     await tester.pumpAndSettle();
-    // Once in KPI values, once in All KPI definitions (wave 69).
+    // Once in KPI values, once in All KPI definitions.
     expect(find.text('Win rate'), findsNWidgets(2));
     expect(find.text('Unavailable'), findsWidgets);
     expect(find.textContaining('source data missing'), findsOneWidget);

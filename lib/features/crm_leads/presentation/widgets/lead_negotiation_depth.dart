@@ -10,7 +10,7 @@ import 'package:leadtend_app/features/crm_leads/domain/entities/lead_subresource
 import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Negotiation depth (wave 47): session summary, event recording,
+/// Negotiation depth: session summary, event recording,
 /// assist suggestions and rehearsal simulation for one lead.
 ///
 /// Honesty contract, mirrored from the backend: recording an event

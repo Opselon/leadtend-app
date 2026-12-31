@@ -334,7 +334,7 @@ final class FakeOperationsRepository implements OperationsRepository {
   @override
   Future<Result<ApprovalAging>> approvalAging() async => Ok(aging);
 
-  // --- Tasks + trash (wave 66 fixtures) ---------------------------
+  // --- Tasks + trash (fixtures) ---------------------------
   List<CrmTask> taskItems = [];
   List<TrashItem> trashItems = [];
   int trashRestoreWindowDays = 30;
@@ -592,7 +592,7 @@ final class FakeOperationsRepository implements OperationsRepository {
     return Ok(next);
   }
 
-  // --- Booking catalog depth (wave 56) test state ------------------
+  // --- Booking catalog depth test state ------------------
   BookingStats bookingStatsValue = const BookingStats(
     byStatus: [],
     completed: 0,
@@ -802,7 +802,7 @@ final class FakeOperationsRepository implements OperationsRepository {
     );
   }
 
-  // --- Staff invoices (wave 39) test state -------------------------
+  // --- Staff invoices test state -------------------------
   List<AdminInvoice> invoiceItems = [];
   Failure? invoiceFailure;
   String invoiceEmailStatus = 'not_configured';
@@ -940,7 +940,7 @@ final class FakeOperationsRepository implements OperationsRepository {
     return Ok(_withStatus(_invoiceById(id), status));
   }
 
-  // --- Staff payments (wave 40) test state -------------------------
+  // --- Staff payments test state -------------------------
   List<AdminPayment> paymentItems = [];
   List<AdminContract> contractItems = [];
   CheckoutLedger checkoutLedgerData = const CheckoutLedger({
@@ -1072,7 +1072,7 @@ final class FakeOperationsRepository implements OperationsRepository {
     return Ok(updated);
   }
 
-  // --- Staff conversations (wave 42) test state --------------------
+  // --- Staff conversations test state --------------------
   List<AdminConversation> conversationItems = [];
   List<ConversationMessage> messageItems = [];
   Failure? conversationFailure;
@@ -1183,7 +1183,7 @@ final class FakeOperationsRepository implements OperationsRepository {
     return Ok(created);
   }
 
-  // --- Staff meetings + proposals (wave 43) test state ------------
+  // --- Staff meetings + proposals test state ------------
   List<AdminMeeting> meetingItems = [];
   List<AdminProposal> proposalItems = [];
   Failure? meetingFailure;
@@ -1700,7 +1700,7 @@ final class FakeOperationsRepository implements OperationsRepository {
     return const Ok(null);
   }
 
-  // Wave 52 fixtures.
+  // fixtures.
   PricingCheckResult pricingCheckResult = const PricingCheckResult({
     'quotable_as_written': true,
     'violations': <Object?>[],
@@ -1723,7 +1723,7 @@ final class FakeOperationsRepository implements OperationsRepository {
     return Ok(servicesCatalogItems);
   }
 
-  // Wave 55 fixtures.
+  // fixtures.
   MailOutboxPage mailPage = const MailOutboxPage(
     items: [],
     total: 0,
@@ -1803,7 +1803,7 @@ final class FakeOperationsRepository implements OperationsRepository {
     );
   }
 
-  // Wave 74 fixtures.
+  // fixtures.
   List<AdminErasureRequest> erasureRequests = const [];
   int erasureCalls = 0;
   final List<Map<String, Object?>> erasureCreates = [];

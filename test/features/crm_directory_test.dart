@@ -1,4 +1,4 @@
-// Wave 15: staff directory (contacts + accounts). Payload-contract
+//: staff directory (contacts + accounts). Payload-contract
 // tests capture the exact method/path/body the real repository emits
 // (verified OpenAPI schemas + backend rbac_guard keys); widget tests
 // prove segments/actions render and fetch only with their permission,

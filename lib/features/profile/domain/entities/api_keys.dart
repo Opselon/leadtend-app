@@ -1,4 +1,4 @@
-// Pure-Dart API-key entities (wave 58): workspace API keys for the
+// Pure-Dart API-key entities: workspace API keys for the
 // public API.
 //
 // Shapes verified against the backend handler

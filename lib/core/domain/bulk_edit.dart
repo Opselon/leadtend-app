@@ -1,7 +1,7 @@
 import 'package:leadtend_app/core/domain/json_record.dart';
 
 /// Outcome of one atomic bulk edit (`POST /leads/bulk-update`,
-/// `POST /accounts/bulk-update`, wave 67). `applied` is false on
+/// `POST /accounts/bulk-update`). `applied` is false on
 /// a dry run or when any item failed validation — in both cases
 /// the server wrote nothing. Per-item messages are shown
 /// verbatim; nothing here is invented client-side.

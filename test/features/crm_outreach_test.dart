@@ -1,4 +1,4 @@
-// Wave 25: outreach planner (9 backend operations, previously
+//: outreach planner (9 backend operations, previously
 // 0/9 in the OpenAPI audit of 333 operations / 253 paths).
 // Payload-contract tests capture the exact method/path/body the
 // real repository emits; widget tests prove the page fetches

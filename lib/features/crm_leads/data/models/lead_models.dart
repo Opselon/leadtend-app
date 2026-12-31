@@ -138,7 +138,7 @@ abstract final class LeadModels {
       .map((item) => AnalysisJob(JsonRecord(item)))
       .toList(growable: false);
 
-  // Lead lifecycle (wave 50).
+  // Lead lifecycle.
   /// `{data: {items,total,leads_scanned,leads_total,truncated,basis}}`.
   static DuplicateCandidates duplicateCandidates(JsonMap json) {
     final data = json.nested('data');

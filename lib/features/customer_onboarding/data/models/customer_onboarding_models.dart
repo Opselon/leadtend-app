@@ -1,7 +1,7 @@
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/features/customer_onboarding/domain/entities/onboarding.dart';
 
-/// JSON → entity mapping for customer onboarding (wave 63).
+/// JSON → entity mapping for customer onboarding.
 /// Missing fields stay null/empty; the UI shows honest states
 /// instead of invented values.
 abstract final class CustomerOnboardingModels {

@@ -2,8 +2,8 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
 
-/// Real endpoints only (backend OpenAPI wave-25 audit, outreach 0/9
-/// before this wave). Planning never sends.
+/// Real endpoints only (backend OpenAPI audit, outreach 0/9
+/// previously). Planning never sends.
 final class OutreachRemoteDataSource {
   const OutreachRemoteDataSource(this._api);
   final ApiClient _api;

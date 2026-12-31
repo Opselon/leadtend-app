@@ -9,7 +9,7 @@ import 'package:leadtend_app/features/crm_operations/domain/entities/operations.
 import 'package:leadtend_app/features/crm_operations/presentation/controllers/operations_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Mail delivery ledger (wave 55). Rendered only with
+/// Mail delivery ledger. Rendered only with
 /// `mail.view` (the tab itself is gated in OperationsPage, so a
 /// session without the key fetches nothing); dispatch/retry
 /// additionally need `mail.manage`. The backend also requires

@@ -12,7 +12,7 @@ import 'package:leadtend_app/features/crm_ai/domain/entities/ai.dart';
 ///
 /// Every provider is keyed to the active workspace: switching
 /// workspace or account rebuilds them, so one tenant's AI data can
-/// never render under another (wave-26 review lesson, applied
+/// never render under another (review lesson, applied
 /// from the start). Data and state providers are autoDispose, so
 /// leaving the page drops staff data entirely; state notifiers
 /// also reset on workspace switch via the watch in build().
@@ -51,7 +51,7 @@ final centerOverviewProvider = FutureProvider.autoDispose<AiCenterOverview>((
   return result.fold((overview) => overview, (failure) => throw failure);
 });
 
-/// AI token budget (wave 75). Watched only by the Budget tab
+/// AI token budget. Watched only by the Budget tab
 /// section gated on `ai.usage.view`; without that key nothing
 /// is fetched. Live-only, never cached.
 final aiBudgetProvider = FutureProvider.autoDispose<AiBudget>((ref) async {

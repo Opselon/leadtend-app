@@ -9,7 +9,7 @@ import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_leads/domain/entities/lead_subresources.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Negotiation board (wave 47): staff pipeline view over
+/// Negotiation board: staff pipeline view over
 /// `GET /negotiation/board` (`negotiation.view`). Stage chips carry
 /// the server's unfiltered per-stage counts; the list is one
 /// filtered page at a time with load-more. Sessions without the

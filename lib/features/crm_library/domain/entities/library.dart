@@ -1,8 +1,8 @@
 import 'package:leadtend_app/core/domain/json_record.dart';
 
-/// Tag management & global media library (wave 51). Entities wrap
+/// Tag management & global media library. Entities wrap
 /// the backend's documented JSON verbatim (`TagResponse`,
-/// `TagListResponse`, Wave6 `items`/`total` list envelope and the
+/// `TagListResponse`, `items`/`total` list envelope and the
 /// `data` object envelope on create); a missing field stays null
 /// and the UI shows an honest empty state — nothing is invented.
 
@@ -57,7 +57,7 @@ final class MediaAsset {
   DateTime? get updatedAt => fields.date('updated_at');
 }
 
-/// Media list page. The Wave6 envelope carries only `items` and
+/// Media list page. The data envelope carries only `items` and
 /// `total`; [limit]/[offset] echo the request that produced it.
 final class MediaPage {
   const MediaPage(this.fields, {required this.limit, required this.offset});

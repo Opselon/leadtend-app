@@ -11,7 +11,7 @@ import 'package:leadtend_app/features/crm_operations/presentation/pages/conversa
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Staff conversations (wave 42): the full conversations
+/// Staff conversations: the full conversations
 /// group 4/4 (list, create, messages, record message).
 ///
 /// The tab renders — and fetches — only with
@@ -35,7 +35,7 @@ class _ConversationsAdminTabState extends ConsumerState<ConversationsAdminTab> {
   String? _loadMoreError;
 
   /// Bumped on filter change/refresh so a load-more response
-  /// for a stale filter is discarded (wave 41 review pattern).
+  /// for a stale filter is discarded (review pattern).
   int _generation = 0;
 
   Future<void> _loadMore(int loaded) async {
@@ -252,7 +252,7 @@ class _ConversationCard extends StatelessWidget {
 
 /// Create form state: channel, optional subject, and exactly
 /// one linked record chosen by type with its UUID pasted in.
-/// No picker infrastructure is invented for this wave.
+/// No picker infrastructure is invented for this.
 final class _ConversationForm {
   final subject = TextEditingController();
   final linkedId = TextEditingController();

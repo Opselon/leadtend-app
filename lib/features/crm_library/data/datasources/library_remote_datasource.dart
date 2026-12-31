@@ -2,7 +2,7 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
 
-/// Tag management & media library endpoints (wave 51). All under
+/// Tag management & media library endpoints. All under
 /// `/api/v1`, session auth.
 final class LibraryRemoteDataSource {
   const LibraryRemoteDataSource(this._api);

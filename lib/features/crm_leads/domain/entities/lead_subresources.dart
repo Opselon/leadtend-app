@@ -348,8 +348,8 @@ final class LeadAnalysisCoverage {
   bool? get isComplete => _completeness.boolean('complete');
 }
 
-/// Negotiation session (`GET|POST /leads/{id}/negotiation/session`,
-/// wave 47). [contextSummary] is the server-built compact summary;
+/// Negotiation session (`GET|POST /leads/{id}/negotiation/session`
+/// [contextSummary] is the server-built compact summary;
 /// [summary] carries the structured excerpts. Reading never creates
 /// a session — creation is the explicit POST (`negotiation.update`).
 final class NegotiationSession {
@@ -512,7 +512,7 @@ abstract final class NegotiationStages {
 
 /// Lead contact point (`GET /leads/{id}/contact-points`,
 /// `fields.lead.contact.view`; writes need
-/// `fields.lead.contact.update`, wave 48). Values are staff PII:
+/// `fields.lead.contact.update`). Values are staff PII:
 /// shown only behind the view key and never cached by the app.
 final class LeadContactPoint {
   const LeadContactPoint(this.record);
@@ -547,7 +547,7 @@ abstract final class ContactChannels {
 }
 
 /// Lead media reference (`GET /leads/{id}/media`, `media.view`;
-/// writes need `media.manage`, wave 48). A reference only: the app
+/// writes need `media.manage`). A reference only: the app
 /// shows the URL as text and never fetches/renders the remote
 /// asset, so viewing a lead makes no third-party request.
 final class LeadMediaReference {
@@ -573,7 +573,7 @@ abstract final class MediaKinds {
 }
 
 /// One per-attribute provenance row (`GET /leads/{id}/provenance`,
-/// `fields.lead.provenance.view`, wave 48). Keys mirror the
+/// `fields.lead.provenance.view`). Keys mirror the
 /// backend `crm.attribute_provenance` row returned verbatim;
 /// missing values stay null and are never invented.
 final class LeadProvenanceEntry {
@@ -591,14 +591,14 @@ final class LeadProvenanceEntry {
   DateTime? get updatedAt => fields.date('updated_at');
 }
 
-/// Analysis-point kinds (`AnalysisKindDto`, wave 67 create).
+/// Analysis-point kinds (`AnalysisKindDto`, create).
 abstract final class AnalysisKinds {
   static const all = ['strength', 'weakness', 'opportunity', 'approach'];
 }
 
-/// Soft-delete receipt (`DELETE /leads/{id}`, wave 67): the lead
+/// Soft-delete receipt (`DELETE /leads/{id}`): the lead
 /// lands in trash and stays restorable until [restoreUntil]
-/// (restore shipped in wave 66). Values are the server's own.
+/// (restore shipped in). Values are the server's own.
 final class LeadTrashReceipt {
   const LeadTrashReceipt(this.fields);
   final JsonMap fields;

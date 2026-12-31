@@ -129,7 +129,7 @@ class BillingPage extends ConsumerWidget {
                         '${r.fields.date('due_date') == null ? '' : ' · Due ${Fmt.date(r.fields.date('due_date'))}'}',
                     portalUrl: cached.value.customerPortalUrl,
                   ),
-                  // Wave 73: typed lifecycle payments + purchased
+                  //: typed lifecycle payments + purchased
                   // services, live only, gated on
                   // customer.billing.view (zero fetches without it).
                   CustomerPaymentsTab(canView: canView),
@@ -250,7 +250,7 @@ class _RecordList extends StatelessWidget {
       url.startsWith('http') ? url : '${AppConfig.apiBaseUrl}$url';
 }
 
-/// Own subscriptions with a Manage action (wave 72). The action is
+/// Own subscriptions with a Manage action. The action is
 /// offered only on live (non-stale) data carrying a provider
 /// subscription id and only with `customer.billing.view`; the
 /// sheet itself gates every mutation on

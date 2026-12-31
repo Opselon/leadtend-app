@@ -93,7 +93,7 @@ final class UserSessionInfo {
   final String? userAgent;
 }
 
-/// Outcome of the first sign-in factor (wave 59). When the
+/// Outcome of the first sign-in factor. When the
 /// account has two-factor enabled, the password alone creates no
 /// session: the server sets a short-lived HttpOnly challenge
 /// cookie and answers `mfa_required` with no identity fields.

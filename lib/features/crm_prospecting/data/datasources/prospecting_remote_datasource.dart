@@ -2,8 +2,8 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
 
-/// Real endpoints only (backend OpenAPI wave-28 audit, prospecting
-/// 0/5 before this wave). All five responses are bare typed objects
+/// Real endpoints only (backend OpenAPI audit, prospecting
+/// 0/5 previously). All five responses are bare typed objects
 /// (no `{data: ...}` envelope): search page, place summary, lead,
 /// provider status and `{items}` history.
 final class ProspectingRemoteDataSource {

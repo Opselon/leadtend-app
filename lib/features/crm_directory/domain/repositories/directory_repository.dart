@@ -74,8 +74,7 @@ abstract interface class DirectoryRepository {
     String pointId,
   );
 
-  /// `POST /accounts/bulk-update` (`accounts.bulk_update`, wave
-  /// 67): one patch applied atomically after per-account
+  /// `POST /accounts/bulk-update` (`accounts.bulk_update`): one patch applied atomically after per-account
   /// validation. Omitted fields stay unchanged; with [dryRun]
   /// the server validates and previews only.
   Future<Result<BulkEditOutcome>> bulkUpdateAccounts(

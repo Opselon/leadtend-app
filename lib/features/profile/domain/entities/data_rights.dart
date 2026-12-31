@@ -1,4 +1,4 @@
-/// Pure-Dart data-rights entities (wave 57): self-service data
+/// Pure-Dart data-rights entities: self-service data
 /// export and account/workspace erasure.
 ///
 /// Shapes verified against the backend handler

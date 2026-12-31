@@ -7,7 +7,7 @@ import 'package:leadtend_app/features/billing/domain/entities/billing.dart';
 import 'package:leadtend_app/features/billing/presentation/controllers/billing_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Manage one of the caller's own subscriptions (wave 72):
+/// Manage one of the caller's own subscriptions:
 /// upgrade options, upgrade, plan change (incl. downgrade) and
 /// cancel. Permission-gated by the caller: without
 /// `customer.billing.view` nothing is fetched; without

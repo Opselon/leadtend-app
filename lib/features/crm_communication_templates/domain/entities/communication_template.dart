@@ -1,4 +1,4 @@
-/// Communication-template domain (wave 32): record-only staff
+/// Communication-template domain: record-only staff
 /// templates (`engagement.communication_templates`). A template
 /// is a stored record for a channel; nothing is sent from here
 /// and the backend exposes no update or delete operation for

@@ -1,4 +1,4 @@
-/// Sender-profile domain (wave 34): display-identity profiles
+/// Sender-profile domain: display-identity profiles
 /// per channel (WhatsApp number, Instagram handle, email
 /// address as shown to recipients). Display identity only —
 /// never a credential, and nothing here sends a message.

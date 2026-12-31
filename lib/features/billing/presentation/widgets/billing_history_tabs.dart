@@ -8,7 +8,7 @@ import 'package:leadtend_app/features/billing/domain/entities/billing.dart';
 import 'package:leadtend_app/features/billing/presentation/widgets/subscription_manage_sheet.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Own payments with canonical lifecycle states (wave 73,
+/// Own payments with canonical lifecycle states (
 /// `GET /customer/payments`, `customer.billing.view`). Live only:
 /// nothing is cached, a pending payment is never shown as paid,
 /// and without the view permission nothing is fetched at all.
@@ -219,10 +219,10 @@ class _CustomerPaymentsTabState extends ConsumerState<CustomerPaymentsTab> {
   }
 }
 
-/// Own purchased services (wave 73, `GET /customer/services`,
+/// Own purchased services (`GET /customer/services`,
 /// `customer.billing.view`): subscriptions plus paid one-time
 /// orders with real catalog titles/prices. When the server flags
-/// `upgrade_available`, the action opens the wave-72 manage sheet;
+/// `upgrade_available`, the action opens the subscription manage sheet;
 /// without the view permission nothing is fetched.
 class PurchasedServicesTab extends ConsumerStatefulWidget {
   const PurchasedServicesTab({

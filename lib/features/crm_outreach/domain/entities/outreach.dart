@@ -1,4 +1,4 @@
-/// Outreach planner domain (wave 25). Planning NEVER sends: the
+/// Outreach planner domain. Planning NEVER sends: the
 /// backend contract states `sent` is always false and queue statuses
 /// are planned/done/skipped/cancelled — there is no sent state and
 /// this client exposes no send action.

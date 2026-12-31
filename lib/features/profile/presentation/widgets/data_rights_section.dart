@@ -10,7 +10,7 @@ import 'package:leadtend_app/features/profile/presentation/controllers/profile_c
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// Data rights (wave 57): self-service export and erasure, rendered
+/// Data rights: self-service export and erasure, rendered
 /// only with `data.export` (the caller gates; nothing is fetched
 /// without it). Every state shown is the server's. Export bundles
 /// contain personal data: they go straight to the platform share

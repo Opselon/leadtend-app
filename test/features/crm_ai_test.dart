@@ -1,10 +1,10 @@
-// Wave 27: AI center (14 backend operations: 7 ai-engine + 7 ai,
+//: AI center (14 backend operations: 7 ai-engine + 7 ai,
 // of which only ai-engine/status was referenced before, by
 // crm_operations; OpenAPI audit denominator 333 operations /
 // 253 paths). Payload-contract tests capture the exact
 // method/path/query/body the real repository emits against the
 // real envelopes (bare typed objects, {items,total,limit,offset}
-// lists, Wave6 {data:{...}} only for GET /ai/overview); widget
+// lists, data-envelope {data:{...}} only for GET /ai/overview); widget
 // tests prove no-view fetches nothing, each tab/section fetches
 // only with its own view key, writes render only with the exact
 // write keys (batch start also needs scope all), and approval
@@ -346,7 +346,7 @@ void main() {
       expect(adapter.calls.last.$2, contains('/api/v1/ai/usage'));
       expect(usage.valueOrNull!.items.single.operation, 'lead_analysis');
 
-      // Wave6 envelope, exact backend ai_overview_data shape.
+      // data envelope, exact backend ai_overview_data shape.
       adapter.responseBody = {
         'data': {
           'approval_queue': {

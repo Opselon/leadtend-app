@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.85.0 — Meaningful domain names everywhere (naming law)
+
+- Owner's naming law applied repo-wide: development-sequence names
+  are gone from source. 33 test files renamed to pure domain names
+  (for example `customer_onboarding_test.dart`,
+  `ics_contact_invitation_test.dart`); sequence references removed
+  from comments and docs across 216 Dart files and 6 documents; the
+  backend envelope schema name in comments became "data/object/list
+  response envelope". No class, variable, route or API field carried
+  a sequence name, so no public API changed and no alias was needed.
+- Audit recorded in `docs/audits/meaningful-names/` (four CSVs:
+  meaningless names, misplaced files, broken/orphan, rename map).
+  Two orphan dashboard files and two redundant `.gitkeep`
+  placeholders deleted; broken references found: none.
+- `AGENTS.md` now states the binding naming law and the rule that
+  every new file/route/directory documents its purpose and
+  dependencies; CONTRIBUTING and the PR template repeat it.
+  `tool/check_meaningful_names.sh` (CI step) and
+  `test/meaningful_names_guard_test.dart` fail on any new
+  sequence-numbered path or identifier; allowlist is history only
+  (this changelog and the audit directory).
+- No behaviour change. No GitHub release for this change (daily
+  release cadence).
+
 ## 0.84.0 — Observability summary + developer docs & usage (wave 83)
 
 - Three unwired operations are wired end-to-end: GET

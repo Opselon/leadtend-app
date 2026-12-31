@@ -94,7 +94,7 @@ abstract final class OperationsModels {
     effectiveSource: json.str('effective_source'),
   );
 
-  // Booking catalog depth (wave 56): flat DTOs, lists are bare
+  // Booking catalog depth: flat DTOs, lists are bare
   // arrays (parsed from the raw body, never an envelope guess).
   static BookingHost bookingHost(JsonMap json) => BookingHost(
     id: json.str('id') ?? '',
@@ -297,7 +297,7 @@ abstract final class OperationsModels {
     offset: json.integer('offset') ?? 0,
   );
 
-  /// Wave6ObjectResponse `{data: row}`.
+  /// object-response envelope `{data: row}`.
   static AdminPayment adminPayment(JsonMap json) =>
       AdminPayment(JsonRecord(json.nested('data')));
 
@@ -311,7 +311,7 @@ abstract final class OperationsModels {
     offset: json.integer('offset') ?? 0,
   );
 
-  /// Wave6ObjectResponse `{data: row}`.
+  /// object-response envelope `{data: row}`.
   static AdminContract adminContract(JsonMap json) =>
       AdminContract(JsonRecord(json.nested('data')));
 
@@ -325,7 +325,7 @@ abstract final class OperationsModels {
     offset: json.integer('offset') ?? 0,
   );
 
-  /// Wave6ObjectResponse `{data: row}`.
+  /// object-response envelope `{data: row}`.
   static AdminConversation conversation(JsonMap json) =>
       AdminConversation(JsonRecord(json.nested('data')));
 
@@ -339,7 +339,7 @@ abstract final class OperationsModels {
     offset: json.integer('offset') ?? 0,
   );
 
-  /// Wave6ObjectResponse `{data: row}`.
+  /// object-response envelope `{data: row}`.
   static ConversationMessage conversationMessage(JsonMap json) =>
       ConversationMessage(JsonRecord(json.nested('data')));
 
@@ -353,7 +353,7 @@ abstract final class OperationsModels {
     offset: json.integer('offset') ?? 0,
   );
 
-  /// Wave6ObjectResponse `{data: row}`.
+  /// object-response envelope `{data: row}`.
   static AdminMeeting meeting(JsonMap json) =>
       AdminMeeting(JsonRecord(json.nested('data')));
 
@@ -367,7 +367,7 @@ abstract final class OperationsModels {
     offset: json.integer('offset') ?? 0,
   );
 
-  /// Wave6ObjectResponse `{data: row}`.
+  /// object-response envelope `{data: row}`.
   static AdminProposal proposal(JsonMap json) =>
       AdminProposal(JsonRecord(json.nested('data')));
 

@@ -74,7 +74,7 @@ final class LeadsRemoteDataSource {
   Future<Result<JsonMap>> analysisJobs(String id) =>
       _api.getMap('/api/v1/leads/$id/analysis/jobs');
 
-  // Wave 52: printable proposal HTML (proposals.view in
+  //: printable proposal HTML (proposals.view in
   // rbac_guard; handler also scope-checks the lead) fetched as
   // bytes so the session cookie and verbatim error envelope
   // apply, and analysis-point delete (fields.lead.ai.update).
@@ -133,7 +133,7 @@ final class LeadsRemoteDataSource {
   Future<Result<JsonMap>> updateNegotiation(String leadId, JsonMap body) =>
       _api.patchMap('/api/v1/leads/$leadId/negotiation', body: body);
 
-  // Lead intelligence & sharing (wave 44).
+  // Lead intelligence & sharing.
   Future<Result<JsonMap>> nextBestAction(String id) =>
       _api.getMap('/api/v1/leads/$id/next-best-action');
 
@@ -158,7 +158,7 @@ final class LeadsRemoteDataSource {
   Future<Result<JsonMap>> requeueAnalysisCoverage(String id) =>
       _api.postMap('/api/v1/leads/$id/analysis-coverage/requeue');
 
-  // Staff lead bulk actions (wave 45). Atomic server-side: an
+  // Staff lead bulk actions. Atomic server-side: an
   // unknown lead/tag/member fails the whole request (422) and
   // nothing changes. `assigned_to: null` unassigns.
   Future<Result<JsonMap>> bulkAssign(JsonMap body) =>
@@ -170,7 +170,7 @@ final class LeadsRemoteDataSource {
   Future<Result<JsonMap>> purgeExpiredCoordinates() =>
       _api.postMap('/api/v1/leads/purge-expired-coordinates');
 
-  // Negotiation depth (wave 47).
+  // Negotiation depth.
   Future<Result<JsonMap>> negotiationSession(String id) =>
       _api.getMap('/api/v1/leads/$id/negotiation/session');
 
@@ -199,7 +199,7 @@ final class LeadsRemoteDataSource {
     },
   );
 
-  // Lead detail depth (wave 48).
+  // Lead detail depth.
   Future<Result<JsonMap>> leadContactPoints(String id) =>
       _api.getMap('/api/v1/leads/$id/contact-points');
 
@@ -237,12 +237,12 @@ final class LeadsRemoteDataSource {
             : '/api/v1/leads/$leadId/analysis',
       );
 
-  // Lead lifecycle (wave 50) + duplicate-review queue (wave 77); generated drafts/proposals await approval
+  // Lead lifecycle + duplicate-review queue; generated drafts/proposals await approval
   // and are never sent automatically.
   Future<Result<JsonMap>> duplicateCandidates({required int limit}) =>
       _api.getMap('/api/v1/leads/duplicates', query: {'limit': limit});
 
-  // Duplicate-review queue (wave 77). Merge is step-up gated
+  // Duplicate-review queue. Merge is step-up gated
   // server-side; scan/dismiss are not.
   Future<Result<JsonMap>> duplicateReviews({
     String? status,
@@ -276,9 +276,9 @@ final class LeadsRemoteDataSource {
   Future<Result<JsonMap>> generateProposal(String id, JsonMap body) =>
       _api.postMap('/api/v1/leads/$id/proposals/generate', body: body);
 
-  // Lead completion (wave 67). Permission keys verified in the
+  // Lead completion. Permission keys verified in the
   // backend rbac_guard: create leads.create, delete leads.delete
-  // (soft delete into trash, restore exists since wave 66),
+  // (soft delete into trash, restore exists since),
   // intelligence upsert intelligence.update, analysis-point
   // create fields.lead.ai.update, bulk edit leads.bulk_update.
   Future<Result<JsonMap>> createLead(JsonMap body) =>

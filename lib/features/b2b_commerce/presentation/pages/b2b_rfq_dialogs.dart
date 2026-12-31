@@ -6,7 +6,7 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/b2b_commerce/domain/b2b_repository.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// RFQ creation/detail dialogs (wave 65). All data is live:
+/// RFQ creation/detail dialogs. All data is live:
 /// buyer/supplier pickers come from the caller's own businesses
 /// and the verified directory; nothing is pre-filled with sample
 /// documents. Mutations are only offered with

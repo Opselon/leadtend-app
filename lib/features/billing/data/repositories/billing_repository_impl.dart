@@ -91,7 +91,7 @@ final class BillingRepositoryImpl implements BillingRepository {
     );
   }
 
-  // Wave 72 subscription actions: live only, never cached. The
+  // subscription actions: live only, never cached. The
   // provider subscription id is deliberately absent from the cache
   // allowlist above, so stale billing never offers an action.
 

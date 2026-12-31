@@ -1,4 +1,4 @@
-// Wave 34: sender profiles (4 backend operations).
+//: sender profiles (4 backend operations).
 // Payload-contract tests capture the exact method/path/body
 // the real repository emits; widget tests prove the page
 // fetches nothing without sender_profiles.view, write

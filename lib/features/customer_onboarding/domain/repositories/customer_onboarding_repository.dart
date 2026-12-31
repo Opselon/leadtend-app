@@ -1,7 +1,7 @@
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/customer_onboarding/domain/entities/onboarding.dart';
 
-/// Customer onboarding port (wave 63). Reads need
+/// Customer onboarding port. Reads need
 /// `customer.onboarding.view`; every mutation needs
 /// `customer.onboarding.manage` (no step-up), all enforced
 /// server-side. Nothing here is cached: email/phone are live-only

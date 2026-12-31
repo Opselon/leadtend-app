@@ -1,4 +1,4 @@
-// Wave 47: negotiation depth — session, event recording, assist,
+//: negotiation depth — session, event recording, assist,
 // simulation, board. Payload-contract tests capture exact
 // method/path/query/body; widget tests prove permission gating
 // (zero fetch without the key), honesty copy, board filter +

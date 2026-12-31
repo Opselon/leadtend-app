@@ -3,7 +3,7 @@ import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
 import 'package:leadtend_app/features/crm_insights/domain/entities/insights.dart';
 
-/// Staff insights endpoints (waves 49, 76). All under `/api/v1`,
+/// Staff insights endpoints. All under `/api/v1`,
 /// session auth; the only write is the discovery budget PUT.
 final class InsightsRemoteDataSource {
   const InsightsRemoteDataSource(this._api);

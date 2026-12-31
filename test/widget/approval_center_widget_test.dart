@@ -225,7 +225,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    // Wave 82: row quick-decide goes through the approval-queue
+    //: row quick-decide goes through the approval-queue
     // endpoints (review_note), not approval-center.
     expect(fake.queueDecisions, [(true, 'message_draft', 'm1', 'Looks good')]);
     expect(fake.decisions, isEmpty);

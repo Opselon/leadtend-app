@@ -1,4 +1,4 @@
-/// Pure-Dart account sign-in & privacy entities (wave 13).
+/// Pure-Dart account sign-in & privacy entities.
 ///
 /// Shapes verified against the backend OpenAPI (`IdentityListResponse`,
 /// `IdentityDto`, `ConsentStatusResponse`) and the backend source

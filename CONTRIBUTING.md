@@ -3,6 +3,17 @@
 Thanks for helping build the LeadTend app.
 
 ## Ground rules
+- **Meaningful domain names only (binding law, see AGENTS.md).**
+  Files, directories, classes, variables, routes, API fields, test
+  names, comments and docs are named for the domain behaviour they
+  implement — never for the development sequence (no wave/phase/
+  sprint/task numbers in any name). CI enforces this
+  (`tool/check_meaningful_names.sh` +
+  `test/meaningful_names_guard_test.dart`); the only allowlist is
+  history (`CHANGELOG.md`, `docs/audits/meaningful-names/`).
+- **Every new file, route and directory documents its purpose** and
+  its dependencies (endpoints, permission keys, other bounded
+  contexts) in its header/declaration and in the PR description.
 - **No secrets, ever** — no keys, tokens, private URLs or server details
   in code, assets, issues or PRs. Anything in a shipped binary is public.
 - **No mock/fake data** in the app, demos or screenshots. Honest empty
@@ -21,6 +32,7 @@ models. Small const widgets, pure `build()`, central theme tokens
 
 ## Workflow
 ```bash
+bash tool/check_meaningful_names.sh
 flutter pub get
 flutter analyze
 flutter test --exclude-tags golden

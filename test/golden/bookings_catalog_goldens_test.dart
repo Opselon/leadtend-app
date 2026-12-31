@@ -1,7 +1,7 @@
 @Tags(['golden'])
 library;
 
-// Golden screenshot of the wave 56 booking catalog segment in
+// Golden screenshot of the booking catalog segment in
 // the honest empty state: the fixture repository returns zeroed
 // stats (no-show rate not reported), no hosts and no event
 // types, exactly like a workspace that has not configured

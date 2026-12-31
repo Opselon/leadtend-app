@@ -89,13 +89,13 @@ Absolute numbers are published as the `perf-benchmark` CI artifact
 
 Measured from the CI Android job artifacts (debug + release APK
 sizes are printed in the job log and the APKs uploaded). This
-benchmark wave added no runtime dependencies and no assets, so size
+benchmark work added no runtime dependencies and no assets, so size
 delta is code-only; see the baseline file for the recorded sizes.
 
 ## Baseline
 
 `docs/perf/baseline-2026-12-27.md` records the before/after table for
-the benchmark wave (host proxies + environment), with raw JSON in
+the benchmark run (host proxies + environment), with raw JSON in
 `docs/perf/baseline-host-2026-12-27.json` (before) and
 `docs/perf/after-host-2026-12-27.json` (after). Re-run
 `tool/benchmark.sh` on the same machine class to compare; re-run on a

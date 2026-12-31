@@ -275,7 +275,7 @@ class LeadDetailPage extends ConsumerWidget {
     );
   }
 
-  /// Soft delete (wave 67, `leads.delete`): the lead moves to
+  /// Soft delete (`leads.delete`): the lead moves to
   /// trash and stays restorable until the server deadline,
   /// which is shown verbatim after deletion.
   Future<void> _deleteLead(BuildContext context, WidgetRef ref) async {
@@ -304,7 +304,7 @@ class LeadDetailPage extends ConsumerWidget {
         ),
       );
       ref.invalidate(leadsProvider);
-      // Deep-linked detail has nothing to pop to (wave 66 lesson).
+      // Deep-linked detail has nothing to pop to (lesson).
       if (context.canPop()) {
         context.pop();
       } else {

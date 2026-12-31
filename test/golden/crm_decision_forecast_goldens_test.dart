@@ -1,7 +1,7 @@
 @Tags(['golden'])
 library;
 
-// Golden screenshots of the wave 53 decision-maker card (contact
+// Golden screenshots of the decision-maker card (contact
 // detail, light mobile) and forecast card (opportunity detail,
 // dark desktop) with fixture data (tests only). Both show the
 // honest not-reported state: the plain responses do not carry

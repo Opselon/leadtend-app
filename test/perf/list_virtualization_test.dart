@@ -1,4 +1,4 @@
-// Perf regression guards (UI/UX + performance wave): long lists must
+// Perf regression guards (UI/UX + performance): long lists must
 // build lazily — only the visible window (+ cache extent) may exist in
 // the tree, never the whole dataset. Data is the dated real public
 // capture (79 services / real articles), same as the golden tests.

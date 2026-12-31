@@ -1,4 +1,4 @@
-/// AI domain (wave 27): the AI Engine reassessment cycle (status,
+/// AI domain: the AI Engine reassessment cycle (status,
 /// runs, suggestions), lead-analysis batches/coverage, provider
 /// status and usage. The engine only ever produces suggestions for
 /// human decision — approving one applies internal effects only
@@ -334,7 +334,7 @@ final class AiApprovalDraft {
   final DateTime? createdAt;
 }
 
-/// AI center overview (`GET /ai/overview`, Wave6 `{data:{...}}`
+/// AI center overview (`GET /ai/overview`, `{data:{...}}`
 /// envelope): draft approval queue, analysis-job counts and the
 /// prompt versions in use. The endpoint returns exactly these
 /// sections; provider/usage figures live on their own endpoints.
@@ -473,8 +473,8 @@ final class AiUsageEvent {
   final DateTime? createdAt;
 }
 
-/// Per-workspace AI token budget (`GET /ai/budget`, wave 75;
-/// Wave6 `{data:{...}}`). Null caps mean uncapped (still
+/// Per-workspace AI token budget (`GET /ai/budget`,;
+/// `{data:{...}}`). Null caps mean uncapped (still
 /// ledgered); null reported cost means the provider reported
 /// none — unknown, never zero. Live-only, never cached.
 final class AiBudget {

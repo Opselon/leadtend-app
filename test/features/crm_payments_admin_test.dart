@@ -1,4 +1,4 @@
-// Wave 40: staff payments lifecycle (5 payments operations +
+//: staff payments lifecycle (5 payments operations +
 // contracts list as the record-payment picker). Payload-contract
 // tests capture the exact method/path/query/body the real
 // repository emits; widget tests prove customers fetch zero

@@ -1,4 +1,4 @@
-// Wave 50: lead lifecycle — duplicates review, CSV import,
+//: lead lifecycle — duplicates review, CSV import,
 // convert, generate draft, generate proposal. Payload-contract
 // tests capture exact method/path/body/content-type; widget tests
 // prove permission gating (customer zero-fetch, fetch-on-open

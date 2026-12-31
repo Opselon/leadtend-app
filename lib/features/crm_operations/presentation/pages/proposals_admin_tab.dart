@@ -10,7 +10,7 @@ import 'package:leadtend_app/features/crm_operations/presentation/controllers/op
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Staff proposals (wave 43): completes the proposals group
+/// Staff proposals: completes the proposals group
 /// 3/3 (list + create + patch).
 ///
 /// The tab renders — and fetches — only with `proposals.view`;
@@ -36,7 +36,7 @@ class _ProposalsAdminTabState extends ConsumerState<ProposalsAdminTab> {
   String? _loadMoreError;
 
   /// Bumped on filter change/refresh so a load-more response for
-  /// a stale filter is discarded (wave 41 review pattern).
+  /// a stale filter is discarded (review pattern).
   int _generation = 0;
 
   Future<void> _loadMore(int loaded) async {

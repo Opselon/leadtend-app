@@ -2,7 +2,7 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
 
-/// Real endpoints only (backend OpenAPI, wave-16 audit):
+/// Real endpoints only (backend OpenAPI, audit):
 /// /opportunities (+ /move, /history) and /pipeline-stages.
 final class PipelineRemoteDataSource {
   const PipelineRemoteDataSource(this._api);

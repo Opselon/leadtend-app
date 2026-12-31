@@ -12,7 +12,7 @@ import 'package:leadtend_app/features/crm_leads/domain/repositories/leads_reposi
 import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Lead detail depth (wave 48): contact points, media references
+/// Lead detail depth: contact points, media references
 /// and per-attribute provenance for one lead, plus the analysis
 /// job detail dialog.
 ///
@@ -309,7 +309,7 @@ typedef _ContactDraft = ({
 });
 
 /// Add/edit dialog. The text controller is intentionally not
-/// disposed on pop (wave 47 lesson: disposing during the exit
+/// disposed on pop (lesson: disposing during the exit
 /// animation crashes the still-mounted field).
 Future<_ContactDraft?> _contactPointDialog(
   BuildContext context, {

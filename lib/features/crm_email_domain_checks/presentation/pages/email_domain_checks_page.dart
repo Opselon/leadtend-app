@@ -9,7 +9,7 @@ import 'package:leadtend_app/features/crm_email_domain_checks/presentation/contr
 import 'package:leadtend_app/features/crm_email_domain_checks/presentation/widgets/email_domain_check_dialogs.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Staff email domain checks (wave 33): operator-recorded
+/// Staff email domain checks: operator-recorded
 /// SPF/DKIM/DMARC status per sending domain, with the server
 /// checklist shown verbatim. Exact rbac_guard keys:
 /// `email_domain_checks.view` (list),
@@ -167,7 +167,7 @@ class _CheckList extends ConsumerWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               // Actions in their own row so they never squeeze
-              // the subtitle on phones (wave-30 golden lesson).
+              // the subtitle on phones (golden lesson).
               Wrap(
                 spacing: 8,
                 runSpacing: 8,

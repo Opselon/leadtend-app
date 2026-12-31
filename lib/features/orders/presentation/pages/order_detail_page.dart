@@ -464,7 +464,7 @@ class _ActionsCard extends StatelessWidget {
   }
 }
 
-/// Staff order-status transitions (wave 52, `orders.manage`).
+/// Staff order-status transitions (`orders.manage`).
 /// Only transitions the server allows from the current status
 /// render; marking paid additionally needs the agreement
 /// accepted and an invoice issued server-side, and any refusal
@@ -559,7 +559,7 @@ typedef _OrderEdit = ({
   bool submit,
 });
 
-/// Edit dialog for `PATCH /orders/{id}` (wave 70). Service, plan
+/// Edit dialog for `PATCH /orders/{id}`. Service, plan
 /// and add-ons are resent unchanged by the repository (PATCH is a
 /// full replace); this dialog edits requirements and the closed
 /// customization field set the server validates.

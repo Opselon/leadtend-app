@@ -22,14 +22,14 @@ abstract interface class B2bRepository {
 
   /// Recompute one relationship's qualification from stored
   /// facts (`POST /b2b/relationships/{id}/qualify`, manage, no
-  /// step-up, wave 80). No request body; the server scores
+  /// step-up). No request body; the server scores
   /// verified/profile/document/team/fulfilled-PO facts out of
   /// 100, persists the breakdown, promotes a prospect scoring
   /// 50+ to qualified, and returns the fresh relationship.
   Future<Result<JsonMap>> qualifyRelationship(String id);
 
   /// Create a buyer-private supplier relationship
-  /// (`POST /b2b/relationships`, manage, no step-up, wave 81).
+  /// (`POST /b2b/relationships`, manage, no step-up).
   /// Body from [buildRelationshipPayload]; the server requires
   /// a write role on the buyer business and a verified
   /// supplier, and refuses duplicates verbatim.
@@ -37,20 +37,20 @@ abstract interface class B2bRepository {
 
   /// Set one relationship's lifecycle status
   /// (`POST /b2b/relationships/{id}/status`, manage, no
-  /// step-up, wave 81). Body from
+  /// step-up). Body from
   /// [buildRelationshipStatusPayload]; the server accepts any
   /// of the five statuses from any current status and records
   /// the transition in the B2B event log.
   Future<Result<JsonMap>> updateRelationshipStatus(String id, JsonMap body);
 
   /// Buyer-private notes on one relationship
-  /// (`GET /b2b/relationships/{id}/notes`, view, wave 81),
+  /// (`GET /b2b/relationships/{id}/notes`, view),
   /// newest first; [offset] pages over the server total.
   Future<Result<JsonMap>> relationshipNotes(String id, {int offset = 0});
 
   /// Add one buyer-private note
   /// (`POST /b2b/relationships/{id}/notes`, manage, no
-  /// step-up, wave 81). Body from [buildRelationshipNotePayload];
+  /// step-up). Body from [buildRelationshipNotePayload];
   /// notes are append-only — there is no edit/delete endpoint.
   Future<Result<JsonMap>> addRelationshipNote(String id, JsonMap body);
   Future<Result<JsonMap>> rfqs({String? status, String? side});
@@ -263,7 +263,7 @@ JsonMap _lineJson(B2bLineDraft item, {required bool priced}) => {
 }
 
 /// The five relationship lifecycle statuses the backend accepts
-/// (`clean_enum` in create/status handlers, wave 81). Any status
+/// (`clean_enum` in create/status handlers). Any status
 /// may follow any other; the server records each transition.
 const relationshipStatuses = <String>[
   'prospect',

@@ -11,7 +11,7 @@ import 'package:leadtend_app/features/crm_ai/presentation/pages/ai_budget_tab.da
 import 'package:leadtend_app/features/crm_ai/presentation/widgets/ai_dialogs.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Staff AI center (wave 27): AI Engine status/runs/suggestions,
+/// Staff AI center: AI Engine status/runs/suggestions,
 /// lead-analysis coverage/batches, provider status and usage —
 /// all 14 backend AI operations. Every tab and section renders
 /// and fetches only with its own exact backend rbac_guard view
@@ -77,7 +77,7 @@ class _AiPageState extends ConsumerState<AiPage> {
                 Padding(
                   padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
                   // Segmented labels wrap mid-word on phones
-                  // (wave-25 golden defect hunt); narrow widths get
+                  // (golden defect hunt); narrow widths get
                   // single-line choice chips instead.
                   child: width < 640
                       ? Wrap(

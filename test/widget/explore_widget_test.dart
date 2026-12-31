@@ -172,7 +172,7 @@ void main() {
     await tester.pumpWidget(_app(const ExploreHomePage()));
     await tester.pumpAndSettle();
     expect(find.textContaining('Digital services'), findsWidgets);
-    // Below-fold sections are lazy slivers now (benchmark wave): scroll
+    // Below-fold sections are lazy slivers now (benchmark): scroll
     // to build them instead of expecting an eager build.
     await tester.scrollUntilVisible(
       find.text('Featured services'),

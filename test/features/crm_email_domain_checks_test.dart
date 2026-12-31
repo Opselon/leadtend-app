@@ -1,4 +1,4 @@
-// Wave 33: email domain checks (3 backend operations).
+//: email domain checks (3 backend operations).
 // Payload-contract tests capture the exact method/path/body
 // the real repository emits; widget tests prove the page
 // fetches nothing without email_domain_checks.view, write

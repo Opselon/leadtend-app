@@ -1,4 +1,4 @@
-// Pure-Dart webhook entities (wave 60): workspace webhook
+// Pure-Dart webhook entities: workspace webhook
 // endpoints for the public API.
 //
 // Shapes verified against the backend handler

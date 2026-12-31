@@ -3,7 +3,7 @@ import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
 import 'package:leadtend_app/features/crm_directory/domain/entities/directory.dart';
 
-/// Real endpoints only (backend OpenAPI, wave-15 audit):
+/// Real endpoints only (backend OpenAPI, audit):
 /// /contacts, /accounts and their /contact-points subresources.
 final class DirectoryRemoteDataSource {
   const DirectoryRemoteDataSource(this._api);
@@ -67,7 +67,7 @@ final class DirectoryRemoteDataSource {
       _api.deleteVoid('/api/v1/accounts/$id');
 
   /// Accounts filtered by relationship type (accounts.view).
-  /// Wave6 list envelope: items carry relationship_type + rollups.
+  /// data-envelope list envelope: items carry relationship_type + rollups.
   Future<Result<JsonMap>> accountsByRelationship({
     required String relationshipType,
     required int limit,
@@ -117,7 +117,7 @@ final class DirectoryRemoteDataSource {
     String pointId,
   ) => _api.deleteVoid('${_base(target)}/$ownerId/contact-points/$pointId');
 
-  /// Atomic bulk edit of accounts (accounts.bulk_update, wave 67).
+  /// Atomic bulk edit of accounts (accounts.bulk_update).
   /// `dry_run: true` validates and previews without writing.
   Future<Result<JsonMap>> bulkUpdateAccounts(JsonMap body) =>
       _api.postMap('/api/v1/accounts/bulk-update', body: body);

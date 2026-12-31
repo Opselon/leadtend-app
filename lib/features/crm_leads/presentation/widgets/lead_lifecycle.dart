@@ -11,7 +11,7 @@ import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_c
 import 'package:leadtend_app/features/crm_leads/presentation/widgets/duplicate_review_queue.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Lead lifecycle (wave 50): convert to account, generate a
+/// Lead lifecycle: convert to account, generate a
 /// message draft, generate a proposal draft (lead detail), plus
 /// duplicate-candidate review and CSV import (leads list).
 ///
@@ -20,7 +20,7 @@ import 'package:material_ui/material_ui.dart';
 /// customers hold none of these keys and see/fetch nothing.
 /// Generated drafts/proposals await approval and are NEVER sent
 /// automatically. Duplicate pairs are decided only in the
-/// persisted review queue (human merge/dismiss, wave 77). Lists refresh
+/// persisted review queue (human merge/dismiss). Lists refresh
 /// only after server confirmation; server errors show verbatim.
 class LeadLifecycleSections extends ConsumerStatefulWidget {
   const LeadLifecycleSections({
@@ -621,7 +621,7 @@ class _GenerateProposalDialogState extends State<_GenerateProposalDialog> {
 
 // ----------------------------------------------------------- duplicates
 
-/// Duplicate review dialog: persisted review queue (wave 77,
+/// Duplicate review dialog: persisted review queue (
 /// default tab) plus the live candidate scan. Fetches only when
 /// opened (the opening button is permission-gated on
 /// `leads.duplicates.view`); scan/dismiss/merge render only with

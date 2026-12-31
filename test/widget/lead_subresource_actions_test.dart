@@ -280,7 +280,7 @@ final class _FakeRepo implements LeadsRepository {
     return const Ok(AnalysisJob(JsonRecord({'id': 'j1', 'status': 'queued'})));
   }
 
-  // Wave 44 intelligence & sharing — not exercised here.
+  // intelligence & sharing — not exercised here.
   @override
   Future<Result<NextBestAction>> nextBestAction(String id) async =>
       const Err(NotFoundFailure('not used'));

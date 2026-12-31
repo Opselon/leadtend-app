@@ -11,7 +11,7 @@ import 'package:leadtend_app/features/customer_onboarding/domain/entities/onboar
 import 'package:leadtend_app/features/customer_onboarding/presentation/controllers/customer_onboarding_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Customer onboarding (wave 63): verify email, add phone, claim
+/// Customer onboarding: verify email, add phone, claim
 /// the business, capture needs, see matching offers. Renders and
 /// fetches only with `customer.onboarding.view` (the route guard
 /// also redirects); every mutation control needs

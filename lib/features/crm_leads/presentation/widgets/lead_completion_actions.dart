@@ -7,7 +7,7 @@ import 'package:leadtend_app/features/crm_leads/domain/entities/lead_subresource
 import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_controller.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Lead completion dialogs (wave 67). Every dialog is shown only
+/// Lead completion dialogs. Every dialog is shown only
 /// for sessions holding the exact backend permission for its
 /// endpoint (`leads.create`, `leads.bulk_update`,
 /// `intelligence.update`, `fields.lead.ai.update`); the tag

@@ -39,7 +39,7 @@ final class ApprovalQueueState {
 
   /// Set when a refresh after a confirmed decision failed: the
   /// loaded rows are stale and decisions pause until a retry
-  /// refresh succeeds (wave 82, wave-81 stale pattern).
+  /// refresh succeeds (stale pattern).
   final Failure? refreshFailure;
 
   bool get hasMore => items.length < total;
@@ -458,7 +458,7 @@ final bookingSettingsProvider = FutureProvider.autoDispose<BookingSettings>((
   return settings;
 });
 
-/// Booking catalog depth (wave 56); watched only by the bookings
+/// Booking catalog depth; watched only by the bookings
 /// tab's Catalog segment (bookings.view), so customers and the
 /// default Bookings segment trigger zero catalog fetches.
 final bookingStatsProvider = FutureProvider.autoDispose<BookingStats>((
@@ -660,7 +660,7 @@ final unreconciledEventsProvider =
     });
 
 /// Marketed-services catalog (`GET /api/v1/services`,
-/// services.view, wave 52). Watched only by the catalog section,
+/// services.view). Watched only by the catalog section,
 /// which renders only with that exact key.
 final servicesCatalogProvider =
     FutureProvider.autoDispose<List<CatalogService>>((ref) async {
@@ -686,7 +686,7 @@ final mailOutboxProvider = FutureProvider.autoDispose
       return value;
     });
 
-/// Platform-admin erasure requests (wave 74). Watched only by
+/// Platform-admin erasure requests. Watched only by
 /// the platform-admin tab section gated on `data.erasure.admin`;
 /// without that key nothing is fetched. Live-only, never cached
 /// (subject ids and reasons are staff PII).
@@ -700,7 +700,7 @@ final adminErasureRequestsProvider =
       return value;
     });
 
-/// Dead-letter failed-work counts (wave 74). Watched only by
+/// Dead-letter failed-work counts. Watched only by
 /// the section gated on `usage.view`; without that key nothing
 /// is fetched.
 final deadLetterProvider = FutureProvider.autoDispose<DeadLetterSummary>((
@@ -712,7 +712,7 @@ final deadLetterProvider = FutureProvider.autoDispose<DeadLetterSummary>((
   return value;
 });
 
-/// Platform usage totals (wave 75), keyed by window days.
+/// Platform usage totals, keyed by window days.
 /// Watched only by the platform-admin section gated on
 /// `usage.view`; without that key nothing is fetched.
 final platformUsageProvider = FutureProvider.autoDispose

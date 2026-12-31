@@ -3,8 +3,8 @@ import 'package:leadtend_app/features/crm_enrichment/domain/entities/enrichment.
 
 /// Anti-corruption mappers: OpenAPI DTOs -> domain entities.
 /// Object endpoints wrap the read model in `{data: {...}}`
-/// (Wave6ObjectResponse); list endpoints return `{items, total}`
-/// (Wave6ListResponse, no limit/offset echo). Missing fields stay
+/// (object-response envelope); list endpoints return `{items, total}`
+/// (list-response envelope, no limit/offset echo). Missing fields stay
 /// null; nothing is invented.
 abstract final class EnrichmentModels {
   static JsonMap _data(JsonMap json) {

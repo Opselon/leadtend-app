@@ -9,7 +9,7 @@ import 'package:leadtend_app/features/crm_prospecting/presentation/controllers/p
 import 'package:leadtend_app/features/crm_prospecting/presentation/widgets/prospecting_dialogs.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Staff prospecting (wave 28): places search, place details,
+/// Staff prospecting: places search, place details,
 /// save-as-lead, provider status and search history — all 5
 /// backend prospecting operations. Exact rbac_guard keys:
 /// `prospecting.search` (search + details), `prospecting.save`,
@@ -92,7 +92,7 @@ class _ProspectingPageState extends ConsumerState<ProspectingPage> {
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 4),
                     // Segmented labels wrap mid-word on phones
-                    // (wave-25 golden defect hunt); narrow widths
+                    // (golden defect hunt); narrow widths
                     // get single-line choice chips instead.
                     child: width < 640
                         ? Wrap(

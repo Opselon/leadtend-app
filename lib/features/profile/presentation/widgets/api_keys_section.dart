@@ -11,7 +11,7 @@ import 'package:leadtend_app/features/profile/presentation/controllers/profile_c
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
-/// API keys (wave 58): workspace keys for the public API, rendered
+/// API keys: workspace keys for the public API, rendered
 /// only with `developer.view` or `developer.manage` (the caller
 /// gates; the list is fetched only with `developer.view`, a
 /// manage-only session sees an honest notice and can still create

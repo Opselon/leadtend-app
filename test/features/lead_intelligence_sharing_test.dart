@@ -1,4 +1,4 @@
-// Wave 44: lead intelligence & sharing (8 ops). Payload-contract
+//: lead intelligence & sharing (8 ops). Payload-contract
 // tests capture exact method/path/body; widget tests prove
 // permission gating with zero fetch, share create/regenerate/
 // revoke flows, coverage requeue gating, and honest empty/error

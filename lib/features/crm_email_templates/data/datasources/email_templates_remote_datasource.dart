@@ -2,8 +2,8 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
 
-/// Real endpoints only (backend OpenAPI wave-30 audit, email
-/// templates 0/4 before this wave). Responses are bare typed
+/// Real endpoints only (backend OpenAPI audit, email
+/// templates 0/4 previously). Responses are bare typed
 /// objects (no `{data: ...}` envelope): `{items}` list, single
 /// template on create/update, 204 on delete.
 final class EmailTemplatesRemoteDataSource {

@@ -200,7 +200,7 @@ final class Capabilities {
   bool get hasSenderProfilesAccess =>
       hasAny(const ['sender_profiles.view', 'sender_profiles.manage']);
 
-  /// Staff insights & global search (waves 49, 76): visible with
+  /// Staff insights & global search: visible with
   /// any of its view keys or `discovery.manage`; each section
   /// then gates on its own exact key and fetches nothing
   /// without it. A manage-only session sees an honest notice
@@ -216,14 +216,14 @@ final class Capabilities {
     'integrations.view',
   ]);
 
-  /// Tag management & global media library (wave 51): visible
+  /// Tag management & global media library: visible
   /// with any of its four keys; each section then gates on its
   /// own exact key (media additionally needs scope `all` for the
   /// global library) and fetches nothing without it.
   bool get hasLibraryAccess =>
       hasAny(const ['tags.view', 'tags.manage', 'media.view', 'media.manage']);
 
-  /// CRM completeness hub (waves 61–62): visible with any of
+  /// CRM completeness hub: visible with any of
   /// its six keys; each section then gates on its own exact
   /// key (definitions list `crm.custom_fields.view`, schema
   /// writes `crm.custom_fields.manage`, saved views
@@ -270,19 +270,19 @@ abstract final class Perm {
   static const competitorsManage = 'competitors.manage';
   static const negotiationUpdate = 'negotiation.update';
   static const aiAnalysisRun = 'ai.analysis.run';
-  // Lead intelligence & sharing (wave 44, exact rbac_guard keys).
+  // Lead intelligence & sharing (exact rbac_guard keys).
   // intelligenceView/aiAnalysisView above; creating a share link
   // never sends anything — it only returns a link to copy.
   static const leadsShareAnalysis = 'leads.share_analysis';
   static const analysisCoverageManage = 'analysis_coverage.manage';
-  // Staff lead bulk actions (wave 45, exact rbac_guard keys).
+  // Staff lead bulk actions (exact rbac_guard keys).
   // The assignee picker additionally needs teamView and the tag
   // picker tagsView; without those, no picker fetch fires.
-  // Lead lifecycle (wave 50, exact rbac_guard keys):
+  // Lead lifecycle (exact rbac_guard keys):
   // duplicates:102, import:98, convert:116, drafts/generate:152,
   // proposals/generate:156 (proposalsCreate below already exists).
   static const leadsDuplicatesView = 'leads.duplicates.view';
-  // Duplicate-review queue writes (wave 77): scan/dismiss/merge;
+  // Duplicate-review queue writes: scan/dismiss/merge;
   // merge additionally needs a fresh step-up (middleware).
   static const leadsDuplicatesManage = 'leads.duplicates.manage';
   static const leadsImport = 'leads.import';
@@ -294,12 +294,12 @@ abstract final class Perm {
   static const analyticsView = 'analytics.view';
   static const revenueView = 'revenue.view';
   // Staff insights & global search (exact backend rbac_guard
-  // keys, wave 49). revenueView/tasksView already exist.
+  // keys). revenueView/tasksView already exist.
   static const searchView = 'search.view';
   static const geoView = 'geo.view';
   static const graphView = 'graph.view';
   static const discoveryView = 'discovery.view';
-  // Discovery budget write (wave 76, exact rbac_guard key;
+  // Discovery budget write (exact rbac_guard key;
   // PUT additionally needs a fresh step-up).
   static const discoveryManage = 'discovery.manage';
   static const integrationsView = 'integrations.view';
@@ -311,19 +311,19 @@ abstract final class Perm {
   static const paymentsManage = 'payments.manage';
   static const contractsView = 'contracts.view';
   static const contractsManage = 'contracts.manage';
-  // Staff conversations (exact backend rbac_guard keys, wave 42).
+  // Staff conversations (exact backend rbac_guard keys).
   // Record-only: messages are stored, never sent.
   static const conversationsView = 'conversations.view';
   static const conversationsManage = 'conversations.manage';
-  // Staff meetings + proposals (exact backend rbac_guard keys,
-  // wave 43). Record-only: creating/patching sends nothing.
+  // Staff meetings + proposals (exact backend rbac_guard keys.
+  // Record-only: creating/patching sends nothing.
   // proposalsView already exists above (lead subresources).
   static const meetingsView = 'meetings.view';
   static const meetingsManage = 'meetings.manage';
   static const proposalsCreate = 'proposals.create';
   static const proposalsUpdate = 'proposals.update';
   static const pricingView = 'pricing.view';
-  // Staff commerce & catalog actions (wave 52, exact rbac_guard
+  // Staff commerce & catalog actions (exact rbac_guard
   // keys): GET /services services.view; DELETE analysis point
   // fields.lead.ai.update (rbac_guard.rs:168).
   static const servicesView = 'services.view';
@@ -336,7 +336,7 @@ abstract final class Perm {
   static const tasksView = 'tasks.view';
   static const tasksCreate = 'tasks.create';
   static const tasksComplete = 'tasks.complete';
-  // Task detail/edit/trash + restore (wave 66, exact rbac_guard
+  // Task detail/edit/trash + restore (exact rbac_guard
   // keys): GET task tasks.view, PATCH tasks.update, DELETE and
   // restore task tasks.delete, GET trash trash.view, restore
   // lead/account/contact leads/accounts/contacts.delete.
@@ -344,7 +344,7 @@ abstract final class Perm {
   static const tasksDelete = 'tasks.delete';
   static const trashView = 'trash.view';
   static const leadsDelete = 'leads.delete';
-  // Lead completion (wave 67, exact rbac_guard keys): create
+  // Lead completion (exact rbac_guard keys): create
   // leads.create, bulk edit leads.bulk_update /
   // accounts.bulk_update, intelligence upsert
   // intelligence.update. Delete reuses leadsDelete above and
@@ -362,12 +362,13 @@ abstract final class Perm {
   static const customerProfileView = 'customer.profile.view';
   static const customerProfileUpdate = 'customer.profile.update';
   static const customerBillingView = 'customer.billing.view';
-  // Wave 72 (exact rbac_guard keys): upgrade-options is view;
+  // Customer billing actions (exact rbac_guard keys):
+  // upgrade-options is view;
   // cancel / plan-change / upgrade are manage.
   static const customerBillingManage = 'customer.billing.manage';
   static const customerBookingsView = 'customer.bookings.view';
   static const customerBookingsManage = 'customer.bookings.manage';
-  // CRM directory (exact backend rbac_guard keys, wave 15).
+  // CRM directory (exact backend rbac_guard keys).
   static const contactsView = 'contacts.view';
   static const contactsCreate = 'contacts.create';
   static const contactsUpdate = 'contacts.update';
@@ -376,7 +377,7 @@ abstract final class Perm {
   static const accountsCreate = 'accounts.create';
   static const accountsUpdate = 'accounts.update';
   static const accountsDelete = 'accounts.delete';
-  // CRM pipeline (exact backend rbac_guard keys, wave 16).
+  // CRM pipeline (exact backend rbac_guard keys).
   static const opportunitiesView = 'opportunities.view';
   static const opportunitiesCreate = 'opportunities.create';
   static const opportunitiesUpdate = 'opportunities.update';
@@ -387,14 +388,14 @@ abstract final class Perm {
   /// Contact-field values (emails/phones) are gated separately by the
   /// server; contacts.view alone never exposes them.
   static const leadContactView = 'fields.lead.contact.view';
-  // Lead detail depth (wave 48, exact rbac_guard keys).
+  // Lead detail depth (exact rbac_guard keys).
   static const leadContactUpdate = 'fields.lead.contact.update';
   static const mediaView = 'media.view';
   static const mediaManage = 'media.manage';
   static const leadProvenanceView = 'fields.lead.provenance.view';
   static const legalConsentView = 'legal.consent.view';
   static const legalConsentRecord = 'legal.consent.record';
-  // Customer workspace: the customer's own business data (wave 19).
+  // Customer workspace: the customer's own business data.
   // Own-data only; the backend scopes every row to the signed-in
   // customer. Sections render for signed-in customers and degrade
   // honestly until the backend grants these keys (see
@@ -419,10 +420,10 @@ abstract final class Perm {
   static const customerSupportManage = 'customer.support.manage';
   static const customerCrmView = 'customer.crm.view';
   static const customerCrmManage = 'customer.crm.manage';
-  // Staff support-chat inbox (wave 19): permission-gated only.
+  // Staff support-chat inbox: permission-gated only.
   static const supportChatView = 'support.chat.view';
   static const supportChatManage = 'support.chat.manage';
-  // Growth hub (exact backend rbac_guard keys, master wave).
+  // Growth hub (exact backend rbac_guard keys).
   // Triage additionally requires the platform workspace server-side.
   static const contactSubmissionsView = 'contact_submissions.view';
   static const contactSubmissionsManage = 'contact_submissions.manage';
@@ -431,25 +432,25 @@ abstract final class Perm {
   static const segmentsExecute = 'segments.execute';
   static const senderProfilesView = 'sender_profiles.view';
   static const senderProfilesManage = 'sender_profiles.manage';
-  // Outreach planner (exact backend rbac_guard keys, wave 25).
+  // Outreach planner (exact backend rbac_guard keys).
   // Planning never sends.
   static const outreachView = 'outreach.view';
   static const outreachManage = 'outreach.manage';
-  // Enrichment (exact backend rbac_guard keys, wave 26).
+  // Enrichment (exact backend rbac_guard keys).
   static const enrichmentView = 'enrichment.view';
   static const enrichmentRun = 'enrichment.run';
-  // AI center (exact backend rbac_guard keys, wave 27).
+  // AI center (exact backend rbac_guard keys).
   // aiEngineView/aiAnalysisView/aiAnalysisRun above; approval
   // never sends anything externally.
   static const aiEngineDecide = 'ai_engine.decide';
   static const aiEngineRun = 'ai_engine.run';
   static const aiUsageView = 'ai.usage.view';
-  // AI token budget (wave 75, exact rbac_guard keys): GET
+  // AI token budget (exact rbac_guard keys): GET
   // /ai/budget ai.usage.view; PUT /ai/budget ai.budgets.manage
   // + fresh step-up (middleware). Reads never step up.
   static const aiBudgetsManage = 'ai.budgets.manage';
   static const analysisCoverageView = 'analysis_coverage.view';
-  // Prospecting (exact backend rbac_guard keys, wave 28).
+  // Prospecting (exact backend rbac_guard keys).
   // Provider status has no rbac_guard entry.
   static const prospectingSearch = 'prospecting.search';
   static const prospectingSave = 'prospecting.save';
@@ -468,38 +469,38 @@ abstract final class Perm {
   static const kpiManage = 'kpi.manage';
   static const usageView = 'usage.view';
   // Email + communication templates (exact backend rbac_guard
-  // keys, waves 30 and 32).
+  // keys).
   static const templatesView = 'templates.view';
   static const templatesManage = 'templates.manage';
-  // Enrichment jobs (exact backend rbac_guard keys, wave 31).
+  // Enrichment jobs (exact backend rbac_guard keys).
   static const enrichmentJobsView = 'enrichment_jobs.view';
   static const enrichmentJobsManage = 'enrichment_jobs.manage';
-  // Email domain checks (exact backend rbac_guard keys, wave 33).
+  // Email domain checks (exact backend rbac_guard keys).
   static const emailDomainChecksView = 'email_domain_checks.view';
   static const emailDomainChecksManage = 'email_domain_checks.manage';
   static const customerBusinessesView = 'customer.businesses.view';
   static const customerBusinessesManage = 'customer.businesses.manage';
   static const businessVerificationView = 'business.verification.view';
   static const businessVerificationManage = 'business.verification.manage';
-  // Mail delivery ledger (wave 55, exact rbac_guard keys):
+  // Mail delivery ledger (exact rbac_guard keys):
   // GET /mail-outbox mail.view; dispatch/retry mail.manage.
   // Both additionally require the platform workspace and the
   // mutations a fresh step-up, enforced server-side.
   static const mailView = 'mail.view';
   static const mailManage = 'mail.manage';
-  // Data rights (wave 57, exact rbac_guard keys): export own data
+  // Data rights (exact rbac_guard keys): export own data
   // (workspace needs all-scope) and request account/workspace
   // erasure. Mutations additionally require a fresh step-up,
   // enforced server-side.
   static const dataExport = 'data.export';
   static const dataErasureRequest = 'data.erasure.request';
-  // Platform-admin erasure + dead-letter (wave 74, exact
+  // Platform-admin erasure + dead-letter (exact
   // rbac_guard keys): /admin/erasure-requests data.erasure.admin
   // (handler additionally requires platform admin; every mutation
   // a fresh step-up), GET /admin/dead-letter usage.view (handler
   // additionally requires platform admin). Server stays boundary.
   static const dataErasureAdmin = 'data.erasure.admin';
-  // Developer platform API keys + webhooks (waves 58/60, exact
+  // Developer platform API keys + webhooks (exact
   // rbac_guard keys): GET /api-keys and /webhook-endpoints
   // developer.view; every mutation developer.manage. Every
   // mutation additionally requires a fresh step-up, enforced
@@ -510,7 +511,7 @@ abstract final class Perm {
   // additionally requires the platform workspace server-side.
   static const observabilityView = 'observability.view';
   static const developerManage = 'developer.manage';
-  // CRM completeness (wave 61, exact rbac_guard keys):
+  // CRM completeness (exact rbac_guard keys):
   // definitions list crm.custom_fields.view; schema writes
   // crm.custom_fields.manage + step-up; values read view +
   // entity view, values write view (guard floor) + entity
@@ -521,20 +522,20 @@ abstract final class Perm {
   static const crmCustomFieldsManage = 'crm.custom_fields.manage';
   static const crmTimelineView = 'crm.timeline.view';
   static const crmExport = 'crm.export';
-  // CRM saved views (wave 62, exact rbac_guard keys): list/get
+  // CRM saved views (exact rbac_guard keys): list/get
   // crm.views.view; create/patch/delete/default
   // crm.views.manage (shared writes additionally need manage
   // at all scope, enforced server-side; no step-up).
   static const crmViewsView = 'crm.views.view';
   static const crmViewsManage = 'crm.views.manage';
-  // Customer onboarding (wave 63, exact rbac_guard keys):
+  // Customer onboarding (exact rbac_guard keys):
   // GET /customer/onboarding customer.onboarding.view; email/
   // phone OTP, phone save, business lookup/claim and needs save
   // customer.onboarding.manage (no step-up). The page renders and
   // fetches only with view; mutation controls only with manage.
   static const customerOnboardingView = 'customer.onboarding.view';
   static const customerOnboardingManage = 'customer.onboarding.manage';
-  // Workspace creation (wave 71, exact rbac_guard key):
+  // Workspace creation (exact rbac_guard key):
   // POST /workspaces workspace.create; GET /workspaces is
   // authenticated-only. Customer role is denied this key
   // server-side, so customers never see the create control.

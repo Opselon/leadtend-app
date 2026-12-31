@@ -2,8 +2,8 @@ import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
 
-/// Real endpoints only (backend audit wave 61, CRM
-/// completeness 0/10 before this wave). Definitions list
+/// Real endpoints only (backend audit, CRM
+/// completeness 0/10 previously). Definitions list
 /// answers `{items}`; create/patch/archive/unarchive answer
 /// the bare definition row; values answer
 /// `{entity_type, entity_id, values, definitions}`; timeline
@@ -81,7 +81,7 @@ final class CrmCompletenessRemoteDataSource {
   Future<Result<JsonMap>> exports({int limit = 50, int offset = 0}) => _api
       .getMap('/api/v1/crm/exports', query: {'limit': limit, 'offset': offset});
 
-  // Saved views (wave 62): list answers `{items}` (shared +
+  // Saved views: list answers `{items}` (shared +
   // own private, no paging); create/patch/default answer the
   // bare view row; delete answers 204 with no body.
   Future<Result<JsonMap>> listViews({String? entityType}) =>

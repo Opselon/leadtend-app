@@ -121,7 +121,7 @@ abstract interface class LeadsRepository {
   /// a job (202); the returned job carries the honest queued state.
   Future<Result<AnalysisJob>> runAnalysis(String leadId, {required bool rerun});
 
-  // Lead intelligence & sharing (wave 44).
+  // Lead intelligence & sharing.
   /// `GET /leads/{id}/next-best-action` (`intelligence.view`).
   Future<Result<NextBestAction>> nextBestAction(String id);
 
@@ -154,7 +154,7 @@ abstract interface class LeadsRepository {
   /// (`analysis_coverage.manage`).
   Future<Result<LeadAnalysisCoverage?>> requeueAnalysisCoverage(String id);
 
-  // Staff lead bulk actions (wave 45). Atomic server-side.
+  // Staff lead bulk actions. Atomic server-side.
   /// `POST /leads/bulk-assign` (`leads.bulk_assign`).
   /// [assignedTo] null unassigns; otherwise it must be a workspace
   /// member. Returns the exact `updated` count.
@@ -168,7 +168,7 @@ abstract interface class LeadsRepository {
   /// (`leads.purge_coordinates`). Returns the exact `purged` count.
   Future<Result<int>> purgeExpiredCoordinates();
 
-  // Negotiation depth (wave 47).
+  // Negotiation depth.
   /// `GET /leads/{id}/negotiation/session` (`negotiation.view`);
   /// null when no session exists yet (server 404). Never creates.
   Future<Result<NegotiationSession?>> negotiationSession(String id);
@@ -211,7 +211,7 @@ abstract interface class LeadsRepository {
     int offset = 0,
   });
 
-  // Lead detail depth (wave 48).
+  // Lead detail depth.
   /// `GET /leads/{id}/contact-points`
   /// (`fields.lead.contact.view`).
   Future<Result<List<LeadContactPoint>>> leadContactPoints(String id);
@@ -267,7 +267,7 @@ abstract interface class LeadsRepository {
   /// `GET /analysis-jobs/{job_id}` (`ai.analysis.view`).
   Future<Result<AnalysisJob>> analysisJob(String jobId);
 
-  // Lead lifecycle (wave 50).
+  // Lead lifecycle.
   /// `GET /leads/duplicates` (`leads.duplicates.view`) — candidate
   /// pairs for human review, never auto-merged. No offset exists
   /// server-side; load-more raises [limit].
@@ -339,7 +339,7 @@ abstract interface class LeadsRepository {
     String? instructions,
   });
 
-  // Lead completion (wave 67).
+  // Lead completion.
   /// `POST /leads` (`leads.create`, 201). Only [businessName] is
   /// required server-side; omitted optionals stay unset and the
   /// lead starts in status `new`. [segment] is

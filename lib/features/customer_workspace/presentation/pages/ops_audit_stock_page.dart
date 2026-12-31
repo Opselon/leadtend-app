@@ -11,7 +11,7 @@ import 'package:leadtend_app/features/customer_workspace/presentation/controller
 import 'package:leadtend_app/features/customer_workspace/presentation/widgets/workspace_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Wave 79: warehouse stock adjustments (POST
+///: warehouse stock adjustments (POST
 /// /customer/ops/stock-adjustments, `customer.inventory.manage`)
 /// and the append-only ops audit trail (GET
 /// /customer/ops/audit-events, `customer.crm.view`). Exact

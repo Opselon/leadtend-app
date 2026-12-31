@@ -1,4 +1,4 @@
-// Wave 49: staff insights & global search (7 operations).
+//: staff insights & global search (7 operations).
 // Payload-contract tests capture the exact method/path/query the
 // real repository emits (verified against OpenAPI schemas and the
 // backend rbac_guard keys); widget tests prove each section

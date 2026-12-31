@@ -6,7 +6,7 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/b2b_commerce/domain/b2b_repository.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Relationship lifecycle dialogs (wave 81): create, status
+/// Relationship lifecycle dialogs: create, status
 /// change and buyer-private notes. Every mutation confirms
 /// first naming the record, refusals stay verbatim in the
 /// dialog, and callers update their list only from the

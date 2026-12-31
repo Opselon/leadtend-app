@@ -1,4 +1,4 @@
-/// CRM completeness domain (wave 61): typed custom fields,
+/// CRM completeness domain: typed custom fields,
 /// unified record timeline and permission-scoped list export.
 /// Mirrors the real backend contract (ADR 0060/0063): entity
 /// types are lead/account/contact, definitions are workspace
@@ -277,7 +277,7 @@ const savedViewSortKeys = <String, List<String>>{
   'contact': ['full_name', 'created_at', 'updated_at'],
 };
 
-/// One saved CRM list view (wave 62). Definitions carry no
+/// One saved CRM list view. Definitions carry no
 /// record data: applying a view still runs through the
 /// caller's record scope server-side, so sharing a view never
 /// widens anyone's data access. A private view belongs to its

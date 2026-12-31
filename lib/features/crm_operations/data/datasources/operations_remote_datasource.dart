@@ -36,7 +36,7 @@ final class OperationsRemoteDataSource {
         body: {if (note != null && note.isNotEmpty) 'note': note},
       );
 
-  // Queue quick decisions (wave 82) take {review_note?}
+  // Queue quick decisions take {review_note?}
   // (ApprovalDecisionRequest) — not {note} like approval-center
   // — and return {kind,id,status,sent:false}. Never sends.
   Future<Result<JsonMap>> queueApprove(
@@ -150,7 +150,7 @@ final class OperationsRemoteDataSource {
     },
   );
 
-  // Booking administration (wave 35). Guard keys verified against the
+  // Booking administration. Guard keys verified against the
   // backend rbac_guard route table: settings GET bookings.view, PUT
   // bookings.manage (plus platform-admin server-side), transitions
   // bookings.manage. Confirm/decline take no body; cancel takes
@@ -174,7 +174,7 @@ final class OperationsRemoteDataSource {
   Future<Result<JsonMap>> rescheduleAdminBooking(String id, JsonMap body) =>
       _api.postMap('/api/v1/bookings/$id/reschedule', body: body);
 
-  // Booking catalog depth (wave 56). Guard keys verified against
+  // Booking catalog depth. Guard keys verified against
   // rbac_guard.rs + handlers: reads bookings.view (+ platform
   // workspace), catalog writes bookings.manage (+ platform-admin),
   // complete/no-show bookings.manage (+ platform workspace, only
@@ -210,7 +210,7 @@ final class OperationsRemoteDataSource {
   Future<Result<JsonMap>> rotateBookingHostFeedToken(String hostId) =>
       _api.postMap('/api/v1/bookings/hosts/$hostId/feed-token');
 
-  /// Host calendar sync (wave 82): no request body.
+  /// Host calendar sync: no request body.
   /// `not_configured`/`failed` arrive as HTTP 200 results.
   Future<Result<JsonMap>> syncBookingHost(String hostId) =>
       _api.postMap('/api/v1/bookings/hosts/$hostId/sync');
@@ -242,7 +242,7 @@ final class OperationsRemoteDataSource {
     query: {'limit': limit, 'offset': offset},
   );
 
-  // Staff invoice lifecycle (wave 39). Guard keys verified against
+  // Staff invoice lifecycle. Guard keys verified against
   // rbac_guard.rs: reads payments.view, writes payments.manage.
   Future<Result<JsonMap>> adminInvoice(String id) =>
       _api.getMap('/api/v1/invoices/$id');
@@ -270,7 +270,7 @@ final class OperationsRemoteDataSource {
   Future<Result<JsonMap>> setAdminInvoiceStatus(String id, JsonMap body) =>
       _api.postMap('/api/v1/invoices/$id/status', body: body);
 
-  // Staff payments (wave 40). Guard keys verified against
+  // Staff payments. Guard keys verified against
   // rbac_guard.rs + payments.rs: recorded reads payments.view,
   // record payments.manage; checkout/unreconciled reads
   // payments.view, reprocess payments.manage — all three also
@@ -308,7 +308,7 @@ final class OperationsRemoteDataSource {
     },
   );
 
-  // Staff contracts (wave 41): list contracts.view (above),
+  // Staff contracts: list contracts.view (above),
   // create/patch contracts.manage (catalog.rs verified).
   Future<Result<JsonMap>> createAdminContract(JsonMap body) =>
       _api.postMap('/api/v1/contracts', body: body);
@@ -316,7 +316,7 @@ final class OperationsRemoteDataSource {
   Future<Result<JsonMap>> patchAdminContract(String id, JsonMap body) =>
       _api.patchMap('/api/v1/contracts/$id', body: body);
 
-  // Staff conversations (wave 42): GETs conversations.view,
+  // Staff conversations: GETs conversations.view,
   // POSTs conversations.manage (rbac_guard verified).
   // Record-only: messages are stored, never sent.
   Future<Result<JsonMap>> conversations(
@@ -356,7 +356,7 @@ final class OperationsRemoteDataSource {
     body: body,
   );
 
-  // Staff meetings (wave 43): GET meetings.view, POST/PATCH
+  // Staff meetings: GET meetings.view, POST/PATCH
   // meetings.manage (rbac_guard verified). Record-only:
   // creating/patching sends no invitation.
   Future<Result<JsonMap>> meetings(
@@ -382,7 +382,7 @@ final class OperationsRemoteDataSource {
   Future<Result<JsonMap>> patchMeeting(String id, JsonMap body) =>
       _api.patchMap('/api/v1/meetings/$id', body: body);
 
-  // Staff proposals (wave 43): GET proposals.view, POST
+  // Staff proposals: GET proposals.view, POST
   // proposals.create, PATCH proposals.update (rbac_guard
   // verified). Record-only: nothing is sent.
   Future<Result<JsonMap>> proposals(
@@ -506,7 +506,7 @@ final class OperationsRemoteDataSource {
   Future<Result<void>> deletePricingRange(String id) =>
       _api.deleteVoid('/api/v1/pricing-ranges/$id');
 
-  // Wave 52: quote guardrail check (pricing.view in rbac_guard;
+  //: quote guardrail check (pricing.view in rbac_guard;
   // the handler itself adds no further permission) and the
   // marketed-services catalog (services.view). The check never
   // sends or stores the text — it only reports violations.
@@ -515,7 +515,7 @@ final class OperationsRemoteDataSource {
 
   Future<Result<JsonMap>> servicesCatalog() => _api.getMap('/api/v1/services');
 
-  // Mail delivery ledger (wave 55). Guard keys verified against
+  // Mail delivery ledger. Guard keys verified against
   // rbac_guard.rs: GET mail.view, dispatch/retry mail.manage;
   // handler additionally requires the platform workspace and
   // middleware a fresh step-up for both mutations. Responses
@@ -536,7 +536,7 @@ final class OperationsRemoteDataSource {
   Future<Result<JsonMap>> retryMail(String id) =>
       _api.postMap('/api/v1/mail-outbox/$id/retry');
 
-  // Platform-admin erasure + dead-letter (wave 74). Guard keys
+  // Platform-admin erasure + dead-letter. Guard keys
   // verified against rbac_guard.rs: erasure data.erasure.admin,
   // dead-letter usage.view; handlers additionally require
   // platform admin and middleware a fresh step-up for every
@@ -561,7 +561,7 @@ final class OperationsRemoteDataSource {
       _api.getMap('/api/v1/admin/dead-letter');
 
   /// Platform usage totals (usage.view + platform admin
-  /// server-side, wave 75). Window 1..=366 days.
+  /// server-side). Window 1..=366 days.
   Future<Result<JsonMap>> platformUsage({required int days}) =>
       _api.getMap('/api/v1/admin/usage', query: {'days': days});
 

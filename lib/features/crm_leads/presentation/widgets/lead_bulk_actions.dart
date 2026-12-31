@@ -4,7 +4,7 @@ import 'package:leadtend_app/features/crm_leads/presentation/controllers/leads_c
 import 'package:leadtend_app/features/crm_operations/crm_operations.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Staff lead bulk actions (wave 45). Rendered only for sessions
+/// Staff lead bulk actions. Rendered only for sessions
 /// holding `leads.bulk_assign` / `leads.bulk_tag`; the picker
 /// fetches additionally gate on `team.view` / `tags.view`, so a
 /// session without those keys triggers zero picker requests and
@@ -29,7 +29,7 @@ class BulkSelectionBar extends StatelessWidget {
   final bool canAssign;
   final bool canTag;
 
-  /// Bulk edit (`leads.bulk_update`, wave 67) with server
+  /// Bulk edit (`leads.bulk_update`) with server
   /// dry-run preview before anything is written.
   final bool canBulkEdit;
   final bool busy;

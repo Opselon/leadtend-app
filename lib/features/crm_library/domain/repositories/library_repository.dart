@@ -1,7 +1,7 @@
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/crm_library/domain/entities/library.dart';
 
-/// Tag management & media library port (wave 51). Each operation
+/// Tag management & media library port. Each operation
 /// needs its own exact backend RBAC key; the backend enforces
 /// RBAC + workspace isolation and this client only renders what
 /// it is given. Nothing here is cached on device.
