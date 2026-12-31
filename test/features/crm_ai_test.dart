@@ -584,6 +584,20 @@ final class _FakeRepository implements AiRepository {
   final List<String> calls = [];
   (int, int, bool)? startedBatch;
 
+  @override
+  Future<Result<AiBudget>> budget() async => const Ok(
+    AiBudget(
+      configured: false,
+      enabled: true,
+      fallbackModels: [],
+      byOperationThisMonth: [],
+      recentDecisions: [],
+    ),
+  );
+
+  @override
+  Future<Result<AiBudget>> updateBudget(AiBudgetInput input) async => budget();
+
   static const _run = AiEngineRun(
     id: 'r1',
     trigger: 'manual',

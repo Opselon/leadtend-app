@@ -824,8 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'AI: budget caps, usage and guardrails in one tab',
+  'AI: admins edit the token budget with confirmation',
+  'Operations: platform usage totals for admins',
   'Operations: platform admins manage erasure requests',
-  'Operations: dead-letter failed-work counts at a glance',
-  'Billing: payments show their real lifecycle state',
-  'Billing: Services tab lists everything you purchased',
 ];

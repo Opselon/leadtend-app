@@ -39,6 +39,15 @@ abstract interface class AiRepository {
   Future<Result<AiProviderStatus>> providerStatus();
   Future<Result<Page<AiUsageEvent>>> usage({int limit = 50, int offset = 0});
   Future<Result<AiCenterOverview>> centerOverview();
+
+  /// `GET /api/v1/ai/budget` (`ai.usage.view`, wave 75).
+  /// Live-only, never cached.
+  Future<Result<AiBudget>> budget();
+
+  /// `PUT /api/v1/ai/budget` (`ai.budgets.manage` + fresh
+  /// step-up; a stale step-up answers `step_up_required`).
+  /// Full replacement; answers the server-confirmed overview.
+  Future<Result<AiBudget>> updateBudget(AiBudgetInput input);
   Future<Result<AnalysisCoverage>> analysisCoverage();
   Future<Result<Page<AnalysisBatch>>> analysisBatches({
     int limit = 50,

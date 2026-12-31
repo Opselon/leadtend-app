@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.76.0 — AI budget + platform usage (wave 75)
+
+- AI gains a Budget tab and Operations > Platform gains
+  platform usage totals: three previously unwired operations
+  wired end-to-end — GET /api/v1/ai/budget (`ai.usage.view`),
+  PUT /api/v1/ai/budget (`ai.budgets.manage` + fresh step-up,
+  prompted and retried once; exact backend RBAC guard keys)
+  and GET /api/v1/admin/usage (`usage.view`; the handler
+  additionally requires platform admin). The Budget tab shows
+  configured/effective caps, recorded UTC day/month token and
+  reported-cost usage, remaining headroom, blocked attempts,
+  guardrail counters, usage by operation and recent decisions;
+  null caps render as uncapped and unreported cost as unknown,
+  never $0. Editing is a full replacement (enabled kill
+  switch, token/cost caps, fallback models/attempts) and
+  refreshes only after server confirmation; a manage-only
+  session without the view key fetches nothing and never edits
+  blind. Platform usage shows 7/30/90-day aggregate totals
+  only, with storage bytes and server-named missing dimensions
+  shown as not measured, never zero. Staff figures are
+  live-only and never cached. Denominator 508/688 -> 511/688
+  wired. Manifest still only INTERNET + USE_BIOMETRIC,
+  cleartext off. No GitHub release for this wave (daily
+  release cadence; v0.69.0 was published 2026-12-31 Tehran).
+
 ## 0.75.0 — Platform-admin erasure + dead-letter (wave 74)
 
 - Operations gains a Platform tab for platform administrators:

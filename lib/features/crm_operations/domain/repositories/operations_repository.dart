@@ -568,6 +568,11 @@ abstract interface class OperationsRepository {
   /// by the server and never reported as zero.
   Future<Result<DeadLetterSummary>> deadLetter();
 
+  /// `GET /api/v1/admin/usage` (`usage.view` + platform admin
+  /// server-side, wave 75). Aggregates only; unmeasured
+  /// dimensions are named by the server, never zero.
+  Future<Result<PlatformUsage>> platformUsage({int days = 30});
+
   /// `POST /api/v1/auth/step-up` with password or TOTP code.
   Future<Result<void>> stepUp({String? password, String? code});
 }

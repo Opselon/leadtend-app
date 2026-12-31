@@ -525,6 +525,11 @@ final class OperationsRemoteDataSource {
   Future<Result<JsonMap>> deadLetter() =>
       _api.getMap('/api/v1/admin/dead-letter');
 
+  /// Platform usage totals (usage.view + platform admin
+  /// server-side, wave 75). Window 1..=366 days.
+  Future<Result<JsonMap>> platformUsage({required int days}) =>
+      _api.getMap('/api/v1/admin/usage', query: {'days': days});
+
   /// Step-up re-authentication (ADR 0041): password OR TOTP
   /// code; refreshes the session's step-up window server-side.
   Future<Result<JsonMap>> stepUp(JsonMap body) =>

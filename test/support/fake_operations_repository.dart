@@ -1732,6 +1732,27 @@ final class FakeOperationsRepository implements OperationsRepository {
     'unavailable_sources': <String>[],
   });
   int deadLetterCalls = 0;
+  PlatformUsage platformUsageTotals = const PlatformUsage({
+    'window_days': 30,
+    'since': '2026-12-01T00:00:00Z',
+    'workspaces': 4,
+    'users': 9,
+    'active_users': 7,
+    'usage_events': 120,
+    'ai_events': 30,
+    'ai_tokens': 45000,
+    'provider_units': 12,
+    'orders': 5,
+    'orders_paid': 3,
+    'leads_created': 80,
+    'media_assets': 6,
+    'storage_bytes': null,
+    'missing_dimensions': [
+      'storage_bytes: crm.media_assets stores URLs, not byte size',
+    ],
+  });
+  int platformUsageCalls = 0;
+  final List<int> platformUsageDays = [];
 
   bool _erasureStepUpGate() {
     if (erasureStepUpOnce) {
@@ -1823,6 +1844,14 @@ final class FakeOperationsRepository implements OperationsRepository {
     deadLetterCalls++;
     if (writeFailure != null) return Err(writeFailure!);
     return Ok(deadLetterSummary);
+  }
+
+  @override
+  Future<Result<PlatformUsage>> platformUsage({int days = 30}) async {
+    platformUsageCalls++;
+    platformUsageDays.add(days);
+    if (writeFailure != null) return Err(writeFailure!);
+    return Ok(platformUsageTotals);
   }
 
   @override

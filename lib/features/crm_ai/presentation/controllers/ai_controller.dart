@@ -51,6 +51,15 @@ final centerOverviewProvider = FutureProvider.autoDispose<AiCenterOverview>((
   return result.fold((overview) => overview, (failure) => throw failure);
 });
 
+/// AI token budget (wave 75). Watched only by the Budget tab
+/// section gated on `ai.usage.view`; without that key nothing
+/// is fetched. Live-only, never cached.
+final aiBudgetProvider = FutureProvider.autoDispose<AiBudget>((ref) async {
+  _workspaceId(ref);
+  final result = await ref.watch(aiRepositoryProvider).budget();
+  return result.fold((budget) => budget, (failure) => throw failure);
+});
+
 final analysisCoverageProvider = FutureProvider.autoDispose<AnalysisCoverage>((
   ref,
 ) async {

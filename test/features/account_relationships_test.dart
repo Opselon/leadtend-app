@@ -175,6 +175,20 @@ final class _FakeAi implements AiRepository {
   int coverageCalls = 0;
 
   @override
+  Future<Result<AiBudget>> budget() async => const Ok(
+    AiBudget(
+      configured: false,
+      enabled: true,
+      fallbackModels: [],
+      byOperationThisMonth: [],
+      recentDecisions: [],
+    ),
+  );
+
+  @override
+  Future<Result<AiBudget>> updateBudget(AiBudgetInput input) async => budget();
+
+  @override
   Future<Result<CoverageEnqueueResult>> enqueueCoverage() async {
     enqueueCalls++;
     return const Ok(CoverageEnqueueResult(inserted: 7, requeued: 3));

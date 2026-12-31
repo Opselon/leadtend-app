@@ -372,4 +372,6 @@ abstract final class OperationsModels {
       AdminErasureRequest(json.nested('request'));
 
   static DeadLetterSummary deadLetter(JsonMap json) => DeadLetterSummary(json);
+
+  static PlatformUsage platformUsage(JsonMap json) => PlatformUsage(json);
 }

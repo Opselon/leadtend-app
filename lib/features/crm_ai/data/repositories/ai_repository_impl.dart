@@ -93,6 +93,18 @@ final class AiRepositoryImpl implements AiRepository {
   }
 
   @override
+  Future<Result<AiBudget>> budget() async {
+    final result = await _remote.budget();
+    return result.fold((json) => Ok(AiModels.budget(json)), Err.new);
+  }
+
+  @override
+  Future<Result<AiBudget>> updateBudget(AiBudgetInput input) async {
+    final result = await _remote.updateBudget(AiModels.budgetBody(input));
+    return result.fold((json) => Ok(AiModels.budget(json)), Err.new);
+  }
+
+  @override
   Future<Result<AnalysisCoverage>> analysisCoverage() async {
     final result = await _remote.analysisCoverage();
     return result.fold((json) => Ok(AiModels.analysisCoverage(json)), Err.new);

@@ -693,3 +693,16 @@ final deadLetterProvider = FutureProvider.autoDispose<DeadLetterSummary>((
   if (value == null) throw result.failureOrNull!;
   return value;
 });
+
+/// Platform usage totals (wave 75), keyed by window days.
+/// Watched only by the platform-admin section gated on
+/// `usage.view`; without that key nothing is fetched.
+final platformUsageProvider = FutureProvider.autoDispose
+    .family<PlatformUsage, int>((ref, days) async {
+      final result = await ref
+          .watch(operationsRepositoryProvider)
+          .platformUsage(days: days);
+      final value = result.valueOrNull;
+      if (value == null) throw result.failureOrNull!;
+      return value;
+    });

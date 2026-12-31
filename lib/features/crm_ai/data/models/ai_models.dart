@@ -278,4 +278,75 @@ abstract final class AiModels {
     'concurrency_cap': ?concurrencyCap,
     'force': ?force,
   };
+
+  /// Budget overview: Wave6 `{data:{...}}` envelope. Missing
+  /// figures stay null (unknown), never invented as zero.
+  static AiBudget budget(JsonMap json) {
+    final r = json.nested('data').isEmpty ? json : json.nested('data');
+    return AiBudget(
+      configured: r.boolean('configured') ?? false,
+      enabled: r.boolean('enabled') ?? true,
+      dailyTokenCap: r.integer('daily_token_cap'),
+      monthlyTokenCap: r.integer('monthly_token_cap'),
+      dailyCostCapMicros: r.integer('daily_cost_cap_micros'),
+      monthlyCostCapMicros: r.integer('monthly_cost_cap_micros'),
+      effectiveDailyTokenCap: r.integer('effective_daily_token_cap'),
+      effectiveMonthlyTokenCap: r.integer('effective_monthly_token_cap'),
+      envDailyTokenCap: r.integer('env_daily_token_cap'),
+      envMonthlyTokenCap: r.integer('env_monthly_token_cap'),
+      fallbackModels: r.stringList('fallback_models'),
+      maxFallbackAttempts: r.integer('max_fallback_attempts'),
+      dailyTokensUsed: r.integer('daily_tokens_used'),
+      monthlyTokensUsed: r.integer('monthly_tokens_used'),
+      dailyTokensRemaining: r.integer('daily_tokens_remaining'),
+      monthlyTokensRemaining: r.integer('monthly_tokens_remaining'),
+      dailyCostMicros: r.integer('daily_cost_micros'),
+      monthlyCostMicros: r.integer('monthly_cost_micros'),
+      blockedAttemptsToday: r.integer('blocked_attempts_today'),
+      blockedAttemptsThisMonth: r.integer('blocked_attempts_this_month'),
+      injectionFlaggedToday: r.integer('injection_flagged_today'),
+      piiRedactionsToday: r.integer('pii_redactions_today'),
+      outputRejectedToday: r.integer('output_rejected_today'),
+      fallbackUsedToday: r.integer('fallback_used_today'),
+      byOperationThisMonth: r
+          .nestedList('by_operation_this_month')
+          .map(
+            (o) => AiBudgetOperationUsage(
+              operation: o.str('operation'),
+              calls: o.integer('calls'),
+              tokens: o.integer('tokens'),
+              blocked: o.integer('blocked'),
+            ),
+          )
+          .toList(growable: false),
+      recentDecisions: r
+          .nestedList('recent_decisions')
+          .map(
+            (d) => AiBudgetDecision(
+              id: d.str('id'),
+              leadId: d.str('lead_id'),
+              operation: d.str('operation'),
+              decision: d.str('decision'),
+              signals: d.stringList('signals'),
+              model: d.str('model'),
+              promptVersion: d.str('prompt_version'),
+              detail: d.str('detail'),
+              createdAt: d.date('created_at'),
+            ),
+          )
+          .toList(growable: false),
+    );
+  }
+
+  /// Full-replacement PUT body; null caps are sent explicitly
+  /// (uncapped), never omitted into a partial update.
+  static JsonMap budgetBody(AiBudgetInput input) => {
+    'enabled': input.enabled,
+    'daily_token_cap': input.dailyTokenCap,
+    'monthly_token_cap': input.monthlyTokenCap,
+    'daily_cost_cap_micros': input.dailyCostCapMicros,
+    'monthly_cost_cap_micros': input.monthlyCostCapMicros,
+    'fallback_models': input.fallbackModels,
+    'max_fallback_attempts': input.maxFallbackAttempts,
+  };
 }
