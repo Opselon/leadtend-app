@@ -81,6 +81,11 @@ class MigrationRepository {
         },
       );
 
+  /// One own contact, fetched fresh for the detail dialog
+  /// (`customer.contacts.view`); never a stale list row.
+  Future<Result<JsonMap>> contact(String id) =>
+      _api.getMap('$_base/contacts/$id');
+
   Future<Result<JsonMap>> createContact(JsonMap body) =>
       _api.postMap('$_base/contacts', body: body);
 

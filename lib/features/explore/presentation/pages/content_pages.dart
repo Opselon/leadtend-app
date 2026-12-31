@@ -824,8 +824,9 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'Content: tap an article or RSS feed for its fresh detail',
-  'Proposals: refresh a draft to see the latest server record',
-  'Payments: dispatch due billing notices from the outbox',
-  'Billing notices that cannot send stay queued, never faked',
+  'Businesses: set your B2B directory profile per business',
+  'Businesses: download registration documents to share',
+  'Accounting, contacts, inventory, marketing: tap a row '
+      'for its fresh record detail',
+  'Directory listing shows only for verified public businesses',
 ];

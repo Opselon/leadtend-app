@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
+import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
+import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/customer_workspace/domain/entities/workspace.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/controllers/workspace_controller.dart';
+import 'package:leadtend_app/features/customer_workspace/presentation/widgets/record_detail_dialog.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/widgets/workspace_widgets.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -151,6 +154,7 @@ class _MarketingPageState extends ConsumerState<MarketingPage> {
                     separatorBuilder: (_, _) => const SizedBox(height: 12),
                     itemBuilder: (context, i) => _CampaignTile(
                       campaign: list[i],
+                      onTap: () => _openDetail(list[i]),
                       onEdit: () => _openEditor(list[i]),
                       onDelete: () => _delete(list[i]),
                     ),
@@ -161,6 +165,58 @@ class _MarketingPageState extends ConsumerState<MarketingPage> {
           ],
         ),
       ),
+    );
+  }
+
+  /// Tap a row: fresh single-record detail, gated on the exact
+  /// `customer.marketing.view` key (no key = zero fetch).
+  Future<void> _openDetail(Campaign campaign) async {
+    if (!ref.read(capabilitiesProvider).has(Perm.customerMarketingView)) {
+      return;
+    }
+    ref.invalidate(campaignDetailProvider(campaign.id));
+    final Campaign fresh;
+    try {
+      fresh = await ref.read(campaignDetailProvider(campaign.id).future);
+    } on Object catch (error) {
+      if (!mounted) return;
+      await showRecordRefusalDialog(
+        context,
+        title: 'Campaign details',
+        message: asFailure(error, 'Could not load campaign.').message,
+      );
+      return;
+    }
+    if (!mounted) return;
+    String money(int? minor) => Fmt.moneyMinor(minor, currency: fresh.currency);
+    await showRecordDetailDialog(
+      context,
+      title: 'Campaign details',
+      lines: [
+        ('Name', fresh.name),
+        ('Channel', fresh.channel ?? '—'),
+        ('Status', fresh.status ?? '—'),
+        ('Budget', money(fresh.budgetMinor)),
+        ('Spent', money(fresh.spentMinor)),
+        ('Leads', fresh.leadsCount?.toString() ?? '—'),
+        ('Conversions', fresh.conversionsCount?.toString() ?? '—'),
+        ('Revenue', money(fresh.revenueMinor)),
+        ('Cost / lead', money(fresh.cplMinor)),
+        (
+          'Conversion rate',
+          fresh.conversionRate == null
+              ? '—'
+              : Fmt.percent(
+                  fresh.conversionRate! <= 1
+                      ? fresh.conversionRate! * 100
+                      : fresh.conversionRate,
+                ),
+        ),
+        ('ROI', Fmt.percent(fresh.roiPercent)),
+        ('Starts on', fresh.startsOn ?? '—'),
+        ('Ends on', fresh.endsOn ?? '—'),
+        ('Notes', fresh.notes ?? '—'),
+      ],
     );
   }
 
@@ -256,10 +312,12 @@ class _SummarySection extends StatelessWidget {
 class _CampaignTile extends StatelessWidget {
   const _CampaignTile({
     required this.campaign,
+    required this.onTap,
     required this.onEdit,
     required this.onDelete,
   });
   final Campaign campaign;
+  final VoidCallback onTap;
   final VoidCallback onEdit;
   final VoidCallback onDelete;
 
@@ -270,94 +328,106 @@ class _CampaignTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(campaign.name, style: theme.textTheme.titleSmall),
-                      Text(
-                        [
-                          if (campaign.channel != null)
-                            Fmt.humanize(campaign.channel),
-                          if (campaign.startsOn != null)
-                            '${campaign.startsOn} → ${campaign.endsOn ?? '…'}',
-                        ].join(' · '),
-                        style: theme.textTheme.bodySmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(campaign.name, style: theme.textTheme.titleSmall),
+                        Text(
+                          [
+                            if (campaign.channel != null)
+                              Fmt.humanize(campaign.channel),
+                            if (campaign.startsOn != null)
+                              '${campaign.startsOn} → ${campaign.endsOn ?? '…'}',
+                          ].join(' · '),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
+                  ),
+                  if (campaign.status != null)
+                    StatusChip(status: campaign.status),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 16,
+                runSpacing: 8,
+                children: [
+                  _Metric(label: 'Budget', value: _money(campaign.budgetMinor)),
+                  _Metric(label: 'Spent', value: _money(campaign.spentMinor)),
+                  _Metric(
+                    label: 'Leads',
+                    value: campaign.leadsCount?.toString() ?? '—',
+                  ),
+                  _Metric(
+                    label: 'Conversions',
+                    value: campaign.conversionsCount?.toString() ?? '—',
+                  ),
+                  _Metric(
+                    label: 'Revenue',
+                    value: _money(campaign.revenueMinor),
+                  ),
+                  // Server-computed only: null renders "—".
+                  _Metric(
+                    label: 'Cost / lead',
+                    value: _money(campaign.cplMinor),
+                  ),
+                  _Metric(
+                    label: 'Conversion',
+                    value: campaign.conversionRate == null
+                        ? '—'
+                        : Fmt.percent(
+                            campaign.conversionRate! <= 1
+                                ? campaign.conversionRate! * 100
+                                : campaign.conversionRate,
+                          ),
+                  ),
+                  _Metric(
+                    label: 'ROI',
+                    value: Fmt.percent(campaign.roiPercent),
+                  ),
+                ],
+              ),
+              if (campaign.notes != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  campaign.notes!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
-                if (campaign.status != null)
-                  StatusChip(status: campaign.status),
               ],
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 16,
-              runSpacing: 8,
-              children: [
-                _Metric(label: 'Budget', value: _money(campaign.budgetMinor)),
-                _Metric(label: 'Spent', value: _money(campaign.spentMinor)),
-                _Metric(
-                  label: 'Leads',
-                  value: campaign.leadsCount?.toString() ?? '—',
-                ),
-                _Metric(
-                  label: 'Conversions',
-                  value: campaign.conversionsCount?.toString() ?? '—',
-                ),
-                _Metric(label: 'Revenue', value: _money(campaign.revenueMinor)),
-                // Server-computed only: null renders "—".
-                _Metric(label: 'Cost / lead', value: _money(campaign.cplMinor)),
-                _Metric(
-                  label: 'Conversion',
-                  value: campaign.conversionRate == null
-                      ? '—'
-                      : Fmt.percent(
-                          campaign.conversionRate! <= 1
-                              ? campaign.conversionRate! * 100
-                              : campaign.conversionRate,
-                        ),
-                ),
-                _Metric(label: 'ROI', value: Fmt.percent(campaign.roiPercent)),
-              ],
-            ),
-            if (campaign.notes != null) ...[
-              const SizedBox(height: 10),
-              Text(
-                campaign.notes!,
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
-                ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: onEdit,
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('Edit'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onDelete,
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('Delete'),
+                  ),
+                ],
               ),
             ],
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 12,
-              runSpacing: 12,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: onEdit,
-                  icon: const Icon(Icons.edit_outlined),
-                  label: const Text('Edit'),
-                ),
-                OutlinedButton.icon(
-                  onPressed: onDelete,
-                  icon: const Icon(Icons.delete_outline),
-                  label: const Text('Delete'),
-                ),
-              ],
-            ),
-          ],
+          ),
         ),
       ),
     );

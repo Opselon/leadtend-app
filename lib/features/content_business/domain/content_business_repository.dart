@@ -24,6 +24,22 @@ abstract interface class ContentBusinessRepository {
   Future<Result<JsonMap>> businessDocuments(String id);
   Future<Result<JsonMap>> uploadDocument(String id, JsonMap body);
   Future<Result<void>> deleteDocument(String id, String documentId);
+
+  /// `PUT /api/v1/customer/businesses/{id}/directory`
+  /// (`customer.b2b.manage` + business owner/admin server-side;
+  /// no step-up): partial upsert of the B2B directory profile —
+  /// only fields present in [body] change. There is no GET for
+  /// the own profile; the response carries the stored profile
+  /// plus `business_status` (public listing needs verified +
+  /// is_public). Live-only, never cached.
+  Future<Result<JsonMap>> updateDirectoryProfile(String id, JsonMap body);
+
+  /// `GET /api/v1/customer/businesses/{id}/documents/{document_id}/download`
+  /// (`customer.businesses.view` member, or staff
+  /// `business.verification.view` in the platform workspace):
+  /// document bytes as an attachment with `no-store`. Bytes go
+  /// straight to the share sheet; never cached or persisted.
+  Future<Result<List<int>>> downloadDocument(String id, String documentId);
   Future<Result<JsonMap>> updateMemberRole(
     String id,
     String memberId,

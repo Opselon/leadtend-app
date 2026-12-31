@@ -58,6 +58,12 @@ final class CustomerWorkspaceRepositoryImpl
   }
 
   @override
+  Future<Result<AccountingEntry>> accountingEntry(String id) async {
+    final result = await _remote.accountingEntry(id);
+    return result.fold((json) => Ok(WorkspaceModels.entry(json)), Err.new);
+  }
+
+  @override
   Future<Result<AccountingEntry>> createAccountingEntry(
     AccountingEntryDraft draft,
   ) async {
@@ -107,6 +113,12 @@ final class CustomerWorkspaceRepositoryImpl
       ]),
       Err.new,
     );
+  }
+
+  @override
+  Future<Result<InventoryItem>> inventoryItem(String id) async {
+    final result = await _remote.inventoryItem(id);
+    return result.fold((json) => Ok(WorkspaceModels.item(json)), Err.new);
   }
 
   @override
@@ -193,6 +205,12 @@ final class CustomerWorkspaceRepositoryImpl
       ]),
       Err.new,
     );
+  }
+
+  @override
+  Future<Result<Campaign>> campaign(String id) async {
+    final result = await _remote.campaign(id);
+    return result.fold((json) => Ok(WorkspaceModels.campaign(json)), Err.new);
   }
 
   @override

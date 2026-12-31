@@ -17,6 +17,11 @@ final class WorkspaceRemoteDataSource {
 
   Future<Result<Object?>> accountingEntries(Map<String, Object?> query) =>
       _api.getRaw('$_base/accounting/entries', query: query);
+
+  /// One own entry, fetched fresh for the detail dialog
+  /// (`customer.accounting.view`); never a stale list row.
+  Future<Result<JsonMap>> accountingEntry(String id) =>
+      _api.getMap('$_base/accounting/entries/$id');
   Future<Result<JsonMap>> createAccountingEntry(JsonMap body) =>
       _api.postMap('$_base/accounting/entries', body: body);
   Future<Result<JsonMap>> updateAccountingEntry(String id, JsonMap body) =>
@@ -28,6 +33,11 @@ final class WorkspaceRemoteDataSource {
 
   Future<Result<Object?>> inventoryItems(Map<String, Object?> query) =>
       _api.getRaw('$_base/inventory/items', query: query);
+
+  /// One own item, fetched fresh for the detail dialog
+  /// (`customer.inventory.view`); never a stale list row.
+  Future<Result<JsonMap>> inventoryItem(String id) =>
+      _api.getMap('$_base/inventory/items/$id');
   Future<Result<JsonMap>> createInventoryItem(JsonMap body) =>
       _api.postMap('$_base/inventory/items', body: body);
   Future<Result<JsonMap>> updateInventoryItem(String id, JsonMap body) =>
@@ -43,6 +53,11 @@ final class WorkspaceRemoteDataSource {
 
   Future<Result<Object?>> campaigns(Map<String, Object?> query) =>
       _api.getRaw('$_base/marketing/campaigns', query: query);
+
+  /// One own campaign, fetched fresh for the detail dialog
+  /// (`customer.marketing.view`); never a stale list row.
+  Future<Result<JsonMap>> campaign(String id) =>
+      _api.getMap('$_base/marketing/campaigns/$id');
   Future<Result<JsonMap>> createCampaign(JsonMap body) =>
       _api.postMap('$_base/marketing/campaigns', body: body);
   Future<Result<JsonMap>> updateCampaign(String id, JsonMap body) =>

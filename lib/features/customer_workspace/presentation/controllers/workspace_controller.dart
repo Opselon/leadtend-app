@@ -114,3 +114,38 @@ final customerKpisProvider = FutureProvider.autoDispose<CustomerKpis>((
   if (value == null) throw result.failureOrNull!;
   return value;
 });
+
+/// Fresh single-record detail providers. Callers invalidate the
+/// family entry before reading so every tap fetches the current
+/// server record, never a cached or stale list row. Pages gate
+/// the read on the exact view permission first, so without the
+/// view key these providers are never read at all.
+final accountingEntryDetailProvider = FutureProvider.autoDispose
+    .family<AccountingEntry, String>((ref, id) async {
+      final result = await ref
+          .watch(customerWorkspaceRepositoryProvider)
+          .accountingEntry(id);
+      final value = result.valueOrNull;
+      if (value == null) throw result.failureOrNull!;
+      return value;
+    });
+
+final inventoryItemDetailProvider = FutureProvider.autoDispose
+    .family<InventoryItem, String>((ref, id) async {
+      final result = await ref
+          .watch(customerWorkspaceRepositoryProvider)
+          .inventoryItem(id);
+      final value = result.valueOrNull;
+      if (value == null) throw result.failureOrNull!;
+      return value;
+    });
+
+final campaignDetailProvider = FutureProvider.autoDispose
+    .family<Campaign, String>((ref, id) async {
+      final result = await ref
+          .watch(customerWorkspaceRepositoryProvider)
+          .campaign(id);
+      final value = result.valueOrNull;
+      if (value == null) throw result.failureOrNull!;
+      return value;
+    });

@@ -17,6 +17,9 @@ abstract interface class CustomerWorkspaceRepository {
     String? from,
     String? to,
   });
+
+  /// Fresh single entry (`customer.accounting.view`).
+  Future<Result<AccountingEntry>> accountingEntry(String id);
   Future<Result<AccountingEntry>> createAccountingEntry(
     AccountingEntryDraft draft,
   );
@@ -33,6 +36,9 @@ abstract interface class CustomerWorkspaceRepository {
     String? query,
     bool lowStockOnly = false,
   });
+
+  /// Fresh single item (`customer.inventory.view`).
+  Future<Result<InventoryItem>> inventoryItem(String id);
   Future<Result<InventoryItem>> createInventoryItem(InventoryItemDraft draft);
   Future<Result<InventoryItem>> updateInventoryItem(
     String id,
@@ -48,6 +54,9 @@ abstract interface class CustomerWorkspaceRepository {
   Future<Result<InventorySummary>> inventorySummary();
 
   Future<Result<List<Campaign>>> campaigns({String? status, String? query});
+
+  /// Fresh single campaign (`customer.marketing.view`).
+  Future<Result<Campaign>> campaign(String id);
   Future<Result<Campaign>> createCampaign(CampaignDraft draft);
   Future<Result<Campaign>> updateCampaign(String id, CampaignDraft draft);
   Future<Result<void>> deleteCampaign(String id);
