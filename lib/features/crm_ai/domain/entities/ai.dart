@@ -472,3 +472,125 @@ final class AiUsageEvent {
   final String? errorCode;
   final DateTime? createdAt;
 }
+
+/// Per-workspace AI token budget (`GET /ai/budget`, wave 75;
+/// Wave6 `{data:{...}}`). Null caps mean uncapped (still
+/// ledgered); null reported cost means the provider reported
+/// none — unknown, never zero. Live-only, never cached.
+final class AiBudget {
+  const AiBudget({
+    required this.configured,
+    required this.enabled,
+    this.dailyTokenCap,
+    this.monthlyTokenCap,
+    this.dailyCostCapMicros,
+    this.monthlyCostCapMicros,
+    this.effectiveDailyTokenCap,
+    this.effectiveMonthlyTokenCap,
+    this.envDailyTokenCap,
+    this.envMonthlyTokenCap,
+    required this.fallbackModels,
+    this.maxFallbackAttempts,
+    this.dailyTokensUsed,
+    this.monthlyTokensUsed,
+    this.dailyTokensRemaining,
+    this.monthlyTokensRemaining,
+    this.dailyCostMicros,
+    this.monthlyCostMicros,
+    this.blockedAttemptsToday,
+    this.blockedAttemptsThisMonth,
+    this.injectionFlaggedToday,
+    this.piiRedactionsToday,
+    this.outputRejectedToday,
+    this.fallbackUsedToday,
+    required this.byOperationThisMonth,
+    required this.recentDecisions,
+  });
+  final bool configured;
+
+  /// Kill switch: false refuses every AI call for the workspace.
+  final bool enabled;
+  final int? dailyTokenCap;
+  final int? monthlyTokenCap;
+  final int? dailyCostCapMicros;
+  final int? monthlyCostCapMicros;
+  final int? effectiveDailyTokenCap;
+  final int? effectiveMonthlyTokenCap;
+  final int? envDailyTokenCap;
+  final int? envMonthlyTokenCap;
+  final List<String> fallbackModels;
+  final int? maxFallbackAttempts;
+  final int? dailyTokensUsed;
+  final int? monthlyTokensUsed;
+  final int? dailyTokensRemaining;
+  final int? monthlyTokensRemaining;
+  final int? dailyCostMicros;
+  final int? monthlyCostMicros;
+  final int? blockedAttemptsToday;
+  final int? blockedAttemptsThisMonth;
+  final int? injectionFlaggedToday;
+  final int? piiRedactionsToday;
+  final int? outputRejectedToday;
+  final int? fallbackUsedToday;
+  final List<AiBudgetOperationUsage> byOperationThisMonth;
+  final List<AiBudgetDecision> recentDecisions;
+}
+
+final class AiBudgetOperationUsage {
+  const AiBudgetOperationUsage({
+    this.operation,
+    this.calls,
+    this.tokens,
+    this.blocked,
+  });
+  final String? operation;
+  final int? calls;
+  final int? tokens;
+  final int? blocked;
+}
+
+/// One guardrail decision audit row. Lead ids are staff data:
+/// live-only, never cached.
+final class AiBudgetDecision {
+  const AiBudgetDecision({
+    this.id,
+    this.leadId,
+    this.operation,
+    this.decision,
+    required this.signals,
+    this.model,
+    this.promptVersion,
+    this.detail,
+    this.createdAt,
+  });
+  final String? id;
+  final String? leadId;
+  final String? operation;
+  final String? decision;
+  final List<String> signals;
+  final String? model;
+  final String? promptVersion;
+  final String? detail;
+  final DateTime? createdAt;
+}
+
+/// Full replacement input for `PUT /ai/budget`
+/// (`ai.budgets.manage` + fresh step-up). Null caps = uncapped.
+final class AiBudgetInput {
+  const AiBudgetInput({
+    required this.enabled,
+    this.dailyTokenCap,
+    this.monthlyTokenCap,
+    this.dailyCostCapMicros,
+    this.monthlyCostCapMicros,
+    required this.fallbackModels,
+    required this.maxFallbackAttempts,
+  });
+  final bool enabled;
+  final int? dailyTokenCap;
+  final int? monthlyTokenCap;
+  final int? dailyCostCapMicros;
+  final int? monthlyCostCapMicros;
+  final List<String> fallbackModels;
+  final int maxFallbackAttempts;
+}

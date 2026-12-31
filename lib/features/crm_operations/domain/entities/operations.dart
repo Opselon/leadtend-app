@@ -1756,3 +1756,28 @@ final class DeadLetterSummary {
   bool get biUnavailable => unavailableSources.contains('bi_report_runs');
   bool get analysisUnavailable => unavailableSources.contains('analysis_jobs');
 }
+
+/// Platform-admin usage totals (`GET /api/v1/admin/usage`,
+/// wave 75): aggregates only, no tenant rows. [storageBytes]
+/// is null when the server does not track byte size — unknown,
+/// never zero; [missingDimensions] names what is not measured.
+/// Live-only, never cached.
+final class PlatformUsage {
+  const PlatformUsage(this.fields);
+  final JsonMap fields;
+  int? get windowDays => fields.integer('window_days');
+  DateTime? get since => fields.date('since');
+  int? get workspaces => fields.integer('workspaces');
+  int? get users => fields.integer('users');
+  int? get activeUsers => fields.integer('active_users');
+  int? get usageEvents => fields.integer('usage_events');
+  int? get aiEvents => fields.integer('ai_events');
+  int? get aiTokens => fields.integer('ai_tokens');
+  int? get providerUnits => fields.integer('provider_units');
+  int? get orders => fields.integer('orders');
+  int? get ordersPaid => fields.integer('orders_paid');
+  int? get leadsCreated => fields.integer('leads_created');
+  int? get mediaAssets => fields.integer('media_assets');
+  int? get storageBytes => fields.integer('storage_bytes');
+  List<String> get missingDimensions => fields.stringList('missing_dimensions');
+}

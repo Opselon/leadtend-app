@@ -7,6 +7,7 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_ai/domain/entities/ai.dart';
 import 'package:leadtend_app/features/crm_ai/presentation/controllers/ai_controller.dart';
+import 'package:leadtend_app/features/crm_ai/presentation/pages/ai_budget_tab.dart';
 import 'package:leadtend_app/features/crm_ai/presentation/widgets/ai_dialogs.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -52,6 +53,8 @@ class _AiPageState extends ConsumerState<AiPage> {
         ('Analysis', Icons.analytics_outlined, const _AnalysisTab()),
       if (caps.has(Perm.aiUsageView))
         ('Usage', Icons.receipt_long_outlined, const _UsageTab()),
+      if (caps.has(Perm.aiUsageView) || caps.has(Perm.aiBudgetsManage))
+        ('Budget', Icons.account_balance_wallet_outlined, const AiBudgetTab()),
     ];
     final tab = _tab.clamp(0, tabs.length - 1);
     final width = MediaQuery.sizeOf(context).width;

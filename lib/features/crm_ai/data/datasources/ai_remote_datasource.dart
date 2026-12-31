@@ -73,6 +73,14 @@ final class AiRemoteDataSource {
   Future<Result<JsonMap>> startAnalysisBatch(JsonMap body) =>
       _api.postMap('/api/v1/ai/analysis/batches', body: body);
 
+  /// AI token budget overview (ai.usage.view, wave 75).
+  Future<Result<JsonMap>> budget() => _api.getMap('/api/v1/ai/budget');
+
+  /// Replace the AI token budget (ai.budgets.manage + fresh
+  /// step-up server-side); answers the updated overview.
+  Future<Result<JsonMap>> updateBudget(JsonMap body) =>
+      _api.putMap('/api/v1/ai/budget', body: body);
+
   /// Coverage enqueue sweep now (analysis_coverage.manage).
   Future<Result<JsonMap>> enqueueCoverage() => _api.postMap(
     '/api/v1/analysis-coverage/enqueue',

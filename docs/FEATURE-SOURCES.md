@@ -64,7 +64,8 @@ parameters. The app uses the real handler parameters.
 | Notifications / Activity | derived from orders/invoices/bookings dashboard payload | labelled as activity, not push; no push endpoint exists |
 | Services / pricing | `/public/pricing`, `/public/services/{code}/plans` | real catalog; compare uses same payload |
 | Settings | local preferences only (theme, onboarding, biometric gate) | no server state claimed |
-| Platform admin (0.75.0) | `/admin/erasure-requests` (+execute/reject, `data.erasure.admin` + platform admin + step-up), `/admin/dead-letter` (`usage.view` + platform admin) | each section fetches only with its key; subject ids/reasons live-only, never cached; unavailable dead-letter sources shown unknown, never zero |
+| Platform admin (0.75.0) | `/admin/erasure-requests` (+execute/reject, `data.erasure.admin` + platform admin + step-up), `/admin/dead-letter` (`usage.view` + platform admin), `/admin/usage` (`usage.view` + platform admin, 0.76.0) | each section fetches only with its key; subject ids/reasons live-only, never cached; unavailable dead-letter sources and unmeasured usage dimensions shown unknown, never zero |
+| AI budget (0.76.0) | `/ai/budget` GET (`ai.usage.view`) + PUT (`ai.budgets.manage` + step-up) | caps/usage/guardrails/decisions live-only, never cached; null cap = uncapped, unreported cost unknown never $0; manage-without-view fetches nothing |
 | BI & Market (0.22.0) | `/analytics/funnel` for builder; device-only saved views/searches; TAM calculator user inputs | estimates labelled + methodology; competitor/RFQ/quotation/PO/supplier/unified-inbox unavailable, issue #58; no external send without authorization, human/AI labelled |
 
 ## Integrity checks run this wave

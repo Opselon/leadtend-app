@@ -99,6 +99,7 @@ final class Capabilities {
     'prospecting.history.view',
     'ai.analysis.view',
     'ai.usage.view',
+    'ai.budgets.manage',
     'analysis_coverage.view',
     'analysis_coverage.manage',
     'kpi.view',
@@ -136,6 +137,7 @@ final class Capabilities {
     'ai_engine.view',
     'ai.analysis.view',
     'ai.usage.view',
+    'ai.budgets.manage',
     'analysis_coverage.view',
     'analysis_coverage.manage',
   ]);
@@ -433,6 +435,10 @@ abstract final class Perm {
   static const aiEngineDecide = 'ai_engine.decide';
   static const aiEngineRun = 'ai_engine.run';
   static const aiUsageView = 'ai.usage.view';
+  // AI token budget (wave 75, exact rbac_guard keys): GET
+  // /ai/budget ai.usage.view; PUT /ai/budget ai.budgets.manage
+  // + fresh step-up (middleware). Reads never step up.
+  static const aiBudgetsManage = 'ai.budgets.manage';
   static const analysisCoverageView = 'analysis_coverage.view';
   // Prospecting (exact backend rbac_guard keys, wave 28).
   // Provider status has no rbac_guard entry.

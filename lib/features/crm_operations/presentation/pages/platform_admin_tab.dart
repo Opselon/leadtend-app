@@ -30,6 +30,7 @@ class PlatformAdminTab extends ConsumerStatefulWidget {
 
 class _PlatformAdminTabState extends ConsumerState<PlatformAdminTab> {
   bool _busy = false;
+  int _usageDays = 30;
 
   @override
   Widget build(BuildContext context) {
@@ -48,7 +49,10 @@ class _PlatformAdminTabState extends ConsumerState<PlatformAdminTab> {
     return RefreshIndicator(
       onRefresh: () async {
         if (canErasure) ref.invalidate(adminErasureRequestsProvider);
-        if (canDeadLetter) ref.invalidate(deadLetterProvider);
+        if (canDeadLetter) {
+          ref.invalidate(deadLetterProvider);
+          ref.invalidate(platformUsageProvider(_usageDays));
+        }
       },
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -59,6 +63,13 @@ class _PlatformAdminTabState extends ConsumerState<PlatformAdminTab> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 if (canDeadLetter) ...[
+                  _PlatformUsageSection(
+                    days: _usageDays,
+                    onDays: (days) => setState(() => _usageDays = days),
+                    onRetry: () =>
+                        ref.invalidate(platformUsageProvider(_usageDays)),
+                  ),
+                  const SizedBox(height: 18),
                   _DeadLetterSection(
                     onRetry: () => ref.invalidate(deadLetterProvider),
                   ),
@@ -218,6 +229,107 @@ class _PlatformAdminTabState extends ConsumerState<PlatformAdminTab> {
   }
 
   void _snack(String message) => showSnack(context, message);
+}
+
+/// Platform usage totals (wave 75): aggregates only. Storage
+/// bytes and any dimension the server names as missing render
+/// as unknown, never zero.
+class _PlatformUsageSection extends ConsumerWidget {
+  const _PlatformUsageSection({
+    required this.days,
+    required this.onDays,
+    required this.onRetry,
+  });
+  final int days;
+  final ValueChanged<int> onDays;
+  final VoidCallback onRetry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final usage = ref.watch(platformUsageProvider(days));
+    return SectionCard(
+      title: 'Platform usage',
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final option in const [7, 30, 90])
+                ChoiceChip(
+                  key: Key('platform-usage-days-$option'),
+                  label: Text('$option days'),
+                  selected: days == option,
+                  onSelected: (_) => onDays(option),
+                ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          usage.when(
+            loading: () => const LoadingState(label: 'Loading usage…'),
+            error: (error, _) => ErrorState(
+              failure: error is Failure
+                  ? error
+                  : const UnknownFailure('Could not load platform usage.'),
+              onRetry: onRetry,
+            ),
+            data: (data) => Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 18,
+                  runSpacing: 8,
+                  children: [
+                    _Count(label: 'Workspaces', value: _v(data.workspaces)),
+                    _Count(label: 'Users', value: _v(data.users)),
+                    _Count(label: 'Active users', value: _v(data.activeUsers)),
+                    _Count(label: 'Usage events', value: _v(data.usageEvents)),
+                    _Count(label: 'AI events', value: _v(data.aiEvents)),
+                    _Count(label: 'AI tokens', value: _v(data.aiTokens)),
+                    _Count(
+                      label: 'Provider units',
+                      value: _v(data.providerUnits),
+                    ),
+                    _Count(label: 'Orders', value: _v(data.orders)),
+                    _Count(label: 'Orders paid', value: _v(data.ordersPaid)),
+                    _Count(
+                      label: 'Leads created',
+                      value: _v(data.leadsCreated),
+                    ),
+                    _Count(label: 'Media assets', value: _v(data.mediaAssets)),
+                    _Count(
+                      label: 'Storage bytes',
+                      value: data.storageBytes == null
+                          ? 'Not measured'
+                          : _v(data.storageBytes),
+                    ),
+                  ],
+                ),
+                if (data.since != null) ...[
+                  const SizedBox(height: 8),
+                  Text(
+                    'Window: last ${data.windowDays ?? days} days '
+                    'since ${Fmt.dateTime(data.since)}.',
+                  ),
+                ],
+                if (data.missingDimensions.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  NoticeBanner(
+                    message:
+                        'Not measured by the server: '
+                        '${data.missingDimensions.join('; ')}',
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  static String _v(int? value) =>
+      value == null ? 'Unknown' : Fmt.compact(value);
 }
 
 class _DeadLetterSection extends ConsumerWidget {

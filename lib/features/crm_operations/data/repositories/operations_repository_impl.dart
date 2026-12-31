@@ -1271,6 +1271,15 @@ final class OperationsRepositoryImpl implements OperationsRepository {
   }
 
   @override
+  Future<Result<PlatformUsage>> platformUsage({int days = 30}) async {
+    final result = await _remote.platformUsage(days: days);
+    return result.fold(
+      (json) => Ok(OperationsModels.platformUsage(json)),
+      Err.new,
+    );
+  }
+
+  @override
   Future<Result<void>> stepUp({String? password, String? code}) async {
     final result = await _remote.stepUp({
       if (password != null && password.isNotEmpty) 'password': password,
