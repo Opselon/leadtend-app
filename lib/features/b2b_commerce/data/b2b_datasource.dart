@@ -33,6 +33,10 @@ final class B2bDataSource implements B2bRepository {
   );
 
   @override
+  Future<Result<JsonMap>> qualifyRelationship(String id) =>
+      _api.postMap('$_base/relationships/$id/qualify');
+
+  @override
   Future<Result<JsonMap>> rfqs({String? status, String? side}) => _api.getMap(
     '$_base/rfqs',
     query: {'limit': 100, 'status': ?status, 'side': ?side},

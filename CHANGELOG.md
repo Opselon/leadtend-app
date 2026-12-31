@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.81.0 — Booking host feed token + B2B supplier qualification (wave 80)
+
+- Two unwired operations are wired end-to-end: POST
+  /api/v1/bookings/hosts/{id}/feed-token (`bookings.manage`
+  plus platform-admin server-side, no step-up) and POST
+  /api/v1/customer/b2b/relationships/{id}/qualify
+  (`customer.b2b.manage`, no step-up; exact backend RBAC
+  guard keys verified). Booking catalog host cards gain
+  Create/Rotate feed token: confirmation discloses that the
+  previous feed URL stops working immediately, the new URL
+  (embedding the plaintext token, returned once only) is
+  shown exactly once in a non-dismissible dialog, copied
+  only on explicit tap, and never cached, logged or
+  persisted; there is no revoke endpoint, rotating again
+  replaces it. B2B Suppliers gains Qualify/Re-qualify per
+  relationship: the server recomputes the score from stored
+  facts only (verified/profile/document/team/fulfilled POs,
+  prospect at 50+ becomes qualified) and the dialog shows
+  the server's own formula and per-factor breakdown; the
+  list row updates only from the server-confirmed response.
+  Without the view key nothing is fetched (manage-only
+  included, both surfaces); view-only sessions cannot
+  rotate or qualify; refusals stay verbatim. Denominator
+  522/688 -> 524/688 wired. Manifest still only INTERNET +
+  USE_BIOMETRIC, cleartext off. No GitHub release for this
+  wave (daily release cadence; v0.69.0 was published
+  2026-12-31 Tehran).
+
 ## 0.80.0 — Warehouse stock adjustments + ops audit trail (wave 79)
 
 - The last two unwired customer-ops operations are wired

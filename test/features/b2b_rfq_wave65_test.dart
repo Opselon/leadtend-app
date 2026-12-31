@@ -78,6 +78,10 @@ final class _FakeB2b implements B2bRepository {
       Ok(_list(const []));
 
   @override
+  @override
+  Future<Result<JsonMap>> qualifyRelationship(String id) async => const Ok({});
+
+  @override
   Future<Result<JsonMap>> rfqs({String? status, String? side}) async => Ok(
     _list([
       {

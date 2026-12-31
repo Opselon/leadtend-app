@@ -398,6 +398,17 @@ final class OperationsRepositoryImpl implements OperationsRepository {
   }
 
   @override
+  Future<Result<BookingFeedToken>> rotateBookingHostFeedToken(
+    String hostId,
+  ) async {
+    final result = await _remote.rotateBookingHostFeedToken(hostId);
+    return result.fold(
+      (json) => Ok(OperationsModels.bookingFeedToken(json)),
+      Err.new,
+    );
+  }
+
+  @override
   Future<Result<List<BookingBusyBlock>>> bookingBusyBlocks(
     String hostId,
   ) async {

@@ -180,6 +180,9 @@ final class OperationsRemoteDataSource {
   Future<Result<JsonMap>> updateBookingEventType(String id, JsonMap body) =>
       _api.putMap('/api/v1/bookings/event-types/$id', body: body);
 
+  Future<Result<JsonMap>> rotateBookingHostFeedToken(String hostId) =>
+      _api.postMap('/api/v1/bookings/hosts/$hostId/feed-token');
+
   Future<Result<Object?>> bookingBusyBlocks(String hostId) =>
       _api.getRaw('/api/v1/bookings/hosts/$hostId/busy-blocks');
 
