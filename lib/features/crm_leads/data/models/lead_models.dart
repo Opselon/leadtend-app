@@ -145,6 +145,21 @@ abstract final class LeadModels {
     return DuplicateCandidates(data.isEmpty ? json : data);
   }
 
+  static DuplicateReviewQueue duplicateReviews(JsonMap json) {
+    final data = json.nested('data');
+    return DuplicateReviewQueue(data.isEmpty ? json : data);
+  }
+
+  static DuplicateScanResult duplicateScan(JsonMap json) {
+    final data = json.nested('data');
+    return DuplicateScanResult(data.isEmpty ? json : data);
+  }
+
+  static DuplicateDecisionResult duplicateDecision(JsonMap json) {
+    final data = json.nested('data');
+    return DuplicateDecisionResult(data.isEmpty ? json : data);
+  }
+
   static CsvImportReport csvImportReport(JsonMap json) => CsvImportReport(json);
 
   static ConvertedLead convertedLead(JsonMap json) => ConvertedLead(json);

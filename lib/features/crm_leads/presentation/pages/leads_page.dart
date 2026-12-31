@@ -306,6 +306,8 @@ class _LeadsPageState extends ConsumerState<LeadsPage> {
                         context,
                         ref.read(leadsRepositoryProvider),
                         canOpenLead: capabilities.has(Perm.leadsView),
+                        canManage: capabilities.has(Perm.leadsDuplicatesManage),
+                        stepUp: ref.read(profileRepositoryProvider).stepUp,
                       ),
               ),
             if (canImport)

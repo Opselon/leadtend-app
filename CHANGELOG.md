@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.78.0 — Duplicate-review queue (wave 77)
+
+- Leads duplicates dialog gains the persisted review queue as
+  its default tab (live candidates stay as a second tab): four
+  previously unwired operations wired end-to-end — GET
+  /api/v1/leads/duplicates/reviews (`leads.duplicates.view`),
+  POST /api/v1/leads/duplicates/scan, POST
+  /api/v1/leads/duplicates/{id}/dismiss and POST
+  /api/v1/leads/duplicates/{id}/merge
+  (`leads.duplicates.manage`; merge additionally needs a fresh
+  step-up, prompted and retried once — exact backend RBAC
+  guard keys). Each pair shows both records, score, match
+  reasons and status; quality metrics show precision as
+  unknown until a human decides, never zero. Merging is
+  human-confirmed only: the dialog names both records and the
+  chosen survivor, the other record moves to trash with merge
+  provenance, and nothing auto-merges. Dismiss records an
+  optional note; decided pairs are never resurrected by a
+  rescan. Server refusals show verbatim and the queue reloads;
+  a failed refresh marks data stale and disables decisions; a
+  manage-only session without the view key sees no entry point
+  and fetches nothing. Staff lead data is live-only, never
+  cached. Denominator 514/688 -> 518/688 wired. Manifest still
+  only INTERNET + USE_BIOMETRIC, cleartext off. No GitHub
+  release for this wave (daily release cadence; v0.69.0 was
+  published 2026-12-31 Tehran).
+
 ## 0.77.0 — Discovery budget + cost ledger (wave 76)
 
 - Insights gains discovery budget and cost-ledger sections:
