@@ -3,7 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
+import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
+import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/controllers/operations_controller.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
@@ -23,6 +25,17 @@ class BookingCatalogSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // No bookings.view = zero fetch, manage-only included
+    // (wave 80); the tab is gated the same way upstream.
+    if (!ref.watch(capabilitiesProvider).has(Perm.bookingsView)) {
+      return const EmptyState(
+        icon: Icons.lock_outline,
+        title: 'Booking catalog unavailable',
+        message:
+            'This catalog needs the bookings.view permission. '
+            'Nothing was loaded.',
+      );
+    }
     final stats = ref.watch(bookingStatsProvider);
     final hosts = ref.watch(bookingHostsProvider);
     final eventTypes = ref.watch(bookingEventTypesProvider);
@@ -288,6 +301,16 @@ class _HostCardState extends ConsumerState<_HostCard> {
                     onPressed: () => _editHost(context, ref, host),
                     child: const Text('Edit host'),
                   ),
+                if (widget.canManage)
+                  OutlinedButton(
+                    key: Key('host-feed-token-${host.id}'),
+                    onPressed: _rotateFeedToken,
+                    child: Text(
+                      host.feedConfigured
+                          ? 'Rotate feed token'
+                          : 'Create feed token',
+                    ),
+                  ),
                 OutlinedButton(
                   onPressed: _blocks == null && !_blocksLoading
                       ? _loadBlocks
@@ -342,6 +365,59 @@ class _HostCardState extends ConsumerState<_HostCard> {
           ],
         ),
       ),
+    );
+  }
+
+  /// Create/rotate the host ICS feed token (wave 80,
+  /// bookings.manage + platform-admin, no step-up). Confirm
+  /// first: the previous feed URL dies immediately. The new
+  /// URL is shown exactly once and never cached, logged or
+  /// persisted; closing the dialog drops the only copy.
+  Future<void> _rotateFeedToken() async {
+    BookingFeedToken? rotated;
+    final done = await showAdminFormDialog(
+      context,
+      title: host.feedConfigured ? 'Rotate feed token' : 'Create feed token',
+      submitLabel: host.feedConfigured ? 'Rotate token' : 'Create token',
+      destructive: host.feedConfigured,
+      builder: () => Text(
+        host.feedConfigured
+            ? 'Rotate the calendar feed token for '
+                  '${host.displayName}? The current feed URL stops '
+                  'working immediately, and anyone holding it loses '
+                  'access. The new URL is shown only once. There is '
+                  'no separate revoke — rotating again replaces it.'
+            : 'Create a calendar feed token for ${host.displayName}? '
+                  'Anyone with the feed URL can read this host\'s '
+                  'booking calendar. The URL is shown only once.',
+      ),
+      onSubmit: () async {
+        final result = await ref
+            .read(operationsRepositoryProvider)
+            .rotateBookingHostFeedToken(host.id);
+        return result.fold((token) {
+          rotated = token;
+          return null;
+        }, (failure) => failure);
+      },
+    );
+    if (!done || !mounted) return;
+    // Refresh only after server confirmation.
+    ref.invalidate(bookingHostsProvider);
+    final token = rotated;
+    if (token == null || token.feedUrl.isEmpty) {
+      showSnack(
+        context,
+        'The server rotated the token but returned no feed URL. '
+        'Rotate again to get a usable URL.',
+      );
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) =>
+          _FeedTokenDialog(hostName: host.displayName, feedUrl: token.feedUrl),
     );
   }
 
@@ -1038,6 +1114,60 @@ class _WaitlistCard extends StatelessWidget {
               Text('Joined ${Fmt.dateTime(entry.createdAt)}'),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// The one and only place the rotated feed URL appears
+/// (wave 80). Non-poppable until explicitly dismissed; the
+/// URL is copied only on an explicit tap and is never
+/// cached, logged or persisted anywhere.
+class _FeedTokenDialog extends StatelessWidget {
+  const _FeedTokenDialog({required this.hostName, required this.feedUrl});
+  final String hostName;
+  final String feedUrl;
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope(
+      canPop: false,
+      child: AlertDialog(
+        title: const Text('Copy the feed URL now'),
+        content: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              NoticeBanner(
+                message:
+                    'This calendar feed URL for "$hostName" is shown '
+                    'only once and cannot be shown again. Anyone '
+                    'with it can read the host calendar — store it '
+                    'somewhere safe.',
+                isError: true,
+              ),
+              const SizedBox(height: 12),
+              SelectableText(feedUrl, key: const Key('feed-token-url')),
+            ],
+          ),
+        ),
+        actions: [
+          TextButton.icon(
+            key: const Key('feed-token-copy'),
+            onPressed: () async {
+              await Clipboard.setData(ClipboardData(text: feedUrl));
+              if (context.mounted) showSnack(context, 'Feed URL copied.');
+            },
+            icon: const Icon(Icons.copy_outlined),
+            label: const Text('Copy'),
+          ),
+          FilledButton(
+            key: const Key('feed-token-done'),
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Done'),
+          ),
+        ],
       ),
     );
   }

@@ -180,6 +180,14 @@ abstract interface class OperationsRepository {
     BookingEventType eventType,
   );
 
+  /// `POST /api/v1/bookings/hosts/{id}/feed-token`
+  /// (bookings.manage + platform-admin server-side, no step-up,
+  /// wave 80). Creates or rotates the host ICS feed token: any
+  /// previous feed URL stops working immediately and the new
+  /// URL (embedding the plaintext token) is returned once only.
+  /// There is no revoke endpoint; rotating again replaces it.
+  Future<Result<BookingFeedToken>> rotateBookingHostFeedToken(String hostId);
+
   /// `GET /api/v1/bookings/hosts/{id}/busy-blocks` (bookings.view).
   Future<Result<List<BookingBusyBlock>>> bookingBusyBlocks(String hostId);
 

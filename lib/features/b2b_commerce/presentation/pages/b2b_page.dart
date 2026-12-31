@@ -41,6 +41,8 @@ class _B2bPageState extends ConsumerState<B2bPage> {
   /// view-only session never sees or fetches mutation data.
   bool get _canManage => ref.read(capabilitiesProvider).hasB2bManage;
 
+  bool get _canView => ref.read(capabilitiesProvider).has('customer.b2b.view');
+
   B2bRepository get _repo => ref.read(b2bRepositoryProvider);
 
   @override
@@ -50,6 +52,12 @@ class _B2bPageState extends ConsumerState<B2bPage> {
   }
 
   Future<void> _load() async {
+    // No customer.b2b.view = zero fetch, manage-only included
+    // (wave 80); the body renders an honest lock state.
+    if (!_canView) {
+      setState(() => _loading = false);
+      return;
+    }
     setState(() {
       _loading = true;
       _failure = null;
@@ -144,6 +152,15 @@ class _B2bPageState extends ConsumerState<B2bPage> {
   }
 
   Widget _body() {
+    if (!_canView) {
+      return const EmptyState(
+        icon: Icons.lock_outline,
+        title: 'B2B commerce unavailable',
+        message:
+            'This surface needs the customer.b2b.view permission. '
+            'Nothing was loaded.',
+      );
+    }
     if (_loading) return const LoadingState(label: 'Loading B2B…');
     final failure = _failure;
     if (failure != null) return ErrorState(failure: failure, onRetry: _load);
@@ -562,6 +579,37 @@ class _B2bPageState extends ConsumerState<B2bPage> {
     );
   }
 
+  /// Qualify/re-qualify one supplier relationship (wave 80,
+  /// customer.b2b.manage, no step-up): confirm, then the
+  /// server recomputes the score from stored facts only and
+  /// returns the fresh relationship with its breakdown.
+  /// Refusals stay verbatim in the dialog; the list row is
+  /// replaced only from the server-confirmed response.
+  Future<void> _qualify(JsonMap rel) async {
+    final id = rel.str('id');
+    if (id == null) return;
+    final updated = await showDialog<JsonMap>(
+      context: context,
+      barrierDismissible: false,
+      builder: (context) => _QualifyDialog(
+        supplierName: rel.str('supplier_name') ?? 'Supplier',
+        onQualify: () => _repo.qualifyRelationship(id),
+      ),
+    );
+    if (updated == null || !mounted) return;
+    setState(() {
+      _relationships = [
+        for (final row in _relationships)
+          if (row.str('id') == id) updated else row,
+      ];
+    });
+    _snack(
+      'Qualification updated: '
+      '${updated.integer('qualification_score') ?? '—'}/100 '
+      '(${Fmt.humanize(updated.str('status'))}).',
+    );
+  }
+
   Widget _suppliersTab() {
     if (_relationships.isEmpty) {
       return _empty(
@@ -575,7 +623,7 @@ class _B2bPageState extends ConsumerState<B2bPage> {
       title: 'Supplier relationships',
       child: Column(
         children: [
-          for (final rel in _relationships)
+          for (final rel in _relationships) ...[
             ListTile(
               contentPadding: EdgeInsets.zero,
               leading: CircleAvatar(
@@ -594,14 +642,143 @@ class _B2bPageState extends ConsumerState<B2bPage> {
                 [
                   if (rel.integer('qualification_score') != null)
                     'Qualification ${rel.integer('qualification_score')}/100',
+                  if (rel.date('qualified_at') != null)
+                    'Qualified ${Fmt.date(rel.date('qualified_at'))}',
                   '${rel.integer('note_count') ?? 0} notes',
                   'Since ${Fmt.date(rel.date('created_at'))}',
                 ].join(' · '),
               ),
               trailing: StatusChip(status: rel.str('status')),
             ),
+            if (_canManage && rel.str('id') != null)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: OutlinedButton.icon(
+                  key: Key('b2b-qualify-${rel.str('id')}'),
+                  onPressed: () => unawaited(_qualify(rel)),
+                  icon: const Icon(Icons.fact_check_outlined),
+                  label: Text(
+                    rel.integer('qualification_score') == null
+                        ? 'Qualify supplier'
+                        : 'Re-qualify supplier',
+                  ),
+                ),
+              ),
+          ],
         ],
       ),
     );
+  }
+}
+
+/// Confirm + result dialog for relationship qualification
+/// (wave 80). The breakdown shown is the server's own:
+/// formula and per-factor points verbatim, never recomputed
+/// or invented in the app.
+class _QualifyDialog extends StatefulWidget {
+  const _QualifyDialog({required this.supplierName, required this.onQualify});
+  final String supplierName;
+  final Future<Result<JsonMap>> Function() onQualify;
+
+  @override
+  State<_QualifyDialog> createState() => _QualifyDialogState();
+}
+
+class _QualifyDialogState extends State<_QualifyDialog> {
+  bool _busy = false;
+  String? _error;
+  JsonMap? _result;
+
+  Future<void> _run() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+    });
+    final result = await widget.onQualify();
+    if (!mounted) return;
+    result.fold(
+      (body) => setState(() {
+        _busy = false;
+        _result = body;
+      }),
+      (failure) => setState(() {
+        _busy = false;
+        _error = failure.message;
+      }),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final result = _result;
+    return AlertDialog(
+      title: Text(result == null ? 'Qualify supplier' : 'Qualification result'),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            if (_error != null) ...[
+              NoticeBanner(message: _error!, isError: true),
+              const SizedBox(height: 12),
+            ],
+            if (result == null)
+              Text(
+                'Recompute the qualification score for '
+                '"${widget.supplierName}" from stored facts only '
+                '(verified business, public profile, approved '
+                'document, team size, fulfilled purchase orders)? '
+                'A prospect scoring 50 or more becomes qualified. '
+                'The result is recorded in the B2B event log.',
+              )
+            else ...[
+              Text(
+                'Score ${result.integer('qualification_score') ?? '—'}'
+                '/100 · Status ${Fmt.humanize(result.str('status'))}',
+                key: const Key('b2b-qualify-score'),
+              ),
+              const SizedBox(height: 8),
+              ..._breakdownLines(result),
+            ],
+          ],
+        ),
+      ),
+      actions: [
+        if (result == null) ...[
+          TextButton(
+            onPressed: _busy ? null : () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            key: const Key('b2b-qualify-confirm'),
+            onPressed: _busy ? null : _run,
+            child: Text(_busy ? 'Qualifying…' : 'Qualify'),
+          ),
+        ] else
+          FilledButton(
+            key: const Key('b2b-qualify-done'),
+            onPressed: () => Navigator.pop(context, result),
+            child: const Text('Done'),
+          ),
+      ],
+    );
+  }
+
+  List<Widget> _breakdownLines(JsonMap result) {
+    final breakdown = result.nested('score_breakdown');
+    final formula = breakdown.str('formula');
+    final factors = breakdown.nestedList('factors');
+    if (formula == null && factors.isEmpty) {
+      return const [Text('The server returned no score breakdown.')];
+    }
+    return [
+      if (formula != null) Text(formula),
+      for (final factor in factors)
+        Text(
+          '${Fmt.humanize(factor.str('factor'))}: '
+          '${factor.integer('points') ?? '—'}'
+          '/${factor.integer('max_points') ?? '—'}',
+        ),
+    ];
   }
 }

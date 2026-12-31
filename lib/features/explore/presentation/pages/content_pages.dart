@@ -824,8 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'My Business: adjust stock per warehouse and variant',
-  'My Business: allocation, count and transfer movements',
-  'My Business: append-only audit trail of your records',
-  'My Business: filter audit events by record type',
+  'Bookings: create or rotate a host calendar feed token',
+  'Bookings: feed URL shown once, old URL stops at once',
+  'B2B: qualify a supplier from stored facts only',
+  'B2B: see the exact qualification score breakdown',
 ];

@@ -19,6 +19,14 @@ abstract interface class B2bRepository {
   /// One verified directory profile (`GET /b2b/directory/{id}`).
   Future<Result<JsonMap>> directoryEntry(String businessId);
   Future<Result<JsonMap>> relationships({String? status});
+
+  /// Recompute one relationship's qualification from stored
+  /// facts (`POST /b2b/relationships/{id}/qualify`, manage, no
+  /// step-up, wave 80). No request body; the server scores
+  /// verified/profile/document/team/fulfilled-PO facts out of
+  /// 100, persists the breakdown, promotes a prospect scoring
+  /// 50+ to qualified, and returns the fresh relationship.
+  Future<Result<JsonMap>> qualifyRelationship(String id);
   Future<Result<JsonMap>> rfqs({String? status, String? side});
 
   /// Create an RFQ as buyer (`POST /b2b/rfqs`, manage). Body from

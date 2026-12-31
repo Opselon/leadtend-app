@@ -647,6 +647,24 @@ final class FakeOperationsRepository implements OperationsRepository {
     return Ok(eventType);
   }
 
+  int rotateFeedTokenCalls = 0;
+
+  @override
+  Future<Result<BookingFeedToken>> rotateBookingHostFeedToken(
+    String hostId,
+  ) async {
+    rotateFeedTokenCalls++;
+    if (bookingActionFailure != null) return Err(bookingActionFailure!);
+    return Ok(
+      BookingFeedToken(
+        hostId: hostId,
+        feedUrl:
+            'https://leadtend.tech/api/v1/public/booking/hosts/'
+            'fixture/calendar.ics?token=fixture',
+      ),
+    );
+  }
+
   @override
   Future<Result<List<BookingBusyBlock>>> bookingBusyBlocks(
     String hostId,

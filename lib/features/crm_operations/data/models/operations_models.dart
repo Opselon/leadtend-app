@@ -116,6 +116,11 @@ abstract final class OperationsModels {
     busyBlockCount: json.integer('busy_block_count') ?? 0,
   );
 
+  static BookingFeedToken bookingFeedToken(JsonMap json) => BookingFeedToken(
+    hostId: json.str('host_id') ?? '',
+    feedUrl: json.str('feed_url') ?? '',
+  );
+
   static List<BookingHost> bookingHosts(Object? raw) =>
       asJsonMapList(raw).map(bookingHost).toList(growable: false);
 

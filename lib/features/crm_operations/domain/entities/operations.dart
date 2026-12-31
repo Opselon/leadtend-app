@@ -537,6 +537,17 @@ bool isValidBookingSlug(String raw) {
   return true;
 }
 
+/// Rotated host ICS feed credential (`BookingFeedTokenDto`,
+/// wave 80). The feed URL embeds the plaintext token and is
+/// returned exactly once by the server (only its hash is
+/// stored); it must never be cached, logged or persisted —
+/// show it once, then drop it.
+final class BookingFeedToken {
+  const BookingFeedToken({required this.hostId, required this.feedUrl});
+  final String hostId;
+  final String feedUrl;
+}
+
 /// One booking host (`BookingHostDto`).
 final class BookingHost {
   const BookingHost({
