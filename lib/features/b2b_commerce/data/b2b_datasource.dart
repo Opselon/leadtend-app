@@ -37,6 +37,25 @@ final class B2bDataSource implements B2bRepository {
       _api.postMap('$_base/relationships/$id/qualify');
 
   @override
+  Future<Result<JsonMap>> createRelationship(JsonMap body) =>
+      _api.postMap('$_base/relationships', body: body);
+
+  @override
+  Future<Result<JsonMap>> updateRelationshipStatus(String id, JsonMap body) =>
+      _api.postMap('$_base/relationships/$id/status', body: body);
+
+  @override
+  Future<Result<JsonMap>> relationshipNotes(String id, {int offset = 0}) =>
+      _api.getMap(
+        '$_base/relationships/$id/notes',
+        query: {'limit': 50, 'offset': offset},
+      );
+
+  @override
+  Future<Result<JsonMap>> addRelationshipNote(String id, JsonMap body) =>
+      _api.postMap('$_base/relationships/$id/notes', body: body);
+
+  @override
   Future<Result<JsonMap>> rfqs({String? status, String? side}) => _api.getMap(
     '$_base/rfqs',
     query: {'limit': 100, 'status': ?status, 'side': ?side},

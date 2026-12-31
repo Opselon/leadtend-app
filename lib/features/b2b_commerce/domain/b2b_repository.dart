@@ -27,6 +27,32 @@ abstract interface class B2bRepository {
   /// 100, persists the breakdown, promotes a prospect scoring
   /// 50+ to qualified, and returns the fresh relationship.
   Future<Result<JsonMap>> qualifyRelationship(String id);
+
+  /// Create a buyer-private supplier relationship
+  /// (`POST /b2b/relationships`, manage, no step-up, wave 81).
+  /// Body from [buildRelationshipPayload]; the server requires
+  /// a write role on the buyer business and a verified
+  /// supplier, and refuses duplicates verbatim.
+  Future<Result<JsonMap>> createRelationship(JsonMap body);
+
+  /// Set one relationship's lifecycle status
+  /// (`POST /b2b/relationships/{id}/status`, manage, no
+  /// step-up, wave 81). Body from
+  /// [buildRelationshipStatusPayload]; the server accepts any
+  /// of the five statuses from any current status and records
+  /// the transition in the B2B event log.
+  Future<Result<JsonMap>> updateRelationshipStatus(String id, JsonMap body);
+
+  /// Buyer-private notes on one relationship
+  /// (`GET /b2b/relationships/{id}/notes`, view, wave 81),
+  /// newest first; [offset] pages over the server total.
+  Future<Result<JsonMap>> relationshipNotes(String id, {int offset = 0});
+
+  /// Add one buyer-private note
+  /// (`POST /b2b/relationships/{id}/notes`, manage, no
+  /// step-up, wave 81). Body from [buildRelationshipNotePayload];
+  /// notes are append-only — there is no edit/delete endpoint.
+  Future<Result<JsonMap>> addRelationshipNote(String id, JsonMap body);
   Future<Result<JsonMap>> rfqs({String? status, String? side});
 
   /// Create an RFQ as buyer (`POST /b2b/rfqs`, manage). Body from
@@ -234,4 +260,73 @@ JsonMap _lineJson(B2bLineDraft item, {required bool priced}) => {
     },
     error: null,
   );
+}
+
+/// The five relationship lifecycle statuses the backend accepts
+/// (`clean_enum` in create/status handlers, wave 81). Any status
+/// may follow any other; the server records each transition.
+const relationshipStatuses = <String>[
+  'prospect',
+  'qualified',
+  'active',
+  'blocked',
+  'archived',
+];
+
+/// Builds the exact `RelationshipInput` body for
+/// `POST /customer/b2b/relationships` (deny_unknown_fields), or
+/// returns the validation error the server would raise. The
+/// optional status is omitted when null (server defaults to
+/// prospect), never sent empty.
+({JsonMap? body, String? error}) buildRelationshipPayload({
+  required String? buyerBusinessId,
+  required String? supplierBusinessId,
+  String? status,
+}) {
+  if (_clean(buyerBusinessId) == null) {
+    return (body: null, error: 'Choose the buying business first.');
+  }
+  if (_clean(supplierBusinessId) == null) {
+    return (body: null, error: 'Choose a verified supplier first.');
+  }
+  if (buyerBusinessId == supplierBusinessId) {
+    return (
+      body: null,
+      error: 'buyer and supplier must be different businesses',
+    );
+  }
+  if (status != null && !relationshipStatuses.contains(status)) {
+    return (body: null, error: 'Unknown relationship status.');
+  }
+  return (
+    body: {
+      'buyer_business_id': buyerBusinessId,
+      'supplier_business_id': supplierBusinessId,
+      'status': ?status,
+    },
+    error: null,
+  );
+}
+
+/// Builds the exact `RelationshipStatusInput` body for
+/// `POST /customer/b2b/relationships/{id}/status`.
+({JsonMap? body, String? error}) buildRelationshipStatusPayload(
+  String? status,
+) {
+  if (status == null || !relationshipStatuses.contains(status)) {
+    return (body: null, error: 'Choose a relationship status.');
+  }
+  return (body: {'status': status}, error: null);
+}
+
+/// Builds the exact `NoteInput` body for
+/// `POST /customer/b2b/relationships/{id}/notes`: required,
+/// trimmed, at most 4000 characters (backend `clean_text`).
+({JsonMap? body, String? error}) buildRelationshipNotePayload(String? text) {
+  final cleaned = _clean(text);
+  if (cleaned == null) return (body: null, error: 'body is required');
+  if (cleaned.length > 4000) {
+    return (body: null, error: 'Notes are at most 4000 characters.');
+  }
+  return (body: {'body': cleaned}, error: null);
 }

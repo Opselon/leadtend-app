@@ -256,6 +256,26 @@ final class _FakeB2b implements B2bRepository {
   }
 
   @override
+  Future<Result<JsonMap>> createRelationship(JsonMap body) async =>
+      const Ok({});
+
+  @override
+  Future<Result<JsonMap>> updateRelationshipStatus(
+    String id,
+    JsonMap body,
+  ) async => const Ok({});
+
+  @override
+  Future<Result<JsonMap>> relationshipNotes(
+    String id, {
+    int offset = 0,
+  }) async => const Ok({'items': [], 'total': 0, 'limit': 50, 'offset': 0});
+
+  @override
+  Future<Result<JsonMap>> addRelationshipNote(String id, JsonMap body) async =>
+      const Ok({});
+
+  @override
   Future<Result<JsonMap>> rfqs({String? status, String? side}) async {
     totalCalls++;
     return Ok(_list(const []));
