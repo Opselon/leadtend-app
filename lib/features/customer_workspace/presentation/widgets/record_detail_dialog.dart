@@ -13,39 +13,50 @@
 import 'package:material_ui/material_ui.dart';
 
 /// Shows [lines] (label, value) under [title]; empty values are
-/// rendered as an honest em dash by the caller.
-Future<void> showRecordDetailDialog(
+/// rendered as an honest em dash by the caller. When
+/// [primaryActionLabel] is given (the caller holds the manage
+/// key), resolves true if that action was chosen.
+Future<bool> showRecordDetailDialog(
   BuildContext context, {
   required String title,
   required List<(String, String)> lines,
-}) => showDialog<void>(
-  context: context,
-  builder: (context) => AlertDialog(
-    title: Text(title),
-    content: SizedBox(
-      width: 520,
-      child: SingleChildScrollView(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            for (final (label, value) in lines)
-              Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: Text('$label: $value'),
-              ),
-          ],
+  String? primaryActionLabel,
+}) async {
+  final chosen = await showDialog<bool>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: Text(title),
+      content: SizedBox(
+        width: 520,
+        child: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final (label, value) in lines)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: Text('$label: $value'),
+                ),
+            ],
+          ),
         ),
       ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context, false),
+          child: const Text('Close'),
+        ),
+        if (primaryActionLabel != null)
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(primaryActionLabel),
+          ),
+      ],
     ),
-    actions: [
-      TextButton(
-        onPressed: () => Navigator.pop(context),
-        child: const Text('Close'),
-      ),
-    ],
-  ),
-);
+  );
+  return chosen ?? false;
+}
 
 /// Shows a server refusal verbatim; never invents a reason.
 Future<void> showRecordRefusalDialog(

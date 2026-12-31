@@ -48,9 +48,73 @@ final class BookingAvailability {
     required this.slots,
     this.reason,
     this.timezone,
+    this.waitlistEnabled = false,
+    this.selectedHostSlug,
+    this.selectedEventTypeSlug,
+    this.holdMinutes,
   });
   final bool configured;
   final List<({DateTime startsAt, DateTime endsAt})> slots;
   final String? reason;
   final String? timezone;
+
+  /// Server policy for the selected host/event type: whether the
+  /// public waitlist is open, which catalog selection the slots
+  /// belong to, and how long a hold lasts. All server-stated;
+  /// nothing here is assumed client-side.
+  final bool waitlistEnabled;
+  final String? selectedHostSlug;
+  final String? selectedEventTypeSlug;
+  final int? holdMinutes;
+}
+
+/// Visitor details for a guest booking request or waitlist join
+/// (`CreateBookingRequest` / `JoinWaitlistRequest`). Consent is
+/// explicit and must be true; the honeypot field is never sent.
+final class GuestBookingDetails {
+  const GuestBookingDetails({
+    required this.name,
+    required this.email,
+    required this.consent,
+    this.company,
+    this.service,
+    this.message,
+  });
+  final String name;
+  final String email;
+  final bool consent;
+  final String? company;
+  final String? service;
+  final String? message;
+}
+
+/// A short-lived slot hold (`POST /public/booking/holds`).
+/// [holdToken] is a one-time secret shown only in the create
+/// response: it lives in memory for the request conversion and
+/// is never persisted, cached or logged.
+final class BookingHold {
+  const BookingHold(this.record);
+  final JsonRecord record;
+  JsonMap get fields => record.fields;
+
+  String get id => record.id;
+  String? get status => fields.str('status');
+  DateTime? get slotStart => fields.date('slot_start');
+  DateTime? get slotEnd => fields.date('slot_end');
+  DateTime? get holdExpiresAt => fields.date('hold_expires_at');
+  String? get holdToken => fields.str('hold_token');
+}
+
+/// One public waitlist entry (`POST /public/booking/waitlist`).
+/// [waitlistUrl] carries the one-time token and is shown to the
+/// visitor once; it is never persisted or cached.
+final class GuestWaitlistEntry {
+  const GuestWaitlistEntry(this.record);
+  final JsonRecord record;
+  JsonMap get fields => record.fields;
+
+  String get id => record.id;
+  String? get status => fields.str('status');
+  int? get position => fields.integer('position');
+  String? get waitlistUrl => fields.str('waitlist_url');
 }

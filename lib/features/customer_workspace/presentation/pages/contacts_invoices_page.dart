@@ -10,6 +10,7 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/customer_workspace/domain/entities/customer_invoice.dart';
 import 'package:leadtend_app/features/customer_workspace/domain/entities/migration_models.dart';
+import 'package:leadtend_app/features/customer_workspace/presentation/widgets/customer_contact_edit_dialog.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/widgets/record_detail_dialog.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/widgets/workspace_widgets.dart';
 import 'package:material_ui/material_ui.dart';
@@ -334,10 +335,20 @@ class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
                   ].join(' · '),
                 ),
                 trailing: canManage
-                    ? IconButton(
-                        tooltip: 'Delete contact',
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: () => _deleteContact(contact),
+                    ? Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          IconButton(
+                            tooltip: 'Edit contact',
+                            icon: const Icon(Icons.edit_outlined),
+                            onPressed: () => _editContact(contact),
+                          ),
+                          IconButton(
+                            tooltip: 'Delete contact',
+                            icon: const Icon(Icons.delete_outline),
+                            onPressed: () => _deleteContact(contact),
+                          ),
+                        ],
                       )
                     : null,
               ),
@@ -548,9 +559,10 @@ class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
       );
       return;
     }
-    await showRecordDetailDialog(
+    final editChosen = await showRecordDetailDialog(
       context,
       title: 'Contact details',
+      primaryActionLabel: _canManageContacts && !_stale ? 'Edit' : null,
       lines: [
         ('Name', fresh.str('name') ?? '—'),
         ('Kind', fresh.str('kind') ?? '—'),
@@ -563,6 +575,49 @@ class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
         ('Updated', fresh.str('updated_at') ?? '—'),
       ],
     );
+    if (editChosen && mounted) {
+      await _editContactForm(id, fresh);
+    }
+  }
+
+  /// Edit starts from a fresh single-contact GET, never the list
+  /// row: the PUT is a full replace, so seeding from a stale row
+  /// could erase fields the row does not carry (notes, external
+  /// reference). View key seeds, manage key saves; the section
+  /// itself already requires the view key, and the edit
+  /// affordance only renders with the manage key.
+  Future<void> _editContact(JsonMap contact) async {
+    if (!_canViewContacts || !_canManageContacts || _stale) return;
+    final id = contact.str('id');
+    if (id == null) return;
+    final result = await ref.read(migrationRepositoryProvider).contact(id);
+    if (!mounted) return;
+    final fresh = result.valueOrNull;
+    if (fresh == null) {
+      await showRecordRefusalDialog(
+        context,
+        title: 'Edit contact',
+        message: result.failureOrNull!.message,
+      );
+      return;
+    }
+    await _editContactForm(id, fresh);
+  }
+
+  Future<void> _editContactForm(String id, JsonMap fresh) async {
+    final saved = await showCustomerContactEditDialog(
+      context,
+      fresh: fresh,
+      onSave: (body) async {
+        final result = await ref
+            .read(migrationRepositoryProvider)
+            .updateContact(id, body);
+        return result.failureOrNull?.message;
+      },
+    );
+    if (!saved || !mounted) return;
+    // Refresh only after the server confirmed the write.
+    await _load();
   }
 
   Future<void> _deleteContact(JsonMap contact) async {

@@ -131,6 +131,24 @@ final class _FakeBookings implements BookingsRepository {
   Future<Result<Booking>> reschedule(String id, DateTime slotStart) async =>
       const Err(NotFoundFailure('not used'));
   @override
+  Future<Result<BookingHold>> holdSlot(
+    DateTime slotStart, {
+    String? hostSlug,
+    String? eventTypeSlug,
+  }) async => const Err(NotFoundFailure('not used'));
+  @override
+  Future<Result<Booking>> requestBooking(
+    String holdToken,
+    GuestBookingDetails details,
+  ) async => const Err(NotFoundFailure('not used'));
+  @override
+  Future<Result<GuestWaitlistEntry>> joinWaitlist(
+    GuestBookingDetails details, {
+    String? hostSlug,
+    String? eventTypeSlug,
+    DateTime? desiredStart,
+  }) async => const Err(NotFoundFailure('not used'));
+  @override
   Future<Result<BookingAvailability>> availability() async =>
       Ok(availabilityResult);
 }
@@ -520,7 +538,7 @@ void main() {
     );
     await tester.pumpAndSettle();
     expect(find.textContaining('Times shown in UTC'), findsOneWidget);
-    expect(find.text('Sign in to book'), findsOneWidget);
+    expect(find.textContaining('no account needed'), findsOneWidget);
   });
 
   testWidgets('register shows strength meter and visibility toggle', (

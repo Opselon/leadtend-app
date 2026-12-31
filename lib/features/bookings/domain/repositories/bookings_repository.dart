@@ -14,6 +14,25 @@ abstract interface class BookingsRepository {
   Future<Result<Booking>> reschedule(String id, DateTime slotStart);
   Future<Result<BookingAvailability>> availability();
 
+  /// Guest booking (public, unauthenticated): hold an offered
+  /// slot, convert the hold into a pending request, or join the
+  /// waitlist. Tokens are one-time secrets kept in memory only.
+  Future<Result<BookingHold>> holdSlot(
+    DateTime slotStart, {
+    String? hostSlug,
+    String? eventTypeSlug,
+  });
+  Future<Result<Booking>> requestBooking(
+    String holdToken,
+    GuestBookingDetails details,
+  );
+  Future<Result<GuestWaitlistEntry>> joinWaitlist(
+    GuestBookingDetails details, {
+    String? hostSlug,
+    String? eventTypeSlug,
+    DateTime? desiredStart,
+  });
+
   /// Server-generated .ics for an own booking (authenticated; the
   /// own-bookings list carries no ics_url, so this is the only path).
   Future<Result<BookingCalendarFile>> calendarFile(String id);
