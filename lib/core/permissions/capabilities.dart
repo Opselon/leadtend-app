@@ -103,6 +103,7 @@ final class Capabilities {
     'analysis_coverage.manage',
     'kpi.view',
     'usage.view',
+    'data.erasure.admin',
     'templates.view',
     'templates.manage',
     'enrichment_jobs.view',
@@ -477,6 +478,12 @@ abstract final class Perm {
   // enforced server-side.
   static const dataExport = 'data.export';
   static const dataErasureRequest = 'data.erasure.request';
+  // Platform-admin erasure + dead-letter (wave 74, exact
+  // rbac_guard keys): /admin/erasure-requests data.erasure.admin
+  // (handler additionally requires platform admin; every mutation
+  // a fresh step-up), GET /admin/dead-letter usage.view (handler
+  // additionally requires platform admin). Server stays boundary.
+  static const dataErasureAdmin = 'data.erasure.admin';
   // Developer platform API keys + webhooks (waves 58/60, exact
   // rbac_guard keys): GET /api-keys and /webhook-endpoints
   // developer.view; every mutation developer.manage. Every

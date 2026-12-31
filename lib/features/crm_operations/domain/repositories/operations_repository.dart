@@ -530,6 +530,44 @@ abstract interface class OperationsRepository {
   /// refusals are shown verbatim.
   Future<Result<MailOutboxItem>> retryMail(String id);
 
+  /// `GET /api/v1/admin/erasure-requests` (`data.erasure.admin`
+  /// + platform admin server-side, wave 74). Latest 100, newest
+  /// first. Live-only: subject ids/reasons are staff PII and are
+  /// never cached.
+  Future<Result<List<AdminErasureRequest>>> adminErasureRequests();
+
+  /// `POST /api/v1/admin/erasure-requests` (same gates + fresh
+  /// step-up). [confirmation] must be the exact server phrase
+  /// `ERASE SUBJECT DATA` and [reason] is required (verified
+  /// subject-request reference); refusals verbatim.
+  Future<Result<AdminErasureRequest>> createAdminErasureRequest({
+    required String kind,
+    String? subjectUserId,
+    String? workspaceId,
+    required String confirmation,
+    required String reason,
+  });
+
+  /// `POST /api/v1/admin/erasure-requests/{id}/execute` (same
+  /// gates + step-up). Destructive and irreversible. [force]
+  /// executes before cooling-off elapses and requires [reason];
+  /// the server still refuses shared-workspace owners and
+  /// non-pending requests verbatim.
+  Future<Result<AdminErasureRequest>> executeAdminErasureRequest(
+    String id, {
+    bool force = false,
+    String? reason,
+  });
+
+  /// `POST /api/v1/admin/erasure-requests/{id}/reject` (same
+  /// gates + step-up). Only pending requests can be rejected.
+  Future<Result<AdminErasureRequest>> rejectAdminErasureRequest(String id);
+
+  /// `GET /api/v1/admin/dead-letter` (`usage.view` + platform
+  /// admin server-side, wave 74). Unavailable sources are named
+  /// by the server and never reported as zero.
+  Future<Result<DeadLetterSummary>> deadLetter();
+
   /// `POST /api/v1/auth/step-up` with password or TOTP code.
   Future<Result<void>> stepUp({String? password, String? code});
 }

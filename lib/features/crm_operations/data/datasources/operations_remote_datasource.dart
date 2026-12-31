@@ -501,6 +501,30 @@ final class OperationsRemoteDataSource {
   Future<Result<JsonMap>> retryMail(String id) =>
       _api.postMap('/api/v1/mail-outbox/$id/retry');
 
+  // Platform-admin erasure + dead-letter (wave 74). Guard keys
+  // verified against rbac_guard.rs: erasure data.erasure.admin,
+  // dead-letter usage.view; handlers additionally require
+  // platform admin and middleware a fresh step-up for every
+  // erasure mutation (reads never step up).
+  Future<Result<JsonMap>> adminErasureRequests() =>
+      _api.getMap('/api/v1/admin/erasure-requests');
+
+  Future<Result<JsonMap>> createAdminErasureRequest(JsonMap body) =>
+      _api.postMap('/api/v1/admin/erasure-requests', body: body);
+
+  Future<Result<JsonMap>> executeAdminErasureRequest(String id, JsonMap body) =>
+      _api.postMap(
+        '/api/v1/admin/erasure-requests/${Uri.encodeComponent(id)}/execute',
+        body: body,
+      );
+
+  Future<Result<JsonMap>> rejectAdminErasureRequest(String id) => _api.postMap(
+    '/api/v1/admin/erasure-requests/${Uri.encodeComponent(id)}/reject',
+  );
+
+  Future<Result<JsonMap>> deadLetter() =>
+      _api.getMap('/api/v1/admin/dead-letter');
+
   /// Step-up re-authentication (ADR 0041): password OR TOTP
   /// code; refreshes the session's step-up window server-side.
   Future<Result<JsonMap>> stepUp(JsonMap body) =>

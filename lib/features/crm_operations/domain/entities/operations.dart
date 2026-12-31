@@ -1698,3 +1698,61 @@ final class MailDispatchResult {
   int get notConfigured => fields.integer('not_configured') ?? 0;
   int get dead => fields.integer('dead') ?? 0;
 }
+
+/// One platform-admin erasure request row (`GET
+/// /api/v1/admin/erasure-requests`, wave 74). Subject/workspace
+/// ids and the reason are staff PII: live-only, never cached.
+/// Legal-hold counts come from the server snapshot taken when
+/// the request was created.
+final class AdminErasureRequest {
+  const AdminErasureRequest(this.fields);
+  final JsonMap fields;
+  String get id => fields.str('id') ?? '';
+  String get kind => fields.str('kind') ?? '';
+  String? get subjectUserId => fields.str('subject_user_id');
+  String? get workspaceId => fields.str('workspace_id');
+  String? get requestedBy => fields.str('requested_by');
+  String get requestSource => fields.str('request_source') ?? '';
+  String get status => fields.str('status') ?? '';
+  String? get reason => fields.str('reason');
+  DateTime? get coolingOffUntil => fields.date('cooling_off_until');
+  JsonMap get legalHold => fields.nested('legal_hold');
+  String? get lastError => fields.str('last_error');
+  DateTime? get executedAt => fields.date('executed_at');
+  DateTime? get cancelledAt => fields.date('cancelled_at');
+  DateTime? get createdAt => fields.date('created_at');
+  bool get isPending => status == 'pending';
+
+  /// True once the server cooling-off instant has passed; only
+  /// then may execute run without the admin force override.
+  bool get coolingElapsed {
+    final until = coolingOffUntil;
+    return until != null && !until.isAfter(DateTime.now());
+  }
+
+  /// Non-zero legal-hold counts, humanized by the UI. Records
+  /// under hold are preserved anonymized, never erased.
+  List<(String, int)> get legalHoldCounts => [
+    for (final entry in legalHold.entries)
+      if (entry.value is num && (entry.value as num) > 0)
+        (entry.key, (entry.value as num).toInt()),
+  ];
+}
+
+/// Failed-work counts (`GET /api/v1/admin/dead-letter`, wave
+/// 74). A source named in [unavailableSources] errored on the
+/// server: its count is unknown and must never render as 0.
+final class DeadLetterSummary {
+  const DeadLetterSummary(this.fields);
+  final JsonMap fields;
+  int get outboxDead => fields.integer('outbox_dead') ?? 0;
+  DateTime? get outboxOldestDeadAt => fields.date('outbox_oldest_dead_at');
+  int get biReportRunsFailed7d =>
+      fields.integer('bi_report_runs_failed_7d') ?? 0;
+  int get analysisJobsFailed => fields.integer('analysis_jobs_failed') ?? 0;
+  List<String> get unavailableSources =>
+      fields.stringList('unavailable_sources');
+  bool get outboxUnavailable => unavailableSources.contains('outbox');
+  bool get biUnavailable => unavailableSources.contains('bi_report_runs');
+  bool get analysisUnavailable => unavailableSources.contains('analysis_jobs');
+}

@@ -1203,6 +1203,74 @@ final class OperationsRepositoryImpl implements OperationsRepository {
   }
 
   @override
+  Future<Result<List<AdminErasureRequest>>> adminErasureRequests() async {
+    final result = await _remote.adminErasureRequests();
+    return result.fold(
+      (json) => Ok(OperationsModels.adminErasureRequests(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<AdminErasureRequest>> createAdminErasureRequest({
+    required String kind,
+    String? subjectUserId,
+    String? workspaceId,
+    required String confirmation,
+    required String reason,
+  }) async {
+    final result = await _remote.createAdminErasureRequest({
+      'kind': kind,
+      if (subjectUserId != null && subjectUserId.isNotEmpty)
+        'subject_user_id': subjectUserId,
+      if (workspaceId != null && workspaceId.isNotEmpty)
+        'workspace_id': workspaceId,
+      'confirmation': confirmation,
+      'reason': reason,
+    });
+    return result.fold(
+      (json) => Ok(OperationsModels.adminErasureRequest(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<AdminErasureRequest>> executeAdminErasureRequest(
+    String id, {
+    bool force = false,
+    String? reason,
+  }) async {
+    final result = await _remote.executeAdminErasureRequest(id, {
+      'force': force,
+      if (reason != null && reason.isNotEmpty) 'reason': reason,
+    });
+    return result.fold(
+      (json) => Ok(OperationsModels.adminErasureRequest(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<AdminErasureRequest>> rejectAdminErasureRequest(
+    String id,
+  ) async {
+    final result = await _remote.rejectAdminErasureRequest(id);
+    return result.fold(
+      (json) => Ok(OperationsModels.adminErasureRequest(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<DeadLetterSummary>> deadLetter() async {
+    final result = await _remote.deadLetter();
+    return result.fold(
+      (json) => Ok(OperationsModels.deadLetter(json)),
+      Err.new,
+    );
+  }
+
+  @override
   Future<Result<void>> stepUp({String? password, String? code}) async {
     final result = await _remote.stepUp({
       if (password != null && password.isNotEmpty) 'password': password,
