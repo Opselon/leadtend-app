@@ -5,6 +5,7 @@ import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/bookings/bookings.dart';
+import 'package:leadtend_app/features/crm_operations/domain/entities/observability_summary.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 import 'package:leadtend_app/features/crm_operations/domain/usecases/operations_usecases.dart';
 
@@ -719,6 +720,19 @@ final platformUsageProvider = FutureProvider.autoDispose
       final result = await ref
           .watch(operationsRepositoryProvider)
           .platformUsage(days: days);
+      final value = result.valueOrNull;
+      if (value == null) throw result.failureOrNull!;
+      return value;
+    });
+
+/// Observability summary (SLO, error budget, RED rows, gauges,
+/// alerts). Watched only by the tab gated on `observability.view`;
+/// without that key nothing is fetched. Live-only, never cached.
+final observabilitySummaryProvider =
+    FutureProvider.autoDispose<ObservabilitySummary>((ref) async {
+      final result = await ref
+          .watch(operationsRepositoryProvider)
+          .observabilitySummary();
       final value = result.valueOrNull;
       if (value == null) throw result.failureOrNull!;
       return value;

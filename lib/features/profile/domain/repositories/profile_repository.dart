@@ -2,6 +2,7 @@ import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/profile/domain/entities/account_security.dart';
 import 'package:leadtend_app/features/profile/domain/entities/api_keys.dart';
 import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
+import 'package:leadtend_app/features/profile/domain/entities/developer_insights.dart';
 import 'package:leadtend_app/features/profile/domain/entities/mfa.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
 import 'package:leadtend_app/features/profile/domain/entities/webhooks.dart';
@@ -55,6 +56,14 @@ abstract interface class ProfileRepository {
   /// Workspace API keys, metadata only (wave 58, requires
   /// `developer.view`).
   Future<Result<ApiKeyList>> apiKeys();
+
+  /// Server-generated developer documentation (requires
+  /// `developer.view`). Policy texts are shown verbatim.
+  Future<Result<DeveloperDocs>> developerDocs();
+
+  /// Per-key usage metering for the workspace over [days]
+  /// (requires `developer.view`; server-validated 1..90).
+  Future<Result<DeveloperUsage>> developerUsage({int days = 30});
 
   /// Create a key (requires `developer.manage` + fresh step-up).
   /// The returned secret is shown once and never stored.

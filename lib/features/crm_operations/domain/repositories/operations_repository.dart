@@ -1,6 +1,7 @@
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
+import 'package:leadtend_app/features/crm_operations/domain/entities/observability_summary.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 
 abstract interface class OperationsRepository {
@@ -608,6 +609,11 @@ abstract interface class OperationsRepository {
   /// server-side, wave 75). Aggregates only; unmeasured
   /// dimensions are named by the server, never zero.
   Future<Result<PlatformUsage>> platformUsage({int days = 30});
+
+  /// `GET /api/v1/observability/summary` (`observability.view`
+  /// + platform workspace server-side). SLO windows, error
+  /// budget, RED rows, gauges, alert history. Live-only.
+  Future<Result<ObservabilitySummary>> observabilitySummary();
 
   /// `POST /api/v1/auth/step-up` with password or TOTP code.
   Future<Result<void>> stepUp({String? password, String? code});

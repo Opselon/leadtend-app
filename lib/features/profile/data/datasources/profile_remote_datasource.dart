@@ -118,6 +118,15 @@ final class ProfileRemoteDataSource {
     '/deliveries/${Uri.encodeComponent(deliveryId)}/replay',
   );
 
+  // Developer docs + usage metering: server-generated public-API
+  // documentation and per-key usage, both `developer.view` reads
+  // (no step-up). Usage window is server-validated 1..90 days.
+  Future<Result<JsonMap>> developerDocs() =>
+      _api.getMap('/api/v1/developer/docs');
+
+  Future<Result<JsonMap>> developerUsage({required int days}) =>
+      _api.getMap('/api/v1/developer/usage', query: {'days': days});
+
   // Two-factor authentication (wave 59). Every operation is
   // authenticated-only (own account, no permission key); enroll
   // needs a fresh step-up, verify/disable/recovery-codes carry

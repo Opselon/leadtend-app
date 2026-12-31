@@ -26,6 +26,7 @@ import 'package:leadtend_app/features/crm_completeness/domain/repositories/crm_c
 import 'package:leadtend_app/features/crm_completeness/domain/usecases/crm_completeness_usecases.dart';
 import 'package:leadtend_app/features/crm_completeness/presentation/pages/crm_completeness_page.dart';
 import 'package:leadtend_app/features/crm_completeness/presentation/widgets/record_sections.dart';
+import 'package:leadtend_app/features/profile/domain/entities/developer_insights.dart';
 import 'package:leadtend_app/features/profile/domain/repositories/profile_repository.dart';
 import 'package:material_ui/material_ui.dart' hide Page;
 import 'package:share_plus/share_plus.dart';
@@ -334,6 +335,12 @@ final class _FakeRepository implements CrmCompletenessRepository {
 }
 
 final class _FakeProfileRepository implements ProfileRepository {
+  @override
+  Future<Result<DeveloperDocs>> developerDocs() => throw UnimplementedError();
+  @override
+  Future<Result<DeveloperUsage>> developerUsage({int days = 30}) =>
+      throw UnimplementedError();
+
   int stepUpCalls = 0;
 
   @override

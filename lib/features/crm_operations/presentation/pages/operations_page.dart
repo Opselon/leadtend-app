@@ -16,6 +16,7 @@ import 'package:leadtend_app/features/crm_operations/presentation/pages/conversa
 import 'package:leadtend_app/features/crm_operations/presentation/pages/invoices_admin_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/mail_admin_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/meetings_admin_tab.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/pages/observability_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/payments_admin_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/platform_admin_tab.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/pricing_admin_tab.dart';
@@ -62,6 +63,8 @@ class OperationsPage extends ConsumerWidget {
       if (capabilities.has(Perm.auditLogsView)) ('Audit', const _AuditTab()),
       if (capabilities.hasAny(const [Perm.dataErasureAdmin, Perm.usageView]))
         ('Platform', const PlatformAdminTab()),
+      if (capabilities.has(Perm.observabilityView))
+        ('Observability', const ObservabilityTab()),
     ];
     if (tabs.isEmpty) {
       return const EmptyState(

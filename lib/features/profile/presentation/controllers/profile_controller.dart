@@ -3,6 +3,7 @@ import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/features/profile/domain/entities/account_security.dart';
 import 'package:leadtend_app/features/profile/domain/entities/api_keys.dart';
 import 'package:leadtend_app/features/profile/domain/entities/data_rights.dart';
+import 'package:leadtend_app/features/profile/domain/entities/developer_insights.dart';
 import 'package:leadtend_app/features/profile/domain/entities/mfa.dart';
 import 'package:leadtend_app/features/profile/domain/entities/profile.dart';
 import 'package:leadtend_app/features/profile/domain/entities/webhooks.dart';
@@ -49,6 +50,30 @@ final apiKeysProvider = FutureProvider.autoDispose<ApiKeyList>((ref) async {
   if (value == null) throw result.failureOrNull!;
   return value;
 });
+
+/// Server-generated developer documentation. Watched only when
+/// the session holds `developer.view`; nothing is fetched
+/// without it. Live-only, never cached.
+final developerDocsProvider = FutureProvider.autoDispose<DeveloperDocs>((
+  ref,
+) async {
+  final result = await ref.watch(profileRepositoryProvider).developerDocs();
+  final value = result.valueOrNull;
+  if (value == null) throw result.failureOrNull!;
+  return value;
+});
+
+/// Per-key usage metering keyed by window days (1..90). Watched
+/// only with `developer.view`; live-only, never cached.
+final developerUsageProvider = FutureProvider.autoDispose
+    .family<DeveloperUsage, int>((ref, days) async {
+      final result = await ref
+          .watch(profileRepositoryProvider)
+          .developerUsage(days: days);
+      final value = result.valueOrNull;
+      if (value == null) throw result.failureOrNull!;
+      return value;
+    });
 
 /// Caller's two-factor state. Authenticated-only server-side
 /// (own account), so it is fetched for every signed-in session.

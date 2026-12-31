@@ -5,6 +5,7 @@ import 'dart:async';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
+import 'package:leadtend_app/features/crm_operations/domain/entities/observability_summary.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 import 'package:leadtend_app/features/crm_operations/domain/repositories/operations_repository.dart';
 
@@ -73,6 +74,17 @@ ApprovalReview approvalReviewFixture({
 );
 
 final class FakeOperationsRepository implements OperationsRepository {
+  Result<ObservabilitySummary>? observabilityResult;
+  int observabilityCalls = 0;
+
+  @override
+  Future<Result<ObservabilitySummary>> observabilitySummary() async {
+    observabilityCalls++;
+    final result = observabilityResult;
+    if (result == null) throw UnimplementedError();
+    return result;
+  }
+
   FakeOperationsRepository({
     List<ApprovalItem>? items,
     Map<ApprovalRef, ApprovalReview>? reviews,

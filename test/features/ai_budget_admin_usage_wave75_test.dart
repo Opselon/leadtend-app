@@ -27,6 +27,7 @@ import 'package:leadtend_app/features/crm_ai/presentation/pages/ai_budget_tab.da
 import 'package:leadtend_app/features/crm_operations/data/datasources/operations_remote_datasource.dart';
 import 'package:leadtend_app/features/crm_operations/data/repositories/operations_repository_impl.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/platform_admin_tab.dart';
+import 'package:leadtend_app/features/profile/domain/entities/developer_insights.dart';
 import 'package:leadtend_app/features/profile/domain/repositories/profile_repository.dart';
 import 'package:material_ui/material_ui.dart' hide Page;
 
@@ -158,6 +159,12 @@ final class _FakeAiRepository implements AiRepository {
 }
 
 final class _FakeProfileRepository implements ProfileRepository {
+  @override
+  Future<Result<DeveloperDocs>> developerDocs() => throw UnimplementedError();
+  @override
+  Future<Result<DeveloperUsage>> developerUsage({int days = 30}) =>
+      throw UnimplementedError();
+
   int stepUpCalls = 0;
 
   @override
