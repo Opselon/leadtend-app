@@ -824,8 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'My Business: full sales-invoice detail view',
-  'My Business: edit invoices, tax and dates',
-  'My Business: search and page through invoices',
-  'My Business: deletes ask before removing',
+  'My Business: adjust stock per warehouse and variant',
+  'My Business: allocation, count and transfer movements',
+  'My Business: append-only audit trail of your records',
+  'My Business: filter audit events by record type',
 ];
