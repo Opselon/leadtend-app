@@ -36,6 +36,33 @@ final class OperationsRemoteDataSource {
         body: {if (note != null && note.isNotEmpty) 'note': note},
       );
 
+  // Queue quick decisions (wave 82) take {review_note?}
+  // (ApprovalDecisionRequest) — not {note} like approval-center
+  // — and return {kind,id,status,sent:false}. Never sends.
+  Future<Result<JsonMap>> queueApprove(
+    String kind,
+    String id,
+    String? reviewNote,
+  ) => _api.postMap(
+    '/api/v1/approval-queue/$kind/$id/approve',
+    body: {
+      if (reviewNote != null && reviewNote.isNotEmpty)
+        'review_note': reviewNote,
+    },
+  );
+
+  Future<Result<JsonMap>> queueReject(
+    String kind,
+    String id,
+    String? reviewNote,
+  ) => _api.postMap(
+    '/api/v1/approval-queue/$kind/$id/reject',
+    body: {
+      if (reviewNote != null && reviewNote.isNotEmpty)
+        'review_note': reviewNote,
+    },
+  );
+
   Future<Result<JsonMap>> bulkApprove(JsonMap body) =>
       _api.postMap('/api/v1/approval-center/bulk-approve', body: body);
 
@@ -182,6 +209,11 @@ final class OperationsRemoteDataSource {
 
   Future<Result<JsonMap>> rotateBookingHostFeedToken(String hostId) =>
       _api.postMap('/api/v1/bookings/hosts/$hostId/feed-token');
+
+  /// Host calendar sync (wave 82): no request body.
+  /// `not_configured`/`failed` arrive as HTTP 200 results.
+  Future<Result<JsonMap>> syncBookingHost(String hostId) =>
+      _api.postMap('/api/v1/bookings/hosts/$hostId/sync');
 
   Future<Result<Object?>> bookingBusyBlocks(String hostId) =>
       _api.getRaw('/api/v1/bookings/hosts/$hostId/busy-blocks');

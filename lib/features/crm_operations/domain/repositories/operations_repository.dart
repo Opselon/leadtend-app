@@ -30,6 +30,26 @@ abstract interface class OperationsRepository {
   /// `POST /api/v1/approval-center/{kind}/{id}/reject` with optional note.
   Future<Result<ApprovalReview>> reject(String kind, String id, {String? note});
 
+  /// `POST /api/v1/approval-queue/{kind}/{id}/approve`
+  /// (approvals.decide, no step-up, wave 82) — quick triage
+  /// decision from the queue row without opening the review
+  /// page. Body field is `review_note` (not `note`); approval
+  /// never sends (`sent: false` in the response).
+  Future<Result<ApprovalQueueDecision>> queueApprove(
+    String kind,
+    String id, {
+    String? reviewNote,
+  });
+
+  /// `POST /api/v1/approval-queue/{kind}/{id}/reject`
+  /// (approvals.decide, no step-up, wave 82) with optional
+  /// `review_note`. Never sends anything.
+  Future<Result<ApprovalQueueDecision>> queueReject(
+    String kind,
+    String id, {
+    String? reviewNote,
+  });
+
   /// `POST /api/v1/approval-center/bulk-approve` — per-item results;
   /// failures do not roll back successes. Never sends anything.
   Future<Result<BulkApprovalResult>> bulkApprove(
@@ -187,6 +207,14 @@ abstract interface class OperationsRepository {
   /// URL (embedding the plaintext token) is returned once only.
   /// There is no revoke endpoint; rotating again replaces it.
   Future<Result<BookingFeedToken>> rotateBookingHostFeedToken(String hostId);
+
+  /// `POST /api/v1/bookings/hosts/{id}/sync` (bookings.manage
+  /// + platform-admin server-side, no step-up, no body,
+  /// wave 82). Fetches the host's external calendar and
+  /// replaces that provider's busy blocks; provider `none`
+  /// returns `not_configured` and a fetch failure returns
+  /// `failed` with the reason — both HTTP 200 outcomes.
+  Future<Result<BookingHostSyncResult>> syncBookingHost(String hostId);
 
   /// `GET /api/v1/bookings/hosts/{id}/busy-blocks` (bookings.view).
   Future<Result<List<BookingBusyBlock>>> bookingBusyBlocks(String hostId);

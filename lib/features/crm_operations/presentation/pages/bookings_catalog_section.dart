@@ -302,6 +302,13 @@ class _HostCardState extends ConsumerState<_HostCard> {
                     child: const Text('Edit host'),
                   ),
                 if (widget.canManage)
+                  OutlinedButton.icon(
+                    key: Key('host-sync-${host.id}'),
+                    onPressed: _syncCalendar,
+                    icon: const Icon(Icons.sync_outlined),
+                    label: const Text('Sync calendar'),
+                  ),
+                if (widget.canManage)
                   OutlinedButton(
                     key: Key('host-feed-token-${host.id}'),
                     onPressed: _rotateFeedToken,
@@ -418,6 +425,56 @@ class _HostCardState extends ConsumerState<_HostCard> {
       barrierDismissible: false,
       builder: (context) =>
           _FeedTokenDialog(hostName: host.displayName, feedUrl: token.feedUrl),
+    );
+  }
+
+  /// Sync the host's external calendar now (wave 82,
+  /// bookings.manage + platform-admin, no step-up, no body).
+  /// The server outcome is shown verbatim: `ok` imports busy
+  /// blocks, `failed` carries the reason and `not_configured`
+  /// means no provider is set — the last two are honest
+  /// HTTP 200 outcomes, never presented as success. A refusal
+  /// (e.g. host gone) stays verbatim in the confirm dialog.
+  Future<void> _syncCalendar() async {
+    BookingHostSyncResult? syncResult;
+    final done = await showAdminFormDialog(
+      context,
+      title: 'Sync calendar for ${host.displayName}?',
+      submitLabel: 'Sync now',
+      builder: () => Text(
+        host.syncProvider == 'none'
+            ? 'No calendar sync provider is configured for '
+                  '${host.displayName}, so the server will report '
+                  'not_configured and no busy blocks will change.'
+            : 'Fetch the ${host.syncProvider} calendar for '
+                  '${host.displayName} now? The server replaces '
+                  "that provider's busy blocks with the fetched "
+                  'ones; manual busy blocks are kept.',
+      ),
+      onSubmit: () async {
+        final result = await ref
+            .read(operationsRepositoryProvider)
+            .syncBookingHost(host.id);
+        return result.fold((value) {
+          syncResult = value;
+          return null;
+        }, (failure) => failure);
+      },
+    );
+    if (!done || !mounted) return;
+    // Refresh only after server confirmation.
+    ref.invalidate(bookingHostsProvider);
+    if (_blocks != null) await _loadBlocks();
+    if (!mounted) return;
+    final result = syncResult;
+    if (result == null) {
+      showSnack(context, 'Sync finished but the server returned no result.');
+      return;
+    }
+    await showDialog<void>(
+      context: context,
+      builder: (context) =>
+          _SyncResultDialog(hostName: host.displayName, result: result),
     );
   }
 
@@ -1123,6 +1180,58 @@ class _WaitlistCard extends StatelessWidget {
 /// (wave 80). Non-poppable until explicitly dismissed; the
 /// URL is copied only on an explicit tap and is never
 /// cached, logged or persisted anywhere.
+/// Verbatim server sync outcome (wave 82). `failed` and
+/// `not_configured` are shown as the honest outcomes they are,
+/// never as success.
+class _SyncResultDialog extends StatelessWidget {
+  const _SyncResultDialog({required this.hostName, required this.result});
+  final String hostName;
+  final BookingHostSyncResult result;
+
+  @override
+  Widget build(BuildContext context) {
+    final ok = result.syncStatus == 'ok';
+    return AlertDialog(
+      title: Text('Calendar sync for $hostName: ${result.syncStatus}'),
+      content: SizedBox(
+        width: 460,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            NoticeBanner(
+              isError: result.syncStatus == 'failed',
+              isSuccess: ok,
+              message: ok
+                  ? 'The external calendar was imported.'
+                  : result.syncStatus == 'not_configured'
+                  ? 'No calendar sync provider is configured, so '
+                        'nothing was imported.'
+                  : 'The sync did not complete; busy blocks were '
+                        'not replaced.',
+            ),
+            const SizedBox(height: 12),
+            Text('Provider: ${result.syncProvider}'),
+            Text('Status: ${result.syncStatus}'),
+            if (result.syncDetail != null) Text('Detail: ${result.syncDetail}'),
+            Text('Busy blocks: ${result.busyBlocks}'),
+            Text(
+              'Last synced: '
+              '${result.lastSyncedAt == null ? 'never' : Fmt.dateTime(result.lastSyncedAt)}',
+            ),
+          ],
+        ),
+      ),
+      actions: [
+        FilledButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Done'),
+        ),
+      ],
+    );
+  }
+}
+
 class _FeedTokenDialog extends StatelessWidget {
   const _FeedTokenDialog({required this.hostName, required this.feedUrl});
   final String hostName;
