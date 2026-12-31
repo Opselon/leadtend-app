@@ -428,6 +428,29 @@ final class _FakeRepo implements InsightsRepository {
       }),
     );
   }
+
+  @override
+  Future<Result<DiscoveryBudgetOverview>> discoveryBudget() async {
+    calls.add('discovery-budget');
+    return const Ok(DiscoveryBudgetOverview(providers: []));
+  }
+
+  @override
+  Future<Result<DiscoveryBudgetOverview>> updateDiscoveryBudget(
+    String provider,
+    DiscoveryBudgetInput input,
+  ) async {
+    calls.add('discovery-budget-update:$provider');
+    return const Ok(DiscoveryBudgetOverview(providers: []));
+  }
+
+  @override
+  Future<Result<DiscoveryCostLedger>> discoveryCostLedger({
+    int limit = 50,
+  }) async {
+    calls.add('discovery-ledger:$limit');
+    return const Ok(DiscoveryCostLedger(entries: [], perRun: []));
+  }
 }
 
 Widget _harness(_FakeRepo repo, List<String> permissions) {

@@ -31,4 +31,19 @@ abstract interface class InsightsRepository {
 
   /// `GET /integrations/status` (`integrations.view`), no secrets.
   Future<Result<IntegrationsStatus>> integrationsStatus();
+
+  /// `GET /discovery/budget` (`discovery.view`, wave 76).
+  Future<Result<DiscoveryBudgetOverview>> discoveryBudget();
+
+  /// `PUT /discovery/budget/{provider}` (`discovery.manage` +
+  /// fresh step-up, wave 76). Full replacement; returns the
+  /// updated overview confirmed by the server.
+  Future<Result<DiscoveryBudgetOverview>> updateDiscoveryBudget(
+    String provider,
+    DiscoveryBudgetInput input,
+  );
+
+  /// `GET /discovery/cost-ledger` (`discovery.view`, wave 76);
+  /// limit clamps server-side 1-200.
+  Future<Result<DiscoveryCostLedger>> discoveryCostLedger({int limit = 50});
 }

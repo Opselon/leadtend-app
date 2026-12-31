@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.77.0 — Discovery budget + cost ledger (wave 76)
+
+- Insights gains discovery budget and cost-ledger sections:
+  three previously unwired operations wired end-to-end —
+  GET /api/v1/discovery/budget (`discovery.view`),
+  PUT /api/v1/discovery/budget/{provider} (`discovery.manage`
+  + fresh step-up, prompted and retried once; exact backend
+  RBAC guard keys) and GET /api/v1/discovery/cost-ledger
+  (`discovery.view`). Per governed provider (Google Places,
+  Geoapify) the budget shows configured/effective caps, unit
+  price, recorded UTC day/month units, remaining headroom,
+  estimated cost, unpriced entries and blocked attempts; null
+  caps render as uncapped and unpriced cost as unknown, never
+  $0. Editing is a full replacement (enabled kill switch,
+  daily/monthly unit caps, unit price) and refreshes only
+  after server confirmation; a manage-only session without
+  the view key fetches nothing and never edits blind, and an
+  incomplete server payload disables editing. The ledger shows
+  per-run cost rollups plus recent reserve/settle/blocked
+  entries with block reasons, loading more from the server up
+  to its 200-entry cap. Staff figures are live-only and never
+  cached. POST /discovery/ingest stays unwired by design: it
+  is the external runner's scoped-token endpoint, not a
+  session route. Denominator 511/688 -> 514/688 wired.
+  Manifest still only INTERNET + USE_BIOMETRIC, cleartext
+  off. No GitHub release for this wave (daily release
+  cadence; v0.69.0 was published 2026-12-31 Tehran).
+
 ## 0.76.0 — AI budget + platform usage (wave 75)
 
 - AI gains a Budget tab and Operations > Platform gains

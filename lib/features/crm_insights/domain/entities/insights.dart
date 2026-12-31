@@ -211,3 +211,164 @@ final class IntegrationsStatus {
   JsonMap get aiProvider => fields.nested('ai_provider');
   JsonMap get publicContactForm => fields.nested('public_contact_form');
 }
+
+/// Per-provider discovery spend budget (`GET /discovery/budget`,
+/// `discovery.view`, wave 76). Providers are the governed places
+/// sources (`google_places`, `geoapify`); a null cap means
+/// uncapped for that window (still ledgered), a null unit price
+/// means cost is unknown — never shown as $0. [budgetFieldsKnown]
+/// is false when the server omitted a budget key entirely, so the
+/// UI never edits blind from a partial payload. Live-only, never
+/// cached.
+final class DiscoveryProviderBudget {
+  const DiscoveryProviderBudget({
+    this.provider,
+    this.configured,
+    this.enabled,
+    this.dailyUnitCap,
+    this.monthlyUnitCap,
+    this.effectiveDailyUnitCap,
+    this.effectiveMonthlyUnitCap,
+    this.envDailyUnitCap,
+    this.envMonthlyUnitCap,
+    this.unitCostMicros,
+    this.dailyUnitsUsed,
+    this.monthlyUnitsUsed,
+    this.dailyUnitsRemaining,
+    this.monthlyUnitsRemaining,
+    this.dailyEstimatedCostMicros,
+    this.monthlyEstimatedCostMicros,
+    this.unpricedEntriesThisMonth,
+    this.blockedAttemptsToday,
+    this.blockedAttemptsThisMonth,
+    required this.budgetFieldsKnown,
+  });
+  final String? provider;
+
+  /// False when no workspace budget row exists yet (server
+  /// defaults apply); null when the server did not say.
+  final bool? configured;
+
+  /// Kill switch: false refuses every provider call.
+  final bool? enabled;
+  final int? dailyUnitCap;
+  final int? monthlyUnitCap;
+  final int? effectiveDailyUnitCap;
+  final int? effectiveMonthlyUnitCap;
+  final int? envDailyUnitCap;
+  final int? envMonthlyUnitCap;
+
+  /// Operator-configured price of one unit in micro-USD.
+  final int? unitCostMicros;
+  final int? dailyUnitsUsed;
+  final int? monthlyUnitsUsed;
+  final int? dailyUnitsRemaining;
+  final int? monthlyUnitsRemaining;
+
+  /// Null when unpriced: unknown cost, never an invented figure.
+  final int? dailyEstimatedCostMicros;
+  final int? monthlyEstimatedCostMicros;
+  final int? unpricedEntriesThisMonth;
+  final int? blockedAttemptsToday;
+  final int? blockedAttemptsThisMonth;
+
+  /// True only when every replaceable budget key was present in
+  /// the payload (values may be null = uncapped/unpriced).
+  final bool budgetFieldsKnown;
+
+  bool get canEdit =>
+      provider != null &&
+      provider!.isNotEmpty &&
+      enabled != null &&
+      budgetFieldsKnown;
+}
+
+final class DiscoveryBudgetOverview {
+  const DiscoveryBudgetOverview({required this.providers, this.basis});
+  final List<DiscoveryProviderBudget> providers;
+  final String? basis;
+}
+
+/// Full replacement input for `PUT /discovery/budget/{provider}`
+/// (`discovery.manage` + fresh step-up). Null caps = uncapped;
+/// null unit price = cost unknown.
+final class DiscoveryBudgetInput {
+  const DiscoveryBudgetInput({
+    required this.enabled,
+    this.dailyUnitCap,
+    this.monthlyUnitCap,
+    this.unitCostMicros,
+  });
+  final bool enabled;
+  final int? dailyUnitCap;
+  final int? monthlyUnitCap;
+  final int? unitCostMicros;
+}
+
+/// One append-only cost-ledger row (`GET /discovery/cost-ledger`,
+/// `discovery.view`). Blocked rows carry their block reason and
+/// never count against caps; estimated cost is null when no unit
+/// price was configured. Actor/run ids are staff data: live-only,
+/// never cached.
+final class DiscoveryCostLedgerEntry {
+  const DiscoveryCostLedgerEntry({
+    this.id,
+    this.provider,
+    this.operation,
+    this.source,
+    this.units,
+    this.unitCostMicros,
+    this.estimatedCostMicros,
+    this.status,
+    this.blockReason,
+    this.sliceLabel,
+    this.createdAt,
+    this.settledAt,
+  });
+  final String? id;
+  final String? provider;
+  final String? operation;
+  final String? source;
+  final int? units;
+  final int? unitCostMicros;
+  final int? estimatedCostMicros;
+
+  /// reserved | succeeded | failed | blocked_budget.
+  final String? status;
+
+  /// kill_switch | daily_cap | monthly_cap on blocked rows.
+  final String? blockReason;
+  final String? sliceLabel;
+  final DateTime? createdAt;
+  final DateTime? settledAt;
+}
+
+/// Per-discovery-run cost rollup from the same ledger payload.
+/// Estimated cost is null when no settled entry was priced.
+final class DiscoveryRunCost {
+  const DiscoveryRunCost({
+    this.sliceLabel,
+    this.provider,
+    this.units,
+    this.estimatedCostMicros,
+    this.blockedAttempts,
+    this.lastEntryAt,
+  });
+  final String? sliceLabel;
+  final String? provider;
+  final int? units;
+  final int? estimatedCostMicros;
+  final int? blockedAttempts;
+  final DateTime? lastEntryAt;
+}
+
+final class DiscoveryCostLedger {
+  const DiscoveryCostLedger({
+    required this.entries,
+    required this.perRun,
+    this.basis,
+  });
+  final List<DiscoveryCostLedgerEntry> entries;
+  final List<DiscoveryRunCost> perRun;
+  final String? basis;
+}

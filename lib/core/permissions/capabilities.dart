@@ -200,9 +200,11 @@ final class Capabilities {
   bool get hasSenderProfilesAccess =>
       hasAny(const ['sender_profiles.view', 'sender_profiles.manage']);
 
-  /// Staff insights & global search (wave 49): visible with any
-  /// of its seven view keys; each section then gates on its own
-  /// exact key and fetches nothing without it.
+  /// Staff insights & global search (waves 49, 76): visible with
+  /// any of its view keys or `discovery.manage`; each section
+  /// then gates on its own exact key and fetches nothing
+  /// without it. A manage-only session sees an honest notice
+  /// for the discovery budget and never edits blind.
   bool get hasInsightsAccess => hasAny(const [
     'search.view',
     'revenue.view',
@@ -210,6 +212,7 @@ final class Capabilities {
     'geo.view',
     'graph.view',
     'discovery.view',
+    'discovery.manage',
     'integrations.view',
   ]);
 
@@ -293,6 +296,9 @@ abstract final class Perm {
   static const geoView = 'geo.view';
   static const graphView = 'graph.view';
   static const discoveryView = 'discovery.view';
+  // Discovery budget write (wave 76, exact rbac_guard key;
+  // PUT additionally needs a fresh step-up).
+  static const discoveryManage = 'discovery.manage';
   static const integrationsView = 'integrations.view';
   static const ordersView = 'orders.view';
   static const ordersCreate = 'orders.create';

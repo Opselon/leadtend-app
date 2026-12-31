@@ -8,14 +8,17 @@ import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_insights/domain/entities/insights.dart';
+import 'package:leadtend_app/features/crm_insights/presentation/pages/discovery_budget_sections.dart';
 import 'package:material_ui/material_ui.dart';
 
-/// Staff insights & global search (wave 49): one destination, seven
+/// Staff insights & global search (waves 49, 76): one destination,
 /// independently permission-gated sections. A section renders and
 /// fetches only when the session holds its exact backend key
 /// (`search.view`, `revenue.view`, `tasks.view`, `geo.view`,
-/// `graph.view`, `discovery.view`, `integrations.view`); customers
-/// and read-only roles without those keys see and fetch nothing.
+/// `graph.view`, `discovery.view`, `integrations.view`); the
+/// discovery budget additionally renders an honest no-fetch
+/// notice for a `discovery.manage`-only session. Customers and
+/// read-only roles without those keys see and fetch nothing.
 class InsightsPage extends ConsumerStatefulWidget {
   const InsightsPage({super.key});
 
@@ -108,6 +111,15 @@ class _InsightsPageState extends ConsumerState<InsightsPage> {
                             builder: (context, data) =>
                                 _DiscoveryBody(status: data),
                           ),
+                          const SizedBox(height: 16),
+                        ],
+                        if (caps.has(Perm.discoveryView) ||
+                            caps.has(Perm.discoveryManage)) ...[
+                          DiscoveryBudgetSection(epoch: _epoch),
+                          const SizedBox(height: 16),
+                        ],
+                        if (caps.has(Perm.discoveryView)) ...[
+                          DiscoveryCostLedgerSection(epoch: _epoch),
                           const SizedBox(height: 16),
                         ],
                         if (caps.has(Perm.integrationsView))
