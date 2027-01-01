@@ -201,7 +201,8 @@ Widget _budgetHarness(
     ],
     child: MaterialApp(
       theme: LtTheme.light(),
-      home: const Scaffold(body: SingleChildScrollView(child: AiBudgetTab())),
+      // AiBudgetTab is a sliver (AiPage places tabs in SliverPadding).
+      home: const Scaffold(body: CustomScrollView(slivers: [AiBudgetTab()])),
     ),
   );
 }

@@ -71,22 +71,34 @@ class _BiPageState extends ConsumerState<BiPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                SegmentedButton<int>(
-                  showSelectedIcon: false,
-                  segments: [
-                    for (var i = 0; i < tabs.length; i++)
-                      ButtonSegment(
-                        value: i,
-                        label: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(tabs[i].$1, softWrap: false),
+                // Four segment labels overflow a narrow phone at
+                // large text (and shrinking them with FittedBox
+                // defeats the text size); narrow widths get
+                // wrapping choice chips instead, like the AI page.
+                if (MediaQuery.sizeOf(context).width < 640)
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      for (var i = 0; i < tabs.length; i++)
+                        ChoiceChip(
+                          label: Text(tabs[i].$1),
+                          selected: selected == i,
+                          onSelected: (_) => setState(() => _tab = i),
                         ),
-                      ),
-                  ],
-                  selected: {selected},
-                  onSelectionChanged: (value) =>
-                      setState(() => _tab = value.first),
-                ),
+                    ],
+                  )
+                else
+                  SegmentedButton<int>(
+                    showSelectedIcon: false,
+                    segments: [
+                      for (var i = 0; i < tabs.length; i++)
+                        ButtonSegment(value: i, label: Text(tabs[i].$1)),
+                    ],
+                    selected: {selected},
+                    onSelectionChanged: (value) =>
+                        setState(() => _tab = value.first),
+                  ),
                 const SizedBox(height: 16),
                 tabs[selected].$2,
               ],
@@ -333,33 +345,35 @@ class _KpiTabState extends ConsumerState<_KpiTab> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Wrap(
-                    spacing: 12,
-                    runSpacing: 12,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      DropdownButton<String>(
-                        value: metric,
-                        items: [
-                          for (final item in dayMetrics)
-                            DropdownMenuItem(
-                              value: item.key,
-                              child: Text(item.label),
-                            ),
-                        ],
-                        onChanged: (value) => setState(() => _metric = value),
-                      ),
-                      SegmentedButton<int>(
-                        segments: const [
-                          ButtonSegment(value: 7, label: Text('7d')),
-                          ButtonSegment(value: 30, label: Text('30d')),
-                          ButtonSegment(value: 90, label: Text('90d')),
-                        ],
-                        selected: {_days},
-                        onSelectionChanged: (value) =>
-                            setState(() => _days = value.first),
-                      ),
+                  // A long metric label gives the dropdown an
+                  // intrinsic width wider than a narrow phone at
+                  // large text; expand it to the card width and
+                  // put the range selector on its own row.
+                  DropdownButton<String>(
+                    value: metric,
+                    isExpanded: true,
+                    items: [
+                      for (final item in dayMetrics)
+                        DropdownMenuItem(
+                          value: item.key,
+                          child: Text(item.label),
+                        ),
                     ],
+                    onChanged: (value) => setState(() => _metric = value),
+                  ),
+                  const SizedBox(height: 12),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: SegmentedButton<int>(
+                      segments: const [
+                        ButtonSegment(value: 7, label: Text('7d')),
+                        ButtonSegment(value: 30, label: Text('30d')),
+                        ButtonSegment(value: 90, label: Text('90d')),
+                      ],
+                      selected: {_days},
+                      onSelectionChanged: (value) =>
+                          setState(() => _days = value.first),
+                    ),
                   ),
                   const SizedBox(height: 12),
                   series.when(
@@ -806,63 +820,78 @@ class _KpiTileState extends ConsumerState<_KpiTile> {
   Widget build(BuildContext context) {
     final item = widget.item;
     final def = item.definition;
+    // Plain row that grows with content: a ListTile trailing slot
+    // (value + three icon buttons) consumes the whole tile width
+    // at large text sizes.
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        ListTile(
-          minTileHeight: 56,
-          title: Text(def.name),
-          subtitle: Text(
-            item.isMissing
-                ? 'Unavailable — source data missing for this period'
-                : '${formatDelta(item.deltaPct)} · '
-                      '${Fmt.humanize(item.targetStatus)}'
-                      '${def.targetValue == null ? '' : ' · target ${formatKpiValue(def.targetValue, def.unit)}'}',
-          ),
-          trailing: Row(
-            mainAxisSize: MainAxisSize.min,
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              Text(def.name, style: Theme.of(context).textTheme.titleSmall),
               Text(
-                formatKpiValue(item.value, def.unit),
-                style: Theme.of(context).textTheme.titleMedium,
+                item.isMissing
+                    ? 'Unavailable — source data missing for this period'
+                    : '${formatDelta(item.deltaPct)} · '
+                          '${Fmt.humanize(item.targetStatus)}'
+                          '${def.targetValue == null ? '' : ' · target ${formatKpiValue(def.targetValue, def.unit)}'}',
+                style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
-              if (widget.canView)
-                IconButton(
-                  tooltip: 'KPI history',
-                  icon: Icon(
-                    _showHistory ? Icons.expand_less : Icons.history_outlined,
+              Wrap(
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  Text(
+                    formatKpiValue(item.value, def.unit),
+                    style: Theme.of(context).textTheme.titleMedium,
                   ),
-                  onPressed: () => setState(() => _showHistory = !_showHistory),
-                ),
-              if (widget.canManage)
-                IconButton(
-                  tooltip: 'Edit KPI',
-                  icon: const Icon(Icons.edit_outlined),
-                  onPressed: _edit,
-                ),
-              if (widget.canManage)
-                IconButton(
-                  tooltip: 'Delete KPI',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: () async {
-                    final ok = await confirmDialog(
-                      context,
-                      title: 'Delete KPI?',
-                      message: '"${def.name}" will be removed.',
-                      confirmLabel: 'Delete',
-                    );
-                    if (!ok || !context.mounted) return;
-                    final result = await ref
-                        .read(biRepositoryProvider)
-                        .deleteKpi(def.id);
-                    if (!context.mounted) return;
-                    if (result.isOk) {
-                      ref.invalidate(kpiValuesProvider);
-                      ref.invalidate(kpiDefinitionsProvider);
-                    } else {
-                      showSnack(context, result.failureOrNull!.message);
-                    }
-                  },
-                ),
+                  if (widget.canView)
+                    IconButton(
+                      tooltip: 'KPI history',
+                      icon: Icon(
+                        _showHistory
+                            ? Icons.expand_less
+                            : Icons.history_outlined,
+                      ),
+                      onPressed: () =>
+                          setState(() => _showHistory = !_showHistory),
+                    ),
+                  if (widget.canManage)
+                    IconButton(
+                      tooltip: 'Edit KPI',
+                      icon: const Icon(Icons.edit_outlined),
+                      onPressed: _edit,
+                    ),
+                  if (widget.canManage)
+                    IconButton(
+                      tooltip: 'Delete KPI',
+                      icon: const Icon(Icons.delete_outline),
+                      onPressed: () async {
+                        final ok = await confirmDialog(
+                          context,
+                          title: 'Delete KPI?',
+                          message: '"${def.name}" will be removed.',
+                          confirmLabel: 'Delete',
+                        );
+                        if (!ok || !context.mounted) return;
+                        final result = await ref
+                            .read(biRepositoryProvider)
+                            .deleteKpi(def.id);
+                        if (!context.mounted) return;
+                        if (result.isOk) {
+                          ref.invalidate(kpiValuesProvider);
+                          ref.invalidate(kpiDefinitionsProvider);
+                        } else {
+                          showSnack(context, result.failureOrNull!.message);
+                        }
+                      },
+                    ),
+                ],
+              ),
             ],
           ),
         ),
@@ -949,22 +978,43 @@ class _KpiDefinitionTile extends ConsumerWidget {
     final formula = def.denominator == null
         ? (def.numerator ?? '')
         : '${def.numerator} / ${def.denominator}';
-    return ListTile(
-      minTileHeight: 56,
-      leading: Icon(
-        def.isActive ? Icons.speed_outlined : Icons.pause_circle_outline,
-      ),
-      title: Text(def.name),
-      subtitle: Text(
-        '${def.isActive ? 'Active' : 'Inactive'} · ${def.key}'
-        '${formula.isEmpty ? '' : ' · $formula'}'
-        '${def.periodDays == null ? '' : ' · ${def.periodDays}d'}'
-        '${def.targetValue == null ? '' : ' · target ${formatKpiValue(def.targetValue, def.unit)}'}'
-        '${def.updatedAt == null ? '' : ' · updated ${Fmt.date(def.updatedAt)}'}',
-      ),
-      trailing: canManage
-          ? Row(
-              mainAxisSize: MainAxisSize.min,
+    // Plain row that grows with content, like the KPI value row
+    // above: ListTile trailing buttons squeeze the title at
+    // large text sizes.
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                def.isActive
+                    ? Icons.speed_outlined
+                    : Icons.pause_circle_outline,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  def.name,
+                  style: Theme.of(context).textTheme.titleSmall,
+                ),
+              ),
+            ],
+          ),
+          Text(
+            '${def.isActive ? 'Active' : 'Inactive'} · ${def.key}'
+            '${formula.isEmpty ? '' : ' · $formula'}'
+            '${def.periodDays == null ? '' : ' · ${def.periodDays}d'}'
+            '${def.targetValue == null ? '' : ' · target ${formatKpiValue(def.targetValue, def.unit)}'}'
+            '${def.updatedAt == null ? '' : ' · updated ${Fmt.date(def.updatedAt)}'}',
+            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
+          ),
+          if (canManage)
+            Wrap(
               children: [
                 if (!def.isActive)
                   IconButton(
@@ -1013,8 +1063,9 @@ class _KpiDefinitionTile extends ConsumerWidget {
                   },
                 ),
               ],
-            )
-          : null,
+            ),
+        ],
+      ),
     );
   }
 }

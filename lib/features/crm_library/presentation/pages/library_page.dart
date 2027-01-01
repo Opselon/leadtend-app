@@ -132,7 +132,9 @@ Widget _kvRow(BuildContext context, String label, String value) {
         ),
         const SizedBox(width: 12),
         Expanded(
-          child: SelectableText(value, style: theme.textTheme.bodyMedium),
+          child: SelectionArea(
+            child: Text(value, style: theme.textTheme.bodyMedium),
+          ),
         ),
       ],
     ),
@@ -799,17 +801,26 @@ class _MediaSectionState extends ConsumerState<_MediaSection> {
                   Text(asset.caption!),
                 ],
                 const SizedBox(height: 2),
-                SelectableText(
-                  asset.url,
-                  style: theme.textTheme.bodySmall,
-                  maxLines: 2,
-                ),
-                if (asset.sourceUrl != null)
-                  SelectableText(
-                    'Source URL: ${asset.sourceUrl}',
-                    style: theme.textTheme.bodySmall,
-                    maxLines: 2,
+                // One SelectionArea: individual SelectableText
+                // fields are sub-48dp tap targets.
+                SelectionArea(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        asset.url,
+                        style: theme.textTheme.bodySmall,
+                        maxLines: 2,
+                      ),
+                      if (asset.sourceUrl != null)
+                        Text(
+                          'Source URL: ${asset.sourceUrl}',
+                          style: theme.textTheme.bodySmall,
+                          maxLines: 2,
+                        ),
+                    ],
                   ),
+                ),
                 if (asset.licenseNotes != null)
                   Text(
                     'License notes: ${asset.licenseNotes}',
