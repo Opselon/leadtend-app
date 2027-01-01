@@ -80,6 +80,48 @@ final class BookingsRemoteDataSource {
     ),
   );
 
+  // Guest self-service: the private link token rides in the path
+  // (percent-encoded); it is never stored or logged client-side.
+  String _managePath(String token) =>
+      '/api/v1/public/booking/manage/${Uri.encodeComponent(token)}';
+
+  String _waitlistPath(String token) =>
+      '/api/v1/public/booking/waitlist/${Uri.encodeComponent(token)}';
+
+  Future<Result<JsonMap>> managedBooking(String token) =>
+      _api.getMap(_managePath(token));
+
+  Future<Result<JsonMap>> cancelManagedBooking(String token, String? reason) =>
+      _api.postMap(
+        '${_managePath(token)}/cancel',
+        body: {if (reason != null && reason.isNotEmpty) 'reason': reason},
+      );
+
+  Future<Result<JsonMap>> rescheduleManagedBooking(
+    String token,
+    DateTime slotStart,
+  ) => _api.postMap(
+    '${_managePath(token)}/reschedule',
+    body: {'slot_start': slotStart.toUtc().toIso8601String()},
+  );
+
+  Future<Result<List<int>>> managedCalendarFile(String token) =>
+      _api.getBytes('${_managePath(token)}/ics', accept: 'text/calendar');
+
+  Future<Result<JsonMap>> waitlistEntry(String token) =>
+      _api.getMap(_waitlistPath(token));
+
+  /// No body: the server converts the offered hold into a
+  /// pending request and rotates in a fresh manage token.
+  Future<Result<JsonMap>> acceptWaitlistOffer(String token) =>
+      _api.postMap('${_waitlistPath(token)}/accept', body: const {});
+
+  Future<Result<JsonMap>> declineWaitlistOffer(String token) =>
+      _api.postMap('${_waitlistPath(token)}/decline', body: const {});
+
+  Future<Result<JsonMap>> leaveWaitlist(String token) =>
+      _api.postMap('${_waitlistPath(token)}/cancel', body: const {});
+
   JsonMap _guestBody(GuestBookingDetails details, {required JsonMap extra}) => {
     ...extra,
     'name': details.name,

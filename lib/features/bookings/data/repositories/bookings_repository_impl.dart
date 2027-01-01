@@ -102,6 +102,77 @@ final class BookingsRepositoryImpl implements BookingsRepository {
     return result.fold((json) => Ok(BookingModels.booking(json)), Err.new);
   }
 
+  // Guest self-service is live-only like the guest mutations
+  // above: manage/waitlist tokens and the records they unlock
+  // are never written to the offline cache.
+  @override
+  Future<Result<Booking>> managedBooking(String token) async {
+    final result = await _remote.managedBooking(token);
+    return result.fold((json) => Ok(BookingModels.booking(json)), Err.new);
+  }
+
+  @override
+  Future<Result<Booking>> cancelManagedBooking(
+    String token, {
+    String? reason,
+  }) async {
+    final result = await _remote.cancelManagedBooking(token, reason);
+    return result.fold((json) => Ok(BookingModels.booking(json)), Err.new);
+  }
+
+  @override
+  Future<Result<Booking>> rescheduleManagedBooking(
+    String token,
+    DateTime slotStart,
+  ) async {
+    final result = await _remote.rescheduleManagedBooking(token, slotStart);
+    return result.fold((json) => Ok(BookingModels.booking(json)), Err.new);
+  }
+
+  @override
+  Future<Result<BookingCalendarFile>> managedCalendarFile(String token) async {
+    final result = await _remote.managedCalendarFile(token);
+    return result.fold(
+      (bytes) => Ok(
+        BookingCalendarFile(bytes: bytes, fileName: 'leadtend-booking.ics'),
+      ),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<GuestWaitlistEntry>> waitlistEntry(String token) async {
+    final result = await _remote.waitlistEntry(token);
+    return result.fold(
+      (json) => Ok(BookingModels.waitlistEntry(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<Booking>> acceptWaitlistOffer(String token) async {
+    final result = await _remote.acceptWaitlistOffer(token);
+    return result.fold((json) => Ok(BookingModels.booking(json)), Err.new);
+  }
+
+  @override
+  Future<Result<GuestWaitlistEntry>> declineWaitlistOffer(String token) async {
+    final result = await _remote.declineWaitlistOffer(token);
+    return result.fold(
+      (json) => Ok(BookingModels.waitlistEntry(json)),
+      Err.new,
+    );
+  }
+
+  @override
+  Future<Result<GuestWaitlistEntry>> leaveWaitlist(String token) async {
+    final result = await _remote.leaveWaitlist(token);
+    return result.fold(
+      (json) => Ok(BookingModels.waitlistEntry(json)),
+      Err.new,
+    );
+  }
+
   @override
   Future<Result<GuestWaitlistEntry>> joinWaitlist(
     GuestBookingDetails details, {

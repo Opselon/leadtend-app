@@ -106,7 +106,7 @@ const _bookingJson = <String, Object?>{
 Booking _booking(String id, String status) =>
     Booking(JsonRecord({..._bookingJson, 'id': id, 'status': status}));
 
-final class _FakeBookingsRepository implements BookingsRepository {
+final class _FakeBookingsRepository extends Fake implements BookingsRepository {
   int availabilityCalls = 0;
   BookingAvailability availabilityValue = const BookingAvailability(
     configured: true,

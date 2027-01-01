@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.92.0 — Guest booking self-service with the private link
+
+- Eight unwired operations are wired end-to-end (coverage
+  559/688 → 567/688 backend operations): the guest
+  manage/waitlist token surface on the public Book page (no
+  session, no permission key, no step-up — verified in the
+  private backend: rate-limited public routes outside the
+  authenticated router, tokens hashed server-side; the token
+  is the credential). Paste the private link from the email
+  (or the bare token) to open GET
+  /api/v1/public/booking/manage/{token}, then POST
+  .../manage/{token}/cancel (optional reason), POST
+  .../manage/{token}/reschedule (new time picked from the
+  real offered slots) or GET .../manage/{token}/ics (server
+  calendar file handed to the share sheet, never cached).
+  Waitlist links open GET /api/v1/public/booking/waitlist/
+  {token} with queue position and any open offer, then POST
+  .../waitlist/{token}/accept (offered entries only; creates
+  a pending request — never shown confirmed — and shows the
+  fresh one-time manage link once), POST .../decline or POST
+  .../cancel to leave. Tokens live in memory only, are never
+  persisted/cached/logged, and the paste field clears once a
+  link opens; refusals (expired link, cutoff, closed offer)
+  show verbatim. The host calendar feed
+  (GET /public/booking/hosts/{slug}/calendar.ics) stays
+  unwired on purpose: it needs the staff feed token in the
+  URL query, which does not belong in a guest surface.
+
 ## 0.91.0 — Guest booking, waitlist join, contact edit
 
 - Four unwired operations are wired end-to-end (coverage

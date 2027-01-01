@@ -18,6 +18,11 @@ final class Booking {
   String? get emailNotificationStatus =>
       fields.str('email_notification_status');
   String? get adminEmailStatus => fields.str('admin_email_status');
+  String? get hostName => fields.str('host_name');
+  String? get eventTypeName => fields.str('event_type_name');
+  String? get location => fields.str('location');
+  int? get rescheduleCount => fields.integer('reschedule_count');
+  int? get maxReschedules => fields.integer('max_reschedules');
   String? get icsUrl => fields.str('ics_url');
   String? get manageUrl => fields.str('manage_url');
   DateTime? get createdAt => record.createdAt;
@@ -116,5 +121,11 @@ final class GuestWaitlistEntry {
   String get id => record.id;
   String? get status => fields.str('status');
   int? get position => fields.integer('position');
+  String? get hostName => fields.str('host_name');
+  String? get eventTypeName => fields.str('event_type_name');
+  DateTime? get desiredStart => fields.date('desired_start');
+  DateTime? get offeredSlotStart => fields.date('offered_slot_start');
+  DateTime? get offeredSlotEnd => fields.date('offered_slot_end');
+  DateTime? get offerExpiresAt => fields.date('offer_expires_at');
   String? get waitlistUrl => fields.str('waitlist_url');
 }
