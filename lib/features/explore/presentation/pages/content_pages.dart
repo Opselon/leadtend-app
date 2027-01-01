@@ -824,9 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'Businesses: set your B2B directory profile per business',
-  'Businesses: download registration documents to share',
-  'Accounting, contacts, inventory, marketing: tap a row '
-      'for its fresh record detail',
-  'Directory listing shows only for verified public businesses',
+  'Book a meeting as a guest — pick a real slot, no account needed',
+  'Join the booking waitlist when every slot is taken',
+  'Contacts: edit your customers and suppliers in place',
+  'Booking requests stay pending until the team confirms by email',
 ];

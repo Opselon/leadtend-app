@@ -76,4 +76,48 @@ final class BookingsRepositoryImpl implements BookingsRepository {
     final result = await _remote.availability();
     return result.fold((json) => Ok(BookingModels.availability(json)), Err.new);
   }
+
+  // Guest mutations are live-only: hold/waitlist tokens are
+  // one-time secrets and are never written to the offline cache.
+  @override
+  Future<Result<BookingHold>> holdSlot(
+    DateTime slotStart, {
+    String? hostSlug,
+    String? eventTypeSlug,
+  }) async {
+    final result = await _remote.holdSlot(
+      slotStart,
+      hostSlug: hostSlug,
+      eventTypeSlug: eventTypeSlug,
+    );
+    return result.fold((json) => Ok(BookingModels.hold(json)), Err.new);
+  }
+
+  @override
+  Future<Result<Booking>> requestBooking(
+    String holdToken,
+    GuestBookingDetails details,
+  ) async {
+    final result = await _remote.requestBooking(holdToken, details);
+    return result.fold((json) => Ok(BookingModels.booking(json)), Err.new);
+  }
+
+  @override
+  Future<Result<GuestWaitlistEntry>> joinWaitlist(
+    GuestBookingDetails details, {
+    String? hostSlug,
+    String? eventTypeSlug,
+    DateTime? desiredStart,
+  }) async {
+    final result = await _remote.joinWaitlist(
+      details,
+      hostSlug: hostSlug,
+      eventTypeSlug: eventTypeSlug,
+      desiredStart: desiredStart,
+    );
+    return result.fold(
+      (json) => Ok(BookingModels.waitlistEntry(json)),
+      Err.new,
+    );
+  }
 }

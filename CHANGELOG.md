@@ -1,5 +1,38 @@
 # Changelog
 
+## 0.91.0 — Guest booking, waitlist join, contact edit
+
+- Four unwired operations are wired end-to-end (coverage
+  555/688 → 559/688 backend operations). Guest booking on the
+  public Book page (no session, no permission key — verified in
+  the private backend: public routes sit outside the
+  authenticated router, no RBAC, no step-up): POST
+  /api/v1/public/booking/holds holds the tapped offered slot
+  (catalog host/event slugs from the availability response ride
+  along; the honeypot field is never sent), POST
+  /api/v1/public/booking/requests converts the hold with
+  visitor details and explicit consent into a pending request
+  (shown as pending with the server email status verbatim,
+  never as confirmed; the one-time manage link is shown once
+  and never stored), and POST /api/v1/public/booking/waitlist
+  joins the waitlist — offered only when the server reports
+  `waitlist_enabled` for the selection, including the
+  configured-but-fully-booked state, which no longer reads as
+  "not open yet". Hold refusals (slot just taken, rate limit)
+  show verbatim and refresh the slot list.
+- PUT /api/v1/customer/contacts/{id}
+  (`customer.contacts.manage`, no step-up; own contacts only,
+  workspace + owner scoped server-side) — contacts can now be
+  edited from the row or the detail dialog. The PUT is a full
+  replace, so the form always seeds from the fresh
+  single-contact GET (notes and external reference included)
+  and sends the complete record; a stale list row can never
+  erase fields. View-only sessions get no edit affordance and
+  fetch nothing extra; refusals (for example a duplicate
+  external reference) stay in the dialog verbatim.
+- No GitHub release for this change (daily release cadence;
+  v0.69.0 remains the sole Latest release).
+
 ## 0.90.0 — Business directory profile, document download, record details
 
 - Six unwired operations are wired end-to-end (coverage

@@ -189,6 +189,24 @@ final class _Bookings implements BookingsRepository {
   Future<Result<Booking>> reschedule(String id, DateTime slotStart) async =>
       const Err(NotFoundFailure('not used'));
   @override
+  Future<Result<BookingHold>> holdSlot(
+    DateTime slotStart, {
+    String? hostSlug,
+    String? eventTypeSlug,
+  }) async => const Err(NotFoundFailure('not used'));
+  @override
+  Future<Result<Booking>> requestBooking(
+    String holdToken,
+    GuestBookingDetails details,
+  ) async => const Err(NotFoundFailure('not used'));
+  @override
+  Future<Result<GuestWaitlistEntry>> joinWaitlist(
+    GuestBookingDetails details, {
+    String? hostSlug,
+    String? eventTypeSlug,
+    DateTime? desiredStart,
+  }) async => const Err(NotFoundFailure('not used'));
+  @override
   Future<Result<BookingAvailability>> availability() async =>
       const Ok(realBookingAvailability);
 }

@@ -89,6 +89,13 @@ class MigrationRepository {
   Future<Result<JsonMap>> createContact(JsonMap body) =>
       _api.postMap('$_base/contacts', body: body);
 
+  /// Full replace of one own contact
+  /// (`customer.contacts.manage`, no step-up): omitted fields are
+  /// erased server-side, so callers seed the form from the fresh
+  /// single-contact GET and send the complete record.
+  Future<Result<JsonMap>> updateContact(String id, JsonMap body) =>
+      _api.putMap('$_base/contacts/$id', body: body);
+
   Future<Result<void>> deleteContact(String id) =>
       _api.deleteVoid('$_base/contacts/$id');
 
