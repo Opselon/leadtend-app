@@ -576,7 +576,9 @@ class UpdatesPage extends ConsumerWidget {
     // neither new nor seen.
     final seenVersion = ref.watch(whatsNewSeenVersionProvider);
     final whatsNewSeen = seenVersion.asData?.value == AppConfig.appVersion;
-    final whatsNewKnown = seenVersion.hasValue;
+    // An error after a successful read keeps hasValue true with a
+    // null asData; only a successful latest read may claim new/seen.
+    final whatsNewKnown = seenVersion.hasValue && !seenVersion.hasError;
     SliverPadding section(Widget sliver) => SliverPadding(
       padding: EdgeInsets.symmetric(horizontal: inset),
       sliver: sliver,

@@ -435,6 +435,7 @@ class _UpdatesStrip extends ConsumerWidget {
     final seenVersion = ref.watch(whatsNewSeenVersionProvider);
     final whatsNewUnseen =
         seenVersion.hasValue &&
+        !seenVersion.hasError &&
         seenVersion.asData?.value != AppConfig.appVersion;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),

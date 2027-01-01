@@ -10,6 +10,7 @@ import 'package:leadtend_app/core/design_system/design_system.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/explore/domain/entities/explore.dart';
 import 'package:leadtend_app/features/explore/domain/repositories/explore_repository.dart';
+import 'package:leadtend_app/features/explore/presentation/controllers/explore_controller.dart';
 import 'package:leadtend_app/features/explore/presentation/pages/content_pages.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -17,6 +18,7 @@ final class _FakeExplore implements ExploreRepository {
   _FakeExplore(this.seenVersion);
 
   String? seenVersion;
+  bool failReads = false;
   final marked = <String>[];
 
   @override
@@ -35,7 +37,11 @@ final class _FakeExplore implements ExploreRepository {
   @override
   Future<void> saveRecentSearches(List<String> searches) async {}
   @override
-  Future<String?> seenWhatsNewVersion() async => seenVersion;
+  Future<String?> seenWhatsNewVersion() async {
+    if (failReads) throw StateError('storage unavailable');
+    return seenVersion;
+  }
+
   @override
   Future<void> markWhatsNewSeen(String version) async {
     marked.add(version);
@@ -86,6 +92,37 @@ void main() {
     expect(find.text('Seen'), findsOneWidget);
     expect(find.text('Mark as seen'), findsNothing);
     expect(find.text('New'), findsNothing);
+  });
+
+  testWidgets('failed refresh after a seen read does not claim New', (
+    tester,
+  ) async {
+    final explore = _FakeExplore(AppConfig.appVersion);
+    final container = ProviderContainer(
+      retry: noProviderRetry,
+      overrides: [exploreRepositoryProvider.overrideWithValue(explore)],
+    );
+    addTearDown(container.dispose);
+    await tester.pumpWidget(
+      UncontrolledProviderScope(
+        container: container,
+        child: MaterialApp(
+          theme: LtTheme.dark(),
+          home: const Scaffold(body: UpdatesPage()),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Seen'), findsOneWidget);
+
+    explore.failReads = true;
+    container.invalidate(whatsNewSeenVersionProvider);
+    await tester.pumpAndSettle();
+
+    // Neither new nor seen is claimed after the failed read.
+    expect(find.text('New'), findsNothing);
+    expect(find.text('Seen'), findsNothing);
+    expect(find.text('Installed'), findsOneWidget);
   });
 
   testWidgets('already-seen version shows Seen and no button', (tester) async {
