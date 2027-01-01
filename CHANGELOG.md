@@ -1,5 +1,42 @@
 # Changelog
 
+## 0.106.0 — Negotiation, AI, prospecting, intelligence, BI, insights and library at large text
+
+- Accessibility probe extended to the next staff surfaces —
+  negotiation board, AI (overview, suggestions, runs, analysis,
+  usage, budget), prospecting (search, history), intelligence
+  (BI, market, B2B, comms), BI (KPIs, dashboards, reports,
+  usage), insights, library (tags and media), plus the
+  enrichment lead-audit and outreach settings tabs: 21 surfaces,
+  126 checks (360dp at 1.3x/2.0x light and dark, 1280dp at 2.0x
+  dark, tap-target and labeled-target guidelines), each surface
+  proven rendered by a content marker and a tall phone viewport
+  so sliver rows below the fold are built. Negotiation,
+  prospecting, intelligence, insights, lead audit and outreach
+  settings were clean; 33 of the first 126 checks failed, traced
+  to three real defects, text never clamped: (1) the AI budget
+  tab returned a box widget where AiPage places tabs in a
+  SliverPadding, so opening Budget crashed with a sliver/box
+  type error — it now returns a sliver in every branch; (2) the
+  BI KPI tab overflowed 88px at 1.3x and 271px at 2.0x on
+  360dp (the metric dropdown took its intrinsic width from a
+  long metric label, and KPI value/definition rows used
+  ListTile trailing slots that consumed the whole tile width) —
+  the dropdown now expands to the card width with the range
+  selector below it, KPI rows are plain rows that grow, and the
+  BI tab bar uses wrapping choice chips on narrow widths
+  instead of shrinking segment labels; (3) library media URLs
+  were individual SelectableText fields below the 48dp tap
+  target guideline — now plain text inside one SelectionArea,
+  still copyable. Regression coverage:
+  `test/a11y/staff_insights_library_large_text_test.dart`.
+  Remaining unprobed staff list surfaces (7: email templates,
+  communication templates, email domain checks, records, sender
+  profiles, support inbox, content admin) plus staff detail
+  pages are the next probe denominator. Coverage unchanged at
+  590/688 backend operations (508 paths / 688 operations); no
+  new endpoints, no new permissions.
+
 ## 0.105.0 — Directory, growth, enrichment and outreach hold up at large text
 
 - Accessibility probe extended to the remaining named staff

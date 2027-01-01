@@ -31,28 +31,35 @@ class _AiBudgetTabState extends ConsumerState<AiBudgetTab> {
   Widget build(BuildContext context) {
     final caps = ref.watch(capabilitiesProvider);
     if (!caps.has(Perm.aiUsageView)) {
-      return const Padding(
-        padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
-        child: EmptyState(
-          icon: Icons.lock_outline,
-          title: 'Budget not visible',
-          message:
-              'Viewing the AI budget needs the ai.usage.view '
-              'permission. Nothing was loaded, and the budget is '
-              'never edited without seeing its current state.',
+      // Tabs sit in a SliverPadding in AiPage, so every branch of
+      // this tab must return a sliver, never a box.
+      return const SliverToBoxAdapter(
+        child: Padding(
+          padding: EdgeInsets.fromLTRB(20, 12, 20, 0),
+          child: EmptyState(
+            icon: Icons.lock_outline,
+            title: 'Budget not visible',
+            message:
+                'Viewing the AI budget needs the ai.usage.view '
+                'permission. Nothing was loaded, and the budget is '
+                'never edited without seeing its current state.',
+          ),
         ),
       );
     }
     final budget = ref.watch(aiBudgetProvider);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
-      child: budget.when(
-        loading: () => const LoadingState(label: 'Loading AI budget…'),
-        error: (error, _) => ErrorState(
-          failure: aiFailure(error),
-          onRetry: () => ref.invalidate(aiBudgetProvider),
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+        child: budget.when(
+          loading: () => const LoadingState(label: 'Loading AI budget…'),
+          error: (error, _) => ErrorState(
+            failure: aiFailure(error),
+            onRetry: () => ref.invalidate(aiBudgetProvider),
+          ),
+          data: (data) =>
+              _content(context, data, caps.has(Perm.aiBudgetsManage)),
         ),
-        data: (data) => _content(context, data, caps.has(Perm.aiBudgetsManage)),
       ),
     );
   }

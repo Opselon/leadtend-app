@@ -842,8 +842,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Negotiation, AI, prospecting, intelligence, BI, insights and library checked at large text sizes',
+  'AI budget tab renders again instead of crashing when opened',
+  'BI KPI rows and metric picker fit narrow phones at large text',
   'Directory, growth, enrichment, outreach and enrichment jobs checked at large text sizes',
-  'Growth inbox rows grow with large text instead of clipping the status',
-  'Outreach candidate cards wrap their draft status on narrow phones',
-  'CRM dashboard, leads, pipeline, analytics and operations checked at large text sizes',
 ];
