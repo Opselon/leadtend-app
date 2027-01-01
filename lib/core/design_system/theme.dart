@@ -201,7 +201,11 @@ abstract final class LtTheme {
       useMaterial3: true,
       colorScheme: scheme,
       scaffoldBackgroundColor: background,
-      visualDensity: VisualDensity.adaptivePlatformDensity,
+      // Standard density on every platform: adaptive desktop
+      // density shrinks buttons below the 48dp tap-target
+      // minimum (measured 40/44dp on Windows), so touch and
+      // keyboard users get the same target size everywhere.
+      visualDensity: VisualDensity.standard,
       focusColor: scheme.primary.withValues(alpha: 0.14),
       hoverColor: scheme.primary.withValues(alpha: 0.06),
       pageTransitionsTheme: const PageTransitionsTheme(

@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.111.0 — Customer profile and account dialogs at large text
+
+- Accessibility probe extended to the customer profile and
+  identity-proof dialogs — API keys (create, one-time secret,
+  step-up proof, rotate, revoke, delete), webhooks (create,
+  edit, rotate secret, one-time secret, delete), two-factor
+  authentication (enrollment, step-up proof, new recovery
+  codes proof, recovery codes shown once, turn off), data
+  rights (delete account, delete workspace, cancel erasure,
+  erase now, export step-up proof), linked sign-in methods
+  (unlink) and legal consent (accept current documents):
+  23 dialogs, 138 checks. All clean, so the probe continued
+  to the remaining account dialogs — settings (change
+  password, active sessions, sign out everywhere, sign out,
+  create workspace) and the Google sign-in fallback:
+  6 more dialogs, 36 checks (360dp at 1.3x/2.0x light and
+  dark, 1280dp at 2.0x dark, tap-target and labeled-target
+  guidelines), each opened through its real production
+  control and proven rendered by a dialog content marker.
+  Denominator by grep
+  (showDialog/showModalBottomSheet/confirmDialog): profile
+  and auth features plus settings and login call sites;
+  several call sites serve multiple dialogs, hence 29 probed.
+- Defect fixed at the shared theme level: adaptive desktop
+  visual density shrank dialog buttons below the 48dp
+  tap-target minimum on Windows (measured 40/44dp). The
+  theme now uses standard density on every platform, so
+  buttons keep their full tap target everywhere; text wraps
+  in full and is never clamped.
+
 ## 0.110.0 — Staff operations dialogs at large text
 
 - Accessibility probe extended to the staff list-page and
