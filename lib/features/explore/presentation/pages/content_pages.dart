@@ -824,8 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Invoices, payments and pricing now confirm it is you, then continue',
+  'Order actions and unlinking sign-in confirm it is you too',
   'Team and role changes now confirm it is you, then continue',
   'Add a team member directly, without waiting for an invitation',
-  'Set your business timezone, currency and email notifications',
-  'Tap any business record to see its fresh details',
 ];

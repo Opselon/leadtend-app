@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
+import 'package:leadtend_app/core/design_system/step_up_retry.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
@@ -102,9 +103,14 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
                       onContract: () => _showContract(order),
                       onCheckout: () => _checkout(order),
                       onInvoice: () => _run(() async {
-                        final result = await ref
-                            .read(ordersRepositoryProvider)
-                            .createInvoice(order.id);
+                        final result = await runWithStepUpRetry(
+                          context,
+                          reason: 'Creating an invoice for this order',
+                          stepUp: ref.read(profileRepositoryProvider).stepUp,
+                          action: () => ref
+                              .read(ordersRepositoryProvider)
+                              .createInvoice(order.id),
+                        );
                         return result.fold(
                           (invoice) => Ok<Object?>(invoice),
                           Err.new,
@@ -122,9 +128,14 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
                         );
                         if (!confirmed) return;
                         await _run(() async {
-                          final result = await ref
-                              .read(ordersRepositoryProvider)
-                              .cancel(order.id);
+                          final result = await runWithStepUpRetry(
+                            context,
+                            reason: 'Cancelling this order',
+                            stepUp: ref.read(profileRepositoryProvider).stepUp,
+                            action: () => ref
+                                .read(ordersRepositoryProvider)
+                                .cancel(order.id),
+                          );
                           return result.fold((o) => Ok<Object?>(o), Err.new);
                         }, success: 'Order cancelled.');
                       },
@@ -138,9 +149,14 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
                         order: order,
                         busy: _busy,
                         onTransition: (status, note) => _run(() async {
-                          final result = await ref
-                              .read(ordersRepositoryProvider)
-                              .setStatus(order.id, status, note: note);
+                          final result = await runWithStepUpRetry(
+                            context,
+                            reason: 'Changing the order status',
+                            stepUp: ref.read(profileRepositoryProvider).stepUp,
+                            action: () => ref
+                                .read(ordersRepositoryProvider)
+                                .setStatus(order.id, status, note: note),
+                          );
                           return result.fold((o) => Ok<Object?>(o), Err.new);
                         }, success: 'Order status updated.'),
                       ),
@@ -384,9 +400,13 @@ class _OrderDetailPageState extends ConsumerState<OrderDetailPage> {
     controller.dispose();
     if (reason == null || reason.isEmpty || !mounted) return;
     await _run(() async {
-      final result = await ref
-          .read(ordersRepositoryProvider)
-          .requestRefund(order.id, reason);
+      final result = await runWithStepUpRetry(
+        context,
+        reason: 'Requesting a refund',
+        stepUp: ref.read(profileRepositoryProvider).stepUp,
+        action: () =>
+            ref.read(ordersRepositoryProvider).requestRefund(order.id, reason),
+      );
       return result.fold((o) => Ok<Object?>(o), Err.new);
     }, success: 'Refund request sent.');
   }

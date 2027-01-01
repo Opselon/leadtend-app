@@ -11,6 +11,7 @@ import 'package:leadtend_app/features/crm_operations/domain/entities/operations.
 import 'package:leadtend_app/features/crm_operations/presentation/controllers/operations_controller.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/pricing_item_detail_page.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/widgets/step_up_retry.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Pricing administration (issue #12): service prices, plan tiers,
@@ -416,19 +417,24 @@ class _PricesSectionState extends ConsumerState<_PricesSection> {
         if (discountValue == null || discountValue < 0 || discountValue > 90) {
           return const ValidationFailure('Discount must be 0–90.');
         }
-        final result = await ref
-            .read(operationsRepositoryProvider)
-            .createServicePrice(
-              _inputFrom(
-                null,
-                serviceCode: serviceCode,
-                basePriceUsd: price,
-                discountPercent: discountValue,
-                billingPeriod: billingPeriod,
-                priceType: priceType,
-                isActive: isActive,
+        final result = await runWithStepUpRetry(
+          context,
+          ref,
+          reason: 'Creating a service price',
+          action: () => ref
+              .read(operationsRepositoryProvider)
+              .createServicePrice(
+                _inputFrom(
+                  null,
+                  serviceCode: serviceCode,
+                  basePriceUsd: price,
+                  discountPercent: discountValue,
+                  billingPeriod: billingPeriod,
+                  priceType: priceType,
+                  isActive: isActive,
+                ),
               ),
-            );
+        );
         return result.failureOrNull;
       },
     );
@@ -507,19 +513,24 @@ class _PricesSectionState extends ConsumerState<_PricesSection> {
         if (discountValue == null || discountValue < 0 || discountValue > 90) {
           return const ValidationFailure('Discount must be 0–90.');
         }
-        final result = await ref
-            .read(operationsRepositoryProvider)
-            .updateServicePrice(
-              record.id,
-              _inputFrom(
-                record,
-                basePriceUsd: price,
-                discountPercent: discountValue,
-                billingPeriod: billingPeriod,
-                priceType: priceType,
-                isActive: isActive,
+        final result = await runWithStepUpRetry(
+          context,
+          ref,
+          reason: 'Changing a service price',
+          action: () => ref
+              .read(operationsRepositoryProvider)
+              .updateServicePrice(
+                record.id,
+                _inputFrom(
+                  record,
+                  basePriceUsd: price,
+                  discountPercent: discountValue,
+                  billingPeriod: billingPeriod,
+                  priceType: priceType,
+                  isActive: isActive,
+                ),
               ),
-            );
+        );
         return result.failureOrNull;
       },
     );
@@ -547,19 +558,24 @@ class _PricesSectionState extends ConsumerState<_PricesSection> {
       destructive: active,
     );
     if (!confirmed || !context.mounted) return;
-    final result = await ref
-        .read(operationsRepositoryProvider)
-        .updateServicePrice(
-          record.id,
-          _inputFrom(
-            record,
-            basePriceUsd: f.integer('base_price_usd') ?? 0,
-            discountPercent: f.integer('discount_percent') ?? 0,
-            billingPeriod: f.str('billing_period') ?? 'one_time',
-            priceType: f.str('price_type') ?? 'starting',
-            isActive: !active,
+    final result = await runWithStepUpRetry(
+      context,
+      ref,
+      reason: 'Changing a service price',
+      action: () => ref
+          .read(operationsRepositoryProvider)
+          .updateServicePrice(
+            record.id,
+            _inputFrom(
+              record,
+              basePriceUsd: f.integer('base_price_usd') ?? 0,
+              discountPercent: f.integer('discount_percent') ?? 0,
+              billingPeriod: f.str('billing_period') ?? 'one_time',
+              priceType: f.str('price_type') ?? 'starting',
+              isActive: !active,
+            ),
           ),
-        );
+    );
     if (!context.mounted) return;
     result.fold((_) {
       ref.invalidate(pricingAdminProvider);
@@ -587,9 +603,13 @@ class _PricesSectionState extends ConsumerState<_PricesSection> {
       destructive: true,
     );
     if (!confirmed || !context.mounted) return;
-    final result = await ref
-        .read(operationsRepositoryProvider)
-        .deleteServicePrice(record.id);
+    final result = await runWithStepUpRetry(
+      context,
+      ref,
+      reason: 'Deleting a service price',
+      action: () =>
+          ref.read(operationsRepositoryProvider).deleteServicePrice(record.id),
+    );
     if (!context.mounted) return;
     result.fold((_) {
       ref.invalidate(pricingAdminProvider);
@@ -804,16 +824,21 @@ class _TiersSectionState extends ConsumerState<_TiersSection> {
         if (value == null) {
           return const ValidationFailure('Tier price must be positive.');
         }
-        final result = await ref
-            .read(operationsRepositoryProvider)
-            .updatePricingTier(
-              record.id,
-              priceUsd: value,
-              isActive: isActive,
-              paddlePriceId: f.str('paddle_price_id'),
-              moonpayPaylinkId: f.str('moonpay_paylink_id'),
-              moonpayPaylinkUrl: f.str('moonpay_paylink_url'),
-            );
+        final result = await runWithStepUpRetry(
+          context,
+          ref,
+          reason: 'Changing a pricing tier',
+          action: () => ref
+              .read(operationsRepositoryProvider)
+              .updatePricingTier(
+                record.id,
+                priceUsd: value,
+                isActive: isActive,
+                paddlePriceId: f.str('paddle_price_id'),
+                moonpayPaylinkId: f.str('moonpay_paylink_id'),
+                moonpayPaylinkUrl: f.str('moonpay_paylink_url'),
+              ),
+        );
         return result.failureOrNull;
       },
     );
@@ -948,14 +973,19 @@ class _AddonsSection extends ConsumerWidget {
         if (minimumValue == null) {
           return const ValidationFailure('Minimum price must be positive.');
         }
-        final result = await ref
-            .read(operationsRepositoryProvider)
-            .updatePricingAddon(
-              f.str('addon_key') ?? '',
-              pricePercent: percentValue,
-              minPriceUsd: minimumValue,
-              isActive: isActive,
-            );
+        final result = await runWithStepUpRetry(
+          context,
+          ref,
+          reason: 'Changing a pricing add-on',
+          action: () => ref
+              .read(operationsRepositoryProvider)
+              .updatePricingAddon(
+                f.str('addon_key') ?? '',
+                pricePercent: percentValue,
+                minPriceUsd: minimumValue,
+                isActive: isActive,
+              ),
+        );
         return result.failureOrNull;
       },
     );
@@ -1143,14 +1173,19 @@ class _RangesSection extends ConsumerWidget {
         if (max < min) {
           return const ValidationFailure('Max must be at least the min.');
         }
-        final result = await ref
-            .read(operationsRepositoryProvider)
-            .createPricingRange(
-              serviceCode: serviceCode!,
-              minUsd: min,
-              maxUsd: max,
-              notes: notes.text,
-            );
+        final result = await runWithStepUpRetry(
+          context,
+          ref,
+          reason: 'Creating a quote range',
+          action: () => ref
+              .read(operationsRepositoryProvider)
+              .createPricingRange(
+                serviceCode: serviceCode!,
+                minUsd: min,
+                maxUsd: max,
+                notes: notes.text,
+              ),
+        );
         return result.failureOrNull;
       },
     );
@@ -1176,9 +1211,14 @@ class _RangesSection extends ConsumerWidget {
       destructive: range.isActive,
     );
     if (!confirmed || !context.mounted) return;
-    final result = await ref
-        .read(operationsRepositoryProvider)
-        .setPricingRangeActive(range.id, isActive: !range.isActive);
+    final result = await runWithStepUpRetry(
+      context,
+      ref,
+      reason: 'Changing a quote range',
+      action: () => ref
+          .read(operationsRepositoryProvider)
+          .setPricingRangeActive(range.id, isActive: !range.isActive),
+    );
     if (!context.mounted) return;
     result.fold((_) {
       ref.invalidate(pricingRangesProvider);
@@ -1205,9 +1245,13 @@ class _RangesSection extends ConsumerWidget {
       destructive: true,
     );
     if (!confirmed || !context.mounted) return;
-    final result = await ref
-        .read(operationsRepositoryProvider)
-        .deletePricingRange(range.id);
+    final result = await runWithStepUpRetry(
+      context,
+      ref,
+      reason: 'Deleting a quote range',
+      action: () =>
+          ref.read(operationsRepositoryProvider).deletePricingRange(range.id),
+    );
     if (!context.mounted) return;
     result.fold((_) {
       ref.invalidate(pricingRangesProvider);

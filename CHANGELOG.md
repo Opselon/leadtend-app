@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.99.0 — Step-up confirmation for invoices, payments, pricing, orders
+
+- Audit of every mutation family the backend step-up gate
+  covers (private backend middleware `requires_step_up`):
+  the families that already prompted for password/TOTP
+  proof and retried once (team/roles, API keys, webhooks,
+  data rights, duplicate merge, mail dispatch/retry,
+  platform erasure, pricing-item replace, catalog sync,
+  refund execution, billing-notice dispatch, discovery
+  and AI budgets, CRM export/custom-fields) are joined by
+  the 22 call sites that dead-ended on
+  `step_up_required`: invoice create/replace/notes-patch/
+  delete/status/send, payment recording and unreconciled
+  reprocess, service-price create/update/delete,
+  pricing-tier and add-on update, quote-range
+  create/activate/delete, order invoice/cancel/refund/
+  staff status, and unlinking a linked sign-in identity.
+  One shared core step-up retry helper now backs all of
+  them (proof sent once, never stored; a cancelled prompt
+  does not retry; other refusals stay verbatim). Coverage
+  unchanged at 590/688 backend operations (508 paths /
+  688 operations); no new endpoints.
+
 ## 0.98.0 — Step-up confirmation for team and role changes
 
 - Every team/role mutation the backend step-up gate covers

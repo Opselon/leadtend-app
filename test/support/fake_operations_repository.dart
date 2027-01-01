@@ -856,6 +856,9 @@ final class FakeOperationsRepository implements OperationsRepository {
 
   @override
   Future<Result<AdminInvoice>> createAdminInvoice(InvoiceInput input) async {
+    if (_commerceStepUp()) {
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
     if (invoiceFailure != null) return Err(invoiceFailure!);
     createdInvoices.add(input);
     final created = AdminInvoice(
@@ -878,6 +881,9 @@ final class FakeOperationsRepository implements OperationsRepository {
     String id,
     InvoiceInput input,
   ) async {
+    if (_commerceStepUp()) {
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
     if (invoiceFailure != null) return Err(invoiceFailure!);
     replacedInvoices.add((id, input));
     return Ok(_invoiceById(id));
@@ -888,6 +894,9 @@ final class FakeOperationsRepository implements OperationsRepository {
     String id,
     InvoiceInput input,
   ) async {
+    if (_commerceStepUp()) {
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
     if (invoiceFailure != null) return Err(invoiceFailure!);
     patchedInvoices.add((id, input));
     final next = AdminInvoice(
@@ -900,6 +909,9 @@ final class FakeOperationsRepository implements OperationsRepository {
 
   @override
   Future<Result<void>> deleteAdminInvoice(String id) async {
+    if (_commerceStepUp()) {
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
     if (invoiceFailure != null) return Err(invoiceFailure!);
     deletedInvoices.add(id);
     invoiceItems = [
@@ -918,6 +930,9 @@ final class FakeOperationsRepository implements OperationsRepository {
 
   @override
   Future<Result<InvoiceSendResult>> sendAdminInvoice(String id) async {
+    if (_commerceStepUp()) {
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
     if (invoiceFailure != null) return Err(invoiceFailure!);
     sentInvoices.add(id);
     final invoice = _invoiceById(id);
@@ -936,6 +951,9 @@ final class FakeOperationsRepository implements OperationsRepository {
     String id,
     String status,
   ) async {
+    if (_commerceStepUp()) {
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
     if (invoiceFailure != null) return Err(invoiceFailure!);
     invoiceStatuses.add((id, status));
     return Ok(_withStatus(_invoiceById(id), status));
@@ -1028,6 +1046,9 @@ final class FakeOperationsRepository implements OperationsRepository {
 
   @override
   Future<Result<AdminPayment>> recordAdminPayment(PaymentInput input) async {
+    if (_commerceStepUp()) {
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
     if (paymentFailure != null) return Err(paymentFailure!);
     recordedPayments.add(input);
     final created = AdminPayment(
@@ -1408,6 +1429,9 @@ final class FakeOperationsRepository implements OperationsRepository {
     String provider,
     String eventId,
   ) async {
+    if (_commerceStepUp()) {
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
     if (checkoutFailure != null) return Err(checkoutFailure!);
     reprocessedEvents.add((provider, eventId));
     unreconciledItems = [
@@ -1555,6 +1579,17 @@ final class FakeOperationsRepository implements OperationsRepository {
   /// When set, the next team/role mutation answers
   /// step_up_required once (then succeeds).
   bool teamStepUpOnce = false;
+
+  /// When set, the next invoice/payment/pricing mutation
+  /// answers step_up_required once (then succeeds),
+  /// exercising the prompt-and-retry flow.
+  bool commerceStepUpOnce = false;
+
+  bool _commerceStepUp() {
+    if (!commerceStepUpOnce) return false;
+    commerceStepUpOnce = false;
+    return true;
+  }
 
   bool _consumeTeamStepUp() {
     if (!teamStepUpOnce) return false;
@@ -1802,6 +1837,9 @@ final class FakeOperationsRepository implements OperationsRepository {
     String? moonpayPaylinkId,
     String? moonpayPaylinkUrl,
   }) async {
+    if (_commerceStepUp()) {
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
     tierEdits.add((id, priceUsd, isActive));
     if (writeFailure != null) return Err(writeFailure!);
     return Ok(JsonRecord({'id': id, 'price_usd': priceUsd}));
@@ -1830,6 +1868,9 @@ final class FakeOperationsRepository implements OperationsRepository {
     required int minPriceUsd,
     required bool isActive,
   }) async {
+    if (_commerceStepUp()) {
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
     addonEdits.add((key, pricePercent, minPriceUsd, isActive));
     if (writeFailure != null) return Err(writeFailure!);
     return Ok(JsonRecord({'addon_key': key}));
@@ -1837,6 +1878,9 @@ final class FakeOperationsRepository implements OperationsRepository {
 
   @override
   Future<Result<JsonRecord>> createServicePrice(ServicePriceInput input) async {
+    if (_commerceStepUp()) {
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
     createdPrices.add(input);
     if (writeFailure != null) return Err(writeFailure!);
     return Ok(
@@ -1849,6 +1893,9 @@ final class FakeOperationsRepository implements OperationsRepository {
     String id,
     ServicePriceInput input,
   ) async {
+    if (_commerceStepUp()) {
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
     updatedPrices.add((id, input));
     if (writeFailure != null) return Err(writeFailure!);
     return Ok(JsonRecord({'id': id}));
@@ -1856,6 +1903,9 @@ final class FakeOperationsRepository implements OperationsRepository {
 
   @override
   Future<Result<void>> deleteServicePrice(String id) async {
+    if (_commerceStepUp()) {
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
     deletedPrices.add(id);
     if (writeFailure != null) return Err(writeFailure!);
     return const Ok(null);
@@ -1901,6 +1951,9 @@ final class FakeOperationsRepository implements OperationsRepository {
     required int maxUsd,
     String? notes,
   }) async {
+    if (_commerceStepUp()) {
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
     createdRanges.add((serviceCode, minUsd, maxUsd));
     if (writeFailure != null) return Err(writeFailure!);
     final range = PricingRange(
@@ -1922,6 +1975,9 @@ final class FakeOperationsRepository implements OperationsRepository {
     String id, {
     required bool isActive,
   }) async {
+    if (_commerceStepUp()) {
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
     rangeToggles.add((id, isActive));
     if (writeFailure != null) return Err(writeFailure!);
     return Ok(PricingRange(JsonRecord({'id': id, 'is_active': isActive})));
@@ -1929,6 +1985,9 @@ final class FakeOperationsRepository implements OperationsRepository {
 
   @override
   Future<Result<void>> deletePricingRange(String id) async {
+    if (_commerceStepUp()) {
+      return const Err(ForbiddenFailure('step up', code: 'step_up_required'));
+    }
     deletedRanges.add(id);
     if (writeFailure != null) return Err(writeFailure!);
     return const Ok(null);
