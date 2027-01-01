@@ -12,6 +12,7 @@ import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/content_business/domain/content_business_repository.dart';
 import 'package:leadtend_app/features/content_business/presentation/pages/business_directory_profile_dialog.dart';
+import 'package:leadtend_app/features/content_business/presentation/pages/business_settings_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
@@ -348,6 +349,15 @@ class _BusinessCard extends ConsumerWidget {
                   icon: const Icon(Icons.person_add_outlined),
                   label: const Text('Invite team'),
                 ),
+              if (canManage &&
+                  (business.str('my_role') == 'owner' ||
+                      business.str('my_role') == 'admin'))
+                OutlinedButton.icon(
+                  key: const Key('business-settings'),
+                  onPressed: () => _settings(context, ref),
+                  icon: const Icon(Icons.settings_outlined),
+                  label: const Text('Settings'),
+                ),
               if (canManage)
                 OutlinedButton.icon(
                   onPressed: () => _edit(context, ref),
@@ -447,6 +457,16 @@ class _BusinessCard extends ConsumerWidget {
     if (saved == true && context.mounted) {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Business updated.')));
+      onChanged();
+    }
+  }
+
+  Future<void> _settings(BuildContext context, WidgetRef ref) async {
+    final saved = await showBusinessSettingsDialog(context, business);
+    if (saved && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Business settings updated.')),
+      );
       onChanged();
     }
   }

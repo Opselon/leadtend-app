@@ -459,6 +459,13 @@ final class OperationsRemoteDataSource {
   Future<Result<JsonMap>> invite(JsonMap body) =>
       _api.postMap('/api/v1/team/invitations', body: body);
 
+  // Direct provisioning (team.manage + fresh step-up): creates a
+  // new account when the email is unknown (temporary password
+  // required then), or adds an existing account (owner/admin
+  // only server-side; password ignored then).
+  Future<Result<JsonMap>> createTeamMember(JsonMap body) =>
+      _api.postMap('/api/v1/team', body: body);
+
   Future<Result<void>> revokeInvitation(String id) =>
       _api.deleteVoid('/api/v1/team/invitations/$id');
 

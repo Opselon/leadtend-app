@@ -1034,6 +1034,26 @@ final class OperationsRepositoryImpl implements OperationsRepository {
   }
 
   @override
+  Future<Result<TeamMember>> addTeamMember({
+    required String email,
+    required String displayName,
+    String? temporaryPassword,
+    String? roleId,
+  }) async {
+    final result = await _remote.createTeamMember({
+      'email': email.trim(),
+      'display_name': displayName.trim(),
+      if (temporaryPassword != null && temporaryPassword.isNotEmpty)
+        'password': temporaryPassword,
+      if (roleId != null && roleId.isNotEmpty) 'role_id': roleId,
+    });
+    return result.fold(
+      (json) => Ok(OperationsModels.teamMember(json)),
+      Err.new,
+    );
+  }
+
+  @override
   Future<Result<void>> revokeInvitation(String id) async {
     final result = await _remote.revokeInvitation(id);
     return result.fold((_) => const Ok(null), Err.new);

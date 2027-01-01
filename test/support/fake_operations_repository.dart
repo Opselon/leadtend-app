@@ -1549,6 +1549,8 @@ final class FakeOperationsRepository implements OperationsRepository {
   int rangeCalls = 0;
   int configCalls = 0;
   final List<(String, String?)> invites = [];
+  final List<(String, String, bool, String?)> addedMembers = [];
+  bool addMemberStepUpOnce = false;
   final List<String> revokedInvitations = [];
   final List<(String, String)> roleChanges = [];
   final List<String> removedMembers = [];
@@ -1600,6 +1602,41 @@ final class FakeOperationsRepository implements OperationsRepository {
     );
     invitationItems = [invitation, ...invitationItems];
     return Ok(invitation);
+  }
+
+  @override
+  Future<Result<TeamMember>> addTeamMember({
+    required String email,
+    required String displayName,
+    String? temporaryPassword,
+    String? roleId,
+  }) async {
+    addedMembers.add((
+      email,
+      displayName,
+      temporaryPassword != null && temporaryPassword.isNotEmpty,
+      roleId,
+    ));
+    if (addMemberStepUpOnce) {
+      addMemberStepUpOnce = false;
+      return const Err(
+        ForbiddenFailure('Step up required', code: 'step_up_required'),
+      );
+    }
+    if (writeFailure != null) return Err(writeFailure!);
+    final member = TeamMember(
+      JsonRecord({
+        'user_id': 'user-added-${addedMembers.length}',
+        'email': email,
+        'display_name': displayName,
+        'role_id': roleId ?? 'role-sales',
+        'role_key': 'sales',
+        'role_name': 'Sales',
+        'created_at': '2027-01-01T00:00:00Z',
+      }),
+    );
+    teamMembers = [...teamMembers, member.record];
+    return Ok(member);
   }
 
   @override

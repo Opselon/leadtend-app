@@ -458,6 +458,19 @@ abstract interface class OperationsRepository {
     String? roleId,
   });
 
+  /// `POST /api/v1/team` (team.manage + fresh step-up): directly
+  /// add a member. A brand-new email creates the account and
+  /// needs [temporaryPassword]; an existing account is added
+  /// as-is (owner/admin only server-side, password ignored).
+  /// The server enforces delegation/owner boundaries; refusals
+  /// surface verbatim.
+  Future<Result<TeamMember>> addTeamMember({
+    required String email,
+    required String displayName,
+    String? temporaryPassword,
+    String? roleId,
+  });
+
   /// `DELETE /api/v1/team/invitations/{id}` (team.manage).
   Future<Result<void>> revokeInvitation(String id);
 
