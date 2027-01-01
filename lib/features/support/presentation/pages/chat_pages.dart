@@ -282,8 +282,6 @@ class _ConversationSliver extends StatelessWidget {
                           Text(
                             conversation.subject ?? 'Support conversation',
                             style: theme.textTheme.titleSmall,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
                           ),
                           if (staff &&
                               (conversation.customerName != null ||
@@ -294,8 +292,6 @@ class _ConversationSliver extends StatelessWidget {
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
                             ),
                           if (conversation.lastMessagePreview != null)
                             Text(
@@ -303,8 +299,6 @@ class _ConversationSliver extends StatelessWidget {
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                             ),
                           Text(
                             Fmt.dateTime(conversation.lastMessageAt),

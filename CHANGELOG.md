@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.107.0 — Templates, domain checks, records, sender profiles, support inbox and content at large text
+
+- Accessibility probe completed for the remaining staff list
+  surfaces — email templates, communication templates, email
+  domain checks, CRM records (custom fields, saved views, export
+  and ledger), sender profiles, support inbox and content admin
+  (articles, RSS feeds, verification queue): 7 surfaces, 42
+  checks (360dp at 1.3x/2.0x light and dark, 1280dp at 2.0x
+  dark, tap-target and labeled-target guidelines), each surface
+  proven rendered by content markers for every section, with a
+  tall phone viewport so sections below the fold are built.
+  Email templates, communication templates, email domain
+  checks, CRM records and content admin were clean; two real
+  defects fixed, text never clamped: (1) sender profile handles
+  and profile URLs were individual SelectableText fields below
+  the 48dp tap-target guideline when short — now plain text
+  inside one SelectionArea, still copyable; (2) support inbox
+  conversation rows cut the subject and customer name to one
+  line and the last-message preview to two lines with an
+  ellipsis, hiding content at large text — they now wrap in
+  full (the shared conversation row also serves the customer
+  chat list). Regression coverage:
+  `test/a11y/staff_templates_support_content_large_text_test.dart`.
+  All staff list surfaces are now probed; staff detail pages
+  (lead, contact, account, opportunity, submission, segment,
+  task, approval, support thread) are the next probe
+  denominator. Coverage unchanged at 590/688 backend operations
+  (508 paths / 688 operations); no new endpoints, no new
+  permissions.
+
 ## 0.106.0 — Negotiation, AI, prospecting, intelligence, BI, insights and library at large text
 
 - Accessibility probe extended to the next staff surfaces —
