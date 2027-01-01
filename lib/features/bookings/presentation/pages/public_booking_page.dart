@@ -239,7 +239,7 @@ class _SlotListState extends ConsumerState<_SlotList> {
       hostSlug: availability.selectedHostSlug,
       eventTypeSlug: availability.selectedEventTypeSlug,
     );
-    if (!context.mounted) return;
+    if (!mounted) return;
     final hold = holdResult.valueOrNull;
     if (hold == null || hold.holdToken == null) {
       showSnack(
@@ -268,7 +268,7 @@ class _SlotListState extends ConsumerState<_SlotList> {
         return result.failureOrNull?.message;
       },
     );
-    if (!saved || !context.mounted || booking == null) return;
+    if (!saved || !mounted || booking == null) return;
     ref.invalidate(bookingAvailabilityProvider);
     await _showOutcome(
       context,
