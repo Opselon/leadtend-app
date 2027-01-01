@@ -21,140 +21,188 @@ class BillingPage extends ConsumerWidget {
     final capabilities = ref.watch(capabilitiesProvider);
     final canView = capabilities.has(Perm.customerBillingView);
     final canManage = capabilities.has(Perm.customerBillingManage);
+    // NestedScrollView, not a fixed Column: at 2.0x text on a
+    // 360dp phone the header plus KPI grid alone exceed the
+    // viewport height and the Column overflowed by 140px
+    // (measured). The header scrolls away; the tab bar pins.
     return DefaultTabController(
       length: 4,
-      child: Column(
-        children: [
-          const PageHeader(
-            eyebrow: 'Customer home',
-            title: 'Billing',
-            subtitle: 'Invoices, payments, services and subscriptions',
+      child: NestedScrollView(
+        headerSliverBuilder: (context, innerBoxIsScrolled) => [
+          const SliverToBoxAdapter(
+            child: PageHeader(
+              eyebrow: 'Customer home',
+              title: 'Billing',
+              subtitle: 'Invoices, payments, services and subscriptions',
+            ),
           ),
-          billing.when(
-            data: (cached) => Padding(
-              padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
-              child: PageBody(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (cached.isStale) ...[
-                      StaleDataBanner(
-                        fetchedAt: cached.fetchedAt,
-                        onRetry: () => ref.invalidate(billingProvider),
-                      ),
-                      const SizedBox(height: 12),
-                    ],
-                    KpiGrid(
-                      cards: [
-                        KpiCard(
-                          label: 'Paid total',
-                          value: Fmt.moneyMinor(cached.value.paidTotalMinor),
-                          hint:
-                              '${cached.value.payments.length} '
-                              '${cached.value.payments.length == 1 ? 'payment' : 'payments'} recorded',
-                          icon: Icons.payments_outlined,
+          SliverToBoxAdapter(
+            child: billing.when(
+              data: (cached) => Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 8),
+                child: PageBody(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (cached.isStale) ...[
+                        StaleDataBanner(
+                          fetchedAt: cached.fetchedAt,
+                          onRetry: () => ref.invalidate(billingProvider),
                         ),
-                        KpiCard(
-                          label: 'Outstanding',
-                          value: Fmt.moneyMinor(cached.value.outstandingMinor),
-                          hint: cached.value.outstandingMinor > 0
-                              ? 'Invoices awaiting payment'
-                              : 'Nothing outstanding',
-                          icon: Icons.receipt_long_outlined,
-                          delta: cached.value.outstandingMinor > 0
-                              ? const KpiDelta(
-                                  label: 'Action needed',
-                                  direction: DeltaDirection.down,
-                                )
-                              : const KpiDelta(
-                                  label: 'All settled',
-                                  direction: DeltaDirection.flat,
-                                ),
-                        ),
-                        KpiCard(
-                          label: 'Invoices',
-                          value: '${cached.value.invoices.length}',
-                          hint:
-                              '${cached.value.invoices.where((r) => (r.status ?? '').toLowerCase() == 'paid').length} paid',
-                          icon: Icons.description_outlined,
-                        ),
-                        KpiCard(
-                          label: 'Subscriptions',
-                          value: '${cached.value.subscriptions.length}',
-                          hint: cached.value.subscriptions.isEmpty
-                              ? 'No recurring plans'
-                              : 'Recurring plans',
-                          icon: Icons.autorenew_outlined,
-                        ),
+                        const SizedBox(height: 12),
                       ],
-                    ),
-                  ],
+                      KpiGrid(
+                        cards: [
+                          KpiCard(
+                            label: 'Paid total',
+                            value: Fmt.moneyMinor(cached.value.paidTotalMinor),
+                            hint:
+                                '${cached.value.payments.length} '
+                                '${cached.value.payments.length == 1 ? 'payment' : 'payments'} recorded',
+                            icon: Icons.payments_outlined,
+                          ),
+                          KpiCard(
+                            label: 'Outstanding',
+                            value: Fmt.moneyMinor(
+                              cached.value.outstandingMinor,
+                            ),
+                            hint: cached.value.outstandingMinor > 0
+                                ? 'Invoices awaiting payment'
+                                : 'Nothing outstanding',
+                            icon: Icons.receipt_long_outlined,
+                            delta: cached.value.outstandingMinor > 0
+                                ? const KpiDelta(
+                                    label: 'Action needed',
+                                    direction: DeltaDirection.down,
+                                  )
+                                : const KpiDelta(
+                                    label: 'All settled',
+                                    direction: DeltaDirection.flat,
+                                  ),
+                          ),
+                          KpiCard(
+                            label: 'Invoices',
+                            value: '${cached.value.invoices.length}',
+                            hint:
+                                '${cached.value.invoices.where((r) => (r.status ?? '').toLowerCase() == 'paid').length} paid',
+                            icon: Icons.description_outlined,
+                          ),
+                          KpiCard(
+                            label: 'Subscriptions',
+                            value: '${cached.value.subscriptions.length}',
+                            hint: cached.value.subscriptions.isEmpty
+                                ? 'No recurring plans'
+                                : 'Recurring plans',
+                            icon: Icons.autorenew_outlined,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
-            loading: () => const Padding(
-              padding: EdgeInsets.fromLTRB(20, 4, 20, 8),
-              child: PageBody(child: SkeletonKpiGrid()),
-            ),
-            error: (_, _) => const SizedBox.shrink(),
-          ),
-          const TabBar(
-            isScrollable: true,
-            tabAlignment: TabAlignment.start,
-            tabs: [
-              Tab(text: 'Invoices'),
-              Tab(text: 'Payments'),
-              Tab(text: 'Services'),
-              Tab(text: 'Subscriptions'),
-            ],
-          ),
-          Expanded(
-            child: billing.when(
-              data: (cached) => TabBarView(
-                children: [
-                  _RecordList(
-                    icon: Icons.description_outlined,
-                    onRefresh: () async => ref.invalidate(billingProvider),
-                    records: cached.value.invoices,
-                    emptyTitle: 'No invoices yet',
-                    emptyMessage: 'Invoices for your orders will appear here.',
-                    titleOf: (r) =>
-                        'Invoice ${r.fields.str('number') ?? r.id}'.trim(),
-                    amountOf: (r) => Fmt.moneyMinor(
-                      r.fields.integer('total_minor'),
-                      currency: r.fields.str('currency'),
-                    ),
-                    subtitleOf: (r) =>
-                        'Issued ${Fmt.date(r.fields.date('issue_date') ?? r.createdAt)}'
-                        '${r.fields.date('due_date') == null ? '' : ' · Due ${Fmt.date(r.fields.date('due_date'))}'}',
-                    portalUrl: cached.value.customerPortalUrl,
-                  ),
-                  //: typed lifecycle payments + purchased
-                  // services, live only, gated on
-                  // customer.billing.view (zero fetches without it).
-                  CustomerPaymentsTab(canView: canView),
-                  PurchasedServicesTab(canView: canView, canManage: canManage),
-                  _SubscriptionList(
-                    records: cached.value.subscriptions,
-                    isStale: cached.isStale,
-                    portalUrl: cached.value.customerPortalUrl,
-                    onRefresh: () async => ref.invalidate(billingProvider),
-                  ),
-                ],
+              loading: () => const Padding(
+                padding: EdgeInsets.fromLTRB(20, 4, 20, 8),
+                child: PageBody(child: SkeletonKpiGrid()),
               ),
-              loading: () => const SkeletonList(),
-              error: (error, _) => ErrorState(
-                failure: error is Failure
-                    ? error
-                    : UnknownFailure(error.toString()),
-                onRetry: () => ref.invalidate(billingProvider),
+              error: (_, _) => const SizedBox.shrink(),
+            ),
+          ),
+          SliverPersistentHeader(
+            pinned: true,
+            delegate: _BillingTabBarDelegate(
+              textScale: MediaQuery.textScalerOf(context).scale(1),
+              tabBar: const TabBar(
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                tabs: [
+                  Tab(text: 'Invoices'),
+                  Tab(text: 'Payments'),
+                  Tab(text: 'Services'),
+                  Tab(text: 'Subscriptions'),
+                ],
               ),
             ),
           ),
         ],
+        body: billing.when(
+          data: (cached) => TabBarView(
+            children: [
+              _RecordList(
+                icon: Icons.description_outlined,
+                onRefresh: () async => ref.invalidate(billingProvider),
+                records: cached.value.invoices,
+                emptyTitle: 'No invoices yet',
+                emptyMessage: 'Invoices for your orders will appear here.',
+                titleOf: (r) =>
+                    'Invoice ${r.fields.str('number') ?? r.id}'.trim(),
+                amountOf: (r) => Fmt.moneyMinor(
+                  r.fields.integer('total_minor'),
+                  currency: r.fields.str('currency'),
+                ),
+                subtitleOf: (r) =>
+                    'Issued ${Fmt.date(r.fields.date('issue_date') ?? r.createdAt)}'
+                    '${r.fields.date('due_date') == null ? '' : ' · Due ${Fmt.date(r.fields.date('due_date'))}'}',
+                portalUrl: cached.value.customerPortalUrl,
+              ),
+              //: typed lifecycle payments + purchased
+              // services, live only, gated on
+              // customer.billing.view (zero fetches without it).
+              CustomerPaymentsTab(canView: canView),
+              PurchasedServicesTab(canView: canView, canManage: canManage),
+              _SubscriptionList(
+                records: cached.value.subscriptions,
+                isStale: cached.isStale,
+                portalUrl: cached.value.customerPortalUrl,
+                onRefresh: () async => ref.invalidate(billingProvider),
+              ),
+            ],
+          ),
+          loading: () => const SkeletonList(),
+          error: (error, _) => ErrorState(
+            failure: error is Failure
+                ? error
+                : UnknownFailure(error.toString()),
+            onRetry: () => ref.invalidate(billingProvider),
+          ),
+        ),
       ),
     );
   }
+}
+
+/// Pinned tab bar for the billing NestedScrollView. Height grows
+/// with the text scale so tab labels are never clipped.
+class _BillingTabBarDelegate extends SliverPersistentHeaderDelegate {
+  const _BillingTabBarDelegate({required this.tabBar, required this.textScale});
+  final TabBar tabBar;
+  final double textScale;
+
+  double get _extent =>
+      tabBar.preferredSize.height * (1 + (textScale - 1).clamp(0, 1));
+
+  @override
+  double get minExtent => _extent;
+
+  @override
+  double get maxExtent => _extent;
+
+  @override
+  Widget build(
+    BuildContext context,
+    double shrinkOffset,
+    bool overlapsContent,
+  ) {
+    final height = _extent;
+    return Material(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: SizedBox(height: height, child: tabBar),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_BillingTabBarDelegate oldDelegate) =>
+      oldDelegate.tabBar != tabBar || oldDelegate.textScale != textScale;
 }
 
 class _RecordList extends StatelessWidget {

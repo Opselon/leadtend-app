@@ -842,8 +842,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Billing, dashboard, orders, profile and bookings checked at large text sizes',
+  'Billing header now scrolls away instead of overflowing on narrow phones',
+  'Profile details stay copyable with proper tap target sizes',
   'Large text sizes no longer squeeze page headers on narrow phones',
-  'Document picking, sharing and secure storage updated under the hood',
-  'The app now remembers which release notes you have seen',
-  'Invoices, payments and pricing now confirm it is you, then continue',
 ];

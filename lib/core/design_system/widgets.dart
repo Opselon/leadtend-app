@@ -1207,48 +1207,30 @@ class DetailRows extends StatelessWidget {
         // the value on a narrow phone at large text sizes; stack
         // label above value there instead of squeezing both.
         final stacks = headerActionsStack(context, constraints.maxWidth);
-        return Column(
-          children: [
-            for (var i = 0; i < visible.length; i++) ...[
-              if (i > 0)
-                Divider(height: 1, color: theme.colorScheme.outlineVariant),
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 9),
-                child: stacks
-                    ? Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            visible[i].$1,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                            ),
-                          ),
-                          const SizedBox(height: 2),
-                          SelectableText(
-                            visible[i].$2!,
-                            style: theme.textTheme.bodyMedium?.copyWith(
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                        ],
-                      )
-                    : Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          SizedBox(
-                            width: 150,
-                            child: Text(
+        // SelectionArea keeps values copyable without each value
+        // becoming its own read-only text field: a SelectableText
+        // value like "Yes" is a 34x27dp tap target, below the 48dp
+        // accessibility guideline (measured on the profile page).
+        return SelectionArea(
+          child: Column(
+            children: [
+              for (var i = 0; i < visible.length; i++) ...[
+                if (i > 0)
+                  Divider(height: 1, color: theme.colorScheme.outlineVariant),
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 9),
+                  child: stacks
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
                               visible[i].$1,
                               style: theme.textTheme.bodySmall?.copyWith(
                                 color: theme.colorScheme.onSurfaceVariant,
                               ),
                             ),
-                          ),
-                          Expanded(
-                            child: SelectableText(
+                            const SizedBox(height: 2),
+                            Text(
                               visible[i].$2!,
                               style: theme.textTheme.bodyMedium?.copyWith(
                                 fontFeatures: const [
@@ -1256,12 +1238,36 @@ class DetailRows extends StatelessWidget {
                                 ],
                               ),
                             ),
-                          ),
-                        ],
-                      ),
-              ),
+                          ],
+                        )
+                      : Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            SizedBox(
+                              width: 150,
+                              child: Text(
+                                visible[i].$1,
+                                style: theme.textTheme.bodySmall?.copyWith(
+                                  color: theme.colorScheme.onSurfaceVariant,
+                                ),
+                              ),
+                            ),
+                            Expanded(
+                              child: Text(
+                                visible[i].$2!,
+                                style: theme.textTheme.bodyMedium?.copyWith(
+                                  fontFeatures: const [
+                                    FontFeature.tabularFigures(),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                ),
+              ],
             ],
-          ],
+          ),
         );
       },
     );
