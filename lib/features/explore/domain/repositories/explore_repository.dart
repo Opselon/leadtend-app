@@ -14,8 +14,6 @@ abstract interface class ExploreRepository {
   Future<Result<List<RoadmapItem>>> roadmap();
   Future<Result<List<HealthProbe>>> health();
 
-  Future<List<Bookmark>> bookmarks();
-  Future<void> saveBookmarks(List<Bookmark> bookmarks);
   Future<List<String>> recentSearches();
   Future<void> saveRecentSearches(List<String> searches);
   Future<String?> seenWhatsNewVersion();

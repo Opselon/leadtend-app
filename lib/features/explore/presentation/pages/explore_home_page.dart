@@ -432,6 +432,11 @@ class _UpdatesStrip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final releases = ref.watch(releasesProvider);
+    final seenVersion = ref.watch(whatsNewSeenVersionProvider);
+    final whatsNewUnseen =
+        seenVersion.hasValue &&
+        !seenVersion.hasError &&
+        seenVersion.asData?.value != AppConfig.appVersion;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 4),
       child: Card(
@@ -450,7 +455,13 @@ class _UpdatesStrip extends ConsumerWidget {
           subtitle: const Text(
             'App releases, product news and the public roadmap',
           ),
-          trailing: const Icon(Icons.chevron_right),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              if (whatsNewUnseen) const StatusChip(status: 'new'),
+              const Icon(Icons.chevron_right),
+            ],
+          ),
           onTap: () => context.go('/updates'),
         ),
       ),

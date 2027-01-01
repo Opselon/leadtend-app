@@ -161,10 +161,6 @@ final class _BenchmarkExploreRepository implements ExploreRepository {
   @override
   Future<Result<List<HealthProbe>>> health() async => const Ok([]);
   @override
-  Future<List<Bookmark>> bookmarks() async => benchmarkBookmarks();
-  @override
-  Future<void> saveBookmarks(List<Bookmark> bookmarks) async {}
-  @override
   Future<List<String>> recentSearches() async => const [
     'website',
     'crm',

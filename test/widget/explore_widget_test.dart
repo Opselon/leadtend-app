@@ -54,10 +54,6 @@ final class _FakeExplore implements ExploreRepository {
       detail: 'HTTP 200',
     ),
   ]);
-  @override
-  Future<List<Bookmark>> bookmarks() async => const [];
-  @override
-  Future<void> saveBookmarks(List<Bookmark> bookmarks) async {}
 
   @override
   Future<List<String>> recentSearches() async => const [];

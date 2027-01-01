@@ -84,3 +84,10 @@ final class RecentSearchesController extends Notifier<List<String>> {
     await ref.read(exploreRepositoryProvider).saveRecentSearches(state);
   }
 }
+
+/// Device-local version whose What's New notes the user marked as
+/// seen (null when never marked). Read by the updates page and the
+/// home updates strip so the seen state is shown, not just stored.
+final whatsNewSeenVersionProvider = FutureProvider.autoDispose<String?>(
+  (ref) => ref.watch(exploreRepositoryProvider).seenWhatsNewVersion(),
+);
