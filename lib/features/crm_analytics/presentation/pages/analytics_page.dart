@@ -233,9 +233,16 @@ class _CoverageRow extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Expanded(child: Text(label)),
-              Text('${Fmt.percent(percent)} · $detail'),
+              const SizedBox(width: 12),
+              Flexible(
+                child: Text(
+                  '${Fmt.percent(percent)} · $detail',
+                  textAlign: TextAlign.end,
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 6),

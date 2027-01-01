@@ -52,79 +52,98 @@ class DonutChart extends StatelessWidget {
       return const Text('No data yet.');
     }
     final theme = Theme.of(context);
-    return Semantics(
-      label: slices.map((s) => '${s.label} ${s.value.toInt()}').join(', '),
-      child: Row(
-        children: [
-          SizedBox(
-            width: size,
-            height: size,
-            child: RepaintBoundary(
-              child: CustomPaint(
-                painter: _DonutPainter(slices, total, palette),
-                child: Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        '${total.toInt()}',
-                        style: theme.textTheme.titleLarge?.copyWith(
-                          fontFeatures: const [FontFeature.tabularFigures()],
-                        ),
-                      ),
-                      Text(
-                        'total',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 16),
-          Expanded(
+    final chart = SizedBox(
+      width: size,
+      height: size,
+      child: RepaintBoundary(
+        child: CustomPaint(
+          painter: _DonutPainter(slices, total, palette),
+          child: Center(
             child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                for (var i = 0; i < slices.length; i++)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 3),
-                    child: Row(
-                      children: [
-                        Container(
-                          width: 10,
-                          height: 10,
-                          decoration: BoxDecoration(
-                            color:
-                                slices[i].color ?? palette[i % palette.length],
-                            borderRadius: BorderRadius.circular(3),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: Text(
-                            slices[i].label,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ),
-                        Text(
-                          '${slices[i].value.toInt()} '
-                          '(${(slices[i].value / total * 100).toStringAsFixed(0)}%)',
-                          style: theme.textTheme.bodyMedium?.copyWith(
-                            fontFeatures: const [FontFeature.tabularFigures()],
-                          ),
-                        ),
-                      ],
-                    ),
+                Text(
+                  '${total.toInt()}',
+                  style: theme.textTheme.titleLarge?.copyWith(
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
+                ),
+                Text(
+                  'total',
+                  style: theme.textTheme.labelSmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
               ],
             ),
           ),
-        ],
+        ),
+      ),
+    );
+    final legend = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < slices.length; i++)
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 3),
+            child: Row(
+              children: [
+                Container(
+                  width: 10,
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: slices[i].color ?? palette[i % palette.length],
+                    borderRadius: BorderRadius.circular(3),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(slices[i].label, overflow: TextOverflow.ellipsis),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Text(
+                    '${slices[i].value.toInt()} '
+                    '(${(slices[i].value / total * 100).toStringAsFixed(0)}%)',
+                    textAlign: TextAlign.end,
+                    style: theme.textTheme.bodyMedium?.copyWith(
+                      fontFeatures: const [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+    return Semantics(
+      label: slices.map((s) => '${s.label} ${s.value.toInt()}').join(', '),
+      // Narrow surfaces (360dp phones, large text) cannot fit the
+      // fixed-size donut beside its legend: the legend value text
+      // alone overflowed. Stack the legend under the chart instead
+      // of shrinking or clamping any text.
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (constraints.maxWidth < 410) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Center(child: chart),
+                const SizedBox(height: 12),
+                legend,
+              ],
+            );
+          }
+          return Row(
+            children: [
+              chart,
+              const SizedBox(width: 16),
+              Expanded(child: legend),
+            ],
+          );
+        },
       ),
     );
   }
@@ -293,49 +312,78 @@ class RankedBars extends StatelessWidget {
     final total = slices.fold<double>(0, (sum, s) => sum + s.value);
     final theme = Theme.of(context);
     final palette = _palette(context);
+    Widget bar(int i) => ClipRRect(
+      borderRadius: BorderRadius.circular(6),
+      child: LinearProgressIndicator(
+        value: maxValue == 0 ? 0 : slices[i].value / maxValue,
+        minHeight: 14,
+        backgroundColor: theme.colorScheme.surfaceContainerHighest,
+        color: slices[i].color ?? palette[i % palette.length],
+      ),
+    );
+    Widget valueText(int i) => Text(
+      total <= 0
+          ? '${slices[i].value.toInt()}'
+          : '${slices[i].value.toInt()} '
+                '(${(slices[i].value / total * 100).toStringAsFixed(0)}%)',
+      textAlign: TextAlign.end,
+      style: theme.textTheme.bodyMedium?.copyWith(
+        fontFeatures: const [FontFeature.tabularFigures()],
+      ),
+    );
     return Semantics(
       label: slices.map((s) => '${s.label} ${s.value.toInt()}').join(', '),
-      child: Column(
-        children: [
-          for (var i = 0; i < slices.length; i++)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 5),
-              child: Row(
-                children: [
-                  SizedBox(
-                    width: 130,
-                    child: Text(
-                      slices[i].label,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodySmall,
-                    ),
-                  ),
-                  Expanded(
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(6),
-                      child: LinearProgressIndicator(
-                        value: maxValue == 0 ? 0 : slices[i].value / maxValue,
-                        minHeight: 14,
-                        backgroundColor:
-                            theme.colorScheme.surfaceContainerHighest,
-                        color: slices[i].color ?? palette[i % palette.length],
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 10),
-                  Text(
-                    total <= 0
-                        ? '${slices[i].value.toInt()}'
-                        : '${slices[i].value.toInt()} '
-                              '(${(slices[i].value / total * 100).toStringAsFixed(0)}%)',
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
+      // Narrow surfaces cannot fit the fixed label column, the bar
+      // and the value side by side at large text sizes. Stack label
+      // and value above a full-width bar instead of clamping text.
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final narrow = constraints.maxWidth < 400;
+          return Column(
+            children: [
+              for (var i = 0; i < slices.length; i++)
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 5),
+                  child: narrow
+                      ? Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Row(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Expanded(
+                                  child: Text(
+                                    slices[i].label,
+                                    style: theme.textTheme.bodySmall,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Flexible(child: valueText(i)),
+                              ],
+                            ),
+                            const SizedBox(height: 6),
+                            bar(i),
+                          ],
+                        )
+                      : Row(
+                          children: [
+                            SizedBox(
+                              width: 130,
+                              child: Text(
+                                slices[i].label,
+                                overflow: TextOverflow.ellipsis,
+                                style: theme.textTheme.bodySmall,
+                              ),
+                            ),
+                            Expanded(child: bar(i)),
+                            const SizedBox(width: 10),
+                            Flexible(child: valueText(i)),
+                          ],
+                        ),
+                ),
+            ],
+          );
+        },
       ),
     );
   }

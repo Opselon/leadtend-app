@@ -261,28 +261,60 @@ class _OpportunitiesTabState extends ConsumerState<_OpportunitiesTab> {
                   itemCount: page.items.length,
                   itemBuilder: (context, index) {
                     final opportunity = page.items[index];
-                    return ListTile(
-                      leading: CircleAvatar(
-                        child: Text(Fmt.initials(opportunity.name)),
-                      ),
-                      title: Text(opportunity.name),
-                      subtitle: Text(
-                        opportunitySubtitle(
-                          opportunity,
-                          stageNameOf(stages, opportunity.stageId),
-                        ),
-                      ),
-                      trailing: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          Text(Fmt.humanize(opportunity.status)),
-                          if (opportunity.amountUsd != null)
-                            Text(Fmt.moneyUsd(opportunity.amountUsd)),
-                        ],
-                      ),
+                    // A plain row, not a ListTile: ListTile caps its
+                    // trailing slot at the tile height, so the
+                    // status + amount column overflowed at large
+                    // text sizes. This row grows with its content.
+                    final theme = Theme.of(context);
+                    return InkWell(
                       onTap: () => context.go(
                         '/crm/pipeline/opportunities/${opportunity.id}',
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 8,
+                        ),
+                        child: Row(
+                          children: [
+                            CircleAvatar(
+                              child: Text(Fmt.initials(opportunity.name)),
+                            ),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    opportunity.name,
+                                    style: theme.textTheme.titleMedium,
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    opportunitySubtitle(
+                                      opportunity,
+                                      stageNameOf(stages, opportunity.stageId),
+                                    ),
+                                    style: theme.textTheme.bodyMedium?.copyWith(
+                                      color: theme.colorScheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                Text(Fmt.humanize(opportunity.status)),
+                                if (opportunity.amountUsd != null)
+                                  Text(Fmt.moneyUsd(opportunity.amountUsd)),
+                              ],
+                            ),
+                          ],
+                        ),
                       ),
                     );
                   },

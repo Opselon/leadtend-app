@@ -842,8 +842,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'CRM dashboard, leads, pipeline, analytics and operations checked at large text sizes',
+  'Charts now stack their legends on narrow phones instead of overflowing',
+  'Lead and opportunity rows grow with large text instead of clipping',
   'Billing, dashboard, orders, profile and bookings checked at large text sizes',
-  'Billing header now scrolls away instead of overflowing on narrow phones',
-  'Profile details stay copyable with proper tap target sizes',
-  'Large text sizes no longer squeeze page headers on narrow phones',
 ];

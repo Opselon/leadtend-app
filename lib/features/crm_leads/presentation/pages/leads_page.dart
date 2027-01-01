@@ -473,57 +473,82 @@ class LeadCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // A plain row, not a ListTile: ListTile caps its trailing slot
+    // at the tile height, so the price + status chip column
+    // overflowed at large text sizes. This row grows with its
+    // content and never clamps text.
     return Card(
-      child: ListTile(
+      color: selecting && selected
+          ? theme.colorScheme.secondaryContainer
+          : null,
+      child: InkWell(
         key: Key('lead-${lead.id}'),
-        selected: selecting && selected,
-        contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 10,
-        ),
-        leading: selecting
-            ? Checkbox(
-                key: Key('lead-select-${lead.id}'),
-                value: selected,
-                onChanged: (_) => onToggleSelected?.call(),
-              )
-            : CircleAvatar(
-                backgroundColor: theme.colorScheme.primary.withValues(
-                  alpha: 0.15,
-                ),
-                child: Text(
-                  Fmt.initials(lead.businessName),
-                  style: TextStyle(color: theme.colorScheme.primary),
-                ),
-              ),
-        title: Text(lead.businessName),
-        subtitle: Text(
-          [
-            if (lead.segment != null) Fmt.humanize(lead.segment),
-            if (lead.locationLabel.isNotEmpty) lead.locationLabel,
-            if (lead.rating != null)
-              '★ ${lead.rating!.toStringAsFixed(1)} (${lead.reviewCount ?? 0})',
-            if (lead.doNotContact) 'Do not contact',
-          ].join(' · '),
-        ),
-        trailing: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            if (lead.proposedPriceUsd != null)
-              Text(
-                Fmt.moneyUsd(lead.proposedPriceUsd),
-                style: theme.textTheme.titleSmall,
-              ),
-            const SizedBox(height: 2),
-            StatusChip(status: lead.status),
-          ],
-        ),
+        borderRadius: BorderRadius.circular(18),
         onTap: selecting
             ? onToggleSelected
             : () => context.push('/crm/leads/${lead.id}'),
         onLongPress: onLongPress,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          child: Row(
+            children: [
+              if (selecting)
+                Checkbox(
+                  key: Key('lead-select-${lead.id}'),
+                  value: selected,
+                  onChanged: (_) => onToggleSelected?.call(),
+                )
+              else
+                CircleAvatar(
+                  backgroundColor: theme.colorScheme.primary.withValues(
+                    alpha: 0.15,
+                  ),
+                  child: Text(
+                    Fmt.initials(lead.businessName),
+                    style: TextStyle(color: theme.colorScheme.primary),
+                  ),
+                ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(lead.businessName, style: theme.textTheme.titleMedium),
+                    const SizedBox(height: 2),
+                    Text(
+                      [
+                        if (lead.segment != null) Fmt.humanize(lead.segment),
+                        if (lead.locationLabel.isNotEmpty) lead.locationLabel,
+                        if (lead.rating != null)
+                          '★ ${lead.rating!.toStringAsFixed(1)} '
+                              '(${lead.reviewCount ?? 0})',
+                        if (lead.doNotContact) 'Do not contact',
+                      ].join(' · '),
+                      style: theme.textTheme.bodyMedium?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 16),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (lead.proposedPriceUsd != null)
+                    Text(
+                      Fmt.moneyUsd(lead.proposedPriceUsd),
+                      style: theme.textTheme.titleSmall,
+                    ),
+                  const SizedBox(height: 2),
+                  StatusChip(status: lead.status),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
