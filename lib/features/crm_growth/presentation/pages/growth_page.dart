@@ -280,37 +280,73 @@ class _InboxTabState extends ConsumerState<_InboxTab> {
                       if (item.serviceInterest != null)
                         Fmt.humanize(item.serviceInterest),
                     ].join(' · ');
-                    return ListTile(
-                      minTileHeight: 56,
-                      leading: CircleAvatar(
-                        child: Text(Fmt.initials(item.name)),
-                      ),
-                      title: Text(
-                        item.name,
-                        style: item.isNew
-                            ? const TextStyle(fontWeight: FontWeight.w700)
-                            : null,
-                      ),
-                      subtitle: Text(
-                        '$subtitle\n${item.message}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                      isThreeLine: true,
-                      trailing: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        crossAxisAlignment: CrossAxisAlignment.end,
-                        children: [
-                          StatusChip(status: item.status),
-                          const SizedBox(height: 4),
-                          Text(
-                            Fmt.date(item.createdAt),
-                            style: Theme.of(context).textTheme.bodySmall,
-                          ),
-                        ],
-                      ),
+                    // A plain row, not a ListTile: ListTile caps
+                    // its trailing slot at the tile height, so the
+                    // status chip + date column overflowed even at
+                    // 1.3x text (8px; 32px at 2.0x). This row
+                    // grows with its content, text never clamped.
+                    return InkWell(
+                      borderRadius: BorderRadius.circular(14),
                       onTap: () =>
                           context.go('/crm/growth/submissions/${item.id}'),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 18,
+                          vertical: 10,
+                        ),
+                        child: Row(
+                          children: [
+                            CircleAvatar(child: Text(Fmt.initials(item.name))),
+                            const SizedBox(width: 16),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    item.name,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .titleMedium
+                                        ?.copyWith(
+                                          fontWeight: item.isNew
+                                              ? FontWeight.w700
+                                              : null,
+                                        ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '$subtitle\n${item.message}',
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
+                                        ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 16),
+                            Column(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.end,
+                              children: [
+                                StatusChip(status: item.status),
+                                const SizedBox(height: 4),
+                                Text(
+                                  Fmt.date(item.createdAt),
+                                  style: Theme.of(context).textTheme.bodySmall,
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
                     );
                   },
                 ),

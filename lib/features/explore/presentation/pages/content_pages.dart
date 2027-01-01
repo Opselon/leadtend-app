@@ -842,8 +842,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Directory, growth, enrichment, outreach and enrichment jobs checked at large text sizes',
+  'Growth inbox rows grow with large text instead of clipping the status',
+  'Outreach candidate cards wrap their draft status on narrow phones',
   'CRM dashboard, leads, pipeline, analytics and operations checked at large text sizes',
-  'Charts now stack their legends on narrow phones instead of overflowing',
-  'Lead and opportunity rows grow with large text instead of clipping',
-  'Billing, dashboard, orders, profile and bookings checked at large text sizes',
 ];
