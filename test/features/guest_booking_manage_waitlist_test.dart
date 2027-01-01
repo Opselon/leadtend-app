@@ -378,6 +378,21 @@ void main() {
       expect(find.text('Your booking'), findsNothing);
     });
 
+    testWidgets('malformed percent escape is an input error, no fetch', (
+      tester,
+    ) async {
+      final repo = _Repo();
+      await tester.pumpWidget(_harness(repo));
+      await tester.pumpAndSettle();
+      await _pasteAndOpen(tester, 'https://leadtend.tech/book/manage/%ZZ');
+      expect(repo.managedCalls, 0);
+      expect(repo.waitlistCalls, 0);
+      expect(
+        find.textContaining('Paste the full private link'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('empty paste fetches nothing', (tester) async {
       final repo = _Repo();
       await tester.pumpWidget(_harness(repo));

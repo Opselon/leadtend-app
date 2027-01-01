@@ -48,7 +48,13 @@ enum _LinkKind { booking, waitlist }
       final rest = text.substring(at + marker.length);
       final token = rest.split(RegExp(r'[/?#\s]')).first;
       if (token.isEmpty) return null;
-      return (kind: kind, token: Uri.decodeComponent(token));
+      try {
+        return (kind: kind, token: Uri.decodeComponent(token));
+      } on ArgumentError {
+        // Malformed percent escape in a pasted link: an invalid
+        // paste the guest can correct, never an uncaught throw.
+        return null;
+      }
     }
   }
   // A bare token (no slashes/spaces) uses the selected kind.
