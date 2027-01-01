@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.100.0 — What's new remembers what you have seen
+
+- Fresh caller-less/method-gap audit (denominator recounted:
+  508 paths / 688 operations; coverage unchanged 590/688):
+  the remaining unwired operations are deliberate server-only
+  groups (public API-key API, payment webhooks, health,
+  browser-redirect callbacks, feeds/usage), and the only
+  caller-less repository methods were a dead explore bookmark
+  port (bookmarks live in core/bookmarks) and the what's-new
+  seen-version read. The dead bookmark port is removed from
+  the explore repository, its implementation and test fakes.
+  The seen version is now read back: the updates page shows
+  a New/Seen chip for this version's notes and hides
+  Mark as seen once marked, and the home updates strip shows
+  a New chip while this version's notes are unseen. While the
+  stored state loads (or if reading it fails) neither new nor
+  seen is claimed.
+
 ## 0.99.0 — Step-up confirmation for invoices, payments, pricing, orders
 
 - Audit of every mutation family the backend step-up gate

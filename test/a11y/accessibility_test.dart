@@ -265,10 +265,6 @@ final class _Explore implements ExploreRepository {
   @override
   Future<Result<List<HealthProbe>>> health() async => const Ok([]);
   @override
-  Future<List<Bookmark>> bookmarks() async => const [];
-  @override
-  Future<void> saveBookmarks(List<Bookmark> bookmarks) async {}
-  @override
   Future<List<String>> recentSearches() async => const [];
   @override
   Future<void> saveRecentSearches(List<String> searches) async {}

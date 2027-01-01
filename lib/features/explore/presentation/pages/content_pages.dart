@@ -570,6 +570,13 @@ class UpdatesPage extends ConsumerWidget {
     final theme = Theme.of(context);
     final width = MediaQuery.sizeOf(context).width;
     final inset = width > 1220 ? (width - 1180) / 2 : 20.0;
+    // Seen state is read back, not just stored: the chip and the
+    // Mark-as-seen button reflect whether this version's notes were
+    // already marked. While loading (or on a read error) we claim
+    // neither new nor seen.
+    final seenVersion = ref.watch(whatsNewSeenVersionProvider);
+    final whatsNewSeen = seenVersion.asData?.value == AppConfig.appVersion;
+    final whatsNewKnown = seenVersion.hasValue;
     SliverPadding section(Widget sliver) => SliverPadding(
       padding: EdgeInsets.symmetric(horizontal: inset),
       sliver: sliver,
@@ -579,7 +586,8 @@ class UpdatesPage extends ConsumerWidget {
         ref
           ..invalidate(articlesProvider)
           ..invalidate(releasesProvider)
-          ..invalidate(roadmapProvider);
+          ..invalidate(roadmapProvider)
+          ..invalidate(whatsNewSeenVersionProvider);
       },
       child: CustomScrollView(
         physics: const AlwaysScrollableScrollPhysics(),
@@ -602,10 +610,16 @@ class UpdatesPage extends ConsumerWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const SectionHeader(
+                      SectionHeader(
                         eyebrow: 'This version of the app',
                         title: "What's new in LeadTend ${AppConfig.appVersion}",
-                        trailing: StatusChip(status: 'installed'),
+                        trailing: StatusChip(
+                          status: !whatsNewKnown
+                              ? 'installed'
+                              : whatsNewSeen
+                              ? 'seen'
+                              : 'new',
+                        ),
                       ),
                       const SizedBox(height: 14),
                       for (final line in _whatsNewLines)
@@ -629,18 +643,20 @@ class UpdatesPage extends ConsumerWidget {
                         spacing: 12,
                         runSpacing: 12,
                         children: [
-                          OutlinedButton.icon(
-                            onPressed: () async {
-                              await ref
-                                  .read(exploreRepositoryProvider)
-                                  .markWhatsNewSeen(AppConfig.appVersion);
-                              if (context.mounted) {
-                                showSnack(context, 'Marked as seen');
-                              }
-                            },
-                            icon: const Icon(Icons.done_all_outlined),
-                            label: const Text('Mark as seen'),
-                          ),
+                          if (!whatsNewSeen)
+                            OutlinedButton.icon(
+                              onPressed: () async {
+                                await ref
+                                    .read(exploreRepositoryProvider)
+                                    .markWhatsNewSeen(AppConfig.appVersion);
+                                ref.invalidate(whatsNewSeenVersionProvider);
+                                if (context.mounted) {
+                                  showSnack(context, 'Marked as seen');
+                                }
+                              },
+                              icon: const Icon(Icons.done_all_outlined),
+                              label: const Text('Mark as seen'),
+                            ),
                           OutlinedButton.icon(
                             onPressed: () =>
                                 openExternal(AppConfig.repositoryUrl),
@@ -824,8 +840,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  "The app now remembers which release notes you have seen",
   'Invoices, payments and pricing now confirm it is you, then continue',
   'Order actions and unlinking sign-in confirm it is you too',
   'Team and role changes now confirm it is you, then continue',
-  'Add a team member directly, without waiting for an invitation',
 ];
