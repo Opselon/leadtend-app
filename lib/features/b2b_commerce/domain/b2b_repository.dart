@@ -81,6 +81,16 @@ abstract interface class B2bRepository {
   Future<Result<JsonMap>> quotations({String? status, String? side});
   Future<Result<JsonMap>> contracts({String? status, String? side});
   Future<Result<JsonMap>> purchaseOrders({String? status, String? side});
+
+  /// Create a purchase order as buyer
+  /// (`POST /b2b/purchase-orders`, manage, no step-up). Body
+  /// from [buildPurchaseOrderPayload]; the server requires a
+  /// write role on the buyer, a verified supplier, and either
+  /// an active contract (empty items copy the accepted
+  /// proposal, contract currency wins) or a qualified/active
+  /// relationship with priced items. Drafts stay buyer-private
+  /// server-side; issued orders reach the supplier.
+  Future<Result<JsonMap>> createPurchaseOrder(JsonMap body);
   Future<Result<JsonMap>> events();
 
   /// Lifecycle action on one document, e.g. `rfqs/{id}/open`,
@@ -329,4 +339,70 @@ const relationshipStatuses = <String>[
     return (body: null, error: 'Notes are at most 4000 characters.');
   }
   return (body: {'body': cleaned}, error: null);
+}
+
+/// Builds the exact `PurchaseOrderInput` body for
+/// `POST /customer/b2b/purchase-orders` (backend ADR 0048,
+/// deny_unknown_fields), or returns the validation error the
+/// server would raise. Optional fields are omitted, never sent
+/// empty. With [contractId] the items may be empty (the server
+/// copies the accepted proposal) and the currency is omitted
+/// (the contract currency wins server-side); without one,
+/// priced items are required and the currency is validated.
+({JsonMap? body, String? error}) buildPurchaseOrderPayload({
+  required String? buyerBusinessId,
+  required String? supplierBusinessId,
+  String? contractId,
+  String? reference,
+  String? currency,
+  DateTime? expectedDeliveryAt,
+  required bool issued,
+  required List<B2bLineDraft> items,
+}) {
+  if (_clean(buyerBusinessId) == null) {
+    return (body: null, error: 'Choose the buying business first.');
+  }
+  if (_clean(supplierBusinessId) == null) {
+    return (body: null, error: 'Choose the supplying business first.');
+  }
+  if (buyerBusinessId == supplierBusinessId) {
+    return (
+      body: null,
+      error: 'buyer and supplier must be different businesses',
+    );
+  }
+  final cleanedReference = _clean(reference);
+  if (cleanedReference != null && cleanedReference.length > 80) {
+    return (body: null, error: 'References are at most 80 characters.');
+  }
+  final code = _clean(currency)?.toUpperCase();
+  if (contractId == null &&
+      code != null &&
+      !RegExp(r'^[A-Z]{3}$').hasMatch(code)) {
+    return (body: null, error: 'currency must be a 3-letter ISO 4217 code');
+  }
+  if (items.isNotEmpty || contractId == null) {
+    final lineError = _validateLines(items, priced: true);
+    if (lineError != null) {
+      return (
+        body: null,
+        error: items.isEmpty
+            ? 'a purchase order needs at least one priced line item'
+            : lineError,
+      );
+    }
+  }
+  return (
+    body: {
+      'buyer_business_id': buyerBusinessId,
+      'supplier_business_id': supplierBusinessId,
+      'contract_id': ?_clean(contractId),
+      'reference': ?cleanedReference,
+      if (contractId == null) 'currency': ?code,
+      'expected_delivery_at': ?expectedDeliveryAt?.toUtc().toIso8601String(),
+      'status': issued ? 'issued' : 'draft',
+      'items': [for (final item in items) _lineJson(item, priced: true)],
+    },
+    error: null,
+  );
 }

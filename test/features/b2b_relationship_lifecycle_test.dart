@@ -295,6 +295,10 @@ final class _FakeB2b implements B2bRepository {
   }
 
   @override
+  Future<Result<JsonMap>> createPurchaseOrder(JsonMap body) async =>
+      const Ok({});
+
+  @override
   Future<Result<JsonMap>> events() async {
     totalCalls++;
     return Ok(_list(const []));

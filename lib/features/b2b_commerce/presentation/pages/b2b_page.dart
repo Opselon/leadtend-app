@@ -8,6 +8,7 @@ import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/b2b_commerce/domain/b2b_repository.dart';
+import 'package:leadtend_app/features/b2b_commerce/presentation/pages/b2b_purchase_order_dialog.dart';
 import 'package:leadtend_app/features/b2b_commerce/presentation/pages/b2b_relationship_dialogs.dart';
 import 'package:leadtend_app/features/b2b_commerce/presentation/pages/b2b_rfq_dialogs.dart';
 import 'package:material_ui/material_ui.dart';
@@ -548,41 +549,84 @@ class _B2bPageState extends ConsumerState<B2bPage> {
     );
   }
 
+  Future<void> _createPurchaseOrder() async {
+    final created = await showCreatePurchaseOrderDialog(
+      context,
+      repo: _repo,
+      ownBusinesses: _ownBusinesses,
+      contracts: _contracts,
+      relationships: _relationships,
+    );
+    if (created == null || !mounted) return;
+    setState(() => _purchaseOrders = [created, ..._purchaseOrders]);
+    _snack(
+      'Purchase order ${created.str('reference') ?? ''} '
+      '(${Fmt.humanize(created.str('status'))}) created.',
+    );
+    unawaited(_load());
+  }
+
   Widget _purchaseOrdersTab() {
+    final header = _canManage
+        ? Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.icon(
+              key: const Key('b2b-new-purchase-order'),
+              onPressed: () => unawaited(_createPurchaseOrder()),
+              icon: const Icon(Icons.add),
+              label: const Text('New purchase order'),
+            ),
+          )
+        : null;
     if (_purchaseOrders.isEmpty) {
-      return _empty(
-        'No purchase orders',
-        'Purchase orders issued against contracts will appear here.',
-        Icons.shopping_cart_outlined,
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ?header,
+          if (header != null) const SizedBox(height: 16),
+          _empty(
+            'No purchase orders',
+            'Purchase orders you issue against active contracts, '
+                'or directly to qualified suppliers, will appear here.',
+            Icons.shopping_cart_outlined,
+          ),
+        ],
       );
     }
-    return SectionCard(
-      title: 'Purchase orders',
-      child: Column(
-        children: [
-          for (final po in _purchaseOrders)
-            _docTile(
-              doc: po,
-              title: po.str('reference') ?? 'Purchase order',
-              subtitleParts: [
-                Fmt.humanize(po.str('side')),
-                if (po.str('buyer_name') != null)
-                  'Buyer ${po.str('buyer_name')}',
-                if (po.str('supplier_name') != null)
-                  'Supplier ${po.str('supplier_name')}',
-                _money(po, 'total_minor'),
-                if (po.date('expected_delivery_at') != null)
-                  'Delivery ${Fmt.date(po.date('expected_delivery_at'))}',
-              ],
-              actions: const [
-                ('purchase-orders/{id}/issue', 'Issue PO'),
-                ('purchase-orders/{id}/acknowledge', 'Acknowledge PO'),
-                ('purchase-orders/{id}/fulfill', 'Fulfill PO'),
-                ('purchase-orders/{id}/cancel', 'Cancel PO'),
-              ],
-            ),
-        ],
-      ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ?header,
+        if (header != null) const SizedBox(height: 16),
+        SectionCard(
+          title: 'Purchase orders',
+          child: Column(
+            children: [
+              for (final po in _purchaseOrders)
+                _docTile(
+                  doc: po,
+                  title: po.str('reference') ?? 'Purchase order',
+                  subtitleParts: [
+                    Fmt.humanize(po.str('side')),
+                    if (po.str('buyer_name') != null)
+                      'Buyer ${po.str('buyer_name')}',
+                    if (po.str('supplier_name') != null)
+                      'Supplier ${po.str('supplier_name')}',
+                    _money(po, 'total_minor'),
+                    if (po.date('expected_delivery_at') != null)
+                      'Delivery ${Fmt.date(po.date('expected_delivery_at'))}',
+                  ],
+                  actions: const [
+                    ('purchase-orders/{id}/issue', 'Issue PO'),
+                    ('purchase-orders/{id}/acknowledge', 'Acknowledge PO'),
+                    ('purchase-orders/{id}/fulfill', 'Fulfill PO'),
+                    ('purchase-orders/{id}/cancel', 'Cancel PO'),
+                  ],
+                ),
+            ],
+          ),
+        ),
+      ],
     );
   }
 

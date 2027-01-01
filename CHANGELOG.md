@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.94.0 — B2B purchase-order creation
+
+- One unwired operation is wired end-to-end (coverage
+  570/688 → 571/688 backend operations; denominator recounted
+  508 paths / 688 operations): POST
+  /api/v1/customer/b2b/purchase-orders
+  (`customer.b2b.manage`, no step-up — verified in the private
+  backend: write role on the buyer business, verified
+  supplier). The Purchase orders tab now creates orders both
+  ways the server accepts: against an active contract where
+  you are the buyer (empty items copy the accepted proposal,
+  the contract currency wins) or directly to a qualified or
+  active supplier relationship with priced items. Reference
+  is optional (server auto-generates), expected delivery is
+  optional, and draft vs issued is explicit — drafts stay
+  buyer-private server-side, issued orders reach the supplier.
+  Refusals (inactive contract, unqualified relationship,
+  duplicate reference) render verbatim; nothing is shown as
+  created before the server confirms. View-only sessions see
+  no creation affordance.
+
 ## 0.93.0 — Shared invoice & analysis links, live payment state
 
 - Three unwired operations are wired end-to-end (coverage
