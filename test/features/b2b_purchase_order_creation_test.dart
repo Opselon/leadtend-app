@@ -358,6 +358,29 @@ void main() {
       expect(find.text('Issue purchase order'), findsOneWidget);
     });
 
+    testWidgets('comma decimal price is rejected, never '
+        'mispriced', (tester) async {
+      final fake = _FakeB2b();
+      await _pump(tester, fake, ['customer.b2b.view', 'customer.b2b.manage']);
+      await tester.tap(find.byKey(const Key('b2b-new-purchase-order')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Item 1 name'),
+        'Chair',
+      );
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Unit price'),
+        '19,99',
+      );
+      await tester.tap(find.text('Issue purchase order'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Use a dot for decimal prices'),
+        findsOneWidget,
+      );
+      expect(fake.createdBody, isNull);
+    });
+
     testWidgets('view-only session sees no creation affordance', (
       tester,
     ) async {

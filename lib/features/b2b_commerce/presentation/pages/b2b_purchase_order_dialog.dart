@@ -14,8 +14,13 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/b2b_commerce/domain/b2b_repository.dart';
 import 'package:material_ui/material_ui.dart';
 
+/// Parses a typed unit price to minor units. A comma is
+/// rejected (returns null and the caller explains) instead of
+/// stripped: `19,99` must never silently become 1999.00.
 int? _minorOf(String text) {
-  final value = double.tryParse(text.trim().replaceAll(',', ''));
+  final trimmed = text.trim();
+  if (trimmed.contains(',')) return null;
+  final value = double.tryParse(trimmed);
   return value == null ? null : (value * 100).round();
 }
 
@@ -160,6 +165,14 @@ class _CreatePurchaseOrderDialogState
     final contract = _againstContract ? _contract : null;
     if (_againstContract && contract == null) {
       setState(() => _error = 'Choose an active contract first.');
+      return;
+    }
+    if (_lines.any((line) => line.price.text.contains(','))) {
+      setState(
+        () => _error =
+            'Use a dot for decimal prices (for example 19.99), '
+            'not a comma.',
+      );
       return;
     }
     // Fully blank rows are dropped so a contract order with no
