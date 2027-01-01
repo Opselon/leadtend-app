@@ -768,16 +768,28 @@ class _DocumentsDialogState extends ConsumerState<_DocumentsDialog> {
   }
 
   Future<void> _upload() async {
-    final picked = await FilePicker.platform.pickFiles(
+    final file = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: const ['pdf', 'png', 'jpg', 'jpeg'],
-      withData: true,
     );
-    final file = (picked == null || picked.files.isEmpty)
-        ? null
-        : picked.files.first;
-    final bytes = file?.bytes;
-    if (file == null || bytes == null || !mounted) return;
+    if (file == null || !mounted) return;
+    // Reject oversize documents before reading them into memory when
+    // the picker already reported a length; the byte check below
+    // still guards platforms that report none.
+    if ((file.lengthSync() ?? 0) > 5 * 1024 * 1024) {
+      setState(() => _error = 'Document exceeds the 5 MiB limit.');
+      return;
+    }
+    final List<int> bytes;
+    try {
+      bytes = await file.readAsBytes();
+    } on Object {
+      if (mounted) {
+        setState(() => _error = 'Could not read that file on this device.');
+      }
+      return;
+    }
+    if (!mounted) return;
     if (bytes.length > 5 * 1024 * 1024) {
       setState(() => _error = 'Document exceeds the 5 MiB limit.');
       return;

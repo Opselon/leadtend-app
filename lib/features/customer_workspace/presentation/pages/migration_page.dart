@@ -75,20 +75,21 @@ class _MigrationPageState extends ConsumerState<MigrationPage> {
   }
 
   Future<void> _pickFile() async {
-    final picked = await FilePicker.platform.pickFiles(
+    final file = await FilePicker.pickFile(
       type: FileType.custom,
       allowedExtensions: const ['csv', 'xlsx'],
-      withData: true,
     );
-    final file = (picked == null || picked.files.isEmpty)
-        ? null
-        : picked.files.first;
     if (file == null || !mounted) return;
-    final bytes = file.bytes;
-    if (bytes == null) {
-      showSnack(context, 'Could not read that file on this device.');
+    final List<int> bytes;
+    try {
+      bytes = await file.readAsBytes();
+    } on Object {
+      if (mounted) {
+        showSnack(context, 'Could not read that file on this device.');
+      }
       return;
     }
+    if (!mounted) return;
     if (bytes.length > _maxFileBytes) {
       showSnack(
         context,

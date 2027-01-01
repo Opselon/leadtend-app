@@ -3,7 +3,7 @@ import 'package:leadtend_app/features/explore/presentation/widgets/explore_widge
 import 'package:share_plus/share_plus.dart';
 
 void main() {
-  group('shareText (share_plus 12)', () {
+  group('shareText (share_plus 13)', () {
     test('invokes share sheet with text and subject', () async {
       ShareParams? captured;
       final result = await shareText(

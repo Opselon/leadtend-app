@@ -6,13 +6,16 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 /// (iOS Keychain, Android Keystore-backed storage, Windows DPAPI).
 /// The session cookie is never written to a plaintext file.
 ///
-/// Storage format since flutter_secure_storage 10: on Android the
-/// deprecated Jetpack `EncryptedSharedPreferences` backend is gone;
-/// values are encrypted with AES-GCM under a key wrapped by an
-/// RSA-OAEP Android Keystore key. [androidOptions] keeps the plugin's
-/// automatic migration enabled (with crash-resistant backup copies),
-/// so a session written by 9.x is migrated to the new ciphers on
-/// first access and the user stays signed in across the upgrade.
+/// Storage format since flutter_secure_storage 10 (11.x removes the
+/// deprecated options outright): on Android the Jetpack
+/// `EncryptedSharedPreferences` backend is gone; values are encrypted
+/// with AES-GCM under a key wrapped by an RSA-OAEP Android Keystore
+/// key. The app shipped the 10.x bridge (10.3.4) first, so values
+/// written by 9.x were already migrated to the new ciphers before
+/// 11.x dropped the legacy readers. [androidOptions] keeps the
+/// plugin's automatic migration enabled (with crash-resistant backup
+/// copies) so any not-yet-migrated value still converts on first
+/// access and the user stays signed in across the upgrade.
 /// iOS keeps the same Keychain item and accessibility, and Windows
 /// keeps the same DPAPI-encrypted storage file, so the session
 /// survives there too (Windows legacy Credential Manager reads stay
@@ -30,18 +33,20 @@ final class SecureCookieStore {
 
   /// Android options for the session store.
   ///
-  /// `migrateOnAlgorithmChange` (the 10.x default; a unit test pins
+  /// `migrateOnAlgorithmChange` (the plugin default; a unit test pins
   /// it via `toMap()` so the guarantee cannot silently regress)
-  /// migrates values written by 9.x `EncryptedSharedPreferences` to the new
-  /// AES-GCM/RSA-OAEP ciphers on first access; `migrateWithBackup`
-  /// keeps backup copies during that one-time migration so a crash
+  /// migrates any value still on a legacy cipher to the AES-GCM/
+  /// RSA-OAEP ciphers on first access; `migrateWithBackup` keeps
+  /// backup copies during that one-time migration so a crash
   /// mid-migration cannot lose the session. `resetOnError` stays at
-  /// its 10.x default (`true`): unrecoverable keystore damage resets
-  /// the store and the user signs in again, rather than every read
-  /// failing forever.
+  /// its default (`true`): unrecoverable keystore damage resets the
+  /// store and the user signs in again, rather than every read
+  /// failing forever. 11.x removed the `encryptedSharedPreferences`
+  /// and `sharedPreferencesName` options; this app never set either,
+  /// so no namespace switch is involved.
   static const androidOptions = AndroidOptions(migrateWithBackup: true);
 
-  /// iOS options: unchanged from 9.x so the existing Keychain item
+  /// iOS options: unchanged across plugin majors so the existing Keychain item
   /// stays readable after the upgrade.
   static const iosOptions = IOSOptions(
     accessibility: KeychainAccessibility.first_unlock,
