@@ -822,14 +822,42 @@ class _DocumentCreateDialogState extends ConsumerState<_DocumentCreateDialog> {
 }
 
 /// Purchase/sales orders with stock-moving transitions.
+/// List and fresh detail need `customer.inventory.view`;
+/// creating orders and stock-moving transitions need
+/// `customer.inventory.manage` (exact backend RBAC keys).
+/// Without the view key nothing is fetched.
 class TradeOrdersPage extends ConsumerWidget {
   const TradeOrdersPage({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final caps = ref.watch(capabilitiesProvider);
+    if (!caps.has(Perm.customerInventoryView)) {
+      return const Scaffold(
+        body: Padding(
+          padding: EdgeInsets.all(20),
+          child: EmptyState(
+            icon: Icons.lock_outline,
+            title: 'Not available for your account',
+            message:
+                'Purchase & sales orders need the '
+                'customer.inventory.view permission, which your '
+                'session does not hold. Nothing was loaded.',
+          ),
+        ),
+      );
+    }
+    final canManage = caps.has(Perm.customerInventoryManage);
     final orders = ref.watch(
       opsListProvider((resource: 'orders', query: '', kind: null)),
     );
+
+    Future<void> openDetail(JsonMap order) async {
+      await showDialog<void>(
+        context: context,
+        builder: (_) => _TradeOrderDetailDialog(id: order.str('id') ?? ''),
+      );
+    }
 
     Future<void> transition(JsonMap order, String action) async {
       final result = await ref.read(opsRepositoryProvider).postAction(
@@ -853,11 +881,13 @@ class TradeOrdersPage extends ConsumerWidget {
     }
 
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: create,
-        icon: const Icon(Icons.add),
-        label: const Text('New order'),
-      ),
+      floatingActionButton: canManage
+          ? FloatingActionButton.extended(
+              onPressed: create,
+              icon: const Icon(Icons.add),
+              label: const Text('New order'),
+            )
+          : null,
       body: RefreshIndicator(
         onRefresh: () async => ref.invalidate(opsListProvider),
         child: CustomScrollView(
@@ -902,11 +932,13 @@ class TradeOrdersPage extends ConsumerWidget {
                           message:
                               'Create a purchase order to receive stock '
                               'or a sales order to fulfill from inventory.',
-                          action: FilledButton.icon(
-                            onPressed: create,
-                            icon: const Icon(Icons.add),
-                            label: const Text('New order'),
-                          ),
+                          action: canManage
+                              ? FilledButton.icon(
+                                  onPressed: create,
+                                  icon: const Icon(Icons.add),
+                                  label: const Text('New order'),
+                                )
+                              : null,
                         ),
                       ),
                     ),
@@ -930,28 +962,40 @@ class TradeOrdersPage extends ConsumerWidget {
                           subtitle: Text(
                             '${Fmt.humanize(status)} · total ${_money(order, 'total_minor')}',
                           ),
+                          onTap: () => openDetail(order),
                           trailing: PopupMenuButton<String>(
                             tooltip:
                                 'Actions for ${Fmt.humanize(kind)} order '
                                 '${order.str('number') ?? ''}',
-                            onSelected: (action) => transition(order, action),
+                            onSelected: (action) => action == 'details'
+                                ? openDetail(order)
+                                : transition(order, action),
                             itemBuilder: (_) => [
-                              if (status == 'draft')
+                              const PopupMenuItem(
+                                value: 'details',
+                                child: Text('View details'),
+                              ),
+                              if (canManage && status == 'draft')
                                 const PopupMenuItem(
                                   value: 'confirm',
                                   child: Text('Confirm'),
                                 ),
-                              if (kind == 'purchase' && status == 'confirmed')
+                              if (canManage &&
+                                  kind == 'purchase' &&
+                                  status == 'confirmed')
                                 const PopupMenuItem(
                                   value: 'receive',
                                   child: Text('Receive stock'),
                                 ),
-                              if (kind == 'sales' && status == 'confirmed')
+                              if (canManage &&
+                                  kind == 'sales' &&
+                                  status == 'confirmed')
                                 const PopupMenuItem(
                                   value: 'fulfill',
                                   child: Text('Fulfill order'),
                                 ),
-                              if (status == 'draft' || status == 'confirmed')
+                              if (canManage &&
+                                  (status == 'draft' || status == 'confirmed'))
                                 const PopupMenuItem(
                                   value: 'cancel',
                                   child: Text('Cancel'),
@@ -968,6 +1012,148 @@ class TradeOrdersPage extends ConsumerWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Fresh trade-order detail (GET /customer/ops/orders/{id},
+/// `customer.inventory.view`): server totals and lines with
+/// fulfilled quantities, fetched on open so the view never
+/// renders a stale list row. Line item names are not part of
+/// the contract, so lines show quantity and pricing only —
+/// nothing is invented. Failures render verbatim.
+class _TradeOrderDetailDialog extends ConsumerStatefulWidget {
+  const _TradeOrderDetailDialog({required this.id});
+  final String id;
+
+  @override
+  ConsumerState<_TradeOrderDetailDialog> createState() =>
+      _TradeOrderDetailDialogState();
+}
+
+class _TradeOrderDetailDialogState
+    extends ConsumerState<_TradeOrderDetailDialog> {
+  JsonMap? _order;
+  String? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final result = await ref
+        .read(opsRepositoryProvider)
+        .recordDetail('orders', widget.id);
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      _order = result.valueOrNull;
+      _error = result.failureOrNull?.message;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final order = _order;
+    final lines = order?['lines'];
+    return AlertDialog(
+      title: Text(
+        order == null
+            ? 'Order details'
+            : '${Fmt.humanize(order.str('kind'))} order '
+                  '${order.str('number') ?? ''}',
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      content: SizedBox(
+        width: 440,
+        child: _loading
+            ? const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            : _error != null
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton(onPressed: _load, child: const Text('Retry')),
+                ],
+              )
+            : SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text('Status: ${Fmt.humanize(order!.str('status'))}'),
+                    const SizedBox(height: 6),
+                    Text('Subtotal: ${_money(order, 'subtotal_minor')}'),
+                    Text('Tax: ${_money(order, 'tax_minor')}'),
+                    Text(
+                      'Total: ${_money(order, 'total_minor')}',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    if (order.str('expected_on') != null)
+                      Text('Expected: ${order.str('expected_on')}'),
+                    if (order.str('notes') != null &&
+                        order.str('notes')!.isNotEmpty)
+                      Text('Notes: ${order.str('notes')}'),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Lines',
+                      style: Theme.of(context).textTheme.titleSmall,
+                    ),
+                    const SizedBox(height: 6),
+                    if (lines is! List || lines.isEmpty)
+                      const Text('No lines on this order.')
+                    else
+                      for (final line in lines)
+                        if (line is Map)
+                          Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Text(
+                              '${line.cast<String, Object?>().decimal('quantity') ?? 0} '
+                              '× ${Fmt.moneyMinor(line.cast<String, Object?>().integer('unit_price_minor'), currency: order.str('currency'))}'
+                              ' · fulfilled '
+                              '${line.cast<String, Object?>().decimal('fulfilled_quantity') ?? 0}'
+                              ' · tax '
+                              '${((line.cast<String, Object?>().integer('tax_rate_bps') ?? 0) / 100).toStringAsFixed(0)}%',
+                            ),
+                          ),
+                    if (order.date('created_at') != null)
+                      Text(
+                        'Created ${Fmt.dateTime(order.date('created_at'))}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    if (order.date('updated_at') != null)
+                      Text(
+                        'Updated ${Fmt.dateTime(order.date('updated_at'))}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                  ],
+                ),
+              ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Close'),
+        ),
+      ],
     );
   }
 }
