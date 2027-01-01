@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.112.0 — Public and guest dialogs and pages at large text
+
+- Accessibility probe extended to the remaining public/guest
+  dialog, sheet and menu surfaces — bookmarks clear-all,
+  compare service picker, support chat (new conversation
+  sheet, close confirm, staff status menu), catalog sort
+  menu, service customization picker (order creation), guest
+  booking and waitlist details and outcome dialogs, guest
+  manage/waitlist dialogs with reschedule picker, cancel
+  reason and decline/leave confirms, and the phone shell
+  "More" sheet: 15 call sites by grep
+  (showDialog/showModalBottomSheet/confirmDialog/
+  PopupMenuButton/DropdownButtonFormField over explore,
+  support, services, public/guest bookings and the shell)
+  serving 18 surfaces, 107 checks. All clean, so the probe
+  continued to the next unprobed surface class, the 18
+  public/guest pages themselves (explore, blog, article,
+  updates, search, bookmarks, pricing, compare, FAQ, how it
+  works, industries, about, status, more, catalog, guest
+  service detail, public booking, support): 108 more checks
+  (360dp at 1.3x/2.0x light and dark, 1280dp at 2.0x dark,
+  tap-target and labeled-target guidelines; the shell sheet
+  is phone-only). Each dialog was opened through its real
+  production control and proven rendered by a content marker.
+- Defect fixed on the explore home featured-service cards: a
+  long service group name overflowed the card header row
+  beside the bookmark button (110px at 1.3x text). The group
+  chip now wraps within the row, the service name and tagline
+  wrap in full instead of being ellipsized to two lines, and
+  the card widens and grows at large text sizes.
+
 ## 0.111.0 — Customer profile and account dialogs at large text
 
 - Accessibility probe extended to the customer profile and

@@ -842,8 +842,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Public and guest dialogs, sheets and menus checked at large text sizes',
+  'Public pages checked at large text sizes on phone and desktop',
+  'Featured service cards no longer overflow with long service names',
   'API key, webhook, two-factor, data-rights and sign-in dialogs checked at large text sizes',
-  'Account settings and Google sign-in dialogs checked at large text sizes',
-  'Buttons keep their full tap target on Windows and desktop',
-  'Team, pricing, invoice, payment, booking and bulk-action dialogs checked at large text sizes',
 ];

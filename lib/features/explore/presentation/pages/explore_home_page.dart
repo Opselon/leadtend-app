@@ -313,7 +313,7 @@ class _FeaturedServices extends ConsumerWidget {
               ),
             ),
           SizedBox(
-            height: textScaledExtent(context, 196),
+            height: textScaledExtent(context, 240),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 20),
@@ -322,7 +322,16 @@ class _FeaturedServices extends ConsumerWidget {
               itemBuilder: (context, index) {
                 final service = cached.value.items[index];
                 return SizedBox(
-                  width: 260,
+                  // Wider at large text so the full service name
+                  // wraps inside the card instead of being cut.
+                  width:
+                      260 *
+                      (1 +
+                          (MediaQuery.textScalerOf(context).scale(1) - 1).clamp(
+                                0,
+                                1,
+                              ) *
+                              0.6),
                   child: PremiumCard(
                     onTap: () => context.push('/services/${service.code}'),
                     padding: const EdgeInsets.all(16),
@@ -332,8 +341,15 @@ class _FeaturedServices extends ConsumerWidget {
                         Row(
                           children: [
                             if (service.group != null)
-                              StatusChip(status: service.group),
-                            const Spacer(),
+                              Expanded(
+                                child: Align(
+                                  alignment: Alignment.centerLeft,
+                                  child: StatusChip(status: service.group),
+                                ),
+                              )
+                            else
+                              const Spacer(),
+                            const SizedBox(width: 8),
                             BookmarkButton(
                               bookmark: Bookmark(
                                 kind: 'service',
@@ -345,12 +361,7 @@ class _FeaturedServices extends ConsumerWidget {
                             ),
                           ],
                         ),
-                        Text(
-                          service.name,
-                          style: theme.textTheme.titleSmall,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                        ),
+                        Text(service.name, style: theme.textTheme.titleSmall),
                         if (service.tagline != null) ...[
                           const SizedBox(height: 4),
                           Text(
@@ -358,8 +369,6 @@ class _FeaturedServices extends ConsumerWidget {
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: theme.colorScheme.onSurfaceVariant,
                             ),
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
                           ),
                         ],
                         const Spacer(),
