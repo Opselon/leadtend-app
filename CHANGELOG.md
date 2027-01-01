@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.96.0 — Fresh record details for business operations
+
+- Thirteen unwired operations are wired end-to-end (coverage
+  575/688 → 588/688 backend operations; denominator recounted
+  508 paths / 688 operations): GET
+  /api/v1/customer/ops/{resource}/{id} for parties, tax-rates,
+  warehouses, variants, segments, content, attributions,
+  custom-fields, pipeline-stages, tags, tasks and notes, plus
+  GET /api/v1/customer/ops/orders/{id}. Tapping a record or a
+  purchase/sales order now opens a fresh detail fetched from
+  the server (order lines, fulfilled quantities and totals
+  included) instead of editing a possibly stale list row;
+  editing starts from that fresh record. Each resource is
+  gated by its exact backend permission pair
+  (`customer.crm.view/manage`, `customer.accounting.view/
+  manage`, `customer.inventory.view/manage`,
+  `customer.marketing.view/manage`): without the view key
+  nothing is fetched, and view-only sessions see no add,
+  edit, delete or stock-transition actions. Server refusals
+  render verbatim.
+
 ## 0.95.0 — Document detail, receipts, draft delete, marketing calendar
 
 - Four unwired operations are wired end-to-end (coverage

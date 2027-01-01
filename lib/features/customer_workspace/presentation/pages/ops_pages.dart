@@ -48,11 +48,20 @@ class OpsResourceConfig {
     required this.subtitle,
     required this.fields,
     required this.titleKey,
+    required this.viewPermission,
+    required this.managePermission,
     this.subtitleKeys = const [],
     this.moneyKeys = const [],
     this.kindFilter,
   });
   final String resource;
+
+  /// Exact backend RBAC keys for this resource (rbac_guard):
+  /// list/detail need [viewPermission], create/update/delete
+  /// need [managePermission]. Without the view key the page
+  /// fetches nothing; view-only sessions get no write action.
+  final String viewPermission;
+  final String managePermission;
   final String title;
   final String subtitle;
   final List<OpsField> fields;
@@ -103,6 +112,40 @@ class _OpsResourcePageState extends ConsumerState<OpsResourcePage> {
 
   void _refresh() => ref.invalidate(opsListProvider);
 
+  /// Fresh single-record detail (GET /customer/ops/{resource}/
+  /// {id}); editing starts from that fresh record, never from
+  /// the possibly stale list row.
+  Future<void> _openDetail(JsonMap row, {required bool canManage}) async {
+    final fresh = await showDialog<JsonMap>(
+      context: context,
+      builder: (_) => _OpsRecordDetailDialog(
+        config: widget.config,
+        id: row.str('id') ?? '',
+        canManage: canManage,
+      ),
+    );
+    if (fresh != null && mounted) await _openEditor(fresh);
+  }
+
+  /// Menu Edit also starts from a fresh single-record fetch,
+  /// never the cached list row: saving a stale row could
+  /// overwrite newer server values or clear omitted fields.
+  /// A failed fetch shows the server message verbatim and
+  /// opens nothing.
+  Future<void> _openEditorFresh(JsonMap row) async {
+    final result = await ref
+        .read(opsRepositoryProvider)
+        .recordDetail(widget.config.resource, row.str('id') ?? '');
+    if (!mounted) return;
+    final failure = result.failureOrNull;
+    if (failure != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(failure.message)));
+      return;
+    }
+    await _openEditor(result.valueOrNull);
+  }
+
   Future<void> _openEditor(JsonMap? existing) async {
     final saved = await showDialog<bool>(
       context: context,
@@ -147,6 +190,21 @@ class _OpsResourcePageState extends ConsumerState<OpsResourcePage> {
   @override
   Widget build(BuildContext context) {
     final config = widget.config;
+    final caps = ref.watch(capabilitiesProvider);
+    if (!caps.has(config.viewPermission)) {
+      return Padding(
+        padding: const EdgeInsets.all(20),
+        child: EmptyState(
+          icon: Icons.lock_outline,
+          title: 'Not available for your account',
+          message:
+              '${config.title} needs the ${config.viewPermission} '
+              'permission, which your session does not hold. '
+              'Nothing was loaded.',
+        ),
+      );
+    }
+    final canManage = caps.has(config.managePermission);
     final rows = ref.watch(opsListProvider(_filter));
     final body = RefreshIndicator(
       onRefresh: () async => _refresh(),
@@ -204,11 +262,13 @@ class _OpsResourcePageState extends ConsumerState<OpsResourcePage> {
                         message:
                             'Add your first record — it is stored in '
                             'your own books on the LeadTend server.',
-                        action: FilledButton.icon(
-                          onPressed: () => _openEditor(null),
-                          icon: const Icon(Icons.add),
-                          label: const Text('Add'),
-                        ),
+                        action: canManage
+                            ? FilledButton.icon(
+                                onPressed: () => _openEditor(null),
+                                icon: const Icon(Icons.add),
+                                label: const Text('Add'),
+                              )
+                            : null,
                       ),
                     ),
                   ),
@@ -243,18 +303,30 @@ class _OpsResourcePageState extends ConsumerState<OpsResourcePage> {
                               '${row.str(config.titleKey) ?? 'record'}',
                           iconSize: 24,
                           onSelected: (action) {
-                            if (action == 'edit') _openEditor(row);
+                            if (action == 'details') {
+                              _openDetail(row, canManage: canManage);
+                            }
+                            if (action == 'edit') _openEditorFresh(row);
                             if (action == 'delete') _delete(row);
                           },
-                          itemBuilder: (_) => const [
-                            PopupMenuItem(value: 'edit', child: Text('Edit')),
-                            PopupMenuItem(
-                              value: 'delete',
-                              child: Text('Delete'),
+                          itemBuilder: (_) => [
+                            const PopupMenuItem(
+                              value: 'details',
+                              child: Text('View details'),
                             ),
+                            if (canManage) ...[
+                              const PopupMenuItem(
+                                value: 'edit',
+                                child: Text('Edit'),
+                              ),
+                              const PopupMenuItem(
+                                value: 'delete',
+                                child: Text('Delete'),
+                              ),
+                            ],
                           ],
                         ),
-                        onTap: () => _openEditor(row),
+                        onTap: () => _openDetail(row, canManage: canManage),
                       ),
                     );
                   },
@@ -267,12 +339,163 @@ class _OpsResourcePageState extends ConsumerState<OpsResourcePage> {
     );
     if (widget.embedded) return body;
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => _openEditor(null),
-        icon: const Icon(Icons.add),
-        label: const Text('Add'),
-      ),
+      floatingActionButton: canManage
+          ? FloatingActionButton.extended(
+              onPressed: () => _openEditor(null),
+              icon: const Icon(Icons.add),
+              label: const Text('Add'),
+            )
+          : null,
       body: body,
+    );
+  }
+}
+
+/// Read-only fresh detail for one ops record. Depends on
+/// OpsRepository.recordDetail (GET /customer/ops/{resource}/
+/// {id}, view permission per resource) and the resource field
+/// definitions for labels/formatting. Pops with the fresh
+/// record when the user chooses Edit (manage sessions only),
+/// so the editor never starts from a stale list row. Server
+/// failures render verbatim; nothing is cached on device.
+class _OpsRecordDetailDialog extends ConsumerStatefulWidget {
+  const _OpsRecordDetailDialog({
+    required this.config,
+    required this.id,
+    required this.canManage,
+  });
+  final OpsResourceConfig config;
+  final String id;
+  final bool canManage;
+
+  @override
+  ConsumerState<_OpsRecordDetailDialog> createState() =>
+      _OpsRecordDetailDialogState();
+}
+
+class _OpsRecordDetailDialogState
+    extends ConsumerState<_OpsRecordDetailDialog> {
+  JsonMap? _record;
+  String? _error;
+  bool _loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    final result = await ref
+        .read(opsRepositoryProvider)
+        .recordDetail(widget.config.resource, widget.id);
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      _record = result.valueOrNull;
+      _error = result.failureOrNull?.message;
+    });
+  }
+
+  String _value(JsonMap record, OpsField field) {
+    final raw = record[field.key];
+    if (raw == null || raw == '') return 'Not set';
+    return switch (field.type) {
+      OpsFieldType.money => Fmt.moneyMinor(
+        record.integer(field.key),
+        currency: record.str('currency'),
+      ),
+      OpsFieldType.percent =>
+        raw is num
+            ? '${(raw / 100).toStringAsFixed(raw % 100 == 0 ? 0 : 2)}%'
+            : raw.toString(),
+      OpsFieldType.toggle => raw == true ? 'Yes' : 'No',
+      OpsFieldType.select => Fmt.humanize(raw.toString()),
+      _ => raw.toString(),
+    };
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final config = widget.config;
+    final record = _record;
+    return AlertDialog(
+      title: Text(
+        record?.str(config.titleKey) ?? '${config.title} record',
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+      ),
+      content: SizedBox(
+        width: 440,
+        child: _loading
+            ? const Padding(
+                padding: EdgeInsets.symmetric(vertical: 24),
+                child: Center(child: CircularProgressIndicator()),
+              )
+            : _error != null
+            ? Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    _error!,
+                    style: TextStyle(
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton(onPressed: _load, child: const Text('Retry')),
+                ],
+              )
+            : SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    for (final field in config.fields)
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              field.label,
+                              style: Theme.of(context).textTheme.labelMedium,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(_value(record!, field)),
+                          ],
+                        ),
+                      ),
+                    if (record!.date('created_at') != null)
+                      Text(
+                        'Created ${Fmt.dateTime(record.date('created_at'))}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                    if (record.date('updated_at') != null)
+                      Text(
+                        'Updated ${Fmt.dateTime(record.date('updated_at'))}',
+                        style: Theme.of(context).textTheme.bodySmall,
+                      ),
+                  ],
+                ),
+              ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Close'),
+        ),
+        if (widget.canManage && record != null)
+          FilledButton(
+            onPressed: () => Navigator.pop(context, record),
+            child: const Text('Edit'),
+          ),
+      ],
     );
   }
 }
@@ -504,6 +727,8 @@ const partiesConfig = OpsResourceConfig(
   subtitle: 'Your own contacts, balances and pipeline stages',
   titleKey: 'name',
   subtitleKeys: ['kind', 'company', 'email', 'stage'],
+  viewPermission: Perm.customerCrmView,
+  managePermission: Perm.customerCrmManage,
   fields: [
     OpsField(
       'kind',
@@ -528,6 +753,8 @@ const taxRatesConfig = OpsResourceConfig(
   subtitle: 'Rates applied per document line',
   titleKey: 'name',
   subtitleKeys: ['country'],
+  viewPermission: Perm.customerAccountingView,
+  managePermission: Perm.customerAccountingManage,
   fields: [
     OpsField('name', 'Name', OpsFieldType.text, required: true),
     OpsField('rate_bps', 'Rate %', OpsFieldType.percent, required: true),
@@ -542,6 +769,8 @@ const warehousesConfig = OpsResourceConfig(
   subtitle: 'Stock locations for multi-warehouse inventory',
   titleKey: 'name',
   subtitleKeys: ['code', 'address'],
+  viewPermission: Perm.customerInventoryView,
+  managePermission: Perm.customerInventoryManage,
   fields: [
     OpsField('name', 'Name', OpsFieldType.text, required: true),
     OpsField('code', 'Code', OpsFieldType.text),
@@ -557,6 +786,8 @@ const variantsConfig = OpsResourceConfig(
   titleKey: 'name',
   subtitleKeys: ['sku'],
   moneyKeys: ['sale_price_minor'],
+  viewPermission: Perm.customerInventoryView,
+  managePermission: Perm.customerInventoryManage,
   fields: [
     OpsField('item_id', 'Item ID', OpsFieldType.text, required: true),
     OpsField('sku', 'SKU', OpsFieldType.text, required: true),
@@ -573,6 +804,8 @@ const segmentsConfig = OpsResourceConfig(
   subtitle: 'Audience segments for campaigns',
   titleKey: 'name',
   subtitleKeys: ['description'],
+  viewPermission: Perm.customerMarketingView,
+  managePermission: Perm.customerMarketingManage,
   fields: [
     OpsField('name', 'Name', OpsFieldType.text, required: true),
     OpsField('description', 'Description', OpsFieldType.multiline),
@@ -585,6 +818,8 @@ const contentConfig = OpsResourceConfig(
   subtitle: 'Scheduled marketing content',
   titleKey: 'title',
   subtitleKeys: ['channel', 'status', 'scheduled_at'],
+  viewPermission: Perm.customerMarketingView,
+  managePermission: Perm.customerMarketingManage,
   fields: [
     OpsField('title', 'Title', OpsFieldType.text, required: true),
     OpsField('channel', 'Channel', OpsFieldType.text, required: true),
@@ -606,6 +841,8 @@ const attributionsConfig = OpsResourceConfig(
   titleKey: 'source',
   subtitleKeys: ['medium', 'utm_campaign', 'conversions_count'],
   moneyKeys: ['revenue_minor'],
+  viewPermission: Perm.customerMarketingView,
+  managePermission: Perm.customerMarketingManage,
   fields: [
     OpsField('source', 'Source', OpsFieldType.text, required: true),
     OpsField('medium', 'Medium', OpsFieldType.text),
@@ -624,6 +861,8 @@ const customFieldsConfig = OpsResourceConfig(
   subtitle: 'Your own fields on parties, documents, items, campaigns',
   titleKey: 'label',
   subtitleKeys: ['entity', 'field_key', 'field_type'],
+  viewPermission: Perm.customerCrmView,
+  managePermission: Perm.customerCrmManage,
   fields: [
     OpsField(
       'entity',
@@ -657,6 +896,8 @@ const pipelineStagesConfig = OpsResourceConfig(
   subtitle: 'Custom stages for your customer CRM',
   titleKey: 'name',
   subtitleKeys: ['probability_percent'],
+  viewPermission: Perm.customerCrmView,
+  managePermission: Perm.customerCrmManage,
   fields: [
     OpsField('name', 'Stage name', OpsFieldType.text, required: true),
     OpsField('sort_order', 'Sort order', OpsFieldType.integer),
@@ -672,6 +913,8 @@ const tagsConfig = OpsResourceConfig(
   subtitle: 'Labels for parties and records',
   titleKey: 'name',
   subtitleKeys: ['color'],
+  viewPermission: Perm.customerCrmView,
+  managePermission: Perm.customerCrmManage,
   fields: [
     OpsField('name', 'Tag name', OpsFieldType.text, required: true),
     OpsField('color', 'Color (#RRGGBB)', OpsFieldType.text),
@@ -684,6 +927,8 @@ const tasksConfig = OpsResourceConfig(
   subtitle: 'Follow-ups with due dates and reminders',
   titleKey: 'title',
   subtitleKeys: ['status', 'priority', 'due_at'],
+  viewPermission: Perm.customerCrmView,
+  managePermission: Perm.customerCrmManage,
   fields: [
     OpsField('title', 'Title', OpsFieldType.text, required: true),
     OpsField('description', 'Description', OpsFieldType.multiline),
@@ -710,6 +955,8 @@ const notesConfig = OpsResourceConfig(
   subtitle: 'Notes with optional attachment links',
   titleKey: 'title',
   subtitleKeys: ['body', 'attachment_name'],
+  viewPermission: Perm.customerCrmView,
+  managePermission: Perm.customerCrmManage,
   fields: [
     OpsField('title', 'Title', OpsFieldType.text),
     OpsField('body', 'Note', OpsFieldType.multiline, required: true),

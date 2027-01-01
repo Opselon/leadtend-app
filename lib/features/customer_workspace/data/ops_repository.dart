@@ -58,15 +58,31 @@ class OpsRepository {
     String id,
     JsonMap body,
   ) async {
-    final result = await _api.putMap('$_base/$resource/$id', body: body);
+    final result = await _api.putMap(
+      '$_base/$resource/${Uri.encodeComponent(id)}',
+      body: body,
+    );
     return result.map(_unwrapItem);
   }
 
   Future<Result<void>> delete(String resource, String id) =>
-      _api.deleteVoid('$_base/$resource/$id');
+      _api.deleteVoid('$_base/$resource/${Uri.encodeComponent(id)}');
 
-  Future<Result<JsonMap>> get(String resource, String id) async {
-    final result = await _api.getMap('$_base/$resource/$id');
+  /// GET /customer/ops/{resource}/{id}: one own record fetched
+  /// fresh, so a detail view or editor never renders a stale
+  /// list row. The view permission is per resource, exactly as
+  /// the backend RBAC guard maps it: parties, custom-fields,
+  /// pipeline-stages, tags, tasks and notes need
+  /// `customer.crm.view`; tax-rates needs
+  /// `customer.accounting.view`; warehouses, variants and
+  /// orders need `customer.inventory.view`; segments, content
+  /// and attributions need `customer.marketing.view`. Records
+  /// are owner-scoped server-side; a missing or foreign id is
+  /// a 404 whose message the caller renders verbatim.
+  Future<Result<JsonMap>> recordDetail(String resource, String id) async {
+    final result = await _api.getMap(
+      '$_base/$resource/${Uri.encodeComponent(id)}',
+    );
     return result.map(_unwrapItem);
   }
 

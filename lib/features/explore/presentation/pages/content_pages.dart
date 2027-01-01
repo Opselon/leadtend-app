@@ -824,8 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Tap any business record to see its fresh details',
+  'Open purchase and sales orders to see lines and totals',
   'Open any quote or invoice to see its lines and receipts',
-  'Delete draft documents you no longer need',
   'See campaigns and scheduled content on a marketing calendar',
-  'Create purchase orders against active contracts',
 ];

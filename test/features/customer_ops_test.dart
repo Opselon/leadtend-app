@@ -13,7 +13,9 @@ import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/network/api_client.dart';
+import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/storage/secure_cookie_store.dart';
+import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/customer_workspace/customer_workspace.dart';
 import 'package:leadtend_app/features/customer_workspace/data/ops_repository.dart';
 import 'package:material_ui/material_ui.dart';
@@ -122,7 +124,19 @@ final class _CaptureAdapter implements HttpClientAdapter {
 Widget _app(_FakeOpsRepository repo, Widget home) {
   return ProviderScope(
     retry: noProviderRetry,
-    overrides: [opsRepositoryProvider.overrideWithValue(repo)],
+    overrides: [
+      opsRepositoryProvider.overrideWithValue(repo),
+      capabilitiesProvider.overrideWithValue(
+        const Capabilities(
+          roleKey: 'customer',
+          roleName: 'Customer',
+          permissions: [
+            GrantedPermission(key: 'customer.crm.view', scope: 'own'),
+            GrantedPermission(key: 'customer.crm.manage', scope: 'own'),
+          ],
+        ),
+      ),
+    ],
     child: MaterialApp(
       theme: LtTheme.light(),
       home: Scaffold(body: home),
