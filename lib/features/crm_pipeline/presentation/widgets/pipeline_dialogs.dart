@@ -158,7 +158,7 @@ Widget _picker({
         for (final option in options)
           DropdownMenuItem<String?>(
             value: option.id,
-            child: Text(option.label, overflow: TextOverflow.ellipsis),
+            child: Text(option.label),
           ),
       ],
       onChanged: onChanged,

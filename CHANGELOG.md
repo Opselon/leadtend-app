@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.109.0 — Staff and customer dialogs at large text
+
+- Accessibility probe extended to the dialogs and sheet opened
+  from the staff detail pages — draft/proposal approve and
+  reject (with review note), edit draft/proposal, assign-tag
+  and link-competitor pickers, update negotiation, convert
+  lead to account, generate message draft/proposal, add
+  activity note, edit/delete contact, edit account and its
+  relationship picker, move opportunity to stage, edit
+  opportunity and its forecast, convert submission to lead,
+  edit saved segment, edit task, and approval approve/reject
+  with note: 25 dialogs, 150 checks (360dp at 1.3x/2.0x light
+  and dark, 1280dp at 2.0x dark, tap-target and labeled-target
+  guidelines), each opened through its real production button
+  and proven rendered by a dialog content marker. All 25 were
+  clean; the 6 first failures were the probe harness missing
+  the account/lead picker fetches, not product defects. One
+  clamp defect found by inspection: long account/lead names
+  in the opportunity form picker were ellipsized — they now
+  wrap in full like every other picker.
+- Customer dialogs probed the same way (the staff dialogs were
+  clean, so the probe continued): manage-subscription sheet
+  (not-yet-activated card billing labelled honestly), cancel
+  and reschedule booking, edit and cancel order — 5 dialogs,
+  30 checks, all clean. Regression coverage:
+  `test/a11y/staff_dialogs_large_text_test.dart` and
+  `test/a11y/customer_dialogs_large_text_test.dart`. Remaining
+  unprobed dialog denominator: staff list-page and operations
+  dialogs beyond the detail pages (185 dialog call sites in
+  staff features and shared design system by grep, of which
+  the 25 detail-page dialogs above are now probed) and the
+  remaining customer profile/auth dialogs. Coverage unchanged
+  at 590/688 backend operations (508 paths / 688 operations);
+  no new endpoints, no new permissions.
+
 ## 0.108.0 — Staff detail pages at large text
 
 - Accessibility probe extended to the staff detail pages — lead
