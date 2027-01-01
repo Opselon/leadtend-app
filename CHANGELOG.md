@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.102.0 — Large-text headers stack instead of overflowing
+
+- Accessibility defect hunt (light + dark, mobile 360dp + desktop,
+  text scale 1.3x/2.0x) on the recently touched surfaces — team /
+  roles, pricing, invoices, payments and what's-new. Pricing,
+  invoices, payments and updates were clean; team administration
+  was not: its members header overflowed 18px at 1.3x text and
+  94px at 2.0x on a 360dp phone, because the Add member / Invite
+  buttons keep their natural width beside the title. Fixed in the
+  design system, not per screen: `PageHeader`, `SectionCard` and
+  `SectionHeader` now stack their actions below the title when the
+  effective width (physical width divided by text scale) drops
+  below 340dp, and `DetailRows` stacks label above value in the
+  same conditions instead of squeezing both into a fixed 150dp
+  label column. Desktop and normal-text layouts are unchanged
+  (actions stay beside the title), text is never clamped, and tap
+  targets keep their size. Regression coverage:
+  `test/a11y/large_text_headers_test.dart` (11 tests — team surface
+  and design-system headers at 1.3x/2.0x in both themes, stacking
+  order, tap-target/label guidelines, desktop side-by-side).
+  Coverage unchanged at 590/688 backend operations (508 paths /
+  688 operations); no new endpoints, no new permissions.
+
 ## 0.101.0 — Dependency majors: file picker, secure storage, sharing
 
 - Dependency upgrades with no behaviour change intended:

@@ -842,8 +842,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Large text sizes no longer squeeze page headers on narrow phones',
   'Document picking, sharing and secure storage updated under the hood',
   'The app now remembers which release notes you have seen',
   'Invoices, payments and pricing now confirm it is you, then continue',
-  'Order actions and unlinking sign-in confirm it is you too',
 ];

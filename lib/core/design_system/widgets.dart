@@ -17,6 +17,22 @@ double textScaledExtent(BuildContext context, double base) {
   return base * (1 + (scale - 1).clamp(0, 2) * 0.8);
 }
 
+/// Whether a title-plus-actions header must stack its actions below
+/// the title instead of beside it. Actions keep their natural width
+/// (a button label is never squeezed), so on a narrow phone — or at
+/// large accessibility text sizes, which widen every label — the
+/// side-by-side row overflows (measured: the team members header
+/// overflowed 18px at 1.3x and 94px at 2.0x text on a 360dp phone).
+/// The comparison uses effective width: physical width divided by
+/// the text scale, i.e. how much room the layout has in 1.0x-text
+/// terms. Below 340 effective dp the title and its actions no
+/// longer share a row honestly, so they stack.
+bool headerActionsStack(BuildContext context, double maxWidth) {
+  if (!maxWidth.isFinite) return false;
+  final scale = MediaQuery.textScalerOf(context).scale(1);
+  return maxWidth / scale < 340;
+}
+
 /// Small hero eyebrow chip. Text/icon use the high-contrast emerald
 /// shade for the brightness (primary on its own tint is only
 /// 3.07:1 dark / 3.45:1 light; these tokens pass 4.5:1 both ways).
@@ -234,44 +250,58 @@ class PageHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                if (eyebrow != null) ...[
-                  Text(
-                    eyebrow!.toUpperCase(),
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.primary,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.2,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                ],
-                Text(title, style: theme.textTheme.headlineSmall),
-                if (subtitle != null) ...[
-                  const SizedBox(height: 4),
-                  Text(
-                    subtitle!,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ],
+    final heading = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        if (eyebrow != null) ...[
+          Text(
+            eyebrow!.toUpperCase(),
+            style: theme.textTheme.labelSmall?.copyWith(
+              color: theme.colorScheme.primary,
+              fontWeight: FontWeight.w800,
+              letterSpacing: 1.2,
             ),
           ),
-          for (var i = 0; i < actions.length; i++) ...[
-            SizedBox(width: i == 0 ? 16 : 12),
-            actions[i],
-          ],
+          const SizedBox(height: 4),
         ],
+        Text(title, style: theme.textTheme.headlineSmall),
+        if (subtitle != null) ...[
+          const SizedBox(height: 4),
+          Text(
+            subtitle!,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ],
+    );
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 8),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          if (actions.isEmpty ||
+              !headerActionsStack(context, constraints.maxWidth)) {
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(child: heading),
+                for (var i = 0; i < actions.length; i++) ...[
+                  SizedBox(width: i == 0 ? 16 : 12),
+                  actions[i],
+                ],
+              ],
+            );
+          }
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              heading,
+              const SizedBox(height: 12),
+              Wrap(spacing: 12, runSpacing: 8, children: actions),
+            ],
+          );
+        },
       ),
     );
   }
@@ -297,39 +327,56 @@ class SectionCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final heading = Row(
+      children: [
+        if (icon != null) ...[
+          IconChip(icon: icon!, size: 38),
+          const SizedBox(width: 12),
+        ],
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(title, style: theme.textTheme.titleMedium),
+              if (subtitle != null)
+                Text(
+                  subtitle!,
+                  style: theme.textTheme.bodySmall?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final stacks =
+                trailing != null &&
+                headerActionsStack(context, constraints.maxWidth);
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (icon != null) ...[
-                  IconChip(icon: icon!, size: 38),
-                  const SizedBox(width: 12),
-                ],
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                if (stacks) ...[
+                  heading,
+                  const SizedBox(height: 12),
+                  trailing!,
+                ] else
+                  Row(
                     children: [
-                      Text(title, style: theme.textTheme.titleMedium),
-                      if (subtitle != null)
-                        Text(
-                          subtitle!,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
+                      Expanded(child: heading),
+                      ?trailing,
                     ],
                   ),
-                ),
-                ?trailing,
+                const SizedBox(height: 16),
+                child,
               ],
-            ),
-            const SizedBox(height: 16),
-            child,
-          ],
+            );
+          },
         ),
       ),
     );
@@ -1154,38 +1201,69 @@ class DetailRows extends StatelessWidget {
       return const Text('No details available.');
     }
     final theme = Theme.of(context);
-    return Column(
-      children: [
-        for (var i = 0; i < visible.length; i++) ...[
-          if (i > 0)
-            Divider(height: 1, color: theme.colorScheme.outlineVariant),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 9),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                SizedBox(
-                  width: 150,
-                  child: Text(
-                    visible[i].$1,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: SelectableText(
-                    visible[i].$2!,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        // The fixed 150dp label column leaves too little room for
+        // the value on a narrow phone at large text sizes; stack
+        // label above value there instead of squeezing both.
+        final stacks = headerActionsStack(context, constraints.maxWidth);
+        return Column(
+          children: [
+            for (var i = 0; i < visible.length; i++) ...[
+              if (i > 0)
+                Divider(height: 1, color: theme.colorScheme.outlineVariant),
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                child: stacks
+                    ? Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            visible[i].$1,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          SelectableText(
+                            visible[i].$2!,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              fontFeatures: const [
+                                FontFeature.tabularFigures(),
+                              ],
+                            ),
+                          ),
+                        ],
+                      )
+                    : Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          SizedBox(
+                            width: 150,
+                            child: Text(
+                              visible[i].$1,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          Expanded(
+                            child: SelectableText(
+                              visible[i].$2!,
+                              style: theme.textTheme.bodyMedium?.copyWith(
+                                fontFeatures: const [
+                                  FontFeature.tabularFigures(),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+              ),
+            ],
+          ],
+        );
+      },
     );
   }
 }
@@ -1366,7 +1444,7 @@ class SectionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Row(
+    final heading = Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
@@ -1402,8 +1480,29 @@ class SectionHeader extends StatelessWidget {
             ],
           ),
         ),
-        ?trailing,
       ],
+    );
+    if (trailing == null) return heading;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        if (!headerActionsStack(context, constraints.maxWidth)) {
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(child: heading),
+              trailing!,
+            ],
+          );
+        }
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            heading,
+            const SizedBox(height: 12),
+            Padding(padding: const EdgeInsets.only(left: 16), child: trailing!),
+          ],
+        );
+      },
     );
   }
 }
