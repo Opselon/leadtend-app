@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.103.0 — Customer surfaces hold up at large text sizes
+
+- Accessibility probe extended to the high-traffic customer
+  surfaces — dashboard, orders, billing, profile and bookings —
+  at 360dp and 1280dp, text scale 1.3x/2.0x, light and dark,
+  plus tap-target and labeled-target guidelines (30 checks).
+  Dashboard, orders and bookings were clean. Two real defects
+  fixed at the shared level, text never clamped: (1) billing
+  used a fixed column (header + KPI grid + tab bar + list) that
+  overflowed by 140px at 2.0x text on a 360dp phone — it is now
+  a NestedScrollView whose header scrolls away while the tab
+  bar pins, with the pinned height growing with text scale;
+  (2) `DetailRows` values were individual SelectableText fields,
+  so a short value like "Yes" was a 34x27dp tap target, below
+  the 48dp guideline (measured on profile) — values are now
+  plain text inside one SelectionArea, still copyable, no longer
+  tiny tappable fields. Regression coverage:
+  `test/a11y/customer_large_text_test.dart`. Coverage unchanged
+  at 590/688 backend operations (508 paths / 688 operations);
+  no new endpoints, no new permissions.
+
 ## 0.102.0 — Large-text headers stack instead of overflowing
 
 - Accessibility defect hunt (light + dark, mobile 360dp + desktop,
