@@ -63,12 +63,20 @@ class PublicBookingPage extends ConsumerWidget {
   }
 }
 
-class _NotOpenYet extends ConsumerWidget {
+class _NotOpenYet extends ConsumerStatefulWidget {
   const _NotOpenYet({required this.availability});
   final BookingAvailability availability;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_NotOpenYet> createState() => _NotOpenYetState();
+}
+
+class _NotOpenYetState extends ConsumerState<_NotOpenYet> {
+  bool _joiningWaitlist = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final availability = widget.availability;
     // Configured but every slot taken is a different honest state
     // from "not open yet", and it is exactly when the waitlist
     // (if the server opened it) is the useful path.
@@ -98,8 +106,15 @@ class _NotOpenYet extends ConsumerWidget {
                 action: configuredNoSlots && availability.waitlistEnabled
                     ? FilledButton.icon(
                         key: const Key('guest-booking-waitlist-button'),
-                        onPressed: () =>
-                            _joinWaitlist(context, ref, availability),
+                        onPressed: _joiningWaitlist
+                            ? null
+                            : () async {
+                                setState(() => _joiningWaitlist = true);
+                                await _joinWaitlist(context, ref, availability);
+                                if (mounted) {
+                                  setState(() => _joiningWaitlist = false);
+                                }
+                              },
                         icon: const Icon(Icons.hourglass_top_outlined),
                         label: const Text('Join the waitlist'),
                       )
@@ -122,12 +137,23 @@ class _NotOpenYet extends ConsumerWidget {
   }
 }
 
-class _SlotList extends ConsumerWidget {
+class _SlotList extends ConsumerStatefulWidget {
   const _SlotList({required this.availability});
   final BookingAvailability availability;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_SlotList> createState() => _SlotListState();
+}
+
+class _SlotListState extends ConsumerState<_SlotList> {
+  /// One guest action at a time: a second tap while a hold is in
+  /// flight must not create another hold or stack a second form.
+  bool _actionInFlight = false;
+
+  BookingAvailability get availability => widget.availability;
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -161,7 +187,9 @@ class _SlotList extends ConsumerWidget {
                   'Until ${Fmt.dateTime(availability.slots[i].endsAt)}',
                 ),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => _bookSlot(context, ref, availability.slots[i]),
+                onTap: _actionInFlight
+                    ? null
+                    : () => _bookSlot(availability.slots[i]),
               ),
             ),
           ),
@@ -171,7 +199,15 @@ class _SlotList extends ConsumerWidget {
           const SizedBox(height: 8),
           OutlinedButton.icon(
             key: const Key('guest-booking-waitlist-button'),
-            onPressed: () => _joinWaitlist(context, ref, availability),
+            onPressed: _actionInFlight
+                ? null
+                : () async {
+                    setState(() => _actionInFlight = true);
+                    await _joinWaitlist(context, ref, availability);
+                    if (mounted) {
+                      setState(() => _actionInFlight = false);
+                    }
+                  },
             icon: const Icon(Icons.hourglass_top_outlined),
             label: const Text('None of these times work — join the waitlist'),
           ),
@@ -184,9 +220,17 @@ class _SlotList extends ConsumerWidget {
   /// still offered before the visitor types anything. A refusal
   /// (slot just taken, rate limit) shows verbatim and the list
   /// refreshes so a taken slot does not stay tappable.
-  Future<void> _bookSlot(
-    BuildContext context,
-    WidgetRef ref,
+  Future<void> _bookSlot(({DateTime startsAt, DateTime endsAt}) slot) async {
+    if (_actionInFlight) return;
+    setState(() => _actionInFlight = true);
+    try {
+      await _holdAndRequest(slot);
+    } finally {
+      if (mounted) setState(() => _actionInFlight = false);
+    }
+  }
+
+  Future<void> _holdAndRequest(
     ({DateTime startsAt, DateTime endsAt}) slot,
   ) async {
     final repo = ref.read(bookingsRepositoryProvider);

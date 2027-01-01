@@ -9,6 +9,7 @@
 // opened it, shows refusals verbatim, and that contact edit
 // seeds from the fresh GET behind the manage key. Fixtures are
 // labelled test data only.
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -87,6 +88,7 @@ final class _BookingsRepo extends Fake implements BookingsRepository {
   int requestCalls = 0;
   int waitlistCalls = 0;
   Failure? holdFailure;
+  Completer<void>? holdGate;
   GuestBookingDetails? requestDetails;
   GuestBookingDetails? waitlistDetails;
 
@@ -101,6 +103,7 @@ final class _BookingsRepo extends Fake implements BookingsRepository {
     String? eventTypeSlug,
   }) async {
     holdCalls++;
+    if (holdGate != null) await holdGate!.future;
     if (holdFailure != null) return Err(holdFailure!);
     return Ok(
       BookingHold(
@@ -418,6 +421,21 @@ void main() {
       expect(repo.waitlistCalls, 1);
       expect(find.text('You are on the waitlist'), findsOneWidget);
       expect(find.textContaining('Queue position: 2'), findsOneWidget);
+    });
+
+    testWidgets('double tap cannot create concurrent holds', (tester) async {
+      final repo = _BookingsRepo(_withSlot())..holdGate = Completer<void>();
+      await tester.pumpWidget(_bookingHarness(repo));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('guest-booking-slot-0')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('guest-booking-slot-0')));
+      await tester.pump();
+      expect(repo.holdCalls, 1);
+      repo.holdGate!.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Request this meeting'), findsOneWidget);
+      expect(repo.holdCalls, 1);
     });
 
     testWidgets('waitlist stays hidden when the server has it off', (
