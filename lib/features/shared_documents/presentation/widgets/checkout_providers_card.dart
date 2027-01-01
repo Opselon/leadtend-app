@@ -150,8 +150,9 @@ class _CheckoutProvidersCardState extends ConsumerState<CheckoutProvidersCard> {
                             'webhook — an invoice is paid when LeadTend '
                             'marks it paid, not when a payment starts.'
                       : 'No online payment provider is live right now. '
-                            'Your order and agreement are still saved, '
-                            'and LeadTend will confirm how to pay.',
+                            'When you place an order, LeadTend will '
+                            'confirm how to pay before anything is '
+                            'charged.',
                   style: theme.textTheme.bodySmall?.copyWith(
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
