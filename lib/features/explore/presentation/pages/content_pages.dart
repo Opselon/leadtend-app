@@ -824,8 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'Book a meeting as a guest — pick a real slot, no account needed',
-  'Join the booking waitlist when every slot is taken',
-  'Contacts: edit your customers and suppliers in place',
-  'Booking requests stay pending until the team confirms by email',
+  'Manage a guest booking with your private email link',
+  'Reschedule, cancel or add it to your calendar in-app',
+  'Answer a waitlist offer without an account',
+  'Your private link is never stored in the app',
 ];

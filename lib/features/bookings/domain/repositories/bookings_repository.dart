@@ -33,6 +33,25 @@ abstract interface class BookingsRepository {
     DateTime? desiredStart,
   });
 
+  /// Guest self-service with the private manage/waitlist link
+  /// token (public, no session/RBAC/step-up — the token is the
+  /// credential, verified in the private backend: rate-limited
+  /// public routes, token hashed server-side). Tokens live in
+  /// memory only: never persisted, cached or logged. Accepting
+  /// a waitlist offer creates a pending booking request (never
+  /// confirmed) and returns its fresh one-time manage link.
+  Future<Result<Booking>> managedBooking(String token);
+  Future<Result<Booking>> cancelManagedBooking(String token, {String? reason});
+  Future<Result<Booking>> rescheduleManagedBooking(
+    String token,
+    DateTime slotStart,
+  );
+  Future<Result<BookingCalendarFile>> managedCalendarFile(String token);
+  Future<Result<GuestWaitlistEntry>> waitlistEntry(String token);
+  Future<Result<Booking>> acceptWaitlistOffer(String token);
+  Future<Result<GuestWaitlistEntry>> declineWaitlistOffer(String token);
+  Future<Result<GuestWaitlistEntry>> leaveWaitlist(String token);
+
   /// Server-generated .ics for an own booking (authenticated; the
   /// own-bookings list carries no ics_url, so this is the only path).
   Future<Result<BookingCalendarFile>> calendarFile(String id);

@@ -7,6 +7,7 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/bookings/domain/entities/booking.dart';
 import 'package:leadtend_app/features/bookings/presentation/controllers/bookings_controller.dart';
 import 'package:leadtend_app/features/bookings/presentation/widgets/guest_booking_details_dialog.dart';
+import 'package:leadtend_app/features/bookings/presentation/widgets/guest_booking_manage_section.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Public booking (pre-login). Slots come only from the real
@@ -39,19 +40,32 @@ class PublicBookingPage extends ConsumerWidget {
               children: [
                 PageBody(
                   maxWidth: 760,
-                  child: availability.when(
-                    data: (data) => data.configured && data.slots.isNotEmpty
-                        ? _SlotList(availability: data)
-                        : _NotOpenYet(availability: data),
-                    loading: () =>
-                        const SkeletonList(rows: 3, shrinkWrap: true),
-                    error: (error, _) => ErrorState(
-                      failure: error is Failure
-                          ? error
-                          : UnknownFailure(error.toString()),
-                      onRetry: () =>
-                          ref.invalidate(bookingAvailabilityProvider),
-                    ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      availability.when(
+                        data: (data) => data.configured && data.slots.isNotEmpty
+                            ? _SlotList(availability: data)
+                            : _NotOpenYet(availability: data),
+                        loading: () =>
+                            const SkeletonList(rows: 3, shrinkWrap: true),
+                        error: (error, _) => ErrorState(
+                          failure: error is Failure
+                              ? error
+                              : UnknownFailure(error.toString()),
+                          onRetry: () =>
+                              ref.invalidate(bookingAvailabilityProvider),
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      // Guest self-service stays available even
+                      // while availability loads/fails: opening a
+                      // private link does not depend on it (only
+                      // reschedule choices come from the slots).
+                      GuestBookingManageSection(
+                        offeredSlots: availability.value?.slots ?? const [],
+                      ),
+                    ],
                   ),
                 ),
               ],

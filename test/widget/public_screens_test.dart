@@ -112,7 +112,7 @@ final class _FakeSupport implements SupportRepository {
   );
 }
 
-final class _FakeBookings implements BookingsRepository {
+final class _FakeBookings extends Fake implements BookingsRepository {
   @override
   Future<Result<BookingCalendarFile>> calendarFile(String id) =>
       throw UnimplementedError();

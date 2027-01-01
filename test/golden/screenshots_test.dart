@@ -172,7 +172,7 @@ final class _Support implements SupportRepository {
       const Err(NotFoundFailure('not used'));
 }
 
-final class _Bookings implements BookingsRepository {
+final class _Bookings extends Fake implements BookingsRepository {
   @override
   Future<Result<BookingCalendarFile>> calendarFile(String id) =>
       throw UnimplementedError();
