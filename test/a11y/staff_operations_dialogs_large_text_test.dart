@@ -252,7 +252,7 @@ FakeOperationsRepository _seeded() {
     }),
   ];
   repo.invoiceItems = [
-    AdminInvoice(
+    const AdminInvoice(
       JsonRecord({
         'id': 'invoice-1',
         'number': 'INV-2026-001',
