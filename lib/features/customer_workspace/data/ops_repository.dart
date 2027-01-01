@@ -142,17 +142,21 @@ class OpsRepository {
 
   /// GET /customer/ops/documents/{id}/payments
   /// (`customer.accounting.view`): receipts/refunds recorded
-  /// against the document, newest first server-side.
-  Future<Result<Page<JsonMap>>> documentPayments(
-    String id, {
-    int limit = 100,
-    int offset = 0,
-  }) async {
-    final result = await _api.getRaw(
-      '$_base/documents/${Uri.encodeComponent(id)}/payments',
-      query: {'limit': limit, 'offset': offset},
+  /// against the document, newest first server-side; every
+  /// page is fetched so history is never truncated.
+  Future<Result<Page<JsonMap>>> documentPayments(String id, {int limit = 100}) {
+    return _allPages(
+      limit: limit,
+      fetch: (offset) async {
+        final result = await _api.getRaw(
+          '$_base/documents/${Uri.encodeComponent(id)}/payments',
+          query: {'limit': limit, 'offset': offset},
+        );
+        return result.map(
+          (raw) => _itemsPage(raw, limit: limit, offset: offset),
+        );
+      },
     );
-    return result.map((raw) => _itemsPage(raw, limit: limit, offset: offset));
   }
 
   /// DELETE /customer/ops/documents/{id}
@@ -166,18 +170,46 @@ class OpsRepository {
   /// GET /customer/ops/marketing/calendar
   /// (`customer.marketing.view`): campaigns and scheduled
   /// content overlapping the [from]..[to] date range
-  /// (`yyyy-mm-dd`), in server start order.
+  /// (`yyyy-mm-dd`), in server start order; every page is
+  /// fetched so events are never truncated.
   Future<Result<Page<JsonMap>>> marketingCalendar({
     required String from,
     required String to,
     int limit = 100,
-    int offset = 0,
-  }) async {
-    final result = await _api.getRaw(
-      '$_base/marketing/calendar',
-      query: {'from': from, 'to': to, 'limit': limit, 'offset': offset},
+  }) {
+    return _allPages(
+      limit: limit,
+      fetch: (offset) async {
+        final result = await _api.getRaw(
+          '$_base/marketing/calendar',
+          query: {'from': from, 'to': to, 'limit': limit, 'offset': offset},
+        );
+        return result.map(
+          (raw) => _itemsPage(raw, limit: limit, offset: offset),
+        );
+      },
     );
-    return result.map((raw) => _itemsPage(raw, limit: limit, offset: offset));
+  }
+
+  /// Follows `hasMore` until the server total is collected, so
+  /// receipt history and calendar events are never silently
+  /// truncated at the first page. Bounded to 100 pages; an
+  /// empty page stops the walk instead of looping.
+  Future<Result<Page<JsonMap>>> _allPages({
+    required int limit,
+    required Future<Result<Page<JsonMap>>> Function(int offset) fetch,
+  }) async {
+    final items = <JsonMap>[];
+    var total = 0;
+    for (var pageIndex = 0; pageIndex < 100; pageIndex++) {
+      final result = await fetch(items.length);
+      final page = result.valueOrNull;
+      if (page == null) return Err(result.failureOrNull!);
+      items.addAll(page.items);
+      total = page.total;
+      if (!page.hasMore || page.items.isEmpty) break;
+    }
+    return Ok(Page(items: items, total: total, limit: limit, offset: 0));
   }
 
   Page<JsonMap> _itemsPage(

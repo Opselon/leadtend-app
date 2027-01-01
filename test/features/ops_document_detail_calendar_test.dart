@@ -302,6 +302,40 @@ final class _CaptureAdapter implements HttpClientAdapter {
   void close({bool force = false}) {}
 }
 
+/// Serves three rows over two pages (limit 2) for both paged
+/// endpoints, so the repository must follow hasMore.
+final class _PagedAdapter implements HttpClientAdapter {
+  final List<String> requests = [];
+
+  @override
+  Future<ResponseBody> fetch(
+    RequestOptions options,
+    Stream<Uint8List>? requestStream,
+    Future<void>? cancelFuture,
+  ) async {
+    final offset = options.queryParameters['offset'] as int? ?? 0;
+    requests.add('${options.path} offset=$offset');
+    final ids = offset == 0 ? ['row-1', 'row-2'] : ['row-3'];
+    return ResponseBody.fromString(
+      jsonEncode({
+        'items': [
+          for (final id in ids) {'id': id},
+        ],
+        'total': 3,
+        'limit': 2,
+        'offset': offset,
+      }),
+      200,
+      headers: {
+        Headers.contentTypeHeader: [Headers.jsonContentType],
+      },
+    );
+  }
+
+  @override
+  void close({bool force = false}) {}
+}
+
 Capabilities _caps(List<String> keys) => Capabilities(
   roleKey: 'customer',
   roleName: 'Customer',
@@ -379,6 +413,39 @@ void main() {
       'DELETE /api/v1/customer/ops/documents/doc%2F1%20x {}',
       'GET /api/v1/customer/ops/marketing/calendar '
           '{from: 2026-12-02, to: 2027-04-01, limit: 100, offset: 0}',
+    ]);
+  });
+
+  test('payments and calendar follow pagination to the total', () async {
+    final adapter = _PagedAdapter();
+    final dio = Dio(
+      BaseOptions(
+        baseUrl: 'https://example.invalid',
+        validateStatus: (_) => true,
+      ),
+    )..httpClientAdapter = adapter;
+    final repo = OpsRepository(
+      ApiClient(cookieStore: SecureCookieStore(), dio: dio),
+    );
+
+    final payments = await repo.documentPayments('doc-1', limit: 2);
+    final calendar = await repo.marketingCalendar(
+      from: '2026-12-02',
+      to: '2027-04-01',
+      limit: 2,
+    );
+
+    expect(payments.valueOrNull?.items.map((row) => row['id']), [
+      'row-1',
+      'row-2',
+      'row-3',
+    ]);
+    expect(calendar.valueOrNull?.items.length, 3);
+    expect(adapter.requests, [
+      '/api/v1/customer/ops/documents/doc-1/payments offset=0',
+      '/api/v1/customer/ops/documents/doc-1/payments offset=2',
+      '/api/v1/customer/ops/marketing/calendar offset=0',
+      '/api/v1/customer/ops/marketing/calendar offset=2',
     ]);
   });
 
