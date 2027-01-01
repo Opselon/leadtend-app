@@ -306,93 +306,99 @@ class _ProfileCard extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Expanded(
-                  child: Text(
-                    profile.displayName,
-                    style: theme.textTheme.titleMedium,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Chip(
-                  visualDensity: VisualDensity.compact,
-                  label: Text(senderChannelLabel(profile.channel)),
-                ),
-              ],
-            ),
-            const SizedBox(height: 8),
-            SelectableText(profile.handleOrAddress),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                if (profile.isDefault)
-                  const Chip(
-                    visualDensity: VisualDensity.compact,
-                    label: Text('Default'),
-                  ),
-                Chip(
-                  visualDensity: VisualDensity.compact,
-                  label: Text(profile.isActive ? 'Active' : 'Inactive'),
-                ),
-              ],
-            ),
-            if (profile.profileUrl != null) ...[
-              const SizedBox(height: 12),
-              SelectableText(profile.profileUrl!),
-            ],
-            const SizedBox(height: 12),
-            Text(profile.signature ?? 'No signature'),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 16,
-              runSpacing: 4,
-              children: [
-                Text(
-                  'Created ${Fmt.dateTime(profile.createdAt)}',
-                  style: muted,
-                ),
-                Text(
-                  'Updated ${Fmt.dateTime(profile.updatedAt)}',
-                  style: muted,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                OutlinedButton.icon(
-                  onPressed: () => showSenderProfileDetail(context, profile),
-                  icon: const Icon(Icons.visibility_outlined),
-                  label: const Text('Details'),
-                ),
-                if (canManage) ...[
-                  OutlinedButton.icon(
-                    onPressed: () => showSenderProfileEditor(
-                      context,
-                      canView: true,
-                      existing: profile,
+        // One SelectionArea: individual SelectableText fields are
+        // tap targets below the 48dp guideline when the handle or
+        // URL is short; plain text here stays copyable.
+        child: SelectionArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Text(
+                      profile.displayName,
+                      style: theme.textTheme.titleMedium,
                     ),
-                    icon: const Icon(Icons.edit_outlined),
-                    label: const Text('Edit'),
                   ),
-                  OutlinedButton.icon(
-                    onPressed: () => showDeleteSenderProfile(context, profile),
-                    icon: const Icon(Icons.delete_outline),
-                    label: const Text('Delete'),
+                  const SizedBox(width: 12),
+                  Chip(
+                    visualDensity: VisualDensity.compact,
+                    label: Text(senderChannelLabel(profile.channel)),
                   ),
                 ],
+              ),
+              const SizedBox(height: 8),
+              Text(profile.handleOrAddress),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  if (profile.isDefault)
+                    const Chip(
+                      visualDensity: VisualDensity.compact,
+                      label: Text('Default'),
+                    ),
+                  Chip(
+                    visualDensity: VisualDensity.compact,
+                    label: Text(profile.isActive ? 'Active' : 'Inactive'),
+                  ),
+                ],
+              ),
+              if (profile.profileUrl != null) ...[
+                const SizedBox(height: 12),
+                Text(profile.profileUrl!),
               ],
-            ),
-          ],
+              const SizedBox(height: 12),
+              Text(profile.signature ?? 'No signature'),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 16,
+                runSpacing: 4,
+                children: [
+                  Text(
+                    'Created ${Fmt.dateTime(profile.createdAt)}',
+                    style: muted,
+                  ),
+                  Text(
+                    'Updated ${Fmt.dateTime(profile.updatedAt)}',
+                    style: muted,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: () => showSenderProfileDetail(context, profile),
+                    icon: const Icon(Icons.visibility_outlined),
+                    label: const Text('Details'),
+                  ),
+                  if (canManage) ...[
+                    OutlinedButton.icon(
+                      onPressed: () => showSenderProfileEditor(
+                        context,
+                        canView: true,
+                        existing: profile,
+                      ),
+                      icon: const Icon(Icons.edit_outlined),
+                      label: const Text('Edit'),
+                    ),
+                    OutlinedButton.icon(
+                      onPressed: () =>
+                          showDeleteSenderProfile(context, profile),
+                      icon: const Icon(Icons.delete_outline),
+                      label: const Text('Delete'),
+                    ),
+                  ],
+                ],
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -842,8 +842,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Templates, domain checks, records, sender profiles, support inbox and content checked at large text sizes',
+  'Support conversation subjects and previews wrap in full instead of being cut off',
+  'Sender profile handles and links stay copyable with proper tap targets',
   'Negotiation, AI, prospecting, intelligence, BI, insights and library checked at large text sizes',
-  'AI budget tab renders again instead of crashing when opened',
-  'BI KPI rows and metric picker fit narrow phones at large text',
-  'Directory, growth, enrichment, outreach and enrichment jobs checked at large text sizes',
 ];
