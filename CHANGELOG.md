@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.93.0 — Shared invoice & analysis links, live payment state
+
+- Three unwired operations are wired end-to-end (coverage
+  567/688 → 570/688 backend operations; denominator recounted
+  508 paths / 688 operations): GET
+  /api/v1/public/checkout/config renders the honest live
+  payment-provider state on the Pricing page (Paddle/MoonPay
+  shown exactly as the server reports them — disabled until
+  partner activation — CoinRemitter Bitcoin when live;
+  publishable keys in the payload are never read or shown),
+  and the new public Shared link page opens GET
+  /api/v1/public/invoices/{token} (items, exact total, due/paid
+  dates, provider state, MoonPay paylink only when the server
+  enables it for that invoice) and GET
+  /api/v1/public/analysis/{token} (business, scores, all report
+  sections, recommended services). All three are public,
+  rate-limited and outside the session/RBAC router — no
+  permission key, no step-up, verified in the private backend;
+  the 64-hex token is the credential, lives in memory only, is
+  never persisted/cached/logged, and the paste field clears
+  once a document opens. Unknown, revoked or expired links
+  refuse indistinguishably and show verbatim.
+
 ## 0.92.0 — Guest booking self-service with the private link
 
 - Eight unwired operations are wired end-to-end (coverage

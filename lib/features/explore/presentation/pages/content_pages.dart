@@ -824,8 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'Manage a guest booking with your private email link',
-  'Reschedule, cancel or add it to your calendar in-app',
-  'Answer a waitlist offer without an account',
+  'Open a shared invoice or analysis link in the app',
+  'See exactly how you can pay, live from LeadTend',
+  'No account needed for private document links',
   'Your private link is never stored in the app',
 ];
