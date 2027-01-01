@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.98.0 — Step-up confirmation for team and role changes
+
+- Every team/role mutation the backend step-up gate covers
+  now prompts for password/TOTP proof on `step_up_required`
+  and retries exactly once, instead of dead-ending (verified
+  in the private backend middleware `requires_step_up` and
+  RBAC guard): invite (`team.manage`), revoke invitation
+  (`team.manage`), change member role and remove member
+  (`team.manage`), and create/edit/delete custom role
+  (`roles.manage`) — joining direct member add, which
+  already did this. One shared step-up retry helper now
+  backs all of them; a cancelled prompt does not retry and
+  other server refusals stay verbatim. Coverage unchanged
+  at 590/688 backend operations (508 paths / 688
+  operations); no new endpoints.
+
 ## 0.97.0 — Direct team-member add and business settings
 
 - Two unwired operations are wired end-to-end (coverage

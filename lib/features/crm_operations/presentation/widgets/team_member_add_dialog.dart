@@ -20,6 +20,7 @@ import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/widgets/step_up_retry.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Opens the add-member dialog; returns true only after the
@@ -122,10 +123,11 @@ Future<bool> showTeamMemberAddDialog(
       if (displayName.text.trim().isEmpty) {
         return const ValidationFailure('Enter a display name.');
       }
-      final result = await _withStepUp(
+      final result = await runWithStepUpRetry(
         context,
         ref,
-        () => ref
+        reason: 'Adding a team member',
+        action: () => ref
             .read(operationsRepositoryProvider)
             .addTeamMember(
               email: email.text,
@@ -138,92 +140,4 @@ Future<bool> showTeamMemberAddDialog(
     },
   );
   return saved;
-}
-
-/// Runs [action]; on `step_up_required`, prompts for proof and
-/// retries exactly once. The proof is sent once, never stored.
-Future<Result<T>> _withStepUp<T>(
-  BuildContext context,
-  WidgetRef ref,
-  Future<Result<T>> Function() action,
-) async {
-  var result = await action();
-  if (result.failureOrNull?.code == 'step_up_required' && context.mounted) {
-    final proof = await showDialog<({String? password, String? code})>(
-      context: context,
-      builder: (_) => const _StepUpDialog(),
-    );
-    if (proof != null && context.mounted) {
-      final stepped = await ref
-          .read(operationsRepositoryProvider)
-          .stepUp(password: proof.password, code: proof.code);
-      if (context.mounted && stepped.isOk) result = await action();
-    }
-  }
-  return result;
-}
-
-class _StepUpDialog extends StatefulWidget {
-  const _StepUpDialog();
-
-  @override
-  State<_StepUpDialog> createState() => _StepUpDialogState();
-}
-
-class _StepUpDialogState extends State<_StepUpDialog> {
-  final _password = TextEditingController();
-  final _code = TextEditingController();
-
-  @override
-  void dispose() {
-    _password.dispose();
-    _code.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Confirm it is you'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Text(
-            'Adding a team member needs a fresh confirmation. Enter '
-            'your password or your authenticator code.',
-          ),
-          const SizedBox(height: 14),
-          TextField(
-            key: const Key('stepup-password'),
-            controller: _password,
-            obscureText: true,
-            autofillHints: const [AutofillHints.password],
-            decoration: const InputDecoration(labelText: 'Password'),
-          ),
-          const SizedBox(height: 10),
-          TextField(
-            key: const Key('stepup-code'),
-            controller: _code,
-            keyboardType: TextInputType.number,
-            autofillHints: const [AutofillHints.oneTimeCode],
-            decoration: const InputDecoration(labelText: 'Authenticator code'),
-          ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        FilledButton(
-          key: const Key('stepup-confirm'),
-          onPressed: () => Navigator.pop(context, (
-            password: _password.text.isEmpty ? null : _password.text,
-            code: _code.text.trim().isEmpty ? null : _code.text.trim(),
-          )),
-          child: const Text('Confirm'),
-        ),
-      ],
-    );
-  }
 }
