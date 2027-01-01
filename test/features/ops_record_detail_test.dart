@@ -238,6 +238,43 @@ void main() {
     expect(emailField.controller?.text, 'fresh@example.com');
   });
 
+  testWidgets('menu Edit fetches fresh record before editing', (tester) async {
+    final repo = _FakeOpsRepository();
+    await _pump(tester, repo, const [
+      'customer.crm.view',
+      'customer.crm.manage',
+    ], const OpsResourcePage(config: partiesConfig));
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    expect(repo.detailRequests, ['parties/party-1']);
+    expect(find.text('Edit record'), findsOneWidget);
+    final emailField = tester.widget<TextField>(
+      find.widgetWithText(TextField, 'Email'),
+    );
+    expect(emailField.controller?.text, 'fresh@example.com');
+  });
+
+  testWidgets('menu Edit refusal opens nothing, message verbatim', (
+    tester,
+  ) async {
+    final repo = _FakeOpsRepository(
+      detailFailure: const NotFoundFailure('Party not found'),
+    );
+    await _pump(tester, repo, const [
+      'customer.crm.view',
+      'customer.crm.manage',
+    ], const OpsResourcePage(config: partiesConfig));
+    await tester.tap(find.byIcon(Icons.more_vert));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Edit'));
+    await tester.pumpAndSettle();
+    expect(find.text('Party not found'), findsOneWidget);
+    expect(find.text('Edit record'), findsNothing);
+    await tester.pump(const Duration(seconds: 5));
+  });
+
   testWidgets('view-only party session has no write actions', (tester) async {
     final repo = _FakeOpsRepository();
     await _pump(tester, repo, const [

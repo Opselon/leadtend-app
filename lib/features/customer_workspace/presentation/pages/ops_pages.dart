@@ -127,6 +127,25 @@ class _OpsResourcePageState extends ConsumerState<OpsResourcePage> {
     if (fresh != null && mounted) await _openEditor(fresh);
   }
 
+  /// Menu Edit also starts from a fresh single-record fetch,
+  /// never the cached list row: saving a stale row could
+  /// overwrite newer server values or clear omitted fields.
+  /// A failed fetch shows the server message verbatim and
+  /// opens nothing.
+  Future<void> _openEditorFresh(JsonMap row) async {
+    final result = await ref
+        .read(opsRepositoryProvider)
+        .recordDetail(widget.config.resource, row.str('id') ?? '');
+    if (!mounted) return;
+    final failure = result.failureOrNull;
+    if (failure != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(failure.message)));
+      return;
+    }
+    await _openEditor(result.valueOrNull);
+  }
+
   Future<void> _openEditor(JsonMap? existing) async {
     final saved = await showDialog<bool>(
       context: context,
@@ -287,7 +306,7 @@ class _OpsResourcePageState extends ConsumerState<OpsResourcePage> {
                             if (action == 'details') {
                               _openDetail(row, canManage: canManage);
                             }
-                            if (action == 'edit') _openEditor(row);
+                            if (action == 'edit') _openEditorFresh(row);
                             if (action == 'delete') _delete(row);
                           },
                           itemBuilder: (_) => [
