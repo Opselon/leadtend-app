@@ -216,12 +216,17 @@ class LtLogo extends StatelessWidget {
           ),
           if (showWordmark) ...[
             const SizedBox(width: 10),
-            Text(
-              'LeadTend',
-              style: TextStyle(
-                fontSize: height * 0.52,
-                fontWeight: FontWeight.w700,
-                letterSpacing: -0.3,
+            // Flexible so the wordmark wraps in full at large
+            // accessibility text sizes instead of overflowing
+            // its row on a narrow phone; never ellipsized.
+            Flexible(
+              child: Text(
+                'LeadTend',
+                style: TextStyle(
+                  fontSize: height * 0.52,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: -0.3,
+                ),
               ),
             ),
           ],

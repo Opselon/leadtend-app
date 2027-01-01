@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.113.0 — Auth and system pages at large text
+
+- Accessibility probe extended to the auth and system pages:
+  splash, welcome, sign-in (including the Google
+  website-fallback dialog), register, accept invitation
+  signed out and signed in, forgot/reset password, verify
+  email, forbidden, legal document, and the shared-link page
+  with an opened invoice and an opened analysis report.
+  Denominator by grep over the router: 11 auth/system routes
+  serving 15 surfaces, 90 checks. All clean after the fixes
+  below, so the probe continued to the remaining customer
+  order-detail dialogs (agreement, payment-not-available,
+  refund, save confirm, staff status transition confirm) and
+  the intelligence save-view dialog, plus the order detail
+  page itself: 7 more surfaces, 42 checks (360dp at
+  1.3x/2.0x light and dark, 1280dp at 2.0x dark, tap-target
+  and labeled-target guidelines). Each surface was rendered
+  through its real production widget or opened through its
+  real production control and proven by a content marker.
+- Defects fixed: the LeadTend wordmark in the shared logo
+  overflowed its row by 12px on the welcome page at 360dp
+  2.0x text — the wordmark now wraps in full instead of
+  overflowing or being ellipsized. Legal document blocks
+  were individual selectable-text long-press targets below
+  the 48dp tap-target guideline (short headings measured
+  31–33dp tall); the document now uses one selection area,
+  so the whole text stays copyable and no block is a
+  sub-guideline target.
+
 ## 0.112.0 — Public and guest dialogs and pages at large text
 
 - Accessibility probe extended to the remaining public/guest

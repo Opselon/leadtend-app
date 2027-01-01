@@ -403,41 +403,49 @@ class LegalDocumentPage extends ConsumerWidget {
             children: [
               PageBody(
                 maxWidth: 820,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(data.title, style: theme.textTheme.headlineSmall),
-                    const SizedBox(height: 10),
-                    StatusChip(status: 'Version ${data.version ?? '—'}'),
-                    const SizedBox(height: 22),
-                    for (final block in blocks)
-                      Padding(
-                        padding: EdgeInsets.only(
-                          bottom: switch (block.kind) {
-                            LegalBlockKind.heading => 10,
-                            LegalBlockKind.subheading => 8,
-                            LegalBlockKind.bullet => 4,
-                            LegalBlockKind.paragraph => 12,
-                          },
-                          top: block.kind == LegalBlockKind.subheading ? 14 : 0,
-                          left: block.kind == LegalBlockKind.bullet ? 14 : 0,
+                // SelectionArea keeps the whole document copyable
+                // without each block becoming its own long-press
+                // target below the 48dp tap-target guideline
+                // (short headings failed it as SelectableText).
+                child: SelectionArea(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(data.title, style: theme.textTheme.headlineSmall),
+                      const SizedBox(height: 10),
+                      StatusChip(status: 'Version ${data.version ?? '—'}'),
+                      const SizedBox(height: 22),
+                      for (final block in blocks)
+                        Padding(
+                          padding: EdgeInsets.only(
+                            bottom: switch (block.kind) {
+                              LegalBlockKind.heading => 10,
+                              LegalBlockKind.subheading => 8,
+                              LegalBlockKind.bullet => 4,
+                              LegalBlockKind.paragraph => 12,
+                            },
+                            top: block.kind == LegalBlockKind.subheading
+                                ? 14
+                                : 0,
+                            left: block.kind == LegalBlockKind.bullet ? 14 : 0,
+                          ),
+                          child: Text(
+                            block.kind == LegalBlockKind.bullet
+                                ? '•  ${block.text}'
+                                : block.text,
+                            style: switch (block.kind) {
+                              LegalBlockKind.heading =>
+                                theme.textTheme.titleLarge,
+                              LegalBlockKind.subheading =>
+                                theme.textTheme.titleMedium,
+                              _ => theme.textTheme.bodyLarge?.copyWith(
+                                height: 1.6,
+                              ),
+                            },
+                          ),
                         ),
-                        child: SelectableText(
-                          block.kind == LegalBlockKind.bullet
-                              ? '•  ${block.text}'
-                              : block.text,
-                          style: switch (block.kind) {
-                            LegalBlockKind.heading =>
-                              theme.textTheme.titleLarge,
-                            LegalBlockKind.subheading =>
-                              theme.textTheme.titleMedium,
-                            _ => theme.textTheme.bodyLarge?.copyWith(
-                              height: 1.6,
-                            ),
-                          },
-                        ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ],
