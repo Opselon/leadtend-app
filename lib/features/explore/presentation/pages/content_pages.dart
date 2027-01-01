@@ -842,8 +842,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Team, pricing, invoice, payment, booking and bulk-action dialogs checked at large text sizes',
+  'Long role names and status labels wrap in full instead of overflowing their rows',
+  'Invoice line items give the quantity field a full-size tap target',
   'Staff edit, decision, generate, convert and picker dialogs checked at large text sizes',
-  'Customer billing, booking and order dialogs checked at large text sizes',
-  'Long account and lead names in the opportunity picker wrap in full',
-  'Lead, contact, account, opportunity, submission, segment, task, approval and support thread pages checked at large text sizes',
 ];

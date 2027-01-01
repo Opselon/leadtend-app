@@ -256,41 +256,51 @@ class _MembersSection extends ConsumerWidget {
                   ),
                   title: Text(member.displayName),
                   subtitle: Text(member.email ?? ''),
-                  trailing: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      StatusChip(status: member.roleName ?? member.roleKey),
-                      if (canManage || canEvidence)
-                        PopupMenuButton<String>(
-                          tooltip: 'Member actions',
-                          onSelected: (action) {
-                            if (action == 'role') {
-                              _changeRole(context, ref, member);
-                            } else if (action == 'remove') {
-                              _remove(context, ref, member);
-                            } else if (action == 'evidence') {
-                              _evidence(context, ref, member);
-                            }
-                          },
-                          itemBuilder: (context) => [
-                            if (canManage && capabilities.has(Perm.rolesView))
-                              const PopupMenuItem(
-                                value: 'role',
-                                child: Text('Change role'),
-                              ),
-                            if (canEvidence)
-                              const PopupMenuItem(
-                                value: 'evidence',
-                                child: Text('Legal evidence'),
-                              ),
-                            if (canManage)
-                              const PopupMenuItem(
-                                value: 'remove',
-                                child: Text('Remove from workspace'),
-                              ),
-                          ],
+                  // Bounded so a long role name wraps inside its
+                  // chip at large text instead of overflowing
+                  // the row on a narrow phone.
+                  trailing: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 180),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Flexible(
+                          child: StatusChip(
+                            status: member.roleName ?? member.roleKey,
+                          ),
                         ),
-                    ],
+                        if (canManage || canEvidence)
+                          PopupMenuButton<String>(
+                            tooltip: 'Member actions',
+                            onSelected: (action) {
+                              if (action == 'role') {
+                                _changeRole(context, ref, member);
+                              } else if (action == 'remove') {
+                                _remove(context, ref, member);
+                              } else if (action == 'evidence') {
+                                _evidence(context, ref, member);
+                              }
+                            },
+                            itemBuilder: (context) => [
+                              if (canManage && capabilities.has(Perm.rolesView))
+                                const PopupMenuItem(
+                                  value: 'role',
+                                  child: Text('Change role'),
+                                ),
+                              if (canEvidence)
+                                const PopupMenuItem(
+                                  value: 'evidence',
+                                  child: Text('Legal evidence'),
+                                ),
+                              if (canManage)
+                                const PopupMenuItem(
+                                  value: 'remove',
+                                  child: Text('Remove from workspace'),
+                                ),
+                            ],
+                          ),
+                      ],
+                    ),
                   ),
                 ),
             ],

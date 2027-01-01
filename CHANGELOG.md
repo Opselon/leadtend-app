@@ -1,5 +1,50 @@
 # Changelog
 
+## 0.110.0 — Staff operations dialogs at large text
+
+- Accessibility probe extended to the staff list-page and
+  operations dialogs — team and roles (add, invite, change
+  role, remove, legal evidence and its result, revoke
+  invitation, create/edit/delete role), pricing (service
+  price create/edit/deactivate/delete, plan tier, add-on,
+  quote range create/deactivate/delete), admin invoices
+  (create, detail, edit draft/notes, delete, mark status,
+  send, send outcome, printable document), admin payments
+  (record, checkout catalog sync, refund execution,
+  billing-notice dispatch, webhook reprocess and its result),
+  admin bookings (availability, confirm/decline/cancel/
+  reschedule/attendance, catalog host and event-type
+  create/edit, calendar sync and its result, feed token and
+  its result, busy-block add/delete) and bulk actions (lead
+  assign/tag/edit/purge, approval bulk approve/reject and
+  report): 58 dialogs, 348 checks (360dp at 1.3x/2.0x light
+  and dark, 1280dp at 2.0x dark, tap-target and
+  labeled-target guidelines), each opened through its real
+  production button and proven rendered by a dialog content
+  marker. Denominator by grep
+  (showDialog/showModalBottomSheet/showAdminFormDialog/
+  confirmDialog): 52 dialog call sites across the scoped
+  files (team/roles 9, pricing 9, invoices 8, payments and
+  checkout 7, bookings and catalog 13, lead bulk 4, approval
+  bulk 2); several call sites serve multiple dialogs, hence
+  58 probed. Card billing stays honestly inactive in the
+  catalog-sync dialog (Paddle/MoonPay sync not configured).
+- Real defects found and fixed: a long role name in the team
+  list and the unreconciled status chip overflowed their rows
+  at 360dp 2.0x — the trailing chip is now bounded and wraps,
+  and the shared status chip no longer ellipsizes its label;
+  the invoice line-item quantity field was 35dp wide, under
+  the 48dp tap target — the description now takes its own
+  row with quantity and unit price below; long contract
+  titles in the record-payment picker were ellipsized — they
+  now wrap in full. Regression coverage:
+  `test/a11y/staff_operations_dialogs_large_text_test.dart`.
+  Remaining unprobed dialogs: customer profile/auth (API
+  keys, webhooks, MFA, data rights, step-up) and the staff
+  surfaces beyond this scope. Coverage unchanged at 590/688
+  backend operations (508 paths / 688 operations); no new
+  endpoints, no new permissions.
+
 ## 0.109.0 — Staff and customer dialogs at large text
 
 - Accessibility probe extended to the dialogs and sheet opened

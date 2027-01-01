@@ -830,19 +830,18 @@ Future<bool> _showInvoiceForm(
           Text('Line items', style: Theme.of(context).textTheme.titleSmall),
           for (var i = 0; i < lines.length; i++) ...[
             const SizedBox(height: 10),
+            // Description on its own row, quantity and unit
+            // price below: squeezing all three into one row
+            // left the quantity field under the 48dp tap
+            // target on a narrow phone.
+            TextField(
+              controller: lines[i].description,
+              decoration: InputDecoration(labelText: 'Description ${i + 1} *'),
+            ),
+            const SizedBox(height: 8),
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Expanded(
-                  flex: 3,
-                  child: TextField(
-                    controller: lines[i].description,
-                    decoration: InputDecoration(
-                      labelText: 'Description ${i + 1} *',
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
                 Expanded(
                   child: TextField(
                     controller: lines[i].quantity,

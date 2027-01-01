@@ -684,7 +684,6 @@ class StatusChip extends StatelessWidget {
               (status ?? '').contains(RegExp(r'[0-9]'))
                   ? status!
                   : Fmt.humanize(status),
-              overflow: TextOverflow.ellipsis,
               style: TextStyle(
                 // Tint-safe shade: base status colour on its own
                 // 14% tint is below 4.5:1 for 12px text.
