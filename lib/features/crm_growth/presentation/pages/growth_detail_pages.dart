@@ -331,7 +331,13 @@ class _SegmentDetailPageState extends ConsumerState<SegmentDetailPage> {
                                   'above is still yours to review.',
                             )
                           else
-                            Row(
+                            // Wrap, not Row: the preview button label
+                            // outgrows a narrow phone at large text
+                            // sizes and overflowed the row.
+                            Wrap(
+                              spacing: 12,
+                              runSpacing: 12,
+                              crossAxisAlignment: WrapCrossAlignment.center,
                               children: [
                                 FilledButton.icon(
                                   onPressed: _previewBusy
@@ -344,8 +350,7 @@ class _SegmentDetailPageState extends ConsumerState<SegmentDetailPage> {
                                         : 'Preview matching leads',
                                   ),
                                 ),
-                                if (_previewBusy) ...[
-                                  const SizedBox(width: 12),
+                                if (_previewBusy)
                                   const SizedBox(
                                     width: 18,
                                     height: 18,
@@ -353,7 +358,6 @@ class _SegmentDetailPageState extends ConsumerState<SegmentDetailPage> {
                                       strokeWidth: 2,
                                     ),
                                   ),
-                                ],
                               ],
                             ),
                           if (_previewError != null) ...[
