@@ -1,6 +1,7 @@
 // SecureCookieStore behavior, including the flutter_secure_storage
-// 9.x -> 10.x upgrade paths: a session written before the upgrade
-// must load after it, and an unreadable/corrupt value must fail
+// major-upgrade paths (9.x -> 10.x bridge -> 11.x): a session written
+// before the upgrade must load after it, and an unreadable/corrupt
+// value must fail
 // closed to signed-out (never crash, never loop). All cookie values
 // here are synthetic test fixtures, never shown in the app.
 import 'dart:convert';
@@ -70,17 +71,20 @@ final class _FakeSecureStorage extends FlutterSecureStorage {
 }
 
 void main() {
-  group('platform options (9.x -> 10.x session survival)', () {
-    test('Android migration from EncryptedSharedPreferences stays on', () {
-      // The whole point of the 10.x bridge release: values written by
-      // 9.x are migrated to the AES-GCM/RSA-OAEP ciphers on first
-      // access instead of being lost. Turning either flag off (or
-      // jumping straight to 11.x) would sign every Android user out.
+  group('platform options (session survival across plugin majors)', () {
+    test('Android cipher migration stays on under 11.x', () {
+      // The app shipped the 10.x bridge before 11.x removed the
+      // legacy EncryptedSharedPreferences readers, so stored values
+      // are on the AES-GCM/RSA-OAEP ciphers. Keeping both migration
+      // flags on converts any straggler instead of losing it;
+      // turning either off would sign Android users out.
       final map = SecureCookieStore.androidOptions.toMap();
       expect(map['migrateOnAlgorithmChange'], 'true');
       expect(map['migrateWithBackup'], 'true');
       expect(map['resetOnError'], 'true');
-      expect(map['encryptedSharedPreferences'], 'false');
+      // Removed in 11.x; this app never set it, so it must stay gone
+      // rather than silently reappearing via a downgrade.
+      expect(map.containsKey('encryptedSharedPreferences'), isFalse);
       expect(
         map['keyCipherAlgorithm'],
         KeyCipherAlgorithm.RSA_ECB_OAEPwithSHA_256andMGF1Padding.name,

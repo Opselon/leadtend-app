@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.101.0 — Dependency majors: file picker, secure storage, sharing
+
+- Dependency upgrades with no behaviour change intended:
+  `dio` 5.11.1 → 5.12.0 (plus transitive `dio_web_adapter`
+  2.2.2 → 2.2.3 and `url_launcher_android` 6.3.35 → 6.3.36),
+  `file_picker` 10.3.10 → 13.6.3, `flutter_secure_storage`
+  10.3.4 → 11.2.0 and `share_plus` 12.0.2 → 13.3.1 (with their
+  federated platform packages and `win32` 5.15.0 → 6.4.0).
+  All three majors were checked against their official
+  changelogs and this app's call sites before upgrading:
+  `share_plus` 13 keeps the `SharePlus.instance.share` /
+  `ShareParams` API this app already uses (its breaking changes
+  are toolchain floors this project already meets: Flutter
+  3.50 / Dart 3.14, iOS 13.0, AGP 9.5.3, Gradle 9.9.4,
+  Kotlin 2.5.0); `flutter_secure_storage` 11 removes the
+  deprecated `encryptedSharedPreferences` /
+  `sharedPreferencesName` options and legacy ciphers — this app
+  never set those options and shipped the 10.x migration bridge
+  first, so stored sessions stay readable; `file_picker` 12/13
+  replaced `FilePicker.platform.pickFiles(withData:)` with
+  `FilePicker.pickFile()` + `PlatformFile.readAsBytes()`, and
+  its two call sites (business document upload, migration
+  import) now read bytes explicitly, reject oversize documents
+  before reading when the picker reports a length, and surface
+  a read failure instead of silently doing nothing. No new
+  Android permissions: the manifest still declares only
+  INTERNET and USE_BIOMETRIC, with cleartext traffic off.
+  Coverage unchanged at 590/688 backend operations (508 paths /
+  688 operations); no new endpoints.
+
 ## 0.100.0 — What's new remembers what you have seen
 
 - Fresh caller-less/method-gap audit (denominator recounted:

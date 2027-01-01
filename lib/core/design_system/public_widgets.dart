@@ -11,11 +11,11 @@ import 'package:url_launcher/url_launcher.dart';
 /// never import each other's presentation layer (architecture guard:
 /// cross-feature imports use barrels, graph stays acyclic).
 
-/// Seam over the platform share sheet (share_plus 12 API), injectable in
+/// Seam over the platform share sheet (share_plus 13 API), injectable in
 /// tests so share invocation is verified without a native dialog.
 typedef ShareInvoker = Future<ShareResult> Function(ShareParams params);
 
-/// Opens the native share sheet for [text] via share_plus 12
+/// Opens the native share sheet for [text] via share_plus 13
 /// (`SharePlus.instance.share`). Returns the platform [ShareResult] —
 /// including [ShareResultStatus.unavailable] on platforms with no share
 /// dialog — instead of pretending the share happened.
