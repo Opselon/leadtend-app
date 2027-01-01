@@ -24,7 +24,9 @@
   its two call sites (business document upload, migration
   import) now read bytes explicitly, reject oversize documents
   before reading when the picker reports a length, and surface
-  a read failure instead of silently doing nothing. No new
+  a read failure instead of silently doing nothing; its Darwin
+  implementation requires iOS 14 (PHPicker), so the app's iOS
+  deployment target rises 13.0 → 14.0. No new
   Android permissions: the manifest still declares only
   INTERNET and USE_BIOMETRIC, with cleartext traffic off.
   Coverage unchanged at 590/688 backend operations (508 paths /
