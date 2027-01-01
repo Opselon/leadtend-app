@@ -824,8 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Create purchase orders against active contracts',
+  'Or order directly from qualified suppliers',
+  'Drafts stay private until you issue them',
   'Open a shared invoice or analysis link in the app',
-  'See exactly how you can pay, live from LeadTend',
-  'No account needed for private document links',
-  'Your private link is never stored in the app',
 ];

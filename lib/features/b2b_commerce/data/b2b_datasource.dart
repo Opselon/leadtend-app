@@ -106,6 +106,10 @@ final class B2bDataSource implements B2bRepository {
       );
 
   @override
+  Future<Result<JsonMap>> createPurchaseOrder(JsonMap body) =>
+      _api.postMap('$_base/purchase-orders', body: body);
+
+  @override
   Future<Result<JsonMap>> events() =>
       _api.getMap('$_base/events', query: {'limit': 50});
 
