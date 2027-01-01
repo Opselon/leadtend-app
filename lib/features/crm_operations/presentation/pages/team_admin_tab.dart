@@ -10,6 +10,7 @@ import 'package:leadtend_app/features/crm_operations/domain/entities/operations.
 import 'package:leadtend_app/features/crm_operations/presentation/controllers/operations_controller.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/role_editor_dialog.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/widgets/step_up_retry.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/team_member_add_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -172,9 +173,14 @@ Future<void> _inviteTeamMemberAction(
       if (!email.text.contains('@')) {
         return const ValidationFailure('Enter a valid email address.');
       }
-      final result = await ref
-          .read(operationsRepositoryProvider)
-          .invite(email: email.text, roleId: roleId);
+      final result = await runWithStepUpRetry(
+        context,
+        ref,
+        reason: 'Inviting a team member',
+        action: () => ref
+            .read(operationsRepositoryProvider)
+            .invite(email: email.text, roleId: roleId),
+      );
       created = result.valueOrNull;
       return result.failureOrNull;
     },
@@ -446,9 +452,14 @@ class _MembersSection extends ConsumerWidget {
         if (roleId == member.roleId) {
           return const ValidationFailure('That is already their role.');
         }
-        final result = await ref
-            .read(operationsRepositoryProvider)
-            .changeMemberRole(member.userId, roleId: roleId!);
+        final result = await runWithStepUpRetry(
+          context,
+          ref,
+          reason: 'Changing a member role',
+          action: () => ref
+              .read(operationsRepositoryProvider)
+              .changeMemberRole(member.userId, roleId: roleId!),
+        );
         return result.failureOrNull;
       },
     );
@@ -474,9 +485,13 @@ class _MembersSection extends ConsumerWidget {
       destructive: true,
     );
     if (!confirmed || !context.mounted) return;
-    final result = await ref
-        .read(operationsRepositoryProvider)
-        .removeMember(member.userId);
+    final result = await runWithStepUpRetry(
+      context,
+      ref,
+      reason: 'Removing a team member',
+      action: () =>
+          ref.read(operationsRepositoryProvider).removeMember(member.userId),
+    );
     if (!context.mounted) return;
     result.fold((_) {
       ref.invalidate(teamProvider);
@@ -555,9 +570,14 @@ class _InvitationsSection extends ConsumerWidget {
       destructive: true,
     );
     if (!confirmed || !context.mounted) return;
-    final result = await ref
-        .read(operationsRepositoryProvider)
-        .revokeInvitation(invitation.id);
+    final result = await runWithStepUpRetry(
+      context,
+      ref,
+      reason: 'Revoking an invitation',
+      action: () => ref
+          .read(operationsRepositoryProvider)
+          .revokeInvitation(invitation.id),
+    );
     if (!context.mounted) return;
     result.fold((_) {
       ref.invalidate(invitationsProvider);
@@ -681,9 +701,12 @@ class _RolesSection extends ConsumerWidget {
       destructive: true,
     );
     if (!confirmed || !context.mounted) return;
-    final result = await ref
-        .read(operationsRepositoryProvider)
-        .deleteRole(role.id);
+    final result = await runWithStepUpRetry(
+      context,
+      ref,
+      reason: 'Deleting a role',
+      action: () => ref.read(operationsRepositoryProvider).deleteRole(role.id),
+    );
     if (!context.mounted) return;
     result.fold((_) {
       ref.invalidate(rolesProvider);

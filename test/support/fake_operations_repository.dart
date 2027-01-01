@@ -1551,6 +1551,17 @@ final class FakeOperationsRepository implements OperationsRepository {
   final List<(String, String?)> invites = [];
   final List<(String, String, bool, String?)> addedMembers = [];
   bool addMemberStepUpOnce = false;
+
+  /// When set, the next team/role mutation answers
+  /// step_up_required once (then succeeds).
+  bool teamStepUpOnce = false;
+
+  bool _consumeTeamStepUp() {
+    if (!teamStepUpOnce) return false;
+    teamStepUpOnce = false;
+    return true;
+  }
+
   final List<String> revokedInvitations = [];
   final List<(String, String)> roleChanges = [];
   final List<String> removedMembers = [];
@@ -1586,6 +1597,11 @@ final class FakeOperationsRepository implements OperationsRepository {
     String? roleId,
   }) async {
     invites.add((email, roleId));
+    if (_consumeTeamStepUp()) {
+      return const Err(
+        ForbiddenFailure('Step up required', code: 'step_up_required'),
+      );
+    }
     if (writeFailure != null) return Err(writeFailure!);
     final invitation = TeamInvitation(
       JsonRecord({
@@ -1642,6 +1658,11 @@ final class FakeOperationsRepository implements OperationsRepository {
   @override
   Future<Result<void>> revokeInvitation(String id) async {
     revokedInvitations.add(id);
+    if (_consumeTeamStepUp()) {
+      return const Err(
+        ForbiddenFailure('Step up required', code: 'step_up_required'),
+      );
+    }
     if (writeFailure != null) return Err(writeFailure!);
     invitationItems = invitationItems
         .where((i) => i.id != id)
@@ -1655,6 +1676,11 @@ final class FakeOperationsRepository implements OperationsRepository {
     required String roleId,
   }) async {
     roleChanges.add((userId, roleId));
+    if (_consumeTeamStepUp()) {
+      return const Err(
+        ForbiddenFailure('Step up required', code: 'step_up_required'),
+      );
+    }
     if (writeFailure != null) return Err(writeFailure!);
     return Ok(TeamMember(JsonRecord({'user_id': userId, 'role_id': roleId})));
   }
@@ -1662,6 +1688,11 @@ final class FakeOperationsRepository implements OperationsRepository {
   @override
   Future<Result<void>> removeMember(String userId) async {
     removedMembers.add(userId);
+    if (_consumeTeamStepUp()) {
+      return const Err(
+        ForbiddenFailure('Step up required', code: 'step_up_required'),
+      );
+    }
     if (writeFailure != null) return Err(writeFailure!);
     return const Ok(null);
   }
@@ -1679,6 +1710,11 @@ final class FakeOperationsRepository implements OperationsRepository {
     required List<RoleGrant> permissions,
   }) async {
     createdRoles.add((displayName, permissions));
+    if (_consumeTeamStepUp()) {
+      return const Err(
+        ForbiddenFailure('Step up required', code: 'step_up_required'),
+      );
+    }
     if (writeFailure != null) return Err(writeFailure!);
     final role = WorkspaceRole(
       JsonRecord({
@@ -1705,6 +1741,11 @@ final class FakeOperationsRepository implements OperationsRepository {
     required List<RoleGrant> permissions,
   }) async {
     updatedRoles.add((id, displayName, permissions));
+    if (_consumeTeamStepUp()) {
+      return const Err(
+        ForbiddenFailure('Step up required', code: 'step_up_required'),
+      );
+    }
     if (writeFailure != null) return Err(writeFailure!);
     return Ok(
       WorkspaceRole(
@@ -1725,6 +1766,11 @@ final class FakeOperationsRepository implements OperationsRepository {
   @override
   Future<Result<void>> deleteRole(String id) async {
     deletedRoles.add(id);
+    if (_consumeTeamStepUp()) {
+      return const Err(
+        ForbiddenFailure('Step up required', code: 'step_up_required'),
+      );
+    }
     if (writeFailure != null) return Err(writeFailure!);
     roleItems = roleItems.where((r) => r.id != id).toList(growable: false);
     return const Ok(null);

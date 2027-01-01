@@ -4,6 +4,7 @@ import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/widgets/step_up_retry.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Create/edit a custom workspace role (roles.manage). The permission
@@ -192,18 +193,23 @@ Future<bool> showRoleEditorDialog(
           RoleGrant({'key': entry.key, 'scope': entry.value}),
       ];
       final repo = ref.read(operationsRepositoryProvider);
-      final result = existing == null
-          ? await repo.createRole(
-              displayName: name.text,
-              description: description.text,
-              permissions: permissions,
-            )
-          : await repo.updateRole(
-              existing.id,
-              displayName: name.text,
-              description: description.text,
-              permissions: permissions,
-            );
+      final result = await runWithStepUpRetry(
+        context,
+        ref,
+        reason: existing == null ? 'Creating a role' : 'Editing a role',
+        action: () => existing == null
+            ? repo.createRole(
+                displayName: name.text,
+                description: description.text,
+                permissions: permissions,
+              )
+            : repo.updateRole(
+                existing.id,
+                displayName: name.text,
+                description: description.text,
+                permissions: permissions,
+              ),
+      );
       return result.failureOrNull;
     },
   );
