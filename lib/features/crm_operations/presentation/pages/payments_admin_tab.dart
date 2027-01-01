@@ -466,7 +466,6 @@ class _RecordPaymentDialogState extends ConsumerState<_RecordPaymentDialog> {
                           '${contract.title ?? contract.id} · '
                           '${Fmt.moneyUsd(contract.contractValueUsd)}'
                           '${contract.status == null ? '' : ' · ${Fmt.humanize(contract.status)}'}',
-                          overflow: TextOverflow.ellipsis,
                         ),
                       ),
                   ],
@@ -858,20 +857,25 @@ class _EventCard extends ConsumerWidget {
           ].join('\n'),
         ),
         isThreeLine: true,
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            StatusChip(status: event.reconciliationStatus),
-            if (canManage &&
-                event.provider != null &&
-                event.eventId != null) ...[
-              const SizedBox(width: 8),
-              FilledButton.tonal(
-                onPressed: () => _reprocess(context, ref),
-                child: const Text('Reprocess'),
-              ),
+        // Bounded so the status chip wraps at large text
+        // instead of overflowing the row on a narrow phone.
+        trailing: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 200),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(child: StatusChip(status: event.reconciliationStatus)),
+              if (canManage &&
+                  event.provider != null &&
+                  event.eventId != null) ...[
+                const SizedBox(width: 8),
+                FilledButton.tonal(
+                  onPressed: () => _reprocess(context, ref),
+                  child: const Text('Reprocess'),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );
