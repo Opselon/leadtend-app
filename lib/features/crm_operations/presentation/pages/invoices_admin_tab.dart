@@ -11,6 +11,7 @@ import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/crm_operations/domain/entities/operations.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/controllers/operations_controller.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/widgets/step_up_retry.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Staff invoice lifecycle: list, detail, create, full
@@ -179,9 +180,13 @@ class _InvoicesAdminTabState extends ConsumerState<InvoicesAdminTab> {
       submitLabel: 'Create draft',
       initial: null,
       onSubmit: (input) async {
-        final result = await ref
-            .read(operationsRepositoryProvider)
-            .createAdminInvoice(input);
+        final result = await runWithStepUpRetry(
+          context,
+          ref,
+          reason: 'Creating an invoice',
+          action: () =>
+              ref.read(operationsRepositoryProvider).createAdminInvoice(input),
+        );
         return result.fold((_) => null, (failure) => failure);
       },
     );
@@ -453,9 +458,14 @@ class _InvoiceDetailDialogState extends ConsumerState<_InvoiceDetailDialog> {
       submitLabel: 'Save draft',
       initial: invoice,
       onSubmit: (input) async {
-        final result = await ref
-            .read(operationsRepositoryProvider)
-            .replaceAdminInvoice(invoice.id, input);
+        final result = await runWithStepUpRetry(
+          context,
+          ref,
+          reason: 'Editing an invoice',
+          action: () => ref
+              .read(operationsRepositoryProvider)
+              .replaceAdminInvoice(invoice.id, input),
+        );
         return result.fold((updated) {
           if (mounted) setState(() => _invoice = updated);
           return null;
@@ -480,9 +490,17 @@ class _InvoiceDetailDialogState extends ConsumerState<_InvoiceDetailDialog> {
         decoration: const InputDecoration(labelText: 'Notes'),
       ),
       onSubmit: () async {
-        final result = await ref
-            .read(operationsRepositoryProvider)
-            .patchAdminInvoice(invoice.id, invoice.toInput(notes: notes.text));
+        final result = await runWithStepUpRetry(
+          context,
+          ref,
+          reason: 'Editing invoice notes',
+          action: () => ref
+              .read(operationsRepositoryProvider)
+              .patchAdminInvoice(
+                invoice.id,
+                invoice.toInput(notes: notes.text),
+              ),
+        );
         return result.fold((updated) {
           if (mounted) setState(() => _invoice = updated);
           return null;
@@ -504,9 +522,14 @@ class _InvoiceDetailDialogState extends ConsumerState<_InvoiceDetailDialog> {
         'Only drafts can be deleted; this cannot be undone.',
       ),
       onSubmit: () async {
-        final result = await ref
-            .read(operationsRepositoryProvider)
-            .deleteAdminInvoice(invoice.id);
+        final result = await runWithStepUpRetry(
+          context,
+          ref,
+          reason: 'Deleting an invoice',
+          action: () => ref
+              .read(operationsRepositoryProvider)
+              .deleteAdminInvoice(invoice.id),
+        );
         return result.fold((_) => null, (failure) => failure);
       },
     );
@@ -529,9 +552,14 @@ class _InvoiceDetailDialogState extends ConsumerState<_InvoiceDetailDialog> {
         'The server enforces the transition and its answer is final.',
       ),
       onSubmit: () async {
-        final result = await ref
-            .read(operationsRepositoryProvider)
-            .setAdminInvoiceStatus(invoice.id, status);
+        final result = await runWithStepUpRetry(
+          context,
+          ref,
+          reason: 'Changing an invoice status',
+          action: () => ref
+              .read(operationsRepositoryProvider)
+              .setAdminInvoiceStatus(invoice.id, status),
+        );
         return result.fold((updated) {
           if (mounted) setState(() => _invoice = updated);
           return null;
@@ -553,9 +581,14 @@ class _InvoiceDetailDialogState extends ConsumerState<_InvoiceDetailDialog> {
         '${invoice.customerEmail == null ? '. No customer email is on file, so only the link is created.' : ' and is emailed to ${invoice.customerEmail} when mail is configured.'}',
       ),
       onSubmit: () async {
-        final result = await ref
-            .read(operationsRepositoryProvider)
-            .sendAdminInvoice(invoice.id);
+        final result = await runWithStepUpRetry(
+          context,
+          ref,
+          reason: 'Sending an invoice',
+          action: () => ref
+              .read(operationsRepositoryProvider)
+              .sendAdminInvoice(invoice.id),
+        );
         return result.fold((sent) {
           outcome = sent;
           if (mounted) setState(() => _invoice = sent.invoice);

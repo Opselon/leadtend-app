@@ -9,6 +9,7 @@ import 'package:leadtend_app/features/crm_operations/domain/entities/operations.
 import 'package:leadtend_app/features/crm_operations/presentation/controllers/operations_controller.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/pages/checkout_catalog_refunds_sections.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/widgets/step_up_retry.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Staff payments: recorded payments against contracts,
@@ -400,9 +401,13 @@ class _RecordPaymentDialogState extends ConsumerState<_RecordPaymentDialog> {
       _busy = true;
       _error = null;
     });
-    final result = await ref
-        .read(operationsRepositoryProvider)
-        .recordAdminPayment(input);
+    final result = await runWithStepUpRetry(
+      context,
+      ref,
+      reason: 'Recording a payment',
+      action: () =>
+          ref.read(operationsRepositoryProvider).recordAdminPayment(input),
+    );
     if (!mounted) return;
     result.fold((_) => Navigator.of(context).pop(true), (failure) {
       setState(() {
@@ -896,9 +901,14 @@ class _EventCard extends ConsumerWidget {
       ),
     );
     if (confirmed != true || !context.mounted) return;
-    final result = await ref
-        .read(operationsRepositoryProvider)
-        .reprocessUnreconciled(event.provider!, event.eventId!);
+    final result = await runWithStepUpRetry(
+      context,
+      ref,
+      reason: 'Reprocessing a payment event',
+      action: () => ref
+          .read(operationsRepositoryProvider)
+          .reprocessUnreconciled(event.provider!, event.eventId!),
+    );
     if (!context.mounted) return;
     result.fold((outcome) {
       ref.invalidate(unreconciledEventsProvider);

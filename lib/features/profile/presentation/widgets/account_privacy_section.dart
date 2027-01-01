@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
+import 'package:leadtend_app/core/design_system/step_up_retry.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/permissions/capabilities.dart';
@@ -44,9 +45,13 @@ class _AccountPrivacySectionState extends ConsumerState<AccountPrivacySection> {
     );
     if (!confirmed || !mounted) return;
     setState(() => _busy = true);
-    final result = await ref
-        .read(profileRepositoryProvider)
-        .unlinkIdentity(identity.provider);
+    final result = await runWithStepUpRetry(
+      context,
+      reason: 'Unlinking a sign-in method',
+      stepUp: ref.read(profileRepositoryProvider).stepUp,
+      action: () =>
+          ref.read(profileRepositoryProvider).unlinkIdentity(identity.provider),
+    );
     if (!mounted) return;
     setState(() => _busy = false);
     result.fold((_) {
