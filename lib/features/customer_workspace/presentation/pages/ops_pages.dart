@@ -2,7 +2,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
+import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
+import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/customer_workspace/domain/entities/workspace.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/controllers/ops_controller.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/pages/ops_audit_stock_page.dart';
@@ -770,34 +772,134 @@ class MarketingDepthPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const tabs = [
-      ('Segments', segmentsConfig),
-      ('Content', contentConfig),
-      ('Attribution', attributionsConfig),
-    ];
-    return DefaultTabController(
-      length: tabs.length,
+    return const DefaultTabController(
+      length: 4,
       child: Scaffold(
         body: Column(
           children: [
-            const PageHeader(
+            PageHeader(
               title: 'Marketing depth',
-              subtitle: 'Segments, content scheduling and attribution',
+              subtitle: 'Segments, content, attribution and calendar',
             ),
             TabBar(
               isScrollable: true,
-              tabs: [for (final (label, _) in tabs) Tab(text: label)],
+              tabs: [
+                Tab(text: 'Segments'),
+                Tab(text: 'Content'),
+                Tab(text: 'Attribution'),
+                Tab(text: 'Calendar'),
+              ],
             ),
             Expanded(
               child: TabBarView(
                 children: [
-                  for (final (_, config) in tabs)
-                    OpsResourcePage(config: config, embedded: true),
+                  OpsResourcePage(config: segmentsConfig, embedded: true),
+                  OpsResourcePage(config: contentConfig, embedded: true),
+                  OpsResourcePage(config: attributionsConfig, embedded: true),
+                  _MarketingCalendarTab(),
                 ],
               ),
             ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// Marketing calendar (GET /customer/ops/marketing/calendar,
+/// `customer.marketing.view`): campaigns and scheduled
+/// content overlapping an explicit range around today, in
+/// server start order. Without the view permission nothing
+/// is fetched, matching the audit/stock tabs.
+class _MarketingCalendarTab extends ConsumerWidget {
+  const _MarketingCalendarTab();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final caps = ref.watch(capabilitiesProvider);
+    if (!caps.has(Perm.customerMarketingView)) {
+      return const Padding(
+        padding: EdgeInsets.all(20),
+        child: EmptyState(
+          icon: Icons.lock_outline,
+          title: 'Not available for your account',
+          message:
+              'The marketing calendar needs the '
+              'customer.marketing.view permission, which your '
+              'session does not hold. Nothing was loaded.',
+        ),
+      );
+    }
+    final today = DateTime.now();
+    final from = today.subtract(const Duration(days: 30));
+    final to = today.add(const Duration(days: 90));
+    final range = (from: wireDate(from), to: wireDate(to));
+    final events = ref.watch(marketingCalendarProvider(range));
+    return RefreshIndicator(
+      onRefresh: () async => ref.invalidate(marketingCalendarProvider),
+      child: ListView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 96),
+        children: [
+          Text(
+            'Campaigns and scheduled content from '
+            '${Fmt.date(from)} to ${Fmt.date(to)}.',
+            style: Theme.of(context).textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 12),
+          events.when(
+            loading: () => const SkeletonList(rows: 4, shrinkWrap: true),
+            error: (error, _) => WorkspaceUnavailable(
+              section: 'Marketing calendar',
+              failure: asFailure(error, 'Could not load the calendar.'),
+              onRetry: () => ref.invalidate(marketingCalendarProvider),
+            ),
+            data: (page) {
+              if (page.items.isEmpty) {
+                return const EmptyState(
+                  icon: Icons.calendar_month_outlined,
+                  title: 'No marketing events in this range',
+                  message:
+                      'Campaigns with start dates and scheduled '
+                      'content will appear here.',
+                );
+              }
+              return Column(
+                children: [
+                  for (final event in page.items)
+                    Card(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      child: ListTile(
+                        minTileHeight: 64,
+                        leading: Icon(
+                          event.str('event_kind') == 'content'
+                              ? Icons.article_outlined
+                              : Icons.campaign_outlined,
+                        ),
+                        title: Text(event.str('title') ?? 'Untitled'),
+                        subtitle: Text(
+                          [
+                            Fmt.humanize(event.str('event_kind')),
+                            if (event.str('channel') != null)
+                              Fmt.humanize(event.str('channel')),
+                            if (event.str('status') != null)
+                              Fmt.humanize(event.str('status')),
+                            if (event.date('starts_at') != null)
+                              Fmt.dateTime(event.date('starts_at')),
+                            if (event.date('ends_at') != null &&
+                                event.date('ends_at') !=
+                                    event.date('starts_at'))
+                              'until ${Fmt.dateTime(event.date('ends_at'))}',
+                          ].join(' · '),
+                        ),
+                      ),
+                    ),
+                ],
+              );
+            },
+          ),
+        ],
       ),
     );
   }

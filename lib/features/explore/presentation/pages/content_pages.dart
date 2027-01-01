@@ -824,8 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Open any quote or invoice to see its lines and receipts',
+  'Delete draft documents you no longer need',
+  'See campaigns and scheduled content on a marketing calendar',
   'Create purchase orders against active contracts',
-  'Or order directly from qualified suppliers',
-  'Drafts stay private until you issue them',
-  'Open a shared invoice or analysis link in the app',
 ];

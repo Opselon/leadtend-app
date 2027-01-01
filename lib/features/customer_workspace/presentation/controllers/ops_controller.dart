@@ -28,6 +28,23 @@ final opsReportProvider = FutureProvider.autoDispose.family<JsonMap, String>((
   return value;
 });
 
+/// Inclusive `yyyy-mm-dd` range for the marketing calendar.
+typedef MarketingCalendarRange = ({String from, String to});
+
+/// Marketing calendar events (GET /customer/ops/marketing/
+/// calendar, `customer.marketing.view`) for one explicit
+/// range, in server start order. Callers gate the fetch on
+/// the view permission; failures surface as AsyncError.
+final marketingCalendarProvider = FutureProvider.autoDispose
+    .family<Page<JsonMap>, MarketingCalendarRange>((ref, range) async {
+      final result = await ref
+          .watch(opsRepositoryProvider)
+          .marketingCalendar(from: range.from, to: range.to);
+      final value = result.valueOrNull;
+      if (value == null) throw result.failureOrNull!;
+      return value;
+    });
+
 /// Inventory items for order/document line pickers (API).
 final opsItemsProvider = FutureProvider.autoDispose<List<JsonMap>>((ref) async {
   final api = ref.watch(apiClientProvider);

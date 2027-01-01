@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.95.0 — Document detail, receipts, draft delete, marketing calendar
+
+- Four unwired operations are wired end-to-end (coverage
+  571/688 → 575/688 backend operations; denominator
+  508 paths / 688 operations): GET
+  /api/v1/customer/ops/documents/{id} and GET
+  /api/v1/customer/ops/documents/{id}/payments
+  (`customer.accounting.view`) — tapping a quote, invoice,
+  bill or credit note now opens a fresh detail with its
+  lines, server-computed subtotal/discount/tax/total/paid/
+  balance and its receipts, with an honest empty state when
+  nothing was paid yet. DELETE
+  /api/v1/customer/ops/documents/{id}
+  (`customer.accounting.manage`) deletes drafts only, behind
+  a confirmation explaining issued documents are voided
+  instead; view-only sessions see no delete affordance and
+  server refusals render verbatim. GET
+  /api/v1/customer/ops/marketing/calendar
+  (`customer.marketing.view`) adds a Calendar tab to
+  Marketing depth listing campaigns and scheduled content
+  from 30 days ago to 90 days ahead, labelled with that
+  range; without the view permission nothing is fetched.
+- RFQ and quotation amounts typed with a comma decimal
+  (for example 19,99) are now rejected with guidance to use
+  a dot, instead of being silently mispriced as 1999.00.
+
 ## 0.94.0 — B2B purchase-order creation
 
 - One unwired operation is wired end-to-end (coverage
