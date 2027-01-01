@@ -454,7 +454,7 @@ void main() {
       final notes = tester.widget<WorkspaceField>(
         find.byKey(const Key('contact-edit-notes')),
       );
-      expect(notes.controller?.text, 'Fresh contact note');
+      expect(notes.controller.text, 'Fresh contact note');
       await tester.enterText(
         find.byKey(const Key('contact-edit-name')),
         'Fixture Buyer Renamed',
