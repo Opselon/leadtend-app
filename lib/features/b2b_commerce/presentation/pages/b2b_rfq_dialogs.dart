@@ -13,8 +13,13 @@ import 'package:material_ui/material_ui.dart';
 /// `customer.b2b.manage` (checked by the caller); the backend
 /// re-validates permission, business role and every field.
 
+/// Parses a typed amount to minor units. A comma is
+/// rejected (returns null and the caller explains) instead of
+/// stripped: `19,99` must never silently become 1999.00.
 int? _minorOf(String text) {
-  final value = double.tryParse(text.trim().replaceAll(',', ''));
+  final trimmed = text.trim();
+  if (trimmed.contains(',')) return null;
+  final value = double.tryParse(trimmed);
   return value == null ? null : (value * 100).round();
 }
 
@@ -209,6 +214,14 @@ class _CreateRfqDialogState extends State<_CreateRfqDialog> {
   }
 
   Future<void> _submit() async {
+    if (_budget.text.contains(',')) {
+      setState(
+        () => _error =
+            'Use a dot for decimal amounts (for example 19.99), '
+            'not a comma.',
+      );
+      return;
+    }
     if (_budget.text.trim().isNotEmpty && _minorOf(_budget.text) == null) {
       setState(() => _error = 'Budget must be a number.');
       return;
@@ -603,6 +616,14 @@ class _RfqDetailDialogState extends State<_RfqDetailDialog> {
   }
 
   Future<void> _quote() async {
+    if (_quoteLines.any((line) => line.price.text.contains(','))) {
+      setState(
+        () => _error =
+            'Use a dot for decimal prices (for example 19.99), '
+            'not a comma.',
+      );
+      return;
+    }
     if (_leadTime.text.trim().isNotEmpty &&
         int.tryParse(_leadTime.text.trim()) == null) {
       setState(() => _error = 'Lead time must be a whole number of days.');

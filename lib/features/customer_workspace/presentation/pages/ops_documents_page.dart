@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/design_system.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
+import 'package:leadtend_app/core/permissions/capabilities.dart';
 import 'package:leadtend_app/core/utils/format.dart';
+import 'package:leadtend_app/features/auth/auth.dart';
 import 'package:leadtend_app/features/customer_workspace/domain/entities/workspace.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/controllers/ops_controller.dart';
 import 'package:leadtend_app/features/customer_workspace/presentation/widgets/workspace_widgets.dart';
@@ -148,6 +150,24 @@ class _DocumentsPageState extends ConsumerState<DocumentsPage> {
     if (created == true) _refresh();
   }
 
+  Future<void> _openDetail(JsonMap doc) async {
+    final canManage = ref
+        .read(capabilitiesProvider)
+        .has(Perm.customerAccountingManage);
+    final deleted = await showDialog<bool>(
+      context: context,
+      builder: (_) => _DocumentDetailDialog(
+        documentId: doc.str('id') ?? '',
+        canManage: canManage,
+      ),
+    );
+    if (deleted == true && mounted) {
+      _refresh();
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Draft deleted')));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final docs = ref.watch(opsListProvider(_filter));
@@ -247,6 +267,7 @@ class _DocumentsPageState extends ConsumerState<DocumentsPage> {
                         margin: const EdgeInsets.only(bottom: 10),
                         child: ListTile(
                           minTileHeight: 64,
+                          onTap: () => _openDetail(doc),
                           title: Text(
                             '${Fmt.humanize(kind)} ${doc.str('number') ?? ''}',
                           ),
@@ -322,6 +343,270 @@ class _DocumentsPageState extends ConsumerState<DocumentsPage> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Document detail fetched fresh on open: lines and
+/// server-computed totals (GET /customer/ops/documents/{id})
+/// plus receipts (GET .../documents/{id}/payments), both
+/// `customer.accounting.view`. Deleting is offered only for
+/// a draft and only with `customer.accounting.manage`; the
+/// server re-validates and its refusal renders verbatim.
+class _DocumentDetailDialog extends ConsumerStatefulWidget {
+  const _DocumentDetailDialog({
+    required this.documentId,
+    required this.canManage,
+  });
+
+  final String documentId;
+  final bool canManage;
+
+  @override
+  ConsumerState<_DocumentDetailDialog> createState() =>
+      _DocumentDetailDialogState();
+}
+
+class _DocumentDetailDialogState extends ConsumerState<_DocumentDetailDialog> {
+  bool _loading = true;
+  bool _deleting = false;
+  JsonMap? _detail;
+  List<JsonMap> _receipts = const [];
+  String? _detailError;
+  String? _receiptsError;
+  String? _deleteError;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final repo = ref.read(opsRepositoryProvider);
+    // Both fetches start together; each failure renders
+    // verbatim in its own section.
+    final detailFuture = repo.documentDetail(widget.documentId);
+    final paymentsFuture = repo.documentPayments(widget.documentId);
+    final detailResult = await detailFuture;
+    final paymentsResult = await paymentsFuture;
+    if (!mounted) return;
+    setState(() {
+      _loading = false;
+      detailResult.fold(
+        (detail) => _detail = detail,
+        (failure) => _detailError = failure.message,
+      );
+      paymentsResult.fold(
+        (page) => _receipts = page.items,
+        (failure) => _receiptsError = failure.message,
+      );
+    });
+  }
+
+  Future<void> _confirmDelete(JsonMap detail) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete this draft?'),
+        content: const Text(
+          'Only draft documents can be deleted. An issued '
+          'document cannot be deleted — void it instead. '
+          'Deleting this draft cannot be undone.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete draft'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+    setState(() {
+      _deleting = true;
+      _deleteError = null;
+    });
+    final result = await ref
+        .read(opsRepositoryProvider)
+        .deleteDocument(widget.documentId);
+    if (!mounted) return;
+    result.fold((_) => Navigator.pop(context, true), (failure) {
+      setState(() {
+        _deleting = false;
+        _deleteError = failure.message;
+      });
+    });
+  }
+
+  String _quantity(double? value) {
+    if (value == null) return '—';
+    return value == value.roundToDouble()
+        ? value.toInt().toString()
+        : value.toString();
+  }
+
+  Widget _totalRow(String label, JsonMap detail, String key) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 4),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [Text(label), Text(_money(detail, key))],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final detail = _detail;
+    final theme = Theme.of(context);
+    final party =
+        detail?.str('party_name') ?? detail?.nested('party').str('name');
+    final canDelete =
+        widget.canManage && detail != null && detail.str('status') == 'draft';
+    return AlertDialog(
+      title: Text(
+        detail == null
+            ? 'Document'
+            : '${Fmt.humanize(detail.str('kind'))} '
+                  '${detail.str('number') ?? ''}',
+      ),
+      content: SizedBox(
+        width: 520,
+        child: SingleChildScrollView(
+          child: _loading
+              ? const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 24),
+                  child: Center(child: CircularProgressIndicator()),
+                )
+              : Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_detailError != null)
+                      Text(
+                        _detailError!,
+                        style: TextStyle(color: theme.colorScheme.error),
+                      )
+                    else if (detail != null) ...[
+                      Text(
+                        [
+                          Fmt.humanize(detail.str('status')),
+                          ?party,
+                          if (detail.str('issued_on') != null)
+                            'Issued ${Fmt.date(detail.date('issued_on'))}',
+                          if (detail.str('due_on') != null)
+                            'Due ${Fmt.date(detail.date('due_on'))}',
+                        ].join(' · '),
+                      ),
+                      if (detail.str('notes') != null) ...[
+                        const SizedBox(height: 8),
+                        Text(detail.str('notes')!),
+                      ],
+                      const SizedBox(height: 16),
+                      Text('Lines', style: theme.textTheme.titleSmall),
+                      if (detail.nestedList('lines').isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8),
+                          child: Text('No lines on this document.'),
+                        ),
+                      for (final line in detail.nestedList('lines'))
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          dense: true,
+                          title: Text(line.str('description') ?? 'Item'),
+                          subtitle: Text(
+                            '${_quantity(line.decimal('quantity'))} × '
+                            '${Fmt.moneyMinor(line.integer('unit_price_minor'), currency: detail.str('currency'))}'
+                            ' · tax ${Fmt.percent((line.integer('tax_rate_bps') ?? 0) / 100)}'
+                            ' (${Fmt.moneyMinor(line.integer('line_tax_minor'), currency: detail.str('currency'))})',
+                          ),
+                          trailing: Text(
+                            Fmt.moneyMinor(
+                              line.integer('line_subtotal_minor'),
+                              currency: detail.str('currency'),
+                            ),
+                          ),
+                        ),
+                      const Divider(height: 24),
+                      _totalRow('Subtotal', detail, 'subtotal_minor'),
+                      _totalRow('Discount', detail, 'discount_minor'),
+                      _totalRow('Tax', detail, 'tax_minor'),
+                      _totalRow('Total', detail, 'total_minor'),
+                      _totalRow('Paid', detail, 'paid_minor'),
+                      _totalRow('Balance', detail, 'balance_minor'),
+                    ],
+                    const SizedBox(height: 16),
+                    Text('Receipts', style: theme.textTheme.titleSmall),
+                    if (_receiptsError != null)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: Text(
+                          _receiptsError!,
+                          style: TextStyle(color: theme.colorScheme.error),
+                        ),
+                      )
+                    else if (_receipts.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.only(top: 8),
+                        child: Text('No payments recorded yet.'),
+                      )
+                    else
+                      for (final receipt in _receipts)
+                        ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          dense: true,
+                          title: Text(
+                            [
+                              Fmt.humanize(receipt.str('kind')),
+                              if (receipt.str('receipt_number') != null)
+                                receipt.str('receipt_number')!,
+                            ].join(' · '),
+                          ),
+                          subtitle: Text(
+                            [
+                              if (receipt.str('method') != null)
+                                Fmt.humanize(receipt.str('method')),
+                              if (receipt.str('paid_on') != null)
+                                Fmt.date(receipt.date('paid_on')),
+                              if (receipt.str('notes') != null)
+                                receipt.str('notes')!,
+                            ].join(' · '),
+                          ),
+                          trailing: Text(
+                            Fmt.moneyMinor(
+                              receipt.integer('amount_minor'),
+                              currency: receipt.str('currency'),
+                            ),
+                          ),
+                        ),
+                    if (_deleteError != null) ...[
+                      const SizedBox(height: 12),
+                      Text(
+                        _deleteError!,
+                        style: TextStyle(color: theme.colorScheme.error),
+                      ),
+                    ],
+                  ],
+                ),
+        ),
+      ),
+      actions: [
+        if (canDelete)
+          TextButton.icon(
+            onPressed: _deleting ? null : () => _confirmDelete(detail),
+            icon: const Icon(Icons.delete_outline),
+            label: Text(_deleting ? 'Deleting…' : 'Delete draft'),
+          ),
+        TextButton(
+          onPressed: _deleting ? null : () => Navigator.pop(context, false),
+          child: const Text('Close'),
+        ),
+      ],
     );
   }
 }
