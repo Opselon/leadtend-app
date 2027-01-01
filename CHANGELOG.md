@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.104.0 — Admin and CRM surfaces hold up at large text sizes
+
+- Accessibility probe extended to the high-traffic staff surfaces
+  — CRM dashboard, leads, pipeline, analytics and operations —
+  at 360dp and 1280dp, text scale 1.3x/2.0x, light and dark,
+  plus tap-target and labeled-target guidelines (30 checks).
+  Operations was clean (6/6); the other four surfaces overflowed
+  (19 of the first 30 checks failed). Real defects fixed at the
+  shared level, text never clamped: (1) `DonutChart` squeezed its
+  legend beside the fixed-size donut, so legend values overflowed
+  on a 360dp phone even at 1.3x text — below 410dp the legend now
+  stacks under the chart; (2) `RankedBars` kept a fixed 130dp
+  label column beside the bar and value, overflowing by up to
+  53px at 2.0x — below 400dp label and value sit above a
+  full-width bar; (3) the analytics coverage row could not wrap
+  its detail text (25px overflow at 2.0x) — it is now flexible
+  and wraps; (4) lead cards and pipeline opportunity rows used
+  `ListTile`, which caps the trailing slot at the tile height, so
+  the price/status and status/amount columns overflowed at large
+  text — both are now plain rows that grow with their content.
+  Regression coverage: `test/a11y/admin_large_text_test.dart`.
+  Coverage unchanged at 590/688 backend operations (508 paths /
+  688 operations); no new endpoints, no new permissions.
+
 ## 0.103.0 — Customer surfaces hold up at large text sizes
 
 - Accessibility probe extended to the high-traffic customer
