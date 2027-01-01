@@ -10,6 +10,7 @@ import 'package:leadtend_app/features/crm_operations/domain/entities/operations.
 import 'package:leadtend_app/features/crm_operations/presentation/controllers/operations_controller.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/admin_form_dialog.dart';
 import 'package:leadtend_app/features/crm_operations/presentation/widgets/role_editor_dialog.dart';
+import 'package:leadtend_app/features/crm_operations/presentation/widgets/team_member_add_dialog.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Team, invitations and roles administration (issue #12).
@@ -78,10 +79,21 @@ class _MembersSection extends ConsumerWidget {
           ? 'Invite people and assign workspace roles'
           : 'Workspace members and their roles (read-only)',
       trailing: canManage
-          ? FilledButton.icon(
-              onPressed: () => _invite(context, ref),
-              icon: const Icon(Icons.person_add_outlined),
-              label: const Text('Invite'),
+          ? Wrap(
+              spacing: 8,
+              children: [
+                OutlinedButton.icon(
+                  key: const Key('team-add-member'),
+                  onPressed: () => _addMember(context, ref),
+                  icon: const Icon(Icons.person_add_alt_outlined),
+                  label: const Text('Add member'),
+                ),
+                FilledButton.icon(
+                  onPressed: () => _invite(context, ref),
+                  icon: const Icon(Icons.person_add_outlined),
+                  label: const Text('Invite'),
+                ),
+              ],
             )
           : null,
       child: team.when(
@@ -247,6 +259,13 @@ class _MembersSection extends ConsumerWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _addMember(BuildContext context, WidgetRef ref) async {
+    final saved = await showTeamMemberAddDialog(context, ref);
+    if (!saved || !context.mounted) return;
+    ref.invalidate(teamProvider);
+    showSnack(context, 'Team member added.');
   }
 
   Future<void> _invite(BuildContext context, WidgetRef ref) async {

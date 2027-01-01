@@ -824,8 +824,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Add a team member directly, without waiting for an invitation',
+  'Set your business timezone, currency and email notifications',
   'Tap any business record to see its fresh details',
-  'Open purchase and sales orders to see lines and totals',
   'Open any quote or invoice to see its lines and receipts',
-  'See campaigns and scheduled content on a marketing calendar',
 ];

@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.97.0 — Direct team-member add and business settings
+
+- Two unwired operations are wired end-to-end (coverage
+  588/688 → 590/688 backend operations; denominator recounted
+  508 paths / 688 operations). POST /api/v1/team
+  (`team.manage` + fresh step-up, verified in the private
+  backend handler and middleware): owners/admins can add a
+  member directly from the Team tab — a brand-new email
+  creates the account with a temporary password entered in
+  the dialog (sent once, never stored), an existing account
+  is attached as-is; role picker only with `roles.view`,
+  step-up prompt with one retry, delegation/owner refusals
+  verbatim. PUT /api/v1/customer/businesses/{id}/settings
+  (`customer.businesses.manage` + owner/admin membership):
+  the previously caller-less repository method now backs a
+  Settings dialog on each business card (timezone, 3-letter
+  currency, email notifications — only the server-allowlisted
+  keys are sent; unset values stay unset).
+
 ## 0.96.0 — Fresh record details for business operations
 
 - Thirteen unwired operations are wired end-to-end (coverage
