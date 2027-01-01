@@ -842,8 +842,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Staff edit, decision, generate, convert and picker dialogs checked at large text sizes',
+  'Customer billing, booking and order dialogs checked at large text sizes',
+  'Long account and lead names in the opportunity picker wrap in full',
   'Lead, contact, account, opportunity, submission, segment, task, approval and support thread pages checked at large text sizes',
-  'Custom field values on lead, contact and account pages wrap in full instead of breaking the row',
-  'Segment preview button fits narrow phones at large text sizes',
-  'Templates, domain checks, records, sender profiles, support inbox and content checked at large text sizes',
 ];
