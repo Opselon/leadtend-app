@@ -488,10 +488,14 @@ class _CandidateCard extends ConsumerWidget {
                   size: 16,
                 ),
                 const SizedBox(width: 6),
-                Text(
-                  candidate.hasApprovedDraft
-                      ? 'Approved draft ready'
-                      : 'No approved draft yet',
+                // Flexible so the label wraps instead of
+                // overflowing the card at large text sizes.
+                Expanded(
+                  child: Text(
+                    candidate.hasApprovedDraft
+                        ? 'Approved draft ready'
+                        : 'No approved draft yet',
+                  ),
                 ),
               ],
             ),

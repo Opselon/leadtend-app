@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.105.0 — Directory, growth, enrichment and outreach hold up at large text
+
+- Accessibility probe extended to the remaining named staff
+  surfaces — directory (contacts and accounts), growth (inbox,
+  segments, sender profiles), enrichment (coverage, decision
+  makers, edges), outreach (queue, first batch, suppressions) and
+  enrichment jobs: 12 tabs, 72 checks (360dp at 1.3x/2.0x light
+  and dark, 1280dp at 2.0x dark, tap-target and labeled-target
+  guidelines), each tab proven rendered by a content marker and a
+  tall phone viewport so sliver rows below the fold are built.
+  Directory, enrichment and enrichment jobs were clean; 20 of the
+  first 72 checks failed, traced to two real defects, text never
+  clamped: (1) growth inbox rows used `ListTile`, which caps the
+  trailing slot at the tile height, so the status chip + date
+  column overflowed by 8px at 1.3x text and 32px at 2.0x on
+  phone and desktop — now a plain row that grows with content;
+  (2) the outreach first-batch candidate card kept its draft
+  status in a non-flexible row, overflowing 7.9px at 2.0x/360dp
+  — the label now wraps. Regression coverage:
+  `test/a11y/staff_directory_growth_large_text_test.dart`.
+  Remaining unprobed staff list surfaces (14: negotiation, AI,
+  prospecting, intelligence, BI, insights, library, email
+  templates, communication templates, email domain checks,
+  records, sender profiles, support inbox, content admin) plus
+  the enrichment lead-audit and outreach settings tabs are the
+  next probe denominator. Coverage unchanged at 590/688 backend
+  operations (508 paths / 688 operations); no new endpoints, no
+  new permissions.
+
 ## 0.104.0 — Admin and CRM surfaces hold up at large text sizes
 
 - Accessibility probe extended to the high-traffic staff surfaces
