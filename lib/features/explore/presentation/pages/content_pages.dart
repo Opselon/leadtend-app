@@ -842,8 +842,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'API key, webhook, two-factor, data-rights and sign-in dialogs checked at large text sizes',
+  'Account settings and Google sign-in dialogs checked at large text sizes',
+  'Buttons keep their full tap target on Windows and desktop',
   'Team, pricing, invoice, payment, booking and bulk-action dialogs checked at large text sizes',
-  'Long role names and status labels wrap in full instead of overflowing their rows',
-  'Invoice line items give the quantity field a full-size tap target',
-  'Staff edit, decision, generate, convert and picker dialogs checked at large text sizes',
 ];
