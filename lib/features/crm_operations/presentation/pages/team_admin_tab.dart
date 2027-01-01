@@ -45,6 +45,11 @@ class TeamAdminTab extends ConsumerWidget {
                   const _MembersSection(),
                   const SizedBox(height: 16),
                 ],
+                if (!capabilities.has(Perm.teamView) &&
+                    capabilities.has(Perm.teamManage)) ...[
+                  const _ManageActionsSection(),
+                  const SizedBox(height: 16),
+                ],
                 if (capabilities.has(Perm.teamManage)) ...[
                   const _InvitationsSection(),
                   const SizedBox(height: 16),
@@ -57,6 +62,133 @@ class TeamAdminTab extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Add/invite actions for `team.manage` holders who lack
+/// `team.view`: the members list (and its buttons) is not
+/// rendered for them, but POST /team and invitations need only
+/// `team.manage`, so the actions stay reachable here. Nothing
+/// is fetched by this section.
+class _ManageActionsSection extends ConsumerWidget {
+  const _ManageActionsSection();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return SectionCard(
+      title: 'Team management',
+      subtitle: 'Add a member directly or send an invitation',
+      child: Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          OutlinedButton.icon(
+            key: const Key('team-add-member'),
+            onPressed: () => _addTeamMemberAction(context, ref),
+            icon: const Icon(Icons.person_add_alt_outlined),
+            label: const Text('Add member'),
+          ),
+          FilledButton.icon(
+            onPressed: () => _inviteTeamMemberAction(context, ref),
+            icon: const Icon(Icons.person_add_outlined),
+            label: const Text('Invite'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+Future<void> _addTeamMemberAction(BuildContext context, WidgetRef ref) async {
+  final saved = await showTeamMemberAddDialog(context, ref);
+  if (!saved || !context.mounted) return;
+  ref.invalidate(teamProvider);
+  showSnack(context, 'Team member added.');
+}
+
+Future<void> _inviteTeamMemberAction(
+  BuildContext context,
+  WidgetRef ref,
+) async {
+  final canPickRole = ref.read(capabilitiesProvider).has(Perm.rolesView);
+  List<WorkspaceRole> roles = const [];
+  if (canPickRole) {
+    final result = await ref.read(operationsRepositoryProvider).roles();
+    if (!context.mounted) return;
+    final failure = result.failureOrNull;
+    if (failure != null) {
+      showSnack(context, failure.message);
+      return;
+    }
+    roles = result.valueOrNull ?? const [];
+  }
+  if (!context.mounted) return;
+  final email = TextEditingController();
+  String? roleId;
+  TeamInvitation? created;
+  final saved = await showAdminFormDialog(
+    context,
+    title: 'Invite team member',
+    submitLabel: 'Send invitation',
+    onDispose: email.dispose,
+    builder: () => StatefulBuilder(
+      builder: (context, setDialogState) => Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          TextField(
+            controller: email,
+            keyboardType: TextInputType.emailAddress,
+            autofillHints: const [AutofillHints.email],
+            decoration: const InputDecoration(labelText: 'Email'),
+          ),
+          const SizedBox(height: 12),
+          if (canPickRole)
+            DropdownButtonFormField<String>(
+              isExpanded: true,
+              initialValue: roleId,
+              decoration: const InputDecoration(labelText: 'Role'),
+              items: [
+                for (final role in roles)
+                  DropdownMenuItem(
+                    value: role.id,
+                    child: Text(role.displayName),
+                  ),
+              ],
+              onChanged: (value) => setDialogState(() => roleId = value),
+            )
+          else
+            const Text(
+              'The server assigns its default role for this invitation.',
+            ),
+          const SizedBox(height: 8),
+          const Text(
+            'The invitation link is emailed by the server; it is never '
+            'shown in the app.',
+          ),
+        ],
+      ),
+    ),
+    onSubmit: () async {
+      if (!email.text.contains('@')) {
+        return const ValidationFailure('Enter a valid email address.');
+      }
+      final result = await ref
+          .read(operationsRepositoryProvider)
+          .invite(email: email.text, roleId: roleId);
+      created = result.valueOrNull;
+      return result.failureOrNull;
+    },
+  );
+  if (!saved || !context.mounted) return;
+  ref.invalidate(invitationsProvider);
+  final delivery = created?.emailDelivery;
+  showSnack(context, switch (delivery) {
+    'sent' => 'Invitation created and emailed.',
+    'not_configured' =>
+      'Invitation created, but email is not configured on the server.',
+    'failed' => 'Invitation created, but the email failed to send.',
+    _ => 'Invitation created.',
+  });
 }
 
 class _MembersSection extends ConsumerWidget {
@@ -84,12 +216,12 @@ class _MembersSection extends ConsumerWidget {
               children: [
                 OutlinedButton.icon(
                   key: const Key('team-add-member'),
-                  onPressed: () => _addMember(context, ref),
+                  onPressed: () => _addTeamMemberAction(context, ref),
                   icon: const Icon(Icons.person_add_alt_outlined),
                   label: const Text('Add member'),
                 ),
                 FilledButton.icon(
-                  onPressed: () => _invite(context, ref),
+                  onPressed: () => _inviteTeamMemberAction(context, ref),
                   icon: const Icon(Icons.person_add_outlined),
                   label: const Text('Invite'),
                 ),
@@ -259,96 +391,6 @@ class _MembersSection extends ConsumerWidget {
         ],
       ),
     );
-  }
-
-  Future<void> _addMember(BuildContext context, WidgetRef ref) async {
-    final saved = await showTeamMemberAddDialog(context, ref);
-    if (!saved || !context.mounted) return;
-    ref.invalidate(teamProvider);
-    showSnack(context, 'Team member added.');
-  }
-
-  Future<void> _invite(BuildContext context, WidgetRef ref) async {
-    final canPickRole = ref.read(capabilitiesProvider).has(Perm.rolesView);
-    List<WorkspaceRole> roles = const [];
-    if (canPickRole) {
-      final result = await ref.read(operationsRepositoryProvider).roles();
-      if (!context.mounted) return;
-      final failure = result.failureOrNull;
-      if (failure != null) {
-        showSnack(context, failure.message);
-        return;
-      }
-      roles = result.valueOrNull ?? const [];
-    }
-    if (!context.mounted) return;
-    final email = TextEditingController();
-    String? roleId;
-    TeamInvitation? created;
-    final saved = await showAdminFormDialog(
-      context,
-      title: 'Invite team member',
-      submitLabel: 'Send invitation',
-      onDispose: email.dispose,
-      builder: () => StatefulBuilder(
-        builder: (context, setDialogState) => Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            TextField(
-              controller: email,
-              keyboardType: TextInputType.emailAddress,
-              autofillHints: const [AutofillHints.email],
-              decoration: const InputDecoration(labelText: 'Email'),
-            ),
-            const SizedBox(height: 12),
-            if (canPickRole)
-              DropdownButtonFormField<String>(
-                isExpanded: true,
-                initialValue: roleId,
-                decoration: const InputDecoration(labelText: 'Role'),
-                items: [
-                  for (final role in roles)
-                    DropdownMenuItem(
-                      value: role.id,
-                      child: Text(role.displayName),
-                    ),
-                ],
-                onChanged: (value) => setDialogState(() => roleId = value),
-              )
-            else
-              const Text(
-                'The server assigns its default role for this invitation.',
-              ),
-            const SizedBox(height: 8),
-            const Text(
-              'The invitation link is emailed by the server; it is never '
-              'shown in the app.',
-            ),
-          ],
-        ),
-      ),
-      onSubmit: () async {
-        if (!email.text.contains('@')) {
-          return const ValidationFailure('Enter a valid email address.');
-        }
-        final result = await ref
-            .read(operationsRepositoryProvider)
-            .invite(email: email.text, roleId: roleId);
-        created = result.valueOrNull;
-        return result.failureOrNull;
-      },
-    );
-    if (!saved || !context.mounted) return;
-    ref.invalidate(invitationsProvider);
-    final delivery = created?.emailDelivery;
-    showSnack(context, switch (delivery) {
-      'sent' => 'Invitation created and emailed.',
-      'not_configured' =>
-        'Invitation created, but email is not configured on the server.',
-      'failed' => 'Invitation created, but the email failed to send.',
-      _ => 'Invitation created.',
-    });
   }
 
   Future<void> _changeRole(

@@ -267,6 +267,31 @@ void main() {
       expect(fake.addedMembers, isEmpty);
     });
 
+    testWidgets('team.manage without team.view can still add', (tester) async {
+      final fake = FakeOperationsRepository();
+      await tester.pumpWidget(_teamApp(fake, ['team.manage']));
+      await tester.pumpAndSettle();
+      // Members list is not fetched without team.view, but the
+      // add action (team.manage only server-side) is reachable.
+      expect(fake.teamCalls, 0);
+      expect(find.byKey(const Key('team-add-member')), findsOneWidget);
+      await tester.tap(find.byKey(const Key('team-add-member')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.byKey(const Key('team-add-email')),
+        'direct@example.test',
+      );
+      await tester.enterText(
+        find.byKey(const Key('team-add-name')),
+        'Direct Person',
+      );
+      await tester.tap(find.text('Add member').last);
+      await tester.pumpAndSettle();
+      expect(fake.addedMembers, [
+        ('direct@example.test', 'Direct Person', false, null),
+      ]);
+    });
+
     testWidgets('server refusal shows verbatim and dialog stays', (
       tester,
     ) async {
