@@ -1,5 +1,34 @@
 # Changelog
 
+## 0.108.0 — Staff detail pages at large text
+
+- Accessibility probe extended to the staff detail pages — lead
+  (every permission-gated section, drafts and proposals
+  expanded), contact, account, opportunity, submission,
+  segment (matching-lead preview loaded), task, approval
+  (proposal draft) and the staff support thread: 9 pages, 54
+  checks (360dp at 1.3x/2.0x light and dark, 1280dp at 2.0x
+  dark, tap-target and labeled-target guidelines), each page
+  proven rendered by per-section content markers, with a tall
+  phone viewport so sections below the fold are built and a
+  hard failure if any section renders its load-error state.
+  Opportunity, submission, task and support thread were clean;
+  26 of the first 54 checks failed — 6 were the probe harness
+  missing the production router the approval page reads while
+  building, and the rest traced to two real defects, text
+  never clamped: (1) custom-field values sat in a ListTile
+  trailing slot on the lead, contact and account pages, so a
+  long stored value consumed the whole tile width and crashed
+  layout at every text size — label, help text and value now
+  stack in a plain growing row and wrap in full; (2) the
+  segment preview button sat in a non-flexible row and
+  overflowed a 360dp phone by 48px at 2.0x text — the row now
+  wraps. Regression coverage:
+  `test/a11y/staff_detail_pages_large_text_test.dart`. Every
+  staff list surface and staff detail page is now probed.
+  Coverage unchanged at 590/688 backend operations (508 paths
+  / 688 operations); no new endpoints, no new permissions.
+
 ## 0.107.0 — Templates, domain checks, records, sender profiles, support inbox and content at large text
 
 - Accessibility probe completed for the remaining staff list

@@ -842,8 +842,8 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
+  'Lead, contact, account, opportunity, submission, segment, task, approval and support thread pages checked at large text sizes',
+  'Custom field values on lead, contact and account pages wrap in full instead of breaking the row',
+  'Segment preview button fits narrow phones at large text sizes',
   'Templates, domain checks, records, sender profiles, support inbox and content checked at large text sizes',
-  'Support conversation subjects and previews wrap in full instead of being cut off',
-  'Sender profile handles and links stay copyable with proper tap targets',
-  'Negotiation, AI, prospecting, intelligence, BI, insights and library checked at large text sizes',
 ];

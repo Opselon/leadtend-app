@@ -71,20 +71,39 @@ class CustomFieldValuesSection extends ConsumerWidget {
                 : Column(
                     children: [
                       for (final definition in data.definitions)
-                        ListTile(
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            definition.required
-                                ? '${definition.label} *'
-                                : definition.label,
-                          ),
-                          subtitle: definition.helpText == null
-                              ? null
-                              : Text(definition.helpText!),
-                          trailing: Text(
-                            displayCustomFieldValue(
-                              data.values[definition.key],
-                            ),
+                        // Plain growing row, not a ListTile: a long
+                        // stored value in the trailing slot consumes
+                        // the whole tile width at large text sizes
+                        // and crashes layout. Label, help and value
+                        // stack and wrap in full instead.
+                        Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 8),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                definition.required
+                                    ? '${definition.label} *'
+                                    : definition.label,
+                                style: Theme.of(context).textTheme.titleSmall,
+                              ),
+                              if (definition.helpText != null)
+                                Text(
+                                  definition.helpText!,
+                                  style: Theme.of(context).textTheme.bodySmall
+                                      ?.copyWith(
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
+                                      ),
+                                ),
+                              const SizedBox(height: 2),
+                              Text(
+                                displayCustomFieldValue(
+                                  data.values[definition.key],
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                     ],
