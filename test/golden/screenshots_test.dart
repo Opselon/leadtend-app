@@ -40,6 +40,8 @@ import 'package:leadtend_app/features/services/presentation/pages/service_detail
 import 'package:leadtend_app/features/services/presentation/pages/services_page.dart';
 import 'package:leadtend_app/features/settings/domain/entities/app_settings.dart';
 import 'package:leadtend_app/features/settings/domain/repositories/settings_repository.dart';
+import 'package:leadtend_app/features/shared_documents/domain/shared_documents.dart';
+import 'package:leadtend_app/features/shared_documents/domain/shared_documents_repository.dart';
 import 'package:leadtend_app/features/support/domain/entities/support.dart';
 import 'package:leadtend_app/features/support/domain/repositories/support_repository.dart';
 import 'package:leadtend_app/features/support/presentation/pages/support_page.dart';
@@ -219,6 +221,29 @@ final class _Settings implements SettingsRepository {
   Future<void> save(AppSettings settings) async {}
 }
 
+/// Dated capture of the real public checkout state (2027-01-01):
+/// Paddle/MoonPay disabled pending partner activation,
+/// CoinRemitter Bitcoin live. Invoice/analysis reads are not
+/// rendered by these goldens.
+final class _SharedDocuments implements SharedDocumentsRepository {
+  @override
+  Future<Result<PublicCheckoutConfig>> checkoutConfig() async => const Ok(
+    PublicCheckoutConfig({
+      'brand': 'LeadTend',
+      'plans': [],
+      'paddle': {'enabled': false},
+      'moonpay': {'enabled': false},
+      'coinremitter': {'enabled': true},
+    }),
+  );
+  @override
+  Future<Result<PublicInvoice>> publicInvoice(String token) async =>
+      const Err(NotFoundFailure('Invoice not found'));
+  @override
+  Future<Result<PublicAnalysisReport>> publicAnalysis(String token) async =>
+      const Err(NotFoundFailure('Analysis not found'));
+}
+
 final class _Explore implements ExploreRepository {
   @override
   Future<Result<List<Article>>> articles() async => Ok(realArticles);
@@ -314,6 +339,7 @@ Widget _harness(String initial, {bool light = false}) {
       settingsRepositoryProvider.overrideWithValue(_Settings()),
       exploreRepositoryProvider.overrideWithValue(_Explore()),
       migrationRepositoryProvider.overrideWithValue(_Migration()),
+      sharedDocumentsRepositoryProvider.overrideWithValue(_SharedDocuments()),
     ],
     child: MaterialApp.router(
       // Roboto is loaded in setUpAll; applying it as the family keeps

@@ -12,6 +12,7 @@ import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/explore/presentation/controllers/explore_controller.dart';
 import 'package:leadtend_app/features/explore/presentation/widgets/explore_widgets.dart';
 import 'package:leadtend_app/features/services/services.dart';
+import 'package:leadtend_app/features/shared_documents/shared_documents.dart';
 import 'package:leadtend_app/features/support/support.dart';
 import 'package:material_ui/material_ui.dart' hide Page;
 
@@ -692,6 +693,15 @@ class _PricingPageState extends ConsumerState<PricingPage> {
                     },
                   ),
                 ),
+              // Live payment-provider state below the catalog, so
+              // prices stay first and the card never pushes the
+              // first service below the fold.
+              SliverPadding(
+                padding: EdgeInsets.fromLTRB(inset, 0, inset, 28),
+                sliver: const SliverToBoxAdapter(
+                  child: CheckoutProvidersCard(),
+                ),
+              ),
             ],
           );
         },
@@ -1528,6 +1538,12 @@ class MorePage extends StatelessWidget {
         '/industries',
       ),
       (Icons.event_outlined, 'Book a call', 'Booking & availability', '/book'),
+      (
+        Icons.link_outlined,
+        'Shared link',
+        'Invoice or analysis',
+        '/shared-link',
+      ),
       (Icons.help_outline, 'Help & FAQ', 'Answers & guidance', '/faq'),
       (
         Icons.support_agent_outlined,

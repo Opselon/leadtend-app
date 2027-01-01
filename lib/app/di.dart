@@ -106,6 +106,8 @@ import 'package:leadtend_app/features/services/data/repositories/services_reposi
 import 'package:leadtend_app/features/services/domain/repositories/services_repository.dart';
 import 'package:leadtend_app/features/settings/data/repositories/settings_repository_impl.dart';
 import 'package:leadtend_app/features/settings/domain/repositories/settings_repository.dart';
+import 'package:leadtend_app/features/shared_documents/data/shared_documents_datasource.dart';
+import 'package:leadtend_app/features/shared_documents/domain/shared_documents_repository.dart';
 import 'package:leadtend_app/features/support/data/datasources/support_chat_remote_datasource.dart';
 import 'package:leadtend_app/features/support/data/datasources/support_remote_datasource.dart';
 import 'package:leadtend_app/features/support/data/repositories/support_chat_repository_impl.dart';
@@ -402,6 +404,13 @@ final operationsRepositoryProvider = Provider<OperationsRepository>(
 
 final settingsRepositoryProvider = Provider<SettingsRepository>(
   (ref) => SettingsRepositoryImpl(),
+);
+
+/// Public shared documents (checkout config, tokenized invoice /
+/// analysis). No cache: tokens are credentials, documents are
+/// no-store server-side.
+final sharedDocumentsRepositoryProvider = Provider<SharedDocumentsRepository>(
+  (ref) => SharedDocumentsDataSource(ref.watch(apiClientProvider)),
 );
 
 final exploreRepositoryProvider = Provider<ExploreRepository>(

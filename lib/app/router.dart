@@ -54,6 +54,7 @@ import 'package:leadtend_app/features/services/presentation/pages/service_detail
 import 'package:leadtend_app/features/services/presentation/pages/services_page.dart';
 import 'package:leadtend_app/features/settings/presentation/controllers/settings_controller.dart';
 import 'package:leadtend_app/features/settings/presentation/pages/settings_page.dart';
+import 'package:leadtend_app/features/shared_documents/shared_documents.dart';
 import 'package:leadtend_app/features/support/presentation/pages/chat_pages.dart';
 import 'package:leadtend_app/features/support/presentation/pages/support_page.dart';
 import 'package:material_ui/material_ui.dart';
@@ -95,6 +96,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     '/services',
     '/support',
     '/book',
+    '/shared-link',
     '/settings',
   };
   bool isPublic(String location) =>
@@ -441,6 +443,13 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/book',
             builder: (context, state) => const PublicBookingPage(),
+          ),
+          // Public shared documents: paste a private invoice /
+          // analysis link, no account, no permission gate (the
+          // token is the credential, memory-only).
+          GoRoute(
+            path: '/shared-link',
+            builder: (context, state) => const SharedLinkPage(),
           ),
           GoRoute(
             path: '/bookings',
