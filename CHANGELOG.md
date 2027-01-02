@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.119.0 — Lead record dialogs at large text
+
+- Accessibility probe completed for the remaining lead record
+  dialog class: delete-lead, remove-tag, unlink-competitor and
+  rerun-analysis confirms, the link-competitor evidence step,
+  contact-point actions menu plus add/edit/delete, media
+  reference add/delete, analysis job detail, intelligence
+  profile editor, analysis point add/delete, share-link rotate
+  options, negotiation event/assist/simulation forms and their
+  result dialogs, proposal draft view and printable proposal,
+  plus the new-lead form, possible-duplicates queue with its
+  dismiss/merge/step-up dialogs, and the CSV import dialog and
+  its confirm step. Denominator by grep for dialog/sheet/menu
+  openers over `lib/` (217 call sites; 37 in `crm_leads`),
+  excluding the lead surfaces already probed by the staff
+  dialogs and staff operations dialog files — 30 surfaces, 180
+  checks (360dp at 1.3x/2.0x light and dark, 1280dp at 2.0x
+  dark, tap-target and labeled-target guidelines), each opened
+  through its real production control and proven by a content
+  marker. All clean, no production change needed for this
+  class.
+
 ## 0.118.0 — Staff messaging, records and operations dialogs at large text
 
 - Accessibility probe extended to the staff messaging/records
