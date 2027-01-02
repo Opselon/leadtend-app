@@ -684,6 +684,7 @@ final class _MigrationDetail extends _Migration {
     'number': 'INV-2026-0001',
     'customer_name': _longBusiness,
     'customer_email': 'customer.with.a.long.address@example.com',
+    'contact_id': 'ct1',
     'status': 'open',
     'currency': 'USD',
     'subtotal_minor': 18067,
@@ -963,6 +964,9 @@ void main() {
       open: (t) async {
         await _tapText(t, 'Invoices');
         await _tapTooltip(t, 'Add invoice');
+        // Open the linked-contact dropdown so the long contact
+        // name is exercised, not just present in the item list.
+        await _tapText(t, 'Linked contact');
       },
       marker: 'Add invoice',
     ),
@@ -980,6 +984,7 @@ void main() {
         await _tapText(t, 'Invoices');
         await _tapContaining(t, 'INV-2026-0001');
         await _tapText(t, 'Edit');
+        await _tapText(t, 'Linked contact');
       },
       marker: 'Edit invoice',
     ),
