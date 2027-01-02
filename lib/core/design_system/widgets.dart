@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:leadtend_app/core/design_system/charts.dart';
 import 'package:leadtend_app/core/design_system/motion.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
@@ -169,6 +170,10 @@ class PremiumCard extends StatelessWidget {
               child: InkWell(
                 onTap: onTap,
                 borderRadius: radius,
+                // Tappable cards are keyboard stops on desktop: the
+                // focus wash must be clearly visible, not a hint.
+                focusColor: theme.colorScheme.primary.withValues(alpha: 0.28),
+                hoverColor: theme.colorScheme.primary.withValues(alpha: 0.06),
                 child: Padding(padding: padding, child: child),
               ),
             ),
@@ -1172,25 +1177,40 @@ class _SearchFieldState extends State<SearchField> {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
-      controller: _controller,
-      onChanged: widget.onChanged,
-      textInputAction: TextInputAction.search,
-      decoration: InputDecoration(
-        hintText: widget.hint,
-        prefixIcon: const Icon(Icons.search),
-        isDense: true,
-        constraints: const BoxConstraints(minHeight: 52),
-        suffixIcon: _hasText
-            ? IconButton(
-                tooltip: 'Clear search',
-                icon: const Icon(Icons.close, size: 20),
-                onPressed: () {
-                  _controller.clear();
-                  widget.onChanged('');
-                },
-              )
-            : null,
+    return Focus(
+      // Esc clears a non-empty search (desktop convention) and keeps
+      // focus in the field; with no text it propagates so a dialog or
+      // sheet around the field can still dismiss on Esc.
+      onKeyEvent: (node, event) {
+        if (event is KeyDownEvent &&
+            event.logicalKey == LogicalKeyboardKey.escape &&
+            _controller.text.isNotEmpty) {
+          _controller.clear();
+          widget.onChanged('');
+          return KeyEventResult.handled;
+        }
+        return KeyEventResult.ignored;
+      },
+      child: TextField(
+        controller: _controller,
+        onChanged: widget.onChanged,
+        textInputAction: TextInputAction.search,
+        decoration: InputDecoration(
+          hintText: widget.hint,
+          prefixIcon: const Icon(Icons.search),
+          isDense: true,
+          constraints: const BoxConstraints(minHeight: 52),
+          suffixIcon: _hasText
+              ? IconButton(
+                  tooltip: 'Clear search',
+                  icon: const Icon(Icons.close, size: 20),
+                  onPressed: () {
+                    _controller.clear();
+                    widget.onChanged('');
+                  },
+                )
+              : null,
+        ),
       ),
     );
   }

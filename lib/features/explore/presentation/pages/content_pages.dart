@@ -842,7 +842,7 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'Dependencies and platform files refreshed to current Flutter',
-  'Windows runner hardened against over-long command lines',
-  'iOS now targets iOS 15, matching the current Flutter template',
+  'Desktop keyboard navigation: visible focus on every control',
+  'Skip-to-content link past the sidebar on wide screens',
+  'Esc clears search; approval shortcuts pause while typing',
 ];
