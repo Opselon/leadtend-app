@@ -842,7 +842,7 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'Staff messaging and records dialogs checked at large text',
-  'Staff operations and platform dialogs checked at large text',
-  'Date picker day cells now meet the tap-target minimum',
+  'Lead record dialogs checked at large text sizes',
+  'Duplicate review and CSV import dialogs checked too',
+  'Negotiation assist and simulation dialogs checked too',
 ];
