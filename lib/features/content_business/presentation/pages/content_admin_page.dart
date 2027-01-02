@@ -1103,58 +1103,62 @@ class _FeedFormDialogState extends ConsumerState<_FeedFormDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(widget.feed == null ? 'Add RSS feed' : 'Edit RSS feed'),
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          TextField(
-            controller: _name,
-            decoration: const InputDecoration(labelText: 'Name'),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _url,
-            keyboardType: TextInputType.url,
-            decoration: const InputDecoration(
-              labelText: 'Feed URL (https://…/feed.xml)',
+      // Scrollable like every sibling form dialog: at 2.0x text
+      // on a narrow phone the fixed column overflowed the dialog.
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            TextField(
+              controller: _name,
+              decoration: const InputDecoration(labelText: 'Name'),
             ),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _category,
-            decoration: const InputDecoration(labelText: 'Category'),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: _interval,
-            keyboardType: TextInputType.number,
-            decoration: const InputDecoration(
-              labelText: 'Poll interval minutes (15-1440)',
+            const SizedBox(height: 12),
+            TextField(
+              controller: _url,
+              keyboardType: TextInputType.url,
+              decoration: const InputDecoration(
+                labelText: 'Feed URL (https://…/feed.xml)',
+              ),
             ),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Enabled'),
-            subtitle: const Text(
-              'Re-enabling a dead-lettered feed clears its failure state.',
+            const SizedBox(height: 12),
+            TextField(
+              controller: _category,
+              decoration: const InputDecoration(labelText: 'Category'),
             ),
-            value: _enabled,
-            onChanged: (v) => setState(() => _enabled = v),
-          ),
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Auto-publish ingested articles'),
-            subtitle: const Text(
-              'Off: items wait in the moderation queue as drafts.',
+            const SizedBox(height: 12),
+            TextField(
+              controller: _interval,
+              keyboardType: TextInputType.number,
+              decoration: const InputDecoration(
+                labelText: 'Poll interval minutes (15-1440)',
+              ),
             ),
-            value: _autoPublish,
-            onChanged: (v) => setState(() => _autoPublish = v),
-          ),
-          if (_error != null)
-            Text(
-              _error!,
-              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Enabled'),
+              subtitle: const Text(
+                'Re-enabling a dead-lettered feed clears its failure state.',
+              ),
+              value: _enabled,
+              onChanged: (v) => setState(() => _enabled = v),
             ),
-        ],
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Auto-publish ingested articles'),
+              subtitle: const Text(
+                'Off: items wait in the moderation queue as drafts.',
+              ),
+              value: _autoPublish,
+              onChanged: (v) => setState(() => _autoPublish = v),
+            ),
+            if (_error != null)
+              Text(
+                _error!,
+                style: TextStyle(color: Theme.of(context).colorScheme.error),
+              ),
+          ],
+        ),
       ),
       actions: [
         TextButton(

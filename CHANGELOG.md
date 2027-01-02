@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.116.0 — Business, content and BI dialogs at large text
+
+- Accessibility probe extended to the remaining unprobed dialog
+  class: the registered-business dialogs, the content-admin
+  dialogs and the BI dashboard/report/KPI dialogs. Denominator
+  by grep for dialog call sites over
+  `lib/features/content_business` and `lib/features/crm_bi`
+  (8 + 8 + 7 = 23 call sites), deduplicated to 24 surfaces
+  (prefilled edit forms counted separately from their create
+  variants; the shared record-detail dialog counted once) —
+  144 checks (360dp at 1.3x/2.0x light and dark, 1280dp at
+  2.0x dark, tap-target and labeled-target guidelines), each
+  opened through its real production control and proven by a
+  content marker.
+- Defect fixed in the RSS feed form: it was the only form
+  dialog in its class whose content was a fixed column instead
+  of a scroll view, so it overflowed the dialog by 18px at 2.0x
+  text on a narrow phone. The content now scrolls like every
+  sibling form dialog; text is never clamped.
+
 ## 0.115.0 — My Business dialogs, sheets and menus at large text
 
 - Accessibility probe extended to every dialog, sheet and menu
