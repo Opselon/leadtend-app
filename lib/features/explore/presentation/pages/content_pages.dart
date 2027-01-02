@@ -842,8 +842,7 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'Sign-in, register, invitation and password pages checked at large text sizes',
-  'Welcome, legal and shared-link pages checked at large text sizes',
-  'The LeadTend wordmark no longer overflows on narrow phones at large text',
-  'Legal documents stay copyable with larger, easier touch targets',
+  'Settings, My Services and Activity checked at large text sizes',
+  'Every My Business page checked at large text sizes',
+  'Charts make room for larger labels instead of overflowing',
 ];

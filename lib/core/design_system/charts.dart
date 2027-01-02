@@ -219,10 +219,16 @@ class BarChart extends StatelessWidget {
     }
     final maxValue = points.map((p) => p.value).reduce(math.max);
     final theme = Theme.of(context);
+    // The value and axis labels above/below each bar grow with the
+    // accessibility text size while the bar area stays fixed, so
+    // the chart box grows by the labels' extra height instead of
+    // overflowing (measured 21px at 2.0x text).
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    final effectiveHeight = height + 36 * (textScale - 1).clamp(0, 2);
     return Semantics(
       label: points.map((p) => '${p.label} ${p.value}').join(', '),
       child: SizedBox(
-        height: height,
+        height: effectiveHeight,
         child: Column(
           children: [
             Expanded(

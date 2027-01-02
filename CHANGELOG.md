@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.114.0 — Settings and My Business pages at large text
+
+- Accessibility probe extended to the last unprobed customer
+  pages: settings, my services, activity, and the whole My
+  Business class (hub, business profile, onboarding,
+  accounting, inventory, marketing, documents, trade orders,
+  warehouses and variants, CRM customization, marketing
+  depth, operations reports, tax rates, businesses, B2B
+  commerce, migration, contacts and invoices, KPIs).
+  Denominator by grep over the router page widgets against
+  the existing probes: customer dashboard, staff dashboard,
+  analytics, BI and the support chat pages were already
+  covered, settings was only a dialog host, and exactly
+  these 21 pages remained — 126 checks (360dp at 1.3x/2.0x
+  light and dark, 1280dp at 2.0x dark, tap-target and
+  labeled-target guidelines), each rendered through its real
+  production widget and proven by a content marker. That
+  closes the router-page denominator: every routed page now
+  has a large-text probe.
+- Defect fixed in the shared bar chart: the chart box had a
+  fixed height while its value and axis labels grow with the
+  accessibility text size, overflowing by 21px at 2.0x text
+  on the accounting page. The chart now grows by the labels'
+  extra height; text is never clamped.
+
 ## 0.113.0 — Auth and system pages at large text
 
 - Accessibility probe extended to the auth and system pages:
