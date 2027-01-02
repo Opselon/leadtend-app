@@ -842,7 +842,7 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'Every dialog rechecked at real phone height and large text',
-  'Tall dialogs now scroll instead of overflowing on phones',
-  'Accounting entry rows no longer squeeze their title',
+  'Dependencies and platform files refreshed to current Flutter',
+  'Windows runner hardened against over-long command lines',
+  'iOS now targets iOS 15, matching the current Flutter template',
 ];

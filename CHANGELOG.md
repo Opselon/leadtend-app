@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.121.0 — Dependency and platform template refresh
+
+- Dependency audit denominator: all 14 direct and 3 dev
+  dependencies already at their latest resolvable versions
+  (`flutter pub outdated`: direct/dev up-to-date, 0 open
+  Dependabot alerts). Of 5 outdated transitive packages, the
+  2 safely upgradable ones were upgraded in the lockfile:
+  android_file_picker 2.4.1 to 2.4.2 and
+  file_picker_platform_interface 4.5.0 to 4.6.0. The other 3
+  (cross_file, material_color_utilities, test_api) are pinned
+  by the Flutter SDK / parent constraints and cannot move
+  until those move.
+- Platform files rechecked against a fresh Flutter 3.50.4
+  template: Android toolchain is already ahead of the template
+  (AGP 9.5.3, Kotlin 2.5.0, Gradle 9.9.4) and was left alone;
+  the iOS deployment target was raised from 14.0 to the
+  template floor of 15.0; the Windows runner gained the
+  template's CWE-126 bounded-length UTF-16 conversion
+  (`wcsnlen` with `UNICODE_STRING_MAX_CHARS`) instead of an
+  unbounded `wcslen` cast. The Dart SDK constraint now matches
+  the pinned toolchain (`^3.14.0`).
+- New platform template guard test pins the iOS floor, the
+  Windows bounded conversion and the minimal Android manifest
+  (INTERNET + USE_BIOMETRIC only, cleartext off) so platform
+  files cannot drift behind the template unnoticed again.
+
 ## 0.120.0 — Dialogs rechecked at real phone height
 
 - Accessibility re-probe at realistic viewport height: of the

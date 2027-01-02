@@ -1,10 +1,10 @@
 name: leadtend_app
 description: "LeadTend customer and CRM app for Android, iOS and Windows. Open-source thin client for the LeadTend platform."
 publish_to: "none"
-version: 0.120.0+120
+version: 0.121.0+121
 
 environment:
-  sdk: ^3.13.0
+  sdk: ^3.14.0
   flutter: ">=3.50.0"
 
 dependencies:
