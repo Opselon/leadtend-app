@@ -500,6 +500,9 @@ class _EditBudgetDialogState extends State<_EditBudgetDialog> {
             ),
             DropdownButtonFormField<int>(
               key: const Key('ai-budget-attempts'),
+              // The unknown-value hint is long; without expansion
+              // its row overflows the dialog at large text sizes.
+              isExpanded: true,
               initialValue: _attempts,
               hint: const Text('Unknown — choose explicitly'),
               decoration: const InputDecoration(

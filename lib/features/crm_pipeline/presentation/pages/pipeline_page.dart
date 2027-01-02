@@ -422,14 +422,23 @@ class _StagesTab extends ConsumerWidget {
         context: context,
         builder: (context) => AlertDialog(
           title: Text(fresh.name),
-          content: DetailRows(
-            rows: [
-              ('Position', '${fresh.position}'),
-              ('Won stage', fresh.isWon ? 'Yes' : 'No'),
-              ('Lost stage', fresh.isLost ? 'Yes' : 'No'),
-              ('Created', Fmt.date(fresh.createdAt)),
-              ('Updated', Fmt.date(fresh.updatedAt)),
-            ],
+          // DetailRows measures its width with a LayoutBuilder,
+          // which cannot answer the dialog's intrinsic-width
+          // query; give it a bounded, scrollable content box
+          // like the other detail dialogs.
+          content: SizedBox(
+            width: 480,
+            child: SingleChildScrollView(
+              child: DetailRows(
+                rows: [
+                  ('Position', '${fresh.position}'),
+                  ('Won stage', fresh.isWon ? 'Yes' : 'No'),
+                  ('Lost stage', fresh.isLost ? 'Yes' : 'No'),
+                  ('Created', Fmt.date(fresh.createdAt)),
+                  ('Updated', Fmt.date(fresh.updatedAt)),
+                ],
+              ),
+            ),
           ),
           actions: [
             TextButton(
