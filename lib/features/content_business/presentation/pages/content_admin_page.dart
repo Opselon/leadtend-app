@@ -955,7 +955,7 @@ class _ArticleFormDialogState extends ConsumerState<_ArticleFormDialog> {
                   trailing: const Icon(Icons.schedule_outlined),
                   onTap: () async {
                     final now = DateTime.now();
-                    final date = await showDatePicker(
+                    final date = await showAccessibleDatePicker(
                       context: context,
                       initialDate:
                           _scheduledAt ?? now.add(const Duration(days: 1)),

@@ -9,6 +9,7 @@
 // Depends on: B2bRepository port + buildPurchaseOrderPayload
 // (domain), the page's already-loaded own businesses, active
 // contracts and relationships (no extra fetch), design system.
+import 'package:leadtend_app/core/design_system/accessible_date_picker.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/utils/format.dart';
 import 'package:leadtend_app/features/b2b_commerce/domain/b2b_repository.dart';
@@ -346,7 +347,7 @@ class _CreatePurchaseOrderDialogState
                     onPressed: _busy
                         ? null
                         : () async {
-                            final picked = await showDatePicker(
+                            final picked = await showAccessibleDatePicker(
                               context: context,
                               initialDate: DateTime.now().add(
                                 const Duration(days: 14),

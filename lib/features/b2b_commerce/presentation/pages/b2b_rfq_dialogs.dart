@@ -380,7 +380,7 @@ class _CreateRfqDialogState extends State<_CreateRfqDialog> {
                   ),
                   TextButton(
                     onPressed: () async {
-                      final picked = await showDatePicker(
+                      final picked = await showAccessibleDatePicker(
                         context: context,
                         initialDate: DateTime.now().add(
                           const Duration(days: 14),
