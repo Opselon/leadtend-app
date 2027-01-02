@@ -122,15 +122,37 @@ class _DetailBody extends ConsumerWidget {
       },
     );
 
+    // Single-key shortcuts (A approve / R reject / E edit) must
+    // never fire while the user is typing: if focus is inside a
+    // text field, the keystroke belongs to the field. Dialogs are
+    // separate routes and already unreachable from here; this guard
+    // keeps any future inline field on this page safe too.
+    bool typingInField() {
+      var typing = false;
+      FocusManager.instance.primaryFocus?.context?.visitAncestorElements((
+        element,
+      ) {
+        if (element.widget is EditableText) {
+          typing = true;
+          return false;
+        }
+        return true;
+      });
+      return typing;
+    }
+
     return CallbackShortcuts(
       bindings: {
         if (_actionable) ...{
-          const SingleActivator(LogicalKeyboardKey.keyA): () =>
-              _decide(context, ref, true),
-          const SingleActivator(LogicalKeyboardKey.keyR): () =>
-              _decide(context, ref, false),
-          const SingleActivator(LogicalKeyboardKey.keyE): () =>
-              _edit(context, ref),
+          const SingleActivator(LogicalKeyboardKey.keyA): () {
+            if (!typingInField()) _decide(context, ref, true);
+          },
+          const SingleActivator(LogicalKeyboardKey.keyR): () {
+            if (!typingInField()) _decide(context, ref, false);
+          },
+          const SingleActivator(LogicalKeyboardKey.keyE): () {
+            if (!typingInField()) _edit(context, ref);
+          },
         },
       },
       child: Focus(

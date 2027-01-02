@@ -206,7 +206,13 @@ abstract final class LtTheme {
       // minimum (measured 40/44dp on Windows), so touch and
       // keyboard users get the same target size everywhere.
       visualDensity: VisualDensity.standard,
-      focusColor: scheme.primary.withValues(alpha: 0.14),
+      // Keyboard focus wash for InkWell/ListTile/chip/navigation
+      // surfaces, which paint no outline of their own: 0.28 alpha
+      // blends to a clearly visible step on every surface (the old
+      // 0.14 measured only 1.22:1, effectively invisible on desktop).
+      // Button classes additionally resolve a solid focused outline
+      // below (>= 3:1, WCAG 1.4.11 / 2.4.7).
+      focusColor: scheme.primary.withValues(alpha: 0.28),
       hoverColor: scheme.primary.withValues(alpha: 0.06),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
@@ -239,19 +245,43 @@ abstract final class LtTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
       ),
       iconButtonTheme: IconButtonThemeData(
-        style: IconButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          tapTargetSize: MaterialTapTargetSize.padded,
-        ),
+        style:
+            IconButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              tapTargetSize: MaterialTapTargetSize.padded,
+            ).copyWith(
+              side: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.focused)
+                    ? BorderSide(color: scheme.primary, width: 2)
+                    : BorderSide.none,
+              ),
+              overlayColor: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.focused)
+                    ? scheme.primary.withValues(alpha: 0.16)
+                    : null,
+              ),
+            ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(
-          minimumSize: const Size(48, 48),
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
+        style:
+            TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ).copyWith(
+              side: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.focused)
+                    ? BorderSide(color: scheme.primary, width: 2)
+                    : BorderSide.none,
+              ),
+              overlayColor: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.focused)
+                    ? scheme.primary.withValues(alpha: 0.12)
+                    : null,
+              ),
+            ),
       ),
       scrollbarTheme: ScrollbarThemeData(
         thumbColor: WidgetStatePropertyAll(
@@ -317,6 +347,13 @@ abstract final class LtTheme {
                     ? scheme.onPrimary.withValues(alpha: 0.10)
                     : null,
               ),
+              // Solid ring at the button edge, readable against the
+              // surrounding surface (primary is >= 5:1 there).
+              side: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.focused)
+                    ? BorderSide(color: scheme.primary, width: 2.5)
+                    : BorderSide.none,
+              ),
             ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
@@ -342,7 +379,7 @@ abstract final class LtTheme {
                   color: states.contains(WidgetState.focused)
                       ? scheme.primary
                       : scheme.outline,
-                  width: states.contains(WidgetState.focused) ? 1.6 : 1,
+                  width: states.contains(WidgetState.focused) ? 2 : 1,
                 ),
               ),
             ),
@@ -372,18 +409,25 @@ abstract final class LtTheme {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
-        style: SegmentedButton.styleFrom(
-          minimumSize: const Size(0, 52),
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          side: BorderSide(color: scheme.outline),
-          selectedBackgroundColor: scheme.primary.withValues(alpha: 0.16),
-          selectedForegroundColor: isDark
-              ? LtColors.emeraldBright
-              : LtColors.emeraldDeep,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
-        ),
+        style:
+            SegmentedButton.styleFrom(
+              minimumSize: const Size(0, 52),
+              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+              side: BorderSide(color: scheme.outline),
+              selectedBackgroundColor: scheme.primary.withValues(alpha: 0.16),
+              selectedForegroundColor: isDark
+                  ? LtColors.emeraldBright
+                  : LtColors.emeraldDeep,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ).copyWith(
+              side: WidgetStateProperty.resolveWith(
+                (states) => states.contains(WidgetState.focused)
+                    ? BorderSide(color: scheme.primary, width: 2)
+                    : BorderSide(color: scheme.outline),
+              ),
+            ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: isDark ? LtColors.graphite800 : Colors.white,

@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.122.0 — Desktop keyboard navigation and visible focus
+
+- Keyboard audit denominator (grep over 475 Dart files): 861
+  buttons, 326 text fields, 201 dialog/sheet/menu surfaces, 172
+  list tiles, 145 chips/tabs/segmented controls, 121 icon buttons,
+  20 dropdowns, 13 tappable cards, 8 switches/checkboxes/sliders
+  and the navigation shell. New keyboard navigation tests probe
+  every class: Tab/Shift-Tab reachability, Enter/Space activation,
+  arrow keys on segmented controls, sliders, tab bars, menus and
+  dropdowns, Esc dismissal with focus trap and restoration for
+  dialogs, sheets and menus, and Ctrl/Cmd+1..9 destination
+  shortcuts coexisting with text entry.
+- Visible focus was the real defect: the focus wash measured only
+  1.22:1 against surfaces and filled/text/icon/segmented buttons
+  resolved no focused outline at all. The wash is stronger and
+  every button class now resolves a solid focused outline of at
+  least 3:1 (WCAG 1.4.11 / 2.4.7) in light and dark themes.
+- The desktop shell gains a skip-to-content link: first Tab stop,
+  visible only while focused, moving focus into the page past the
+  sidebar/rail destinations. Shell focus is anchored on mount so
+  the first Tab reaches it and destination shortcuts work before
+  any click.
+- Search fields clear on Esc (keeping focus); Esc with an empty
+  search still dismisses a surrounding dialog or sheet. Approval
+  single-key shortcuts (A/R/E) no longer fire while typing in a
+  text field.
+
 ## 0.121.0 — Dependency and platform template refresh
 
 - Dependency audit denominator: all 14 direct and 3 dev

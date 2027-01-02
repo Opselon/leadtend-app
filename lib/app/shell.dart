@@ -457,23 +457,26 @@ class AppShell extends ConsumerWidget {
     if (wide) {
       return _DestinationShortcuts(
         destinations: destinations,
-        child: Scaffold(
-          body: Row(
-            children: [
-              _Sidebar(
-                destinations: destinations,
-                selected: selected,
-                userName: session?.user.displayName ?? '',
-                roleName: session?.roleName ?? '',
-                onSelect: (i) => context.go(destinations[i].path),
-                onSignOut: () =>
-                    ref.read(authControllerProvider.notifier).logout(),
-                signedIn: session != null,
-                unreadNotifications: unread ?? 0,
-              ),
-              const VerticalDivider(width: 1),
-              Expanded(child: child),
-            ],
+        child: _DesktopShellFrame(
+          content: child,
+          builder: (content) => Scaffold(
+            body: Row(
+              children: [
+                _Sidebar(
+                  destinations: destinations,
+                  selected: selected,
+                  userName: session?.user.displayName ?? '',
+                  roleName: session?.roleName ?? '',
+                  onSelect: (i) => context.go(destinations[i].path),
+                  onSignOut: () =>
+                      ref.read(authControllerProvider.notifier).logout(),
+                  signedIn: session != null,
+                  unreadNotifications: unread ?? 0,
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(child: content),
+              ],
+            ),
           ),
         ),
       );
@@ -481,42 +484,46 @@ class AppShell extends ConsumerWidget {
     if (rail) {
       return _DestinationShortcuts(
         destinations: destinations,
-        child: Scaffold(
-          body: Row(
-            children: [
-              NavigationRail(
-                selectedIndex: selected,
-                onDestinationSelected: (i) => context.go(destinations[i].path),
-                labelType: NavigationRailLabelType.all,
-                leading: const Padding(
-                  padding: EdgeInsets.symmetric(vertical: 16),
-                  child: LtLogo(height: 30),
-                ),
-                trailing: session == null
-                    ? Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: IconButton.filled(
-                          tooltip: 'Sign in',
-                          onPressed: () => context.go('/login'),
-                          icon: const Icon(Icons.login_outlined),
+        child: _DesktopShellFrame(
+          content: child,
+          builder: (content) => Scaffold(
+            body: Row(
+              children: [
+                NavigationRail(
+                  selectedIndex: selected,
+                  onDestinationSelected: (i) =>
+                      context.go(destinations[i].path),
+                  labelType: NavigationRailLabelType.all,
+                  leading: const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 16),
+                    child: LtLogo(height: 30),
+                  ),
+                  trailing: session == null
+                      ? Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: IconButton.filled(
+                            tooltip: 'Sign in',
+                            onPressed: () => context.go('/login'),
+                            icon: const Icon(Icons.login_outlined),
+                          ),
+                        )
+                      : null,
+                  destinations: [
+                    for (final destination in destinations)
+                      NavigationRailDestination(
+                        icon: badged(destination.icon, destination.path),
+                        selectedIcon: badged(
+                          destination.selectedIcon,
+                          destination.path,
                         ),
-                      )
-                    : null,
-                destinations: [
-                  for (final destination in destinations)
-                    NavigationRailDestination(
-                      icon: badged(destination.icon, destination.path),
-                      selectedIcon: badged(
-                        destination.selectedIcon,
-                        destination.path,
+                        label: Text(destination.label),
                       ),
-                      label: Text(destination.label),
-                    ),
-                ],
-              ),
-              const VerticalDivider(width: 1),
-              Expanded(child: child),
-            ],
+                  ],
+                ),
+                const VerticalDivider(width: 1),
+                Expanded(child: content),
+              ],
+            ),
           ),
         ),
       );
@@ -754,7 +761,7 @@ class _Sidebar extends StatelessWidget {
                           alpha: 0.06,
                         ),
                         focusColor: theme.colorScheme.primary.withValues(
-                          alpha: 0.12,
+                          alpha: 0.28,
                         ),
                         selected: i == selected,
                         selectedTileColor: theme.colorScheme.primary.withValues(
@@ -910,7 +917,146 @@ class _DestinationShortcuts extends StatelessWidget {
               context.go(destinations[i].path),
         },
       },
-      child: Focus(autofocus: true, child: child),
+      // skipTraversal: this autofocus anchor only exists so the
+      // shortcuts work before any click; it must not consume the
+      // first Tab stop (that belongs to skip-to-content).
+      child: Focus(autofocus: true, skipTraversal: true, child: child),
+    );
+  }
+}
+
+/// Desktop shell frame with a skip-to-content link: keyboard users
+/// tabbing from the top would otherwise walk every sidebar/rail
+/// destination (staff see many) before reaching the page on every
+/// navigation. The link is the first Tab stop, visible only while
+/// focused, and moves focus to the first focusable element of the
+/// page content. Phone layout needs none: content precedes the
+/// bottom bar in traversal order there.
+class _DesktopShellFrame extends StatefulWidget {
+  const _DesktopShellFrame({required this.content, required this.builder});
+  final Widget content;
+  final Widget Function(Widget content) builder;
+
+  @override
+  State<_DesktopShellFrame> createState() => _DesktopShellFrameState();
+}
+
+class _DesktopShellFrameState extends State<_DesktopShellFrame> {
+  // Plain Focus node, not a FocusScope: a scope would trap Tab
+  // traversal inside the page and keyboard users could never tab
+  // back out to the sidebar.
+  final _contentNode = FocusNode(debugLabel: 'shell page content');
+  final _anchorNode = FocusNode(debugLabel: 'shell keyboard anchor');
+
+  @override
+  void initState() {
+    super.initState();
+    // The page route's own focus scope otherwise holds initial
+    // focus, so the first Tab walks page content before the shell
+    // (and the skip link) is ever reached. Anchor focus in the
+    // shell on mount: first Tab then lands on skip-to-content, and
+    // Ctrl/Cmd+1..9 shortcuts work before any click.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _anchorNode.requestFocus();
+    });
+  }
+
+  @override
+  void dispose() {
+    _contentNode.dispose();
+    _anchorNode.dispose();
+    super.dispose();
+  }
+
+  void _skipToContent() {
+    // Focus the first traversable descendant of the page content in
+    // reading order (topmost, then leftmost).
+    final candidates =
+        _contentNode.descendants
+            .where(
+              (node) =>
+                  node is! FocusScopeNode &&
+                  node.canRequestFocus &&
+                  !node.skipTraversal,
+            )
+            .toList()
+          ..sort((a, b) {
+            final byTop = a.rect.top.compareTo(b.rect.top);
+            return byTop != 0 ? byTop : a.rect.left.compareTo(b.rect.left);
+          });
+    if (candidates.isNotEmpty) {
+      candidates.first.requestFocus();
+    } else {
+      _contentNode.requestFocus();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Ordered policy with the skip link at order 0 makes it the
+    // first Tab stop; everything else keeps reading order.
+    return Focus(
+      focusNode: _anchorNode,
+      skipTraversal: true,
+      child: FocusTraversalGroup(
+        policy: OrderedTraversalPolicy(),
+        child: Stack(
+          children: [
+            widget.builder(
+              Focus(
+                focusNode: _contentNode,
+                skipTraversal: true,
+                child: widget.content,
+              ),
+            ),
+            Positioned(
+              top: 8,
+              left: 8,
+              child: FocusTraversalOrder(
+                order: const NumericFocusOrder(0),
+                child: _SkipToContentLink(onActivate: _skipToContent),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The skip link itself: invisible and pointer-transparent until it
+/// receives keyboard focus, then a solid button at the top-left.
+class _SkipToContentLink extends StatefulWidget {
+  const _SkipToContentLink({required this.onActivate});
+  final VoidCallback onActivate;
+
+  @override
+  State<_SkipToContentLink> createState() => _SkipToContentLinkState();
+}
+
+class _SkipToContentLinkState extends State<_SkipToContentLink> {
+  bool _focused = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return IgnorePointer(
+      ignoring: !_focused,
+      child: AnimatedOpacity(
+        opacity: _focused ? 1 : 0,
+        duration: const Duration(milliseconds: 120),
+        // canRequestFocus false: this wrapper only observes focus
+        // for visibility; the button inside is the one Tab stop.
+        child: Focus(
+          canRequestFocus: false,
+          skipTraversal: true,
+          onFocusChange: (focused) => setState(() => _focused = focused),
+          child: FilledButton.icon(
+            onPressed: widget.onActivate,
+            icon: const Icon(Icons.skip_next_outlined, size: 18),
+            label: const Text('Skip to content'),
+          ),
+        ),
+      ),
     );
   }
 }
