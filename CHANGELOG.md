@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.115.0 — My Business dialogs, sheets and menus at large text
+
+- Accessibility probe extended to every dialog, sheet and menu
+  inside the My Business pages. Denominator by grep over
+  `lib/features/customer_workspace` and
+  `lib/features/b2b_commerce` for dialog/sheet/menu call sites,
+  deduplicated to distinct surfaces: 41 surfaces (accounting,
+  inventory and marketing editors and detail/delete dialogs;
+  contact and invoice dialogs; document, trade order and ops
+  record dialogs and action menus; the stock adjustment
+  confirm; and the B2B supplier, RFQ, purchase order, directory
+  and action dialogs), none probed before — 246 checks (360dp
+  at 1.3x/2.0x light and dark, 1280dp at 2.0x dark, tap-target
+  and labeled-target guidelines), each opened through its real
+  production control and proven by a content marker.
+- Defect fixed in the invoice form: the status and linked
+  contact dropdowns were the only dropdowns in My Business
+  without `isExpanded`, so a long contact name overflowed the
+  dialog by 221px at 1.3x text on a narrow phone. Both now
+  expand to the field width like every sibling dropdown; text
+  is never clamped.
+
 ## 0.114.0 — Settings and My Business pages at large text
 
 - Accessibility probe extended to the last unprobed customer
