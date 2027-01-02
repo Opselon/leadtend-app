@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.118.0 — Staff messaging, records and operations dialogs at large text
+
+- Accessibility probe extended to the staff messaging/records
+  dialog class: sender profile detail/delete, email template
+  details/create/edit/delete, email domain check
+  record/edit/delete, communication template details/create,
+  completeness custom-field and saved-view create/edit/detail,
+  custom-field values, library tag detail/edit/delete and
+  media asset, and discovery budget edit — plus the two
+  private step-up proof dialogs in that class. Denominator by
+  grep for dialog/sheet/menu openers over `lib/` (225 call
+  sites; 22 in this class), excluding surfaces already probed
+  by earlier dialog files — 24 surfaces, 144 checks (360dp at
+  1.3x/2.0x light and dark, 1280dp at 2.0x dark, tap-target
+  and labeled-target guidelines), each opened through its real
+  production control and proven by a content marker. All
+  clean, no production change needed for this class.
+- Probe continued into the remaining staff operations dialog
+  class (33 opener sites in `crm_operations`, excluding the
+  surfaces already probed by the staff operations/detail
+  dialog files): approval proposal/message edit, new task,
+  record message, mail step-up, new meeting with its date and
+  time pickers, platform erasure create/execute/reject,
+  pricing-item edit forms and step-ups, checkout step-up, and
+  pricing/team action menus — 20 surfaces, 120 checks, same
+  matrix and marker proof.
+- Defect fixed in the shared date picker: on a 360dp phone
+  the Material date-picker day cells measured 43.4dp wide,
+  below the 48dp tap-target minimum. A shared accessible
+  date-picker wrapper now widens the dialog to full screen
+  width on narrow screens so cells reach exactly 48dp (wider
+  screens unchanged, text never clamped), adopted at all 9
+  date-picker call sites.
+
 ## 0.117.0 — Staff acquisition dialogs at large text
 
 - Accessibility probe extended to the staff acquisition dialog
