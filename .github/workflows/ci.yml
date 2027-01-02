@@ -20,7 +20,10 @@ jobs:
   analyze-test:
     name: Analyze & test (Ubuntu)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Full non-golden suite + goldens + perf report outgrew the old
+    # 20-minute cap (job cancelled at the timeout with tests still
+    # running); 40 keeps headroom without masking a real hang.
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v7
       # Naming law (AGENTS.md): fail fast on sequence-numbered names.
