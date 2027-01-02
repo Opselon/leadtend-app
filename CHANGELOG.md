@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.117.0 — Staff acquisition dialogs at large text
+
+- Accessibility probe extended to the staff acquisition dialog
+  class: directory, growth, enrichment, enrichment-jobs,
+  outreach, AI, prospecting and pipeline list-page dialogs and
+  menus. Denominator by grep for dialog/sheet/menu openers over
+  `lib/` (225 call sites), excluding the classes already probed
+  by the earlier dialog files (account/settings, customer,
+  profile/identity, public/guest, My Business,
+  business/content/BI, staff detail-page and staff operations
+  dialogs) — 28 surfaces, 168 checks (360dp at 1.3x/2.0x light
+  and dark, 1280dp at 2.0x dark, tap-target and labeled-target
+  guidelines), each opened through its real production control
+  and proven by a content marker.
+- Defect fixed in the edit-AI-budget dialog: the max-fallback-
+  attempts dropdown was not expanded, so its long
+  unknown-value hint overflowed the dialog by 60px at 1.3x
+  text and 184px at 2.0x on a narrow phone. The dropdown now
+  expands like its sibling form fields; text is never clamped.
+- Defect fixed in the pipeline stage detail dialog: its
+  content was a bare DetailRows, whose LayoutBuilder cannot
+  answer the dialog's intrinsic-width query, so the dialog
+  failed layout instead of rendering. The content now sits in
+  a bounded scrollable box like the other detail dialogs.
+
 ## 0.116.0 — Business, content and BI dialogs at large text
 
 - Accessibility probe extended to the remaining unprobed dialog
