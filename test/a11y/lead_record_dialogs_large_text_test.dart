@@ -25,7 +25,9 @@
 //
 // 30 surfaces x 6 checks = 180 checks (360dp at 1.3x/2.0x light
 // and dark, 1280dp at 2.0x dark, tap-target and labeled-target
-// guidelines at 360dp 1.3x). Each surface is opened through its
+// guidelines at 360dp 1.3x), all at a realistic 800dp viewport
+// height so vertical fit inside each dialog is probed too;
+// below-fold openers are scrolled to, never viewport-inflated. Each surface is opened through its
 // real production control on the real lead detail or leads list
 // page and proven by a content marker inside the dialog, sheet
 // or menu itself.
@@ -918,11 +920,10 @@ Future<void> _settle(WidgetTester tester) async {
 Future<void> _pump(
   WidgetTester tester,
   Widget app, {
-  // Tall viewport for the lead detail page: it stacks every
-  // staff section, and scrollable lists only build on-screen
-  // rows, so a short viewport would leave sections below the
-  // fold unprobed at 2.0x text.
-  Size size = const Size(360, 40000),
+  // Realistic phone height: vertical fit inside the dialog is
+  // part of the probe, so openers below the fold are scrolled
+  // to (see _tap) instead of inflating the viewport.
+  Size size = const Size(360, 800),
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -931,9 +932,61 @@ Future<void> _pump(
   await _settle(tester);
 }
 
+/// Jumps the page scroll position in viewport steps until
+/// [finder] is built (the lead detail page stacks every staff
+/// section in one lazy list, so below-fold openers do not exist
+/// until scrolled to). Direct jumps keep this fast and exact.
+Future<void> _scrollTo(WidgetTester tester, Finder finder) async {
+  if (finder.evaluate().isNotEmpty) return;
+  final state = tester.state<ScrollableState>(find.byType(Scrollable).first);
+  for (var i = 0; i < 200 && finder.evaluate().isEmpty; i++) {
+    final position = state.position;
+    final target = (position.pixels + 700).clamp(0.0, position.maxScrollExtent);
+    if (target == position.pixels) break;
+    position.jumpTo(target);
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
+/// Scrolls the main page list until [finder] sits inside the
+/// phone-height viewport. Scrollable.ensureVisible computes a
+/// wrong offset for this page (one huge stacked child), so the
+/// jump is computed from the target rect directly.
+Future<void> _reveal(WidgetTester tester, Finder finder) async {
+  // Inside a dialog the dialog's own scroll view is the right
+  // one to move; the manual page jump below would scroll the
+  // page behind the dialog instead.
+  final inDialog = find
+      .ancestor(of: finder, matching: find.byType(AlertDialog))
+      .evaluate()
+      .isNotEmpty;
+  if (inDialog) {
+    await Scrollable.ensureVisible(tester.element(finder), alignment: 0.5);
+    await tester.pump(const Duration(milliseconds: 300));
+    return;
+  }
+  for (var i = 0; i < 6; i++) {
+    final rect = tester.getRect(finder);
+    final viewHeight =
+        tester.view.physicalSize.height / tester.view.devicePixelRatio;
+    if (rect.top >= 56 && rect.bottom <= viewHeight) return;
+    final state = tester.state<ScrollableState>(find.byType(Scrollable).first);
+    final position = state.position;
+    position.jumpTo(
+      (position.pixels + rect.center.dy - viewHeight / 2).clamp(
+        0.0,
+        position.maxScrollExtent,
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 Future<void> _tap(WidgetTester tester, Finder finder) async {
-  await tester.ensureVisible(finder.first);
-  await tester.pump(const Duration(milliseconds: 300));
+  // Scroll the page until the opener is built (the lead detail
+  // page stacks every staff section in one lazy list).
+  await _scrollTo(tester, finder);
+  await _reveal(tester, finder.first);
   await tester.tap(finder.first, warnIfMissed: false);
   await _settle(tester);
 }
@@ -947,19 +1000,20 @@ Future<void> _tapKey(WidgetTester tester, String key) =>
 Future<void> _tapTooltip(WidgetTester tester, String tooltip) =>
     _tap(tester, find.byTooltip(tooltip));
 
-/// Expands every collapsed expansion tile (lead drafts and
-/// proposals) so their bodies are built and probed too.
-Future<void> _expandTiles(WidgetTester tester) async {
-  for (final tile in find.byType(ExpansionTile).evaluate().toList()) {
-    await tester.tap(find.byWidget(tile.widget), warnIfMissed: false);
-    await tester.pump(const Duration(milliseconds: 400));
-  }
-  await _settle(tester);
+/// Expands the proposal expansion tile so its body (refresh /
+/// printable actions) is built and probed too.
+Future<void> _expandProposalTile(WidgetTester tester) async {
+  await _tap(
+    tester,
+    find.text(
+      'Managed website, online booking and CRM onboarding '
+      'proposal',
+    ),
+  );
 }
 
 typedef _Surface = ({
   Widget Function() page,
-  bool tall,
   Future<void> Function(WidgetTester tester) open,
   String marker,
 });
@@ -974,12 +1028,12 @@ void main() {
   _Surface detail(
     Future<void> Function(WidgetTester tester) open,
     String marker,
-  ) => (page: leadPage, tall: true, open: open, marker: marker);
+  ) => (page: leadPage, open: open, marker: marker);
 
   _Surface list(
     Future<void> Function(WidgetTester tester) open,
     String marker,
-  ) => (page: leadsPage, tall: false, open: open, marker: marker);
+  ) => (page: leadsPage, open: open, marker: marker);
 
   Future<void> openContactMenu(WidgetTester tester) =>
       _tap(tester, find.byTooltip('Contact point actions').last);
@@ -993,12 +1047,12 @@ void main() {
       'Delete this lead?',
     ),
     'remove tag confirm dialog': detail((t) async {
+      await _scrollTo(t, find.text('Qualified (42)'));
       final chip = find.ancestor(
         of: find.text('Qualified (42)'),
         matching: find.byType(Chip),
       );
-      await t.ensureVisible(chip.first);
-      await t.pump(const Duration(milliseconds: 300));
+      await _reveal(t, chip.first);
       await t.tap(
         find.descendant(of: chip.first, matching: find.byType(Icon)).last,
         warnIfMissed: false,
@@ -1102,11 +1156,11 @@ void main() {
       await _tapText(t, 'Run simulation');
     }, 'Simulation — rehearsal only'),
     'proposal draft view dialog': detail((t) async {
-      await _expandTiles(t);
+      await _expandProposalTile(t);
       await _tapText(t, 'Refresh draft');
     }, 'Draft ID: proposal-1'),
     'printable proposal dialog': detail((t) async {
-      await _expandTiles(t);
+      await _expandProposalTile(t);
       await _tapText(t, 'Printable version');
     }, 'Printable proposal'),
     'new lead dialog': list(
@@ -1157,9 +1211,7 @@ void main() {
         await _pump(
           tester,
           _app(entry.value.page(), light: light, scale: scale),
-          size: entry.value.tall
-              ? Size(wide ? 1280 : 360, wide ? 20000 : 40000)
-              : Size(wide ? 1280 : 360, wide ? 1000 : 1600),
+          size: Size(wide ? 1280 : 360, 800),
         );
         await entry.value.open(tester);
         expect(
