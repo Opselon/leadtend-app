@@ -20,6 +20,7 @@
 // so every permission-gated dialog opener is present.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
@@ -52,6 +53,7 @@ import 'package:material_ui/material_ui.dart' hide Page;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/golden_fonts.dart';
+import '../support/phone_height_reveal.dart';
 
 const _business = 'Example International Business Services Limited';
 const _contactName = 'Alexandra Example-Wellington';
@@ -1104,11 +1106,9 @@ Widget _app(Widget page, {required bool light, required double scale}) {
 Future<void> _pump(
   WidgetTester tester,
   Widget app, {
-  // Tall viewport: scrollable lists only build on-screen rows,
-  // so a short viewport would leave the sections below the fold
-  // unprobed at 2.0x text. The lead page stacks every staff
-  // section, so it needs the tallest viewport of the probe.
-  Size size = const Size(360, 40000),
+  // Realistic phone height: below-fold openers are scrolled
+  // to (see phone_height_reveal.dart), never viewport-inflated.
+  Size size = const Size(360, 800),
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -1123,12 +1123,8 @@ Future<void> _pump(
 
 /// Expands every collapsed expansion tile (lead drafts and
 /// proposals) so their bodies are built and probed too.
-Future<void> _expandTiles(WidgetTester tester) async {
-  for (final tile in find.byType(ExpansionTile).evaluate().toList()) {
-    await tester.tap(find.byWidget(tile.widget));
-    await tester.pump(const Duration(milliseconds: 400));
-  }
-}
+Future<void> _expandTiles(WidgetTester tester) =>
+    expandAllTilesAtPhoneHeight(tester);
 
 /// One dialog probe: the detail page it opens from, how to tap
 /// its real opener, and a content marker proving the dialog
@@ -1144,9 +1140,7 @@ typedef _DialogProbe = ({
 Future<void> _openDialog(WidgetTester tester, _DialogProbe probe) async {
   if (probe.expandTiles) await _expandTiles(tester);
   final opener = probe.opener().first;
-  await tester.ensureVisible(opener);
-  await tester.pump(const Duration(milliseconds: 300));
-  await tester.tap(opener);
+  await tapAtPhoneHeight(tester, opener);
   // Dialog-open fetches (tag catalog, competitor suggestions,
   // stage list) resolve through the fixture repositories.
   await tester.runAsync(
@@ -1352,7 +1346,7 @@ void main() {
         WidgetTester tester, {
         required bool light,
         required double scale,
-        Size size = const Size(360, 40000),
+        Size size = const Size(360, 800),
       }) async {
         await _pump(
           tester,
@@ -1382,7 +1376,7 @@ void main() {
           tester,
           light: false,
           scale: 2,
-          size: const Size(1280, 20000),
+          size: const Size(1280, 800),
         );
         expect(tester.takeException(), isNull);
       });

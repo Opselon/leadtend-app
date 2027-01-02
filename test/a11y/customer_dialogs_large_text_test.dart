@@ -14,6 +14,7 @@
 // touched.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/cache/domain/offline_cache.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
@@ -48,6 +49,7 @@ import 'package:leadtend_app/features/services/presentation/controllers/services
 import 'package:material_ui/material_ui.dart' hide Page;
 
 import '../support/golden_fonts.dart';
+import '../support/phone_height_reveal.dart';
 
 Order _order() => const Order(
   JsonRecord({
@@ -323,17 +325,13 @@ Future<void> _openDialog(WidgetTester tester, _DialogProbe probe) async {
     final tab = find
         .descendant(of: find.byType(TabBar), matching: find.text(probe.preTap!))
         .first;
-    await tester.ensureVisible(tab);
-    await tester.pump(const Duration(milliseconds: 300));
-    await tester.tap(tab);
+    await tapAtPhoneHeight(tester, tab);
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pump(const Duration(milliseconds: 600));
   }
   final opener = find.text(probe.opener).first;
-  await tester.ensureVisible(opener);
-  await tester.pump(const Duration(milliseconds: 300));
-  await tester.tap(opener);
+  await tapAtPhoneHeight(tester, opener);
   await tester.runAsync(
     () => Future<void>.delayed(const Duration(milliseconds: 200)),
   );
@@ -407,7 +405,7 @@ void main() {
         WidgetTester tester, {
         required bool light,
         required double scale,
-        Size size = const Size(360, 4000),
+        Size size = const Size(360, 800),
       }) async {
         await _pump(
           tester,
@@ -437,7 +435,7 @@ void main() {
           tester,
           light: false,
           scale: 2,
-          size: const Size(1280, 4000),
+          size: const Size(1280, 800),
         );
         expect(tester.takeException(), isNull);
       });

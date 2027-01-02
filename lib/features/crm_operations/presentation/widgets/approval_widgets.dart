@@ -109,6 +109,9 @@ class _ApprovalDecisionDialogState extends State<_ApprovalDecisionDialog> {
   Widget build(BuildContext context) {
     final approve = widget.approve;
     return AlertDialog(
+      // Phone height at large text: title + content
+      // scroll instead of overflowing the dialog.
+      scrollable: true,
       title: Text(
         widget.count > 1
             ? '${approve ? 'Approve' : 'Reject'} ${widget.count} items?'
@@ -171,41 +174,40 @@ Future<void> showBulkApprovalReport(
   return showDialog<void>(
     context: context,
     builder: (context) => AlertDialog(
+      // Phone height at large text: title + content scroll
+      // instead of overflowing the dialog.
+      scrollable: true,
       title: Text(
         '${approve ? 'Bulk approve' : 'Bulk reject'}: '
         '${result.succeeded} succeeded, ${result.failed} failed',
       ),
       content: SizedBox(
         width: 460,
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const NoticeBanner(message: approvalNeverSends),
-              const SizedBox(height: 12),
-              for (final item in result.results)
-                ListTile(
-                  dense: true,
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    item.ok ? Icons.check_circle_outline : Icons.error_outline,
-                    color: item.ok
-                        ? Theme.of(context).colorScheme.primary
-                        : Theme.of(context).colorScheme.error,
-                  ),
-                  title: Text(
-                    labels[item.ref] ??
-                        '${approvalKindLabel(item.kind)} ${item.id}',
-                  ),
-                  subtitle: Text(
-                    item.ok
-                        ? Fmt.humanize(item.status)
-                        : item.error ?? 'Failed',
-                  ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const NoticeBanner(message: approvalNeverSends),
+            const SizedBox(height: 12),
+            for (final item in result.results)
+              ListTile(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                leading: Icon(
+                  item.ok ? Icons.check_circle_outline : Icons.error_outline,
+                  color: item.ok
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.error,
                 ),
-            ],
-          ),
+                title: Text(
+                  labels[item.ref] ??
+                      '${approvalKindLabel(item.kind)} ${item.id}',
+                ),
+                subtitle: Text(
+                  item.ok ? Fmt.humanize(item.status) : item.error ?? 'Failed',
+                ),
+              ),
+          ],
         ),
       ),
       actions: [

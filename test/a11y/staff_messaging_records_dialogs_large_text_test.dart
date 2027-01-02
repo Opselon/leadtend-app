@@ -52,6 +52,7 @@
 // repositories/controllers.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
@@ -84,6 +85,7 @@ import 'package:material_ui/material_ui.dart' hide Page;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/golden_fonts.dart';
+import '../support/phone_height_reveal.dart';
 
 const _stepUpFailure = ForbiddenFailure(
   'Confirm it is you to continue.',
@@ -532,7 +534,7 @@ Future<void> _settle(WidgetTester tester) async {
 Future<void> _pump(
   WidgetTester tester,
   Widget app, {
-  Size size = const Size(360, 1600),
+  Size size = const Size(360, 800),
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -542,13 +544,7 @@ Future<void> _pump(
 }
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
-  for (var i = 0; i < 8 && finder.evaluate().isEmpty; i++) {
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
-    await tester.pump(const Duration(milliseconds: 400));
-  }
-  await tester.ensureVisible(finder.first);
-  await tester.pump(const Duration(milliseconds: 300));
-  await tester.tap(finder.first, warnIfMissed: false);
+  await tapAtPhoneHeight(tester, finder);
   await _settle(tester);
 }
 
@@ -747,7 +743,7 @@ void main() {
         await _pump(
           tester,
           _app(entry.value.page(), light: false, scale: 2),
-          size: const Size(1280, 1000),
+          size: const Size(1280, 800),
         );
         await entry.value.open(tester);
         expect(find.textContaining(entry.value.marker), findsWidgets);

@@ -27,6 +27,7 @@
 // bookmark store overridden here.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/app/shell.dart';
@@ -59,6 +60,7 @@ import 'package:leadtend_app/features/support/presentation/pages/support_page.da
 import 'package:material_ui/material_ui.dart' hide Page;
 
 import '../support/golden_fonts.dart';
+import '../support/phone_height_reveal.dart';
 
 const _longService =
     'Managed website, CRM and international lead generation '
@@ -514,18 +516,14 @@ Future<void> _pump(WidgetTester tester, Widget app) async {
 
 Future<void> _tapText(WidgetTester tester, String text) async {
   final finder = find.text(text).last;
-  await tester.ensureVisible(finder);
-  await tester.pump(const Duration(milliseconds: 300));
-  await tester.tap(finder);
+  await tapAtPhoneHeight(tester, finder);
   await tester.pump(const Duration(milliseconds: 600));
   await tester.pump(const Duration(milliseconds: 600));
 }
 
 Future<void> _tapKey(WidgetTester tester, String key) async {
   final finder = find.byKey(Key(key));
-  await tester.ensureVisible(finder);
-  await tester.pump(const Duration(milliseconds: 300));
-  await tester.tap(finder);
+  await tapAtPhoneHeight(tester, finder);
   await tester.pump(const Duration(milliseconds: 600));
   await tester.pump(const Duration(milliseconds: 600));
 }
@@ -539,7 +537,17 @@ Future<void> _fillGuestDetails(WidgetTester tester) async {
     find.byKey(const Key('guest-booking-email')),
     'visitor.with.a.long.address@example.com',
   );
-  await _tapKey(tester, 'guest-booking-consent');
+  // Tap the checkbox control itself: at phone height the tile
+  // title wraps tall and a center tap on the title text does
+  // not toggle the tile.
+  await tapAtPhoneHeight(
+    tester,
+    find.descendant(
+      of: find.byKey(const Key('guest-booking-consent')),
+      matching: find.byType(Checkbox),
+    ),
+  );
+  await tester.pump(const Duration(milliseconds: 600));
   await _tapKey(tester, 'guest-booking-submit');
 }
 
@@ -592,7 +600,7 @@ void main() {
       page: BookmarksPage.new,
       act: (tester) async {
         final opener = find.byTooltip('Remove all bookmarks');
-        await tester.tap(opener);
+        await tapAtPhoneHeight(tester, opener);
         await tester.pump(const Duration(milliseconds: 600));
       },
     ),
@@ -601,7 +609,10 @@ void main() {
       marker: _longServiceTwo,
       page: ComparePage.new,
       act: (tester) async {
-        await tester.tap(find.byType(DropdownButtonFormField<String>).first);
+        await tapAtPhoneHeight(
+          tester,
+          find.byType(DropdownButtonFormField<String>),
+        );
         await tester.pump(const Duration(milliseconds: 600));
         await tester.pump(const Duration(milliseconds: 600));
       },
@@ -622,7 +633,7 @@ void main() {
       ),
       session: _session(const []),
       act: (tester) async {
-        await tester.tap(find.byTooltip('Close conversation'));
+        await tapAtPhoneHeight(tester, find.byTooltip('Close conversation'));
         await tester.pump(const Duration(milliseconds: 600));
       },
     ),
@@ -636,7 +647,7 @@ void main() {
       ),
       session: _session(const [Perm.supportChatManage]),
       act: (tester) async {
-        await tester.tap(find.byTooltip('Set status'));
+        await tapAtPhoneHeight(tester, find.byTooltip('Set status'));
         await tester.pump(const Duration(milliseconds: 600));
         await tester.pump(const Duration(milliseconds: 600));
       },
@@ -654,9 +665,7 @@ void main() {
       session: _session(const [Perm.ordersCreate]),
       act: (tester) async {
         final dropdown = find.byType(DropdownButtonFormField<String>);
-        await tester.ensureVisible(dropdown);
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.tap(dropdown);
+        await tapAtPhoneHeight(tester, dropdown);
         await tester.pump(const Duration(milliseconds: 600));
         await tester.pump(const Duration(milliseconds: 600));
       },
@@ -787,7 +796,7 @@ void main() {
         WidgetTester tester, {
         required bool light,
         required double scale,
-        Size size = const Size(360, 4000),
+        Size size = const Size(360, 800),
       }) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
@@ -821,7 +830,7 @@ void main() {
             tester,
             light: false,
             scale: 2,
-            size: const Size(1280, 4000),
+            size: const Size(1280, 800),
           );
           expect(tester.takeException(), isNull);
         });

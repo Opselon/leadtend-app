@@ -12,6 +12,7 @@
 // granted permission keys, mirroring /permissions/me.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
@@ -49,6 +50,7 @@ import 'package:material_ui/material_ui.dart' hide Page;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/golden_fonts.dart';
+import '../support/phone_height_reveal.dart';
 
 const _business = 'Example International Business Services Limited';
 
@@ -791,10 +793,9 @@ Widget _app(Widget page, {required bool light, required double scale}) {
 Future<void> _pump(
   WidgetTester tester,
   Widget app, {
-  // Tall viewport: sliver lists only build on-screen rows, so a
-  // short viewport would leave the fixture cards below the fold
-  // unprobed at 2.0x text.
-  Size size = const Size(360, 1600),
+  // Realistic phone height: below-fold openers are scrolled
+  // to (see phone_height_reveal.dart), never viewport-inflated.
+  Size size = const Size(360, 800),
   String? tabLabel,
 }) async {
   tester.view.physicalSize = size;
@@ -808,8 +809,7 @@ Future<void> _pump(
   await tester.pump(const Duration(milliseconds: 600));
   if (tabLabel != null) {
     final tab = find.text(tabLabel).first;
-    await tester.ensureVisible(tab);
-    await tester.pump(const Duration(milliseconds: 300));
+    await revealAtPhoneHeight(tester, tab);
     // Narrow pages render tabs as choice chips; tap the chip itself
     // so the hit lands inside its padded target.
     final chip = find.ancestor(of: tab, matching: find.byType(ChoiceChip));
@@ -823,7 +823,7 @@ Future<void> _pump(
       // No lead is selected until staff enter one; drive the real
       // entry path so the audit body renders.
       await tester.enterText(find.byType(TextField).first, 'lead-1');
-      await tester.tap(find.text('Load audit'));
+      await tapAtPhoneHeight(tester, find.text('Load audit'));
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 300)),
       );
@@ -902,14 +902,17 @@ void main() {
                 _app(entry.value.$1(), light: light, scale: scale),
                 tabLabel: entry.value.$2,
               );
+              await scrollUntilBuiltAtPhoneHeight(
+                tester,
+                find.textContaining(entry.value.$3),
+              );
               expect(
                 find.textContaining(entry.value.$3),
                 findsWidgets,
                 reason: '${entry.key} tab content did not render',
               );
-              expect(
-                tester.takeException(),
-                isNull,
+              await expectNoOverflowScrollingThroughPage(
+                tester,
                 reason: '${entry.key} overflow at ${scale}x',
               );
             },
@@ -923,12 +926,19 @@ void main() {
           size: const Size(1280, 800),
           tabLabel: entry.value.$2,
         );
+        await scrollUntilBuiltAtPhoneHeight(
+          tester,
+          find.textContaining(entry.value.$3),
+        );
         expect(
           find.textContaining(entry.value.$3),
           findsWidgets,
           reason: '${entry.key} tab content did not render',
         );
-        expect(tester.takeException(), isNull);
+        await expectNoOverflowScrollingThroughPage(
+          tester,
+          reason: '${entry.key} overflow at desktop 2.0x',
+        );
       });
       testWidgets('tap and labeled target guidelines at 360dp 1.3x', (
         tester,

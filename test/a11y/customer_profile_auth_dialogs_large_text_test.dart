@@ -16,6 +16,7 @@
 // (developer.view/manage, data.export, legal.consent.*).
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
@@ -36,6 +37,7 @@ import 'package:leadtend_app/features/profile/presentation/widgets/webhooks_sect
 import 'package:material_ui/material_ui.dart' hide Page;
 
 import '../support/golden_fonts.dart';
+import '../support/phone_height_reveal.dart';
 
 const _keyName =
     'Production website lead form integration for the Berlin '
@@ -262,9 +264,7 @@ typedef _DialogProbe = ({
 
 Future<void> _tapText(WidgetTester tester, String label) async {
   final finder = find.text(label).last;
-  await tester.ensureVisible(finder);
-  await tester.pump(const Duration(milliseconds: 300));
-  await tester.tap(finder);
+  await tapAtPhoneHeight(tester, finder);
   await tester.pump(const Duration(milliseconds: 600));
   await tester.pump(const Duration(milliseconds: 600));
 }
@@ -273,9 +273,7 @@ Future<void> _fillApiKeyForm(WidgetTester tester) async {
   await tester.enterText(find.byKey(const Key('api-key-name')), _keyName);
   await tester.pump(const Duration(milliseconds: 300));
   final scope = find.byKey(const Key('api-key-scope-leads:read'));
-  await tester.ensureVisible(scope);
-  await tester.pump(const Duration(milliseconds: 300));
-  await tester.tap(scope);
+  await tapAtPhoneHeight(tester, scope);
   await tester.pump(const Duration(milliseconds: 300));
 }
 
@@ -484,7 +482,7 @@ void main() {
         WidgetTester tester, {
         required bool light,
         required double scale,
-        Size size = const Size(360, 4000),
+        Size size = const Size(360, 800),
       }) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
@@ -537,7 +535,7 @@ void main() {
           tester,
           light: false,
           scale: 2,
-          size: const Size(1280, 4000),
+          size: const Size(1280, 800),
         );
         expect(tester.takeException(), isNull);
       });

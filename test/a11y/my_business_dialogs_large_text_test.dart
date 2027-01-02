@@ -35,6 +35,7 @@
 // Dependencies: the My Business pages plus their providers.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
@@ -54,6 +55,7 @@ import 'package:leadtend_app/features/customer_workspace/presentation/pages/ops_
 import 'package:material_ui/material_ui.dart' hide Page;
 
 import '../support/golden_fonts.dart';
+import '../support/phone_height_reveal.dart';
 
 const _longBusiness = 'Example International Business Services Limited';
 
@@ -809,7 +811,7 @@ Future<void> _settle(WidgetTester tester) async {
 Future<void> _pump(
   WidgetTester tester,
   Widget app, {
-  Size size = const Size(360, 1200),
+  Size size = const Size(360, 800),
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -825,14 +827,7 @@ Future<void> _tap(
 }) async {
   // Rows below a summary section are built lazily by the page
   // sliver list; scroll until the control exists.
-  for (var i = 0; i < 8 && finder.evaluate().isEmpty; i++) {
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
-    await tester.pump(const Duration(milliseconds: 400));
-  }
-  final target = last ? finder.last : finder.first;
-  await tester.ensureVisible(target);
-  await tester.pump(const Duration(milliseconds: 300));
-  await tester.tap(target, warnIfMissed: false);
+  await tapAtPhoneHeight(tester, last ? finder.last : finder);
   await _settle(tester);
 }
 
@@ -843,26 +838,15 @@ Future<void> _tapContaining(WidgetTester tester, String text) =>
     _tap(tester, find.textContaining(text));
 
 // The record name also appears in the page summary section;
-// the tappable row is the last match, tapped through its tile
-// so a squeezed title at 2.0x cannot miss the row action.
-Future<void> _tapRowLast(
-  WidgetTester tester,
-  String text, {
-  required Type tileType,
-}) async {
-  final finder = find.ancestor(
-    of: find.textContaining(text),
-    matching: find.byType(tileType),
-  );
-  for (var i = 0; i < 8 && finder.evaluate().isEmpty; i++) {
-    await tester.drag(find.byType(Scrollable).first, const Offset(0, -500));
-    await tester.pump(const Duration(milliseconds: 400));
-  }
-  await tester.ensureVisible(finder.last);
-  await tester.pump(const Duration(milliseconds: 300));
-  // Tap near the tile's top-left: at 2.0x the tile center can
-  // sit under the page FAB or the tile's own action buttons.
-  await tester.tapAt(tester.getTopLeft(finder.last) + const Offset(24, 24));
+// the tappable row is the last match. Tap the row title text
+// itself, revealed to the viewport center: at 2.0x the tile
+// can be taller than the phone viewport, so its top-left
+// corner sits off-screen and a corner tap misses the row.
+Future<void> _tapRowLast(WidgetTester tester, String text) async {
+  await scrollPageToBottomAtPhoneHeight(tester);
+  final title = find.textContaining(text).last;
+  await revealAtPhoneHeight(tester, title);
+  await tester.tapAt(tester.getCenter(title));
   await _settle(tester);
 }
 
@@ -886,16 +870,12 @@ void main() {
     ),
     'accounting entry detail dialog': (
       page: AccountingPage.new,
-      open: (t) => _tapRowLast(
-        t,
-        'Consulting services for international',
-        tileType: ListTile,
-      ),
+      open: (t) => _tapRowLast(t, 'Consulting services for international'),
       marker: 'Entry details',
     ),
     'accounting entry delete confirm': (
       page: AccountingPage.new,
-      open: (t) => _tapTooltip(t, 'Delete entry'),
+      open: (t) => _tapText(t, 'Delete'),
       marker: 'Delete entry?',
     ),
     'inventory item form sheet': (
@@ -915,8 +895,7 @@ void main() {
     ),
     'inventory item detail dialog': (
       page: InventoryPage.new,
-      open: (t) =>
-          _tapRowLast(t, 'Nitrile examination gloves', tileType: InkWell),
+      open: (t) => _tapRowLast(t, 'Nitrile examination gloves'),
       marker: 'Item details',
     ),
     'inventory item delete confirm': (
@@ -1188,7 +1167,7 @@ void main() {
         await _pump(
           tester,
           _app(entry.value.page(), light: false, scale: 2),
-          size: const Size(1280, 1000),
+          size: const Size(1280, 800),
         );
         await entry.value.open(tester);
         expect(find.textContaining(entry.value.marker), findsWidgets);

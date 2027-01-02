@@ -16,6 +16,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
@@ -28,6 +29,7 @@ import 'package:leadtend_app/features/settings/presentation/pages/settings_page.
 import 'package:material_ui/material_ui.dart' hide Page;
 
 import '../support/golden_fonts.dart';
+import '../support/phone_height_reveal.dart';
 
 const _workspace = Workspace(
   id: 'workspace-1',
@@ -174,7 +176,7 @@ void main() {
         WidgetTester tester, {
         required bool light,
         required double scale,
-        Size size = const Size(360, 4000),
+        Size size = const Size(360, 800),
       }) async {
         // The Google fallback dialog is the Windows/desktop path;
         // the test host otherwise reports Android.
@@ -189,9 +191,7 @@ void main() {
         await tester.pump(const Duration(milliseconds: 600));
         await tester.pump(const Duration(milliseconds: 600));
         final opener = find.text(probe.opener).last;
-        await tester.ensureVisible(opener);
-        await tester.pump(const Duration(milliseconds: 300));
-        await tester.tap(opener);
+        await tapAtPhoneHeight(tester, opener);
         await tester.pump(const Duration(milliseconds: 600));
         await tester.pump(const Duration(milliseconds: 600));
         expect(
@@ -228,7 +228,7 @@ void main() {
           tester,
           light: false,
           scale: 2,
-          size: const Size(1280, 4000),
+          size: const Size(1280, 800),
         );
         expect(tester.takeException(), isNull);
       });

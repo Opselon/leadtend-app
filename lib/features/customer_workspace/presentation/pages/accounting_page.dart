@@ -380,51 +380,79 @@ class _EntryTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final income = entry.kind == EntryKind.income;
+    // Column layout like the inventory tile: a ListTile trailing
+    // row (amount + edit + delete) squeezes the title to a few
+    // dp on a 360dp phone, wrapping it one character per line.
     return Card(
-      child: ListTile(
+      child: InkWell(
         onTap: onTap,
-        leading: Container(
-          width: 44,
-          height: 44,
-          decoration: BoxDecoration(
-            color: theme.colorScheme.primary.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(LtRadius.control),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.12),
+                      borderRadius: BorderRadius.circular(LtRadius.control),
+                    ),
+                    child: Icon(
+                      income ? Icons.arrow_downward : Icons.arrow_upward,
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          entry.category ?? Fmt.humanize(entry.kind.wire),
+                          style: theme.textTheme.titleSmall,
+                        ),
+                        Text(
+                          [
+                            if (entry.description != null) entry.description!,
+                            Fmt.date(entry.occurredDate),
+                          ].join(' · '),
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: theme.colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    '${income ? '+' : '−'}'
+                    '${Fmt.moneyMinor(entry.amountMinor, currency: entry.currency)}',
+                    style: theme.textTheme.titleSmall,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  OutlinedButton.icon(
+                    onPressed: onEdit,
+                    icon: const Icon(Icons.edit_outlined),
+                    label: const Text('Edit'),
+                  ),
+                  OutlinedButton.icon(
+                    onPressed: onDelete,
+                    icon: const Icon(Icons.delete_outline),
+                    label: const Text('Delete'),
+                  ),
+                ],
+              ),
+            ],
           ),
-          child: Icon(
-            income ? Icons.arrow_downward : Icons.arrow_upward,
-            color: theme.colorScheme.primary,
-          ),
-        ),
-        title: Text(entry.category ?? Fmt.humanize(entry.kind.wire)),
-        subtitle: Text(
-          [
-            if (entry.description != null) entry.description!,
-            Fmt.date(entry.occurredDate),
-          ].join(' · '),
-          maxLines: 2,
-          overflow: TextOverflow.ellipsis,
-        ),
-        trailing: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text(
-              '${income ? '+' : '−'}'
-              '${Fmt.moneyMinor(entry.amountMinor, currency: entry.currency)}',
-              style: theme.textTheme.titleSmall,
-            ),
-            const SizedBox(width: 12),
-            IconButton(
-              tooltip: 'Edit entry',
-              onPressed: onEdit,
-              icon: const Icon(Icons.edit_outlined),
-            ),
-            const SizedBox(width: 12),
-            IconButton(
-              tooltip: 'Delete entry',
-              onPressed: onDelete,
-              icon: const Icon(Icons.delete_outline),
-            ),
-          ],
         ),
       ),
     );

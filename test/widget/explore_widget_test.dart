@@ -199,10 +199,24 @@ void main() {
     await tester.pumpWidget(_app(const UpdatesPage()));
     await tester.pumpAndSettle();
     expect(find.textContaining("What's new"), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Latest news'), 300);
+    // Empty states inside the page are scrollable too, so the
+    // page scrollable must be named explicitly.
+    await tester.scrollUntilVisible(
+      find.text('Latest news'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Latest news'), findsOneWidget);
-    await tester.scrollUntilVisible(find.text('Roadmap'), 300);
-    await tester.scrollUntilVisible(find.text('Native Google sign-in'), 300);
+    await tester.scrollUntilVisible(
+      find.text('Roadmap'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.scrollUntilVisible(
+      find.text('Native Google sign-in'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Native Google sign-in'), findsOneWidget);
   });
 

@@ -508,6 +508,9 @@ class _RotateApiKeyDialogState extends State<_RotateApiKeyDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      // Phone height at large text: title + content
+      // scroll instead of overflowing the dialog.
+      scrollable: true,
       title: Text('Rotate “${widget.keyName}”?'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -653,6 +656,9 @@ class _StepUpDialogState extends State<_StepUpDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      // Phone height at large text: title + content
+      // scroll instead of overflowing the dialog.
+      scrollable: true,
       title: const Text('Confirm it is you'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
