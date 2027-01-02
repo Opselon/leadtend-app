@@ -7,8 +7,11 @@
 // below the 48dp minimum tap target. Widening the dialog to
 // the full screen width on narrow screens makes each day
 // cell exactly 48dp; on wider screens the dialog keeps its
-// standard size. Dependencies: material_ui only; no backend
-// or permission involvement.
+// standard size. Below 360dp seven 48dp columns plus grid
+// padding cannot fit the screen at all, so the picker opens
+// in text-input entry mode there instead of presenting
+// undersized day targets. Dependencies: material_ui only;
+// no backend or permission involvement.
 import 'package:material_ui/material_ui.dart';
 
 /// Shows the standard date picker dialog, widened on narrow
@@ -20,11 +23,15 @@ Future<DateTime?> showAccessibleDatePicker({
   required DateTime firstDate,
   required DateTime lastDate,
 }) {
+  final narrow = MediaQuery.sizeOf(context).width < 360;
   return showDatePicker(
     context: context,
     initialDate: initialDate,
     firstDate: firstDate,
     lastDate: lastDate,
+    initialEntryMode: narrow
+        ? DatePickerEntryMode.input
+        : DatePickerEntryMode.calendar,
     builder: (context, child) {
       final size = MediaQuery.sizeOf(context);
       // The dialog subtracts its own 16dp horizontal inset
