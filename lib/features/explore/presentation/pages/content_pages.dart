@@ -842,7 +842,7 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'Every My Business dialog, sheet and menu checked at large text sizes',
-  'Accounting, inventory and marketing editors checked at large text sizes',
-  'Invoice form dropdowns no longer overflow with long contact names',
+  'Business, content and BI dialogs checked at large text sizes',
+  'Registered-business dialogs checked at large text sizes',
+  'RSS feed form now scrolls instead of overflowing at large text',
 ];
