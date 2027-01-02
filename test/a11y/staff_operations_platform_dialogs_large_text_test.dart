@@ -62,6 +62,7 @@
 // operations repository.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
@@ -84,6 +85,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/fake_operations_repository.dart';
 import '../support/golden_fonts.dart';
+import '../support/phone_height_reveal.dart';
 
 const _memberName = 'Alexandra Example-Wellington';
 const _business = 'Example International Business Services Limited';
@@ -395,10 +397,9 @@ Future<void> _settle(WidgetTester tester) async {
 Future<void> _pump(
   WidgetTester tester,
   Widget app, {
-  // Tall viewport: scrollable lists only build on-screen
-  // rows, so a short viewport would leave sections below
-  // the fold unprobed at 2.0x text.
-  Size size = const Size(360, 40000),
+  // Realistic phone height: below-fold openers are scrolled
+  // to (see phone_height_reveal.dart), never viewport-inflated.
+  Size size = const Size(360, 800),
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -409,9 +410,7 @@ Future<void> _pump(
 
 Future<void> _tap(WidgetTester tester, Finder finder) async {
   final target = finder.first;
-  await tester.ensureVisible(target);
-  await tester.pump(const Duration(milliseconds: 300));
-  await tester.tap(target, warnIfMissed: false);
+  await tapAtPhoneHeight(tester, target);
   await _settle(tester);
 }
 
@@ -610,7 +609,7 @@ void main() {
         await _pump(
           tester,
           _app(entry.value.page(), light: false, scale: 2),
-          size: const Size(1280, 20000),
+          size: const Size(1280, 800),
         );
         await entry.value.open(tester);
         expect(find.textContaining(entry.value.marker), findsWidgets);

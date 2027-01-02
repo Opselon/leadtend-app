@@ -79,6 +79,9 @@ class _CreateRelationshipDialogState extends State<_CreateRelationshipDialog> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        // Phone height at large text: title + content
+        // scroll instead of overflowing the dialog.
+        scrollable: true,
         title: const Text('Add supplier relationship'),
         content: Text(
           'Add "$supplier" as a supplier of "$buyer" with '
@@ -272,6 +275,9 @@ class _RelationshipStatusDialogState extends State<_RelationshipStatusDialog> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        // Phone height at large text: title + content
+        // scroll instead of overflowing the dialog.
+        scrollable: true,
         title: const Text('Change supplier status'),
         content: Text(
           'Change "$_supplier" from ${Fmt.humanize(_current)} '
@@ -313,6 +319,9 @@ class _RelationshipStatusDialogState extends State<_RelationshipStatusDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      // Phone height at large text: title + content
+      // scroll instead of overflowing the dialog.
+      scrollable: true,
       title: Text('Status — $_supplier'),
       content: SizedBox(
         width: 480,
@@ -456,6 +465,9 @@ class _RelationshipNotesDialogState extends State<_RelationshipNotesDialog> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
+        // Phone height at large text: title + content
+        // scroll instead of overflowing the dialog.
+        scrollable: true,
         title: const Text('Add private note'),
         content: Text(
           'Add this note to "$_supplier"? Notes are private to '

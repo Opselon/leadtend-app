@@ -756,59 +756,64 @@ class EmptyState extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Scrollable: at large text on a phone-height viewport the
+    // ring + title + message + actions exceed the available
+    // height and must scroll instead of overflowing.
     return Center(
-      child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 460),
-        child: Padding(
-          padding: EdgeInsets.all(compact ? 20 : 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: compact ? 58 : 76,
-                height: compact ? 58 : 76,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      theme.colorScheme.primary.withValues(alpha: 0.20),
-                      theme.colorScheme.primary.withValues(alpha: 0.06),
-                    ],
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
+      child: SingleChildScrollView(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 460),
+          child: Padding(
+            padding: EdgeInsets.all(compact ? 20 : 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: compact ? 58 : 76,
+                  height: compact ? 58 : 76,
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      colors: [
+                        theme.colorScheme.primary.withValues(alpha: 0.20),
+                        theme.colorScheme.primary.withValues(alpha: 0.06),
+                      ],
+                      begin: Alignment.topLeft,
+                      end: Alignment.bottomRight,
+                    ),
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: theme.colorScheme.primary.withValues(alpha: 0.35),
+                    ),
                   ),
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: theme.colorScheme.primary.withValues(alpha: 0.35),
+                  child: Icon(
+                    icon,
+                    size: compact ? 27 : 34,
+                    color: theme.colorScheme.primary,
                   ),
                 ),
-                child: Icon(
-                  icon,
-                  size: compact ? 27 : 34,
-                  color: theme.colorScheme.primary,
+                SizedBox(height: compact ? 14 : 18),
+                Text(
+                  title,
+                  textAlign: TextAlign.center,
+                  style: compact
+                      ? theme.textTheme.titleMedium
+                      : theme.textTheme.titleLarge,
                 ),
-              ),
-              SizedBox(height: compact ? 14 : 18),
-              Text(
-                title,
-                textAlign: TextAlign.center,
-                style: compact
-                    ? theme.textTheme.titleMedium
-                    : theme.textTheme.titleLarge,
-              ),
-              const SizedBox(height: 8),
-              Text(
-                message,
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodyMedium?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                const SizedBox(height: 8),
+                Text(
+                  message,
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
                 ),
-              ),
-              if (action != null) ...[const SizedBox(height: 20), action!],
-              if (secondaryAction != null) ...[
-                const SizedBox(height: 12),
-                secondaryAction!,
+                if (action != null) ...[const SizedBox(height: 20), action!],
+                if (secondaryAction != null) ...[
+                  const SizedBox(height: 12),
+                  secondaryAction!,
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

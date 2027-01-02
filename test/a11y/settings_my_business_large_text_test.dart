@@ -27,6 +27,7 @@
 // Dependencies: the pages under test plus their providers.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/cache/domain/offline_cache.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
@@ -796,7 +797,7 @@ Widget _app(Widget page, {required bool light, required double scale}) {
 Future<void> _pump(
   WidgetTester tester,
   Widget app, {
-  Size size = const Size(360, 1200),
+  Size size = const Size(360, 800),
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -868,7 +869,7 @@ void main() {
         await _pump(
           tester,
           _app(entry.value.$1(), light: false, scale: 2),
-          size: const Size(1280, 1000),
+          size: const Size(1280, 800),
         );
         expect(find.textContaining(entry.value.$2), findsWidgets);
         expect(tester.takeException(), isNull);

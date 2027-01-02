@@ -842,7 +842,7 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'Lead record dialogs checked at large text sizes',
-  'Duplicate review and CSV import dialogs checked too',
-  'Negotiation assist and simulation dialogs checked too',
+  'Every dialog rechecked at real phone height and large text',
+  'Tall dialogs now scroll instead of overflowing on phones',
+  'Accounting entry rows no longer squeeze their title',
 ];

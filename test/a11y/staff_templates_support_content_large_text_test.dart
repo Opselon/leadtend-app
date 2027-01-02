@@ -14,6 +14,7 @@
 // /permissions/me.
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/core/design_system/theme.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
@@ -44,6 +45,7 @@ import 'package:material_ui/material_ui.dart' hide Page;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../support/golden_fonts.dart';
+import '../support/phone_height_reveal.dart';
 
 const _business = 'Example International Business Services Limited';
 
@@ -405,10 +407,9 @@ Widget _app(Widget page, {required bool light, required double scale}) {
 Future<void> _pump(
   WidgetTester tester,
   Widget app, {
-  // Tall viewport: sliver lists only build on-screen rows, so a
-  // short viewport would leave the fixture cards below the fold
-  // unprobed at 2.0x text.
-  Size size = const Size(360, 4000),
+  // Realistic phone height: below-fold openers are scrolled
+  // to (see phone_height_reveal.dart), never viewport-inflated.
+  Size size = const Size(360, 800),
 }) async {
   tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
@@ -475,15 +476,18 @@ void main() {
                 _app(entry.value.$1(), light: light, scale: scale),
               );
               for (final marker in entry.value.$2) {
+                await scrollUntilBuiltAtPhoneHeight(
+                  tester,
+                  find.textContaining(marker),
+                );
                 expect(
                   find.textContaining(marker),
                   findsWidgets,
                   reason: '${entry.key} section "$marker" did not render',
                 );
               }
-              expect(
-                tester.takeException(),
-                isNull,
+              await expectNoOverflowScrollingThroughPage(
+                tester,
                 reason: '${entry.key} overflow at ${scale}x',
               );
             },
@@ -494,16 +498,23 @@ void main() {
         await _pump(
           tester,
           _app(entry.value.$1(), light: false, scale: 2),
-          size: const Size(1280, 2400),
+          size: const Size(1280, 800),
         );
         for (final marker in entry.value.$2) {
+          await scrollUntilBuiltAtPhoneHeight(
+            tester,
+            find.textContaining(marker),
+          );
           expect(
             find.textContaining(marker),
             findsWidgets,
             reason: '${entry.key} section "$marker" did not render',
           );
         }
-        expect(tester.takeException(), isNull);
+        await expectNoOverflowScrollingThroughPage(
+          tester,
+          reason: '${entry.key} overflow at desktop 2.0x',
+        );
       });
       testWidgets('tap and labeled target guidelines at 360dp 1.3x', (
         tester,

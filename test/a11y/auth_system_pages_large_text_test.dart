@@ -32,6 +32,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+
 import 'package:leadtend_app/app/di.dart';
 import 'package:leadtend_app/app/shell.dart';
 import 'package:leadtend_app/app/welcome_page.dart';
@@ -61,6 +62,7 @@ import 'package:leadtend_app/features/support/presentation/pages/support_page.da
 import 'package:material_ui/material_ui.dart' hide Page;
 
 import '../support/golden_fonts.dart';
+import '../support/phone_height_reveal.dart';
 
 const _longService =
     'Managed website, CRM and international lead generation '
@@ -308,18 +310,14 @@ Future<void> _pump(WidgetTester tester, Widget app) async {
 
 Future<void> _tapText(WidgetTester tester, String text) async {
   final finder = find.text(text).last;
-  await tester.ensureVisible(finder);
-  await tester.pump(const Duration(milliseconds: 300));
-  await tester.tap(finder);
+  await tapAtPhoneHeight(tester, finder);
   await tester.pump(const Duration(milliseconds: 600));
   await tester.pump(const Duration(milliseconds: 600));
 }
 
 Future<void> _tapKey(WidgetTester tester, String key) async {
   final finder = find.byKey(Key(key));
-  await tester.ensureVisible(finder);
-  await tester.pump(const Duration(milliseconds: 300));
-  await tester.tap(finder);
+  await tapAtPhoneHeight(tester, finder);
   await tester.pump(const Duration(milliseconds: 600));
   await tester.pump(const Duration(milliseconds: 600));
 }
@@ -520,7 +518,7 @@ void main() {
         WidgetTester tester, {
         required bool light,
         required double scale,
-        Size size = const Size(360, 4000),
+        Size size = const Size(360, 800),
       }) async {
         tester.view.physicalSize = size;
         tester.view.devicePixelRatio = 1;
@@ -553,7 +551,7 @@ void main() {
           tester,
           light: false,
           scale: 2,
-          size: const Size(1280, 4000),
+          size: const Size(1280, 800),
         );
         expect(tester.takeException(), isNull);
       });

@@ -806,6 +806,9 @@ class _RotateWebhookDialogState extends State<_RotateWebhookDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      // Phone height at large text: title + content
+      // scroll instead of overflowing the dialog.
+      scrollable: true,
       title: Text('Rotate secret for “${widget.endpointName}”?'),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -969,6 +972,9 @@ class _StepUpDialogState extends State<_StepUpDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      // Phone height at large text: title + content
+      // scroll instead of overflowing the dialog.
+      scrollable: true,
       title: const Text('Confirm it is you'),
       content: Column(
         mainAxisSize: MainAxisSize.min,

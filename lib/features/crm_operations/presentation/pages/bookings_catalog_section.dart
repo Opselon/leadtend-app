@@ -1192,6 +1192,9 @@ class _SyncResultDialog extends StatelessWidget {
   Widget build(BuildContext context) {
     final ok = result.syncStatus == 'ok';
     return AlertDialog(
+      // Phone height at large text: title + content
+      // scroll instead of overflowing the dialog.
+      scrollable: true,
       title: Text('Calendar sync for $hostName: ${result.syncStatus}'),
       content: SizedBox(
         width: 460,

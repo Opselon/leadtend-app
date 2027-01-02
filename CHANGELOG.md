@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.120.0 — Dialogs rechecked at real phone height
+
+- Accessibility re-probe at realistic viewport height: of the
+  23 large-text probe files in `test/a11y/`, 17 used inflated
+  viewport heights (1200–40000dp) that hid vertical overflow;
+  all 17 now run at 360x800dp phone height (1280x800dp desktop,
+  1.3x/2.0x text, light and dark, tap/labeled guidelines), with
+  below-fold openers scrolled to through a shared
+  phone-height reveal helper. The other 6 files already used
+  realistic heights. 2291 checks across the converted files,
+  each surface opened through its real production control and
+  proven by a content marker, fixture repositories only.
+- Defects found and fixed, text never clamped: rotate/step-up
+  API-key and webhook dialogs, B2B supplier status dialogs,
+  bulk approve/reject/report dialogs, the booking calendar
+  sync result dialog and the new-task dialog overflowed at
+  2.0x on phone height — they now scroll. The shared empty
+  state overflowed in short viewports at large text — it now
+  scrolls. The accounting entry row squeezed its title to
+  about 20dp on a 360dp phone (amount + edit + delete in the
+  trailing row) — it now uses the column layout of the
+  inventory tile, with Edit/Delete actions below.
+
 ## 0.119.0 — Lead record dialogs at large text
 
 - Accessibility probe completed for the remaining lead record

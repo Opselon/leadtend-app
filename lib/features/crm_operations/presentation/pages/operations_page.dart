@@ -209,6 +209,9 @@ class _TasksTab extends ConsumerWidget {
       context: context,
       builder: (context) => StatefulBuilder(
         builder: (context, setDialogState) => AlertDialog(
+          // Phone height at large text: title + content
+          // scroll instead of overflowing the dialog.
+          scrollable: true,
           title: const Text('New task'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
