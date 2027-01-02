@@ -845,6 +845,7 @@ class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: status,
                     decoration: const InputDecoration(labelText: 'Status'),
                     items: [
@@ -859,6 +860,7 @@ class _ContactsInvoicesPageState extends ConsumerState<ContactsInvoicesPage> {
                   ),
                   const SizedBox(height: 12),
                   DropdownButtonFormField<String?>(
+                    isExpanded: true,
                     initialValue: contactId,
                     decoration: const InputDecoration(
                       labelText: 'Linked contact',
