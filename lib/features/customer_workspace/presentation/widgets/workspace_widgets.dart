@@ -144,7 +144,7 @@ class DateField extends StatelessWidget {
           child: OutlinedButton.icon(
             onPressed: () async {
               final initial = DateTime.tryParse(value ?? '') ?? DateTime.now();
-              final picked = await showDatePicker(
+              final picked = await showAccessibleDatePicker(
                 context: context,
                 initialDate: initial,
                 firstDate: DateTime(2000),

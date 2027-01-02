@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
+import 'package:leadtend_app/core/design_system/accessible_date_picker.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/permissions/capabilities.dart';
@@ -524,7 +525,7 @@ class _RecordPaymentDialogState extends ConsumerState<_RecordPaymentDialog> {
                   onPressed: _busy
                       ? null
                       : () async {
-                          final picked = await showDatePicker(
+                          final picked = await showAccessibleDatePicker(
                             context: context,
                             initialDate: _paidAt ?? DateTime.now(),
                             firstDate: DateTime(2000),

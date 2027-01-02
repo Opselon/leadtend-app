@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:leadtend_app/app/di.dart';
+import 'package:leadtend_app/core/design_system/accessible_date_picker.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/permissions/capabilities.dart';
@@ -332,7 +333,7 @@ final class _MeetingForm {
     BuildContext context,
     DateTime initial,
   ) async {
-    final date = await showDatePicker(
+    final date = await showAccessibleDatePicker(
       context: context,
       initialDate: initial,
       firstDate: DateTime(2020),

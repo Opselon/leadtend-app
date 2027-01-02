@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
+import 'package:leadtend_app/core/design_system/accessible_date_picker.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
@@ -203,7 +204,7 @@ class _EditTaskDialogState extends State<_EditTaskDialog> {
   Future<void> _pickDue() async {
     final now = DateTime.now();
     final initial = _due ?? now.add(const Duration(days: 1));
-    final picked = await showDatePicker(
+    final picked = await showAccessibleDatePicker(
       context: context,
       initialDate: initial,
       firstDate: DateTime(now.year - 5),

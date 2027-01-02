@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:leadtend_app/app/di.dart';
+import 'package:leadtend_app/core/design_system/accessible_date_picker.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/domain/json_record.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
@@ -228,7 +229,7 @@ class _TasksTab extends ConsumerWidget {
                 title: Text('Due ${Fmt.dateTime(due)}'),
                 trailing: TextButton(
                   onPressed: () async {
-                    final picked = await showDatePicker(
+                    final picked = await showAccessibleDatePicker(
                       context: context,
                       initialDate: due,
                       firstDate: DateTime.now(),

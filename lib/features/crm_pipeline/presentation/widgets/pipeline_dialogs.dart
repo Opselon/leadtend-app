@@ -1,3 +1,4 @@
+import 'package:leadtend_app/core/design_system/accessible_date_picker.dart';
 import 'package:leadtend_app/core/design_system/widgets.dart';
 import 'package:leadtend_app/core/errors/failure.dart';
 import 'package:leadtend_app/core/utils/format.dart';
@@ -256,7 +257,7 @@ Future<bool> showOpportunityForm(
             padding: const EdgeInsets.only(bottom: 12),
             child: OutlinedButton.icon(
               onPressed: () async {
-                final picked = await showDatePicker(
+                final picked = await showAccessibleDatePicker(
                   context: context,
                   initialDate: closeDate ?? DateTime.now(),
                   firstDate: DateTime(2020),

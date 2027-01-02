@@ -842,7 +842,7 @@ class _RoadmapSection extends ConsumerWidget {
 }
 
 const _whatsNewLines = <String>[
-  'Staff acquisition dialogs checked at large text sizes',
-  'AI budget form no longer overflows at large text',
-  'Pipeline stage details now open correctly at large text',
+  'Staff messaging and records dialogs checked at large text',
+  'Staff operations and platform dialogs checked at large text',
+  'Date picker day cells now meet the tap-target minimum',
 ];
